@@ -8,7 +8,7 @@ import {
   Typography,
 } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 
 import type { OrderReportedFrom, Shipment } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
@@ -17,6 +17,23 @@ import { api } from '../lib/api';
 import { formatDay, SEPARATOR } from '../lib/format';
 import { organizationDayOf } from '../lib/time-zone';
 import { useSubmit } from '../lib/use-submit';
+
+/**
+ * The warning for a reported sale (CS14a, words ⑨): a store's report on a
+ * consignment record, or what a loan's partner bought (CQ6a).
+ */
+const REPORTED_WARNING = defineMessages<OrderReportedFrom['kind']>({
+  consignment: {
+    id: 'orders.void.warningReported',
+    defaultMessage:
+      'Only for a report that was wrong. The goods go back to {store} on {record}, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If the store sent goods back, take a return instead.',
+  },
+  loan: {
+    id: 'orders.void.warningReportedLoan',
+    defaultMessage:
+      'Only for a report that was wrong. The goods go back to {store} on {record}, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If {store} sent goods back, take a return instead.',
+  },
+});
 
 /**
  * Undoes a shipment recorded before the box left (ADR-041).
@@ -48,7 +65,7 @@ export function VoidShipmentDialog({
   orderId: string;
   shipment: Shipment | null;
   orderClosed: boolean;
-  /** The consignment record this sale was reported from, if it was. */
+  /** The record this sale was reported from, if it was: either kind. */
   reportedFrom?: OrderReportedFrom | null;
   /** The store, the sale's partner: where a reported sale's goods go back. */
   storeName?: string;
@@ -130,14 +147,10 @@ export function VoidShipmentDialog({
 
             <Alert severity="warning">
               {reportedFrom
-                ? intl.formatMessage(
-                    {
-                      id: 'orders.void.warningReported',
-                      defaultMessage:
-                        'Only for a report that was wrong. The goods go back to {store} on {record}, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If the store sent goods back, take a return instead.',
-                    },
-                    { store: storeName, record: reportedFrom.number },
-                  )
+                ? intl.formatMessage(REPORTED_WARNING[reportedFrom.kind], {
+                    store: storeName,
+                    record: reportedFrom.number,
+                  })
                 : intl.formatMessage({
                     id: 'orders.void.warning',
                     defaultMessage:

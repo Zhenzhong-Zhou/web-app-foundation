@@ -66,6 +66,8 @@ export interface LentRecordPrint {
    * with you beside each line, and Sold on a consignment record's.
    */
   settledInPart: boolean;
+  /** Whether anything is reported sold: Sold beside a loan's lines too (CQ6a). */
+  anySold: boolean;
   /** None on a consignment record, which has no why. */
   purpose: LentPurpose | null;
   /** The day expected back, or a consignment record's next report due. */
@@ -214,6 +216,7 @@ export class LentRecordPrintService {
         settledInPart: rows.some(
           (row) => row.still !== null && row.still !== row.quantity,
         ),
+        anySold: rows.some((row) => row.sold !== null && row.sold !== '0.0000'),
         purpose: record.purpose,
         expectedBack: record.expected_back,
         asOf: await todayOf(tx, organizationId),

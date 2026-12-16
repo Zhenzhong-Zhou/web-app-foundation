@@ -441,7 +441,11 @@ describe('MovementsPage', () => {
           id: ORDER,
           number: 'SO-000013',
           lentKind: null,
-          reportedFrom: { lentRecordId: 'record-3', number: 'CSG-000003' },
+          reportedFrom: {
+            lentRecordId: 'record-3',
+            number: 'CSG-000003',
+            kind: 'consignment',
+          },
         },
       }),
     );

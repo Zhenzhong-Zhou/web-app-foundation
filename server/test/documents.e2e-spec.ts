@@ -928,7 +928,7 @@ describe('Documents as PDF (e2e)', () => {
       await beta.agent.get(`/v1/lent-records/${record.id}/pdf`).expect(404);
     });
 
-    it('prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)', async () => {
+    it('prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, Sold beside them once the partner buys some (CQ6a), and a cancelled one as cancelled (R9, E5)', async () => {
       const { org, north, shelf, today, expires, raise } =
         await lentWorld('alpha');
       const record = await raise();
@@ -1072,6 +1072,46 @@ describe('Documents as PDF (e2e)', () => {
         ['VITC-100', '12.0000', '8.0000', '4.0000'],
       ]);
       expect(settled.settledInPart).toBe(true);
+      expect(settled.anySold).toBe(false);
+      expect(statement).not.toContain('Sold');
+
+      // Acme buys 3 of the 4 still with it (CQ6a): Sold beside Back, Still
+      // with you less all three.
+      await org.agent
+        .patch('/v1/organization')
+        .send({ baseCurrency: 'CAD' })
+        .expect(204);
+      await org.agent
+        .post(`/v1/lent-records/${record.id}/report-sold`)
+        .send({
+          soldThrough: today,
+          lines: [
+            {
+              lineId: lineOf('VITC-100').id,
+              quantity: '3',
+              unitPrice: '5.50',
+              currency: 'CAD',
+            },
+          ],
+        })
+        .expect(201);
+      const bought = await printOf(org, record.id);
+      const withSold = await words();
+      expect(withSold).toContain('Sold');
+      expect(withSold).not.toMatch(/\$|CAD|5\.50/);
+      expect(bought.anySold).toBe(true);
+      expect(
+        bought.lines.map((line) => [
+          line.sku,
+          line.quantity,
+          line.sold,
+          line.back,
+          line.stillWithThem,
+        ]),
+      ).toEqual([
+        ['STAND-01', '1.0000', '0.0000', '0.0000', '0.0000'],
+        ['VITC-100', '12.0000', '3.0000', '8.0000', '1.0000'],
+      ]);
 
       // Cancelled, it says so, and nothing is to be signed for.
       const other = await raise();

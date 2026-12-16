@@ -19632,11 +19632,19 @@
           },
           "number": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loan",
+              "consignment"
+            ]
           }
         },
         "required": [
           "lentRecordId",
-          "number"
+          "number",
+          "kind"
         ]
       },
       "MovementDocument": {

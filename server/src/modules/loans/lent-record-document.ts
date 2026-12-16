@@ -306,12 +306,13 @@ export function lentRecordDocument(
 /**
  * The goods: before hand-over each item and how many; after, each lot
  * with its expiry and how many left; and once anything is back, closed
- * or sold, how many are sold on a consignment record, back and still with
- * them. On paper a lot is a code to read: no link.
+ * or sold, how many are sold on a consignment record, or on a loan once
+ * any is (CQ6a), back and still with them. On paper a lot is a code to
+ * read: no link.
  */
 function linesTable(record: LentRecordPrint, doc: DocumentText): Content {
   const words = WORDS[record.kind];
-  const sells = record.kind === 'consignment';
+  const sells = record.kind === 'consignment' || record.anySold;
   const item = head(
     doc.label(t({ id: 'documents.item', defaultMessage: 'Item' })),
   );

@@ -302,7 +302,11 @@ describe('ShipmentsList', () => {
       null,
       {
         storeName: 'Kerrisdale Natural Health',
-        reportedFrom: { lentRecordId: 'record-3', number: 'CSG-000003' },
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
       },
       true,
     );

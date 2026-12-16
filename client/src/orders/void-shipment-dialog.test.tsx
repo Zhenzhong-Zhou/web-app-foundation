@@ -122,7 +122,11 @@ describe('VoidShipmentDialog', () => {
         orderId="order-1"
         shipment={SHIPMENT}
         orderClosed={false}
-        reportedFrom={{ lentRecordId: 'record-3', number: 'CSG-000003' }}
+        reportedFrom={{
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        }}
         storeName="Kerrisdale Natural Health"
         onClose={() => undefined}
         onVoided={() => undefined}
@@ -135,6 +139,32 @@ describe('VoidShipmentDialog', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/can ship again/)).not.toBeInTheDocument();
+  });
+
+  it('warns of a sale a loan’s partner bought in its own words, naming the partner, never “the store” (CQ6a)', () => {
+    render(
+      <VoidShipmentDialog
+        open
+        orderId="order-1"
+        shipment={SHIPMENT}
+        orderClosed={false}
+        reportedFrom={{
+          lentRecordId: 'record-4',
+          number: 'LN-000004',
+          kind: 'loan',
+        }}
+        storeName="Kerrisdale Natural Health"
+        onClose={() => undefined}
+        onVoided={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'Only for a report that was wrong. The goods go back to Kerrisdale Natural Health on LN-000004, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If Kerrisdale Natural Health sent goods back, take a return instead.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/the store/)).not.toBeInTheDocument();
   });
 
   describe('in Vancouver', () => {

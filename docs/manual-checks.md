@@ -7929,6 +7929,22 @@ sold, numbered by a series of their own.
   CSG-000003）。一份清单包含几张寄售单时，这是正常的。"; in Français:
   "… sous SO-…, sur CSG-000003. C’est normal quand un même relevé
   couvre plusieurs bons de consignation."
+- **MC-4724** *(ADR-099 amended, R15; CQ6a)* Report sold on a loan a
+  partner holds. As the demo Owner, open the late loan with Northside
+  Pharmacy: no Report sold… button beside Take back…; under More, Report
+  sold… comes after Close what will not come back…. Open it: the same
+  dialog as a consignment record's, with no Next report due. Report 2
+  gummies sold at any price: the page lands at its title, the lines show
+  Sold 2 beside Lent and Still with them 2 lower, Sales reported lists
+  the sale, and Print shows Sold beside Back. Open the sale: "reported
+  sold from lent record LN-…", a link back; Take a return's Put it in
+  offers no "With Northside Pharmacy" (cancel it); Void shipment's
+  warning says "If Northside Pharmacy sent goods back", not "the
+  store". Delete the draft invoice and void the shipment: the loan
+  reads as before, Sold gone, the sale greyed and undone. Open the loan
+  with Priya, our own people: More has no Report sold…. In 中文: 更多 里有
+  “登记售出…”，销售单上 “由借出单 LN-… 登记售出”; in Français: « déclarée
+  vendue sur le bon de prêt LN-… ».
 
 ## Regressions
 
@@ -11443,3 +11459,5 @@ first.
 - 2026-12-16: ADR-099 amended, the amber line for a report number recorded
   on another record of the store names that record (CS25a): MC-4723
   added.
+- 2026-12-16: ADR-099 amended, Report sold on a loan a partner holds,
+  under More, without the day (CQ6a): MC-4724 added.

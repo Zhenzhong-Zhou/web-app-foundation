@@ -1016,6 +1016,194 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
   });
 });
 
+describe('LentRecordPage, a loan a partner holds, part of it bought (CQ6a)', () => {
+  const MAY_REPORT = [
+    'stock.view',
+    'stock.move',
+    'orders.create',
+    'orders.ship',
+  ];
+
+  it('offers Report sold… under More, after Close, never as a button; its dialog has no Next report due, the save sends no day, and the page lands at its title', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderPage(LENT, [...MAY_REPORT, 'stock.adjust']);
+    server.use(
+      http.get('/api/v1/lent-records/lr-12/report-sold', () =>
+        HttpResponse.json({
+          reportSold: {
+            placeName: 'With Acme Retail',
+            currency: 'CAD',
+            sameReport: null,
+            sameReports: null,
+            invoiceMakers: null,
+            lines: [
+              {
+                lineId: 'line-1',
+                variantId: 'v-1',
+                sku: 'VITC-100',
+                tracksLots: true,
+                stillWithThem: '9.0000',
+                lots: [],
+                unitPrice: '9.0000',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      ),
+      http.post(
+        '/api/v1/lent-records/lr-12/report-sold',
+        async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({
+            reportedSale: {
+              orderId: 'so-42',
+              orderNumber: 'SO-000042',
+              shipmentId: 'sh-42',
+              invoiceId: 'inv-51',
+              invoiceMakers: null,
+              recordClosed: false,
+              expiredLots: [],
+            },
+          });
+        },
+      ),
+    );
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(
+      screen.queryByRole('button', { name: 'Report sold…' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take back…' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const items = (await screen.findAllByRole('menuitem')).map(
+      (item) => item.textContent,
+    );
+    expect(items.indexOf('Report sold…')).toBe(
+      items.indexOf('Close what will not come back…') + 1,
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Report sold…' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Report sold · LN-000012 · Acme Retail',
+    });
+    await user.type(
+      await within(dialog).findByRole('textbox', { name: 'Sold of VITC-100' }),
+      '2',
+    );
+    expect(within(dialog).queryByLabelText(/Next report due/)).toBeNull();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Report sold' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'LN-000012' })).toHaveFocus(),
+    );
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).not.toHaveProperty('expectedBack');
+    expect(sent[0]).toMatchObject({
+      lines: [
+        { lineId: 'line-1', quantity: '2', unitPrice: '9', currency: 'CAD' },
+      ],
+    });
+  });
+
+  it('offers no Report sold… on a loan our own people hold, nor to a role that may not make and ship a sale, and no line about it', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPage(
+      {
+        ...LENT,
+        partnerId: null,
+        partnerName: null,
+        whoAndWhere: 'Maria, sales car',
+      },
+      MAY_REPORT,
+    );
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(
+      (await screen.findAllByRole('menuitem')).map((item) => item.textContent),
+    ).not.toContain('Report sold…');
+    unmount();
+
+    renderPage(LENT, ['stock.view', 'stock.move']);
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(
+      (await screen.findAllByRole('menuitem')).map((item) => item.textContent),
+    ).not.toContain('Report sold…');
+    expect(
+      screen.queryByText(/Your role does not include reporting goods sold/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reads Sold beside Lent once the partner bought some, and lists the sale under Sales reported; a loan with none sold has no Sold', async () => {
+    const bought: LentRecordDetail = {
+      ...LENT,
+      lines: [
+        {
+          ...LENT.lines[0]!,
+          sold: '2.0000',
+          stillWithThem: '7.0000',
+          lots: [
+            LENT.lines[0]!.lots[0]!,
+            {
+              ...LENT.lines[0]!.lots[1]!,
+              sold: '2.0000',
+              stillWithThem: '2.0000',
+            },
+          ],
+        },
+      ],
+      sales: [
+        {
+          ...CONSIGNED.sales[0]!,
+          reportNumber: null,
+          quantities: [{ unitOfMeasure: 'each', quantity: '2.0000' }],
+        },
+      ],
+    };
+    const { unmount } = renderPage(bought, ['stock.view', 'orders.view']);
+    const lines = await screen.findByRole('table', { name: 'What is lent' });
+    expect(
+      within(lines)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Item',
+      'Lot',
+      'Lent',
+      'Sold',
+      'Back',
+      'Closed',
+      'Still with them',
+    ]);
+    const row = within(lines).getByRole('row', { name: /VC-0402/ });
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .slice(2)
+        .map((cell) => cell.textContent),
+    ).toEqual(['7', '2', '3', '0', '2']);
+    const section = screen.getByRole('region', { name: 'Sales reported' });
+    expect(
+      within(section).getByRole('link', { name: 'SO-000036' }),
+    ).toHaveAttribute('href', '/orders/so-36');
+    unmount();
+
+    renderPage(LENT, ['stock.view', 'orders.view']);
+    const plain = await screen.findByRole('table', { name: 'What is lent' });
+    expect(
+      within(plain)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).not.toContain('Sold');
+    expect(
+      screen.queryByRole('region', { name: 'Sales reported' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('LentRecordPage on a phone (review 35)', () => {
   beforeEach(() => {
     atWidth(390);

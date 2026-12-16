@@ -842,11 +842,16 @@ follows is what the order itself allows.
   MC-4720
 - **A sale a store reported names its consignment record** on its page,
   "reported sold from consignment record CSG-000003", a link back to
-  it; shipped whole by the report, it asks no pick list.
+  it; one a loan's partner bought names its lent record, "reported sold
+  from lent record LN-000004". Shipped whole by the report, it asks no
+  pick list. Its void's warning names the record and, for a loan, the
+  partner where a store's says "the store".
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-reads.e2e-spec.ts) "names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "names the consignment record a sale was reported from, a link to it" ·
-  MC-4711
+  [test](../../client/src/orders/order-detail-page.test.tsx) "names the lent record a sale a loan’s partner bought was reported from" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns of a sale a loan’s partner bought in its own words, naming the partner, never “the store” (CQ6a)" ·
+  MC-4711 · MC-4724
 - **Another organization's shipment is not found.**
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
   [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization shipment"

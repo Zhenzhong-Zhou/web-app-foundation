@@ -102,6 +102,8 @@ Two amber lines never refuse a report: a report number already recorded for this
 
 A wrong report is undone on the sale, never on the record. Delete its draft invoice, or void it if it was issued, then press **Void** on the sale’s shipment and say why: the goods go back to the store’s place, **Sold** falls and the sale is cancelled. The report stays under **Sales reported**, shown as undone, and **Undo hand-over** is refused while anything stands reported sold. If the store sent goods back after reporting them sold, take a return on the sale instead ([Returns](/return-authorizations)). While the record is open, its **Put it in** offers the store last, With the store (consignment record CSG-…): the goods go back to the store’s place, **Sold** falls and **Still with them** rises, and the credit note is made as usual. Once the record is closed, they come back to a place of ours.
 
+A partner that holds a loan may buy some of it, a demo unit it keeps, say. Report it from the lent record while it is **Lent**: press **More**, then **Report sold…**. The dialog is the same, without **Next report due**, since a report never moves the day a loan is expected back. The same sale, shipment and draft invoice are made; the loan’s lines then show **Sold**, its paper prints it, and the sale’s page names the lent record. Goods the partner sends back after that come back to a place of ours. A loan held by our own people has no **Report sold…**.
+
 ## Borrowed goods {#borrowed}
 
 Borrowed goods are another party’s, kept here. They are never in Stock, On hand or Stock value: only their record holds them, so a count never takes them for yours.

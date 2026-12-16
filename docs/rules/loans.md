@@ -202,19 +202,39 @@ kept is in the [README](README.md).
 
 ## A consignment record, reported sold
 
-- **Report sold is a consignment record's alone,** while it is on
-  consignment: what the store says it sold, line by line, with the
-  store's report number and the day the report sold through. One save
-  makes a confirmed sale to the store at the prices given, its one
-  shipment, whole, out of the store's place, its draft invoice, and the
-  record's Sold; at none still with the store the record closes itself.
-  No pick list is asked for, whatever the organization's choice. A loan,
-  a record to hand over, a closed and a cancelled one are refused,
-  saying why.
+- **Report sold is a consignment record's, and a loan's a partner
+  holds,** while it is on consignment or lent: what the store says it
+  sold, or what the partner kept and pays for, line by line, with a
+  report number and the day the report sold through. One save makes a
+  confirmed sale to the partner at the prices given, its one shipment,
+  whole, out of the partner's place, its draft invoice, and the record's
+  Sold; at none still with the partner the record closes itself. No pick
+  list is asked for, whatever the organization's choice. A loan our own
+  people hold, a record to hand over, a closed and a cancelled one are
+  refused, saying why.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [ADR-097, amended](../adr/0097-expired-lots-and-the-pick-list.md#amendment-december-2026--a-sale-reported-from-a-store-asks-for-no-pick-list-adr-099) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
+- **On a loan a partner holds, Report sold is under More,** for whoever
+  may report sold, with no line saying whom to ask; the same dialog
+  without Next report due: a report never moves the day a loan
+  is expected back, and one that sends it is refused, "A loan’s day back
+  is not moved by a report. Leave Next report due out, and use Move the
+  day… instead.", nothing written. Its lines read Sold once any is, its
+  sales are listed under Sales reported, its paper prints Sold beside
+  Back, and the sale's page names the lent record. Its audit rows carry
+  no kind, as a loan's never do. A customer's return on such a sale
+  comes back to a shelf of ours: the partner's place is offered only on
+  a consignment record.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r15-cd1a-cd2a) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the same sale, shipment and draft invoice as a store’s report, from the partner’s place: Sold rises and Still with them falls on the loan, the books to the cent, the walk agreeing; the sale names the loan by its kind; its void puts the goods back and opens a loan it closed, Lent" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses a next report due sent for a loan, whose day a report never moves, nothing written" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, Sold beside them once the partner buys some (CQ6a), and a cancelled one as cancelled (R9, E5)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers Report sold… under More, after Close, never as a button; its dialog has no Next report due, the save sends no day, and the page lands at its title" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers no Report sold… on a loan our own people hold, nor to a role that may not make and ship a sale, and no line about it" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "reads Sold beside Lent once the partner bought some, and lists the sale under Sales reported; a loan with none sold has no Sold" ·
   [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
 - **Still with them is what left less what is back, closed and sold,**
   worked out by the server in one place; a sale whose shipment is
@@ -236,7 +256,7 @@ kept is in the [README](README.md).
   of {sku} are with {store}." A line not on the record is refused
   above the lines.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a loan, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a loan our own people hold, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses lots by hand that do not add up to the line, or that are more of a lot than is with the store, at its line (R4)"
 - **The draft invoice is made only for a member who may create
   invoices,** of exactly what was reported, at the prices given, with no
@@ -822,7 +842,8 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-close.e2e-spec.ts) "names our own people and their words as whoever received goods they handed out, in the reader’s language, so a recall reaches them (2nd 26)" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "names our own people by their words where goods they held were handed out, as text, never as no recipient (2nd 26)"
 - **Still with them is what left less what is back less what is
-  closed,** less what a store reported sold on a consignment record;
+  closed,** less what a store reported sold on a consignment record, or
+  a partner bought of a loan;
   the record closes itself when nothing is still with them.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
   [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
@@ -1050,11 +1071,12 @@ kept is in the [README](README.md).
   left, its expiry and how many, From the site Take from is in, and no
   warning of a lot that expires before the day expected back; once
   anything is back or closed, Back and Still with you beside each lot,
-  a lot closed being neither. Cancelled, it prints CANCELLED, with
+  a lot closed being neither, and Sold before them once the partner
+  bought any (CQ6a). Cancelled, it prints CANCELLED, with
   neither the line nor the signing block.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--a-ninth-document-goods-on-loan-adr-099) ·
-  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, Sold beside them once the partner buys some (CQ6a), and a cancelled one as cancelled (R9, E5)" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
   [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over) ·
   MC-4608

@@ -15,7 +15,12 @@ import {
   Typography,
 } from '@mui/material';
 import { useRef, useState } from 'react';
-import { defineMessages, type IntlShape, useIntl } from 'react-intl';
+import {
+  defineMessage,
+  defineMessages,
+  type IntlShape,
+  useIntl,
+} from 'react-intl';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 
 import { WhomToAskRead } from '../account/whom-to-ask';
@@ -110,6 +115,12 @@ const NO_TAKE_BACK = defineMessages({
   },
 });
 
+/** Report sold…: a consignment record's button, a loan's under More. */
+const REPORT_SOLD_OPEN = defineMessage({
+  id: 'loans.reportSold.open',
+  defaultMessage: 'Report sold…',
+});
+
 /**
  * Where Report sold…, Take back… and Move the day… would be on a
  * consignment record, to a role without stock.move (ADR-099, amended, A2).
@@ -186,7 +197,9 @@ type Acting =
  * Closing and its undo are stock.adjust's, the rest stock.move's. A
  * consignment record on consignment has Report sold… beside Take back…,
  * its main action, for whoever may also create and ship a sale (ADR-099,
- * amended, R4, A2); a role without one of them is told whom to ask.
+ * amended, R4, A2); a role without one of them is told whom to ask. A
+ * loan a partner holds has it under More, the same dialog without the
+ * day, and its lines Sold once any is (CQ6a).
  */
 export function LentRecordPage() {
   const intl = useIntl();
@@ -247,9 +260,11 @@ export function LentRecordPage() {
     : '/lent-records';
   const canMove = can('stock.move');
   const canAdjust = can('stock.adjust');
-  // Report sold makes a sale and ships it (ADR-099, amended, A2).
+  // Report sold makes a sale and ships it (ADR-099, amended, A2): a
+  // consignment record's, or a loan's a partner holds, under More (CQ6a).
+  const reportable = consignment || record.partnerId !== null;
   const canReport =
-    consignment && canMove && can('orders.create') && can('orders.ship');
+    reportable && canMove && can('orders.create') && can('orders.ship');
   const partlyBack =
     record.status === 'lent' && record.lines.some((line) => !isZero(line.back));
   const anyClosed = record.lines.some((line) => !isZero(line.closed));
@@ -294,6 +309,15 @@ export function LentRecordPage() {
               defaultMessage: 'Close what will not come back…',
             }),
             onSelect: () => setActing('close'),
+          },
+        ]
+      : []),
+    // A loan's partner bought some (CQ6a), as the board orders it.
+    ...(lent && canReport && !consignment
+      ? [
+          {
+            label: intl.formatMessage(REPORT_SOLD_OPEN),
+            onSelect: () => setActing('reportSold'),
           },
         ]
       : []),
@@ -396,7 +420,7 @@ export function LentRecordPage() {
             {lent && canMove && (
               <Button
                 // A consignment record's main action is Report sold… (R4).
-                variant={canReport ? 'outlined' : undefined}
+                variant={consignment && canReport ? 'outlined' : undefined}
                 onClick={openDialog(() => setActing('takeBack'))}
               >
                 {intl.formatMessage({
@@ -405,12 +429,9 @@ export function LentRecordPage() {
                 })}
               </Button>
             )}
-            {lent && canReport && (
+            {lent && consignment && canReport && (
               <Button onClick={openDialog(() => setActing('reportSold'))}>
-                {intl.formatMessage({
-                  id: 'loans.reportSold.open',
-                  defaultMessage: 'Report sold…',
-                })}
+                {intl.formatMessage(REPORT_SOLD_OPEN)}
               </Button>
             )}
           </>
@@ -456,7 +477,7 @@ export function LentRecordPage() {
 
       <Lines record={record} />
 
-      {consignment && <SalesReported record={record} />}
+      <SalesReported record={record} />
 
       <History record={record} />
 
@@ -879,8 +900,10 @@ function Lines({ record }: { record: LentRecordDetail }) {
   const intl = useIntl();
   const toHandOver = record.status === 'to_hand_over';
   const cancelled = record.status === 'cancelled';
-  // A consignment record's lots read Sent and Sold (the board's ②).
+  // A consignment record's lots read Sent and Sold (the board's ②); a
+  // loan's Sold too once its partner bought some (CQ6a).
   const consignment = record.kind === 'consignment';
+  const sells = consignment || record.lines.some((line) => !isZero(line.sold));
 
   const label = (id: keyof typeof LINE_WORDS) =>
     intl.formatMessage(LINE_WORDS[id]);
@@ -943,7 +966,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
                   <TableCell align="right">
                     {label(consignment ? 'sent' : 'lent')}
                   </TableCell>
-                  {consignment && (
+                  {sells && (
                     <TableCell align="right">{label('sold')}</TableCell>
                   )}
                   <TableCell align="right">
@@ -997,7 +1020,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
                     <TableCell align="right">
                       {displayQuantity(lot.quantity)}
                     </TableCell>
-                    {consignment && (
+                    {sells && (
                       <TableCell align="right">
                         {displayQuantity(lot.sold)}
                       </TableCell>
@@ -1059,7 +1082,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
                     <CardLine label={label(consignment ? 'sent' : 'lent')}>
                       {displayQuantity(lot.quantity)}
                     </CardLine>
-                    {consignment && (
+                    {sells && (
                       <CardLine label={label('sold')}>
                         {displayQuantity(lot.sold)}
                       </CardLine>
@@ -1532,7 +1555,7 @@ const SALE_WORDS = defineMessages({
 
 /**
  * A consignment record's Sales reported (ADR-099, amended, R9; board 2's
- * ②): each report, the newest first, with its sale, the store's report
+ * ②), and a loan's once its partner bought some (CQ6a): each report, the newest first, with its sale, the store's report
  * number, the day sold through, how many and its invoice. A report whose
  * shipment was voided stays, greyed and marked undone, as History marks
  * an undone take-back (S29a, CS9a). Nothing while none is reported.

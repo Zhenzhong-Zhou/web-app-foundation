@@ -264,10 +264,9 @@ export class LentRecordsService {
         undoneCloses: closes.undone,
         dayMoves: await dayMovesOf(tx, organizationId, row.id),
         minDaysLeft: row.min_days_left,
-        sales:
-          row.kind === 'consignment'
-            ? await salesOf(tx, organizationId, row.id)
-            : [],
+        // A partner's alone: a store's reports, or what a partner holding
+        // a loan bought (CQ6a); our own people buy nothing.
+        sales: row.partner_id ? await salesOf(tx, organizationId, row.id) : [],
         ...(seesCosts
           ? {
               valueLent:
@@ -1425,8 +1424,8 @@ async function dayMovesOf(
 }
 
 /**
- * The sales a consignment record's store reported (ADR-099, amended, R4,
- * R9), the last first, in one statement: each with its order's number,
+ * The sales a consignment record's store reported, or a loan's partner
+ * bought (ADR-099, amended, R4, R9, CQ6a), the last first, in one statement: each with its order's number,
  * the report number, the day sold through, what it sold by unit, its
  * shipment's invoice still standing (by its one standing index), and once
  * its shipment is voided who voided it, when and why (CS9a).

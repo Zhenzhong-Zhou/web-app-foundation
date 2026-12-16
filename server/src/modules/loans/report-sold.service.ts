@@ -43,6 +43,7 @@ import type {
 } from './dto/report-sold-response.dto';
 import { type Locked, lockRecord } from './hand-over.service';
 import { NO_SUCH_RECORD } from './lent-records.service';
+import { kindOnRow } from './loans-only';
 import { assertMovable, moveDayWithin } from './move-day.service';
 import { recordLots } from './record-lots';
 import {
@@ -87,7 +88,8 @@ const SAME_REPORTS_NAMED = 3;
 
 /**
  * Report sold (ADR-099, amended, R4, R5, CE1, CE4, CE10): a store says
- * what it sold, and one save, the record's row locked first (E7), makes a
+ * what it sold, or a partner holding a loan says what it kept and pays
+ * for (CQ6a), and one save, the record's row locked first (E7), makes a
  * confirmed sale to the store at the prices given, its one shipment,
  * whole, out of the store's place, from the record's own lots there,
  * earliest expiry first or as chosen by hand, an expired lot taken all the
@@ -164,9 +166,9 @@ export class ReportSoldService {
           ),
         );
       if (!row) throw new NotFoundException(NO_SUCH_RECORD());
-      if (row.kind !== 'consignment') throw notConsignment(row);
+      if (!row.partnerId) throw notPartner(row);
       if (row.status !== 'lent') throw notOnConsignment(row);
-      const store = row.partnerId!;
+      const store = row.partnerId;
 
       const timeZone = await timeZoneOf(tx, organizationId);
       const today = todayIn(timeZone);
@@ -268,14 +270,17 @@ export class ReportSoldService {
   /**
    * Report sold (R4): the sale, its shipment, its draft invoice for a
    * member who may create invoices (CE11), and the record's figures, in
-   * one transaction. Refused before anything is written: a record not a
-   * consignment record, or not on consignment (409); a line not on it,
+   * one transaction, on a consignment record or a loan a partner holds
+   * (CQ6a). Refused before anything is written: a loan our own people
+   * hold, or a record not on consignment or lent (409); a next report due
+   * sent for a loan, whose day a report never moves (400); a line not on it,
    * sent twice, with no price or no currency, a lot not one it has at the
    * store or lots not adding up to the line's quantity (400, at its line);
    * more than is still with the store, of a line or of a lot, saying how
    * many are (409, at its line); and whatever the draft refuses, in the
-   * invoice's words. A next report due sent moves the record's day in the
-   * same save (CS8a): a day before today refused, by Move the day's check.
+   * invoice's words. A next report due sent moves a consignment record's
+   * day in the same save (CS8a): a day before today refused, by Move the
+   * day's check.
    */
   async report(
     lentRecordId: string,
@@ -288,9 +293,20 @@ export class ReportSoldService {
     const mayInvoice = await this.mayInvoice(membershipId);
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
       const row = await lockRecord(tx, organizationId, lentRecordId);
-      if (row.kind !== 'consignment') throw notConsignment(row);
+      if (!row.partnerId) throw notPartner(row);
       if (row.status !== 'lent') throw notOnConsignment(row);
-      const store = row.partnerId!;
+      const store = row.partnerId;
+      // A loan's day is the day expected back, which a report leaves to
+      // Move the day… (CQ6a: the same dialog without the day).
+      if (row.kind === 'loan' && input.expectedBack !== undefined) {
+        throw new BadRequestException(
+          t({
+            id: 'loans.reportSold.loanNoDay',
+            defaultMessage:
+              'A loan’s day back is not moved by a report. Leave Next report due out, and use Move the day… instead.',
+          }),
+        );
+      }
 
       // The next report due, where the report moves it (CS8a), held to
       // Move the day's own check; the day it already has is no move and
@@ -485,11 +501,11 @@ export class ReportSoldService {
       };
     });
 
-    // The kind, since a series' prefix may change (step 7), and the sale
-    // and its draft by reference; the report number stays on the sale,
-    // out of the payload (ADR-018).
+    // A consignment record's kind, since a series' prefix may change
+    // (step 7), and the sale and its draft by reference; the report number
+    // stays on the sale, out of the payload (ADR-018).
     recordContext({
-      recordKind: 'consignment',
+      ...kindOnRow(done.row),
       orderId: done.reported.orderId,
       ...(done.reported.invoiceId
         ? { invoiceId: done.reported.invoiceId }
@@ -501,7 +517,7 @@ export class ReportSoldService {
       ...(done.dayMoved ? { expectedBack: done.dayMoved } : {}),
     });
     this.logger.log(
-      `Consignment record ${done.row.number} reported sold as ${done.reported.orderId}, its draft invoice ${done.reported.invoiceId ?? 'still to make'}`,
+      `Lent record ${done.row.number} reported sold as ${done.reported.orderId}, its draft invoice ${done.reported.invoiceId ?? 'still to make'}`,
     );
     return {
       reportedSale: {
@@ -520,21 +536,24 @@ export class ReportSoldService {
   }
 }
 
-/** Why a loan has no Report sold. */
-function notConsignment(row: Locked) {
+/**
+ * Why a loan our own people hold has no Report sold: only a partner buys
+ * what it holds (CQ6a).
+ */
+function notPartner(row: Locked) {
   return new ConflictException(
     t(
       {
-        id: 'loans.reportSold.notConsignment',
+        id: 'loans.reportSold.notPartner',
         defaultMessage:
-          '{number} is a loan, and a loan is not sold. Take the goods back, or close what will not come back.',
+          '{number} is held by our own people, and only goods a partner holds are reported sold. Take the goods back, or close what will not come back.',
       },
       { number: row.number },
     ),
   );
 }
 
-/** Why a consignment record in this status has nothing to report sold. */
+/** Why a record in this status has nothing to report sold. */
 function notOnConsignment(row: Locked) {
   return new ConflictException(
     t(

@@ -641,7 +641,10 @@ test('a record’s Sales reported, a sale: its page, its line naming this record
   await expect(page.getByRole('link', { name: record.number })).toBeVisible();
   await expect(
     page.getByText(
-      saidOn('en', 'orders.subtitle.reportedFrom', { number: record.number }),
+      saidOn('en', 'orders.subtitle.reportedFrom', {
+        kind: 'consignment',
+        number: record.number,
+      }),
     ),
   ).toBeVisible();
 

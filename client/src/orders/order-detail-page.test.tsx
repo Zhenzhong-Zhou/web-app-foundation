@@ -137,7 +137,11 @@ describe('OrderDetailPage lines', () => {
         number: 'SO-000013',
         direction: 'sale',
         status: 'confirmed',
-        reportedFrom: { lentRecordId: 'record-3', number: 'CSG-000003' },
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
       }),
     );
     renderPage();
@@ -148,6 +152,31 @@ describe('OrderDetailPage lines', () => {
     expect(screen.getByRole('link', { name: 'CSG-000003' })).toHaveAttribute(
       'href',
       '/lent-records/record-3',
+    );
+  });
+
+  // CQ6a: a sale a loan's partner bought names its lent record.
+  it('names the lent record a sale a loan’s partner bought was reported from', async () => {
+    serve(
+      order({
+        number: 'SO-000014',
+        direction: 'sale',
+        status: 'confirmed',
+        reportedFrom: {
+          lentRecordId: 'record-4',
+          number: 'LN-000004',
+          kind: 'loan',
+        },
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/reported sold from lent record/),
+    ).toHaveTextContent('reported sold from lent record LN-000004');
+    expect(screen.getByRole('link', { name: 'LN-000004' })).toHaveAttribute(
+      'href',
+      '/lent-records/record-4',
     );
   });
 

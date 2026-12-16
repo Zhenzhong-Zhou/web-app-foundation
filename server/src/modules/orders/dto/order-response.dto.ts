@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import {
   type InvoiceStatus,
+  type LentRecordKind,
   LOT_EXPIRIES,
   type LotExpiry,
   type OrderDirection,
@@ -178,10 +179,14 @@ export class OrderDocuments {
   creditNotes!: OrderCreditRow[];
 }
 
-/** The consignment record a sale was reported from (ADR-099, amended). */
+/**
+ * The record a sale was reported from (ADR-099, amended): a consignment
+ * record, or a loan a partner holds (CQ6a), which its line words by kind.
+ */
 export class OrderReportedFrom {
   lentRecordId!: string;
   number!: string;
+  kind!: LentRecordKind;
 }
 
 export class OrderDetail {
@@ -199,8 +204,9 @@ export class OrderDetail {
   /** Set when this order was raised by duplicating another (ADR-031). */
   duplicatedFromId!: string | null;
   /**
-   * The consignment record a store's report made this sale from, its line
-   * on the sale's page (ADR-099, amended, R9); null for any other order.
+   * The record a report made this sale from, a consignment record's or a
+   * loan's, its line on the sale's page (ADR-099, amended, R9, CQ6a); null
+   * for any other order.
    */
   reportedFrom!: OrderReportedFrom | null;
   /**

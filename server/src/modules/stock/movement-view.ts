@@ -812,6 +812,7 @@ async function documentsOf(
     lent_kind: LentRecordKind | null;
     reported_from_id: string | null;
     reported_from_number: string | null;
+    reported_from_kind: LentRecordKind | null;
   }>(sql`
     select m.id,
       coalesce(po.id, so.id, ro.id) as order_id,
@@ -824,7 +825,8 @@ async function documentsOf(
       lr.number as lent_record_number,
       lr.kind as lent_kind,
       rr.id as reported_from_id,
-      rr.number as reported_from_number
+      rr.number as reported_from_number,
+      rr.kind as reported_from_kind
     from stock_movements m
     left join orders po
       on m.reference_type = 'purchase_order'
@@ -880,10 +882,13 @@ async function documentsOf(
         number: row.order_number,
         lentKind: null,
         reportedFrom:
-          row.reported_from_id && row.reported_from_number
+          row.reported_from_id &&
+          row.reported_from_number &&
+          row.reported_from_kind
             ? {
                 lentRecordId: row.reported_from_id,
                 number: row.reported_from_number,
+                kind: row.reported_from_kind,
               }
             : null,
       });

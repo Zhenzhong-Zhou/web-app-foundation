@@ -445,13 +445,13 @@ export class OrdersService {
           pickingNote: orders.pickingNote,
           duplicatedFromId: orders.duplicatedFromId,
           /**
-           * The consignment record a store's report made this sale from
-           * (ADR-099, amended, R9), its number and id; null for any other
-           * order. One row at most: a sale is reported once.
+           * The record a report made this sale from (ADR-099, amended, R9,
+           * CQ6a), its number, id and kind; null for any other order. One
+           * row at most: a sale is reported once.
            */
           reportedFrom: sql<OrderReportedFrom | null>`(
             select json_build_object(
-              'lentRecordId', r.id, 'number', r.number
+              'lentRecordId', r.id, 'number', r.number, 'kind', r.kind
             )
             from lent_record_sales s
             join lent_records r

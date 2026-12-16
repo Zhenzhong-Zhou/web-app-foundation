@@ -1879,6 +1879,7 @@ export type RecordedMovementEnvelope = {
 export type OrderReportedFrom = {
   lentRecordId: string;
   number: string;
+  kind: 'loan' | 'consignment';
 };
 
 export type MovementDocument = {

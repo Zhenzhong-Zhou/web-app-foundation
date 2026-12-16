@@ -594,11 +594,16 @@ describe('Consignment records: the reads (e2e)', () => {
     const sale = await reported(w, record, '1');
 
     const order = body<{
-      reportedFrom: { lentRecordId: string; number: string } | null;
+      reportedFrom: {
+        lentRecordId: string;
+        number: string;
+        kind: string;
+      } | null;
     }>(await w.org.agent.get(`/v1/orders/${sale.orderId}`).expect(200));
     expect(order.reportedFrom).toEqual({
       lentRecordId: record.id,
       number: record.number,
+      kind: 'consignment',
     });
 
     const other = body<{ order: { id: string } }>(
@@ -809,7 +814,11 @@ describe('Consignment records: the reads (e2e)', () => {
           kind: string;
           number: string | null;
           lentKind: string | null;
-          reportedFrom: { lentRecordId: string; number: string } | null;
+          reportedFrom: {
+            lentRecordId: string;
+            number: string;
+            kind: string;
+          } | null;
         } | null;
       }[];
     }>(
@@ -833,7 +842,11 @@ describe('Consignment records: the reads (e2e)', () => {
       id: sale.orderId,
       number: sale.orderNumber,
       lentKind: null,
-      reportedFrom: { lentRecordId: record.id, number: record.number },
+      reportedFrom: {
+        lentRecordId: record.id,
+        number: record.number,
+        kind: 'consignment',
+      },
     });
 
     const csv = (

@@ -28,7 +28,10 @@ import { setStatus } from './record-piles';
  *   sold no more.
  */
 
-/** A consignment record a shipment's sale was reported from, locked. */
+/**
+ * The record a shipment's sale was reported from, locked: a consignment
+ * record, or a loan a partner holds (CQ6a).
+ */
 export type ReportedFrom = {
   id: string;
   status: LentRecordStatus;
@@ -60,9 +63,10 @@ export async function reportedFrom(
 /**
  * Where a return on the sale `orderId` names may go back to (CE6, CE13):
  * the consignment record it was reported from, while that record is open,
- * with its number and its store's name; null for any other sale, and once
- * the record is closed or cancelled, when the goods come back to a shelf of
- * ours. A subquery for a read's select, read from `ReturnToStore`'s fields.
+ * with its number and its store's name; null for any other sale, a loan's
+ * among them (CQ6a), and once the record is closed or cancelled, when the
+ * goods come back to a shelf of ours. A subquery for a read's select, read
+ * from `ReturnToStore`'s fields.
  */
 export function returnToStoreOf(organizationId: string, orderId: SQL): SQL {
   const org = sql`${organizationId}::uuid`;
@@ -74,6 +78,7 @@ export function returnToStoreOf(organizationId: string, orderId: SQL): SQL {
     join lent_records r
       on r.id = s.lent_record_id
       and r.organization_id = ${org}
+      and r.kind = 'consignment'
       and r.status = 'lent'
     join partners p
       on p.id = r.partner_id
@@ -87,9 +92,9 @@ export function returnToStoreOf(organizationId: string, orderId: SQL): SQL {
  * The record a return names, for goods sent back to its store's place
  * (CE6), its row locked before the codes, as a void locks it (E7); and the
  * partner whose place that is. Refused unless the record is the one the
- * sale `orderId` was reported from, and still open: a closed record is not
- * opened again by a return, whose goods then land on a shelf of ours
- * (CE13).
+ * sale `orderId` was reported from, a consignment record, and still open:
+ * a closed record is not opened again by a return, whose goods then land
+ * on a shelf of ours (CE13), as a loan's always do (CQ6a).
  */
 export async function storeOfReturn(
   tx: Transaction,
@@ -109,6 +114,7 @@ export async function storeOfReturn(
     join lent_records r
       on r.id = s.lent_record_id
       and r.organization_id = ${org}
+      and r.kind = 'consignment'
     where s.organization_id = ${org}
       and s.order_id = ${orderId}::uuid
       and s.lent_record_id = ${lentRecordId}::uuid
@@ -141,7 +147,8 @@ export async function storeOfReturn(
 
 /**
  * After a reported sale's void (R5): its goods are with the store again,
- * so a record the report had closed reads On consignment again.
+ * or with the partner a loan's are, so a record the report had closed
+ * reads On consignment, or Lent, again.
  */
 export async function afterVoid(
   tx: Transaction,

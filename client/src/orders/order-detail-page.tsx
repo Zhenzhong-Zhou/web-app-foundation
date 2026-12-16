@@ -713,7 +713,8 @@ export function OrderDetailPage() {
               </>
             )}
             {/* A sale a store's report made names its consignment record,
-                a link back to it (ADR-099, amended, R9, R11). */}
+                a link back to it (ADR-099, amended, R9, R11); a sale a
+                loan's partner bought, its lent record (CQ6a). */}
             {order.reportedFrom && (
               <>
                 {SEPARATOR}
@@ -721,9 +722,10 @@ export function OrderDetailPage() {
                   {
                     id: 'orders.subtitle.reportedFrom',
                     defaultMessage:
-                      'reported sold from consignment record {number}',
+                      'reported sold from {kind, select, loan {lent record} other {consignment record}} {number}',
                   },
                   {
+                    kind: order.reportedFrom.kind,
                     number: (
                       <Link
                         component={RouterLink}

@@ -651,7 +651,7 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect((await plan(w, second.id, 'ACME-11')).sameReports).toBeNull();
   });
 
-  it('refuses, each saying what to do and nothing written: a loan, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)', async () => {
+  it('refuses, each saying what to do and nothing written: a loan our own people hold, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
     const lineId = record.lines[0].id;
@@ -668,18 +668,22 @@ describe('Consignment records: Report sold (e2e)', () => {
       await w.org.agent
         .post('/v1/lent-records')
         .send({
-          partnerId: w.acme,
+          whoAndWhere: 'Maria, sales car',
           purpose: 'show',
           expectedBack: dayFrom(w.today, 5),
           lines: [{ variantId: w.soap, quantity: '1' }],
         })
         .expect(201),
     ).lentRecord;
-    const notConsignment = await report(w, loan.id, {
+    await w.org.agent
+      .post(`/v1/lent-records/${loan.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    const ourOwn = await report(w, loan.id, {
       lines: [line({ lineId: loan.lines[0].id })],
     }).expect(409);
-    expect(message(notConsignment)).toBe(
-      said('en', 'loans.reportSold.notConsignment', { number: loan.number }),
+    expect(message(ourOwn)).toBe(
+      said('en', 'loans.reportSold.notPartner', { number: loan.number }),
     );
     await w.org.agent
       .get(`/v1/lent-records/${loan.id}/report-sold`)
@@ -2111,6 +2115,157 @@ describe('Consignment records: Report sold (e2e)', () => {
         (await plan(w, record.id)).lines.find((one) => one.sku === 'SOAP')!
           .stillWithThem,
       ).toBe('2.0000');
+    });
+  });
+
+  describe('a loan a partner holds, part of it bought (CQ6a)', () => {
+    /** A loan of `quantity` SOAP to Acme, raised and handed over. */
+    async function lent(w: World, quantity: string): Promise<Record> {
+      const raised = body<{ lentRecord: Record }>(
+        await w.org.agent
+          .post('/v1/lent-records')
+          .send({
+            partnerId: w.acme,
+            purpose: 'show',
+            expectedBack: dayFrom(w.today, 10),
+            lines: [{ variantId: w.soap, quantity }],
+          })
+          .expect(201),
+      ).lentRecord;
+      await w.org.agent
+        .post(`/v1/lent-records/${raised.id}/hand-over`)
+        .send({ fromLocationId: w.main })
+        .expect(204);
+      return read(w, raised.id);
+    }
+
+    it('makes the same sale, shipment and draft invoice as a store’s report, from the partner’s place: Sold rises and Still with them falls on the loan, the books to the cent, the walk agreeing; the sale names the loan by its kind; its void puts the goods back and opens a loan it closed, Lent', async () => {
+      const w = await world();
+      const loan = await lent(w, '8');
+      expect(await plan(w, loan.id)).toMatchObject({
+        lines: [{ sku: 'SOAP', stillWithThem: '8.0000' }],
+        sameReports: null,
+      });
+
+      const sale = await reported(w, loan, '3');
+      expect(sale).toMatchObject({ recordClosed: false, expiredLots: [] });
+      expect(sale.invoiceId).not.toBeNull();
+      // 3 units leave at their pool's average, 5.50: 16.50 of 110.00.
+      expect(await books(w)).toEqual(['17.0000', '93.50']);
+      expect(await atStore(w, w.soap)).toBe('5.0000');
+      expect(await apart(w)).toEqual([]);
+
+      const after = body<{
+        lentRecord: {
+          status: string;
+          lines: { sold: string; stillWithThem: string }[];
+          sales: { orderId: string }[];
+        };
+      }>(
+        await w.org.agent.get(`/v1/lent-records/${loan.id}`).expect(200),
+      ).lentRecord;
+      expect(after.status).toBe('lent');
+      expect(after.lines[0]).toMatchObject({
+        sold: '3.0000',
+        stillWithThem: '5.0000',
+      });
+      expect(after.sales.map((one) => one.orderId)).toEqual([sale.orderId]);
+
+      // A confirmed sale to the partner, shipped whole from its place.
+      const [order] = await db
+        .select()
+        .from(orders)
+        .where(eq(orders.id, sale.orderId));
+      expect(order).toMatchObject({
+        partnerId: w.acme,
+        direction: 'sale',
+        status: 'confirmed',
+      });
+      const [shipment] = await db
+        .select()
+        .from(shipments)
+        .where(eq(shipments.id, sale.shipmentId));
+      expect(shipment.fromLocationId).toBe(
+        await holderPlaceOf(app, w.org, w.acme),
+      );
+
+      // The sale's page names the loan by its kind, and offers no return
+      // to the partner's place: a loan's goods come back to a shelf of ours.
+      const detail = body<{
+        reportedFrom: unknown;
+        returnToStore: unknown;
+      }>(await w.org.agent.get(`/v1/orders/${sale.orderId}`).expect(200));
+      expect(detail.reportedFrom).toEqual({
+        lentRecordId: loan.id,
+        number: loan.number,
+        kind: 'loan',
+      });
+      expect(detail.returnToStore).toBeNull();
+      const [saleLine] = await db
+        .select({ id: orderLines.id })
+        .from(orderLines)
+        .where(eq(orderLines.orderId, sale.orderId));
+      const toPartner = await w.org.agent
+        .post(`/v1/orders/${sale.orderId}/returns`)
+        .send({
+          reason: 'Customer changed their mind',
+          lentRecordId: loan.id,
+          lines: [{ lineId: saleLine.id, quantity: '1' }],
+        })
+        .expect(400);
+      expect(message(toPartner)).toBe(
+        said('en', 'orders.return.notReportedFrom'),
+      );
+
+      // The rest bought too: nothing is with the partner, so the loan
+      // closes; voided, it reads Lent again with the 5 at the place.
+      const rest = await reported(w, loan, '5');
+      expect(rest.recordClosed).toBe(true);
+      expect((await read(w, loan.id)).status).toBe('closed');
+      await undo(w, rest);
+      expect((await read(w, loan.id)).status).toBe('lent');
+      expect(await atStore(w, w.soap)).toBe('5.0000');
+      expect(await books(w)).toEqual(['17.0000', '93.50']);
+      expect(await apart(w)).toEqual([]);
+
+      // Its audit rows carry no kind, as a loan's never have (ADR-099,
+      // amended); the report's names its sale.
+      const [row] = await db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.organizationId, w.org.organizationId),
+            eq(auditLog.action, 'lent_record.sold_reported'),
+            eq(auditLog.resourceId, loan.id),
+          ),
+        )
+        .orderBy(asc(auditLog.createdAt), asc(auditLog.id))
+        .limit(1);
+      expect(row.payload).not.toHaveProperty('recordKind');
+      expect(row.payload).toMatchObject({ items: ['SOAP 3'] });
+    });
+
+    it('refuses a next report due sent for a loan, whose day a report never moves, nothing written', async () => {
+      const w = await world();
+      const loan = await lent(w, '8');
+      const ordersBefore = await db.select({ id: orders.id }).from(orders);
+      const refused = await report(w, loan.id, {
+        expectedBack: dayFrom(w.today, 20),
+        lines: [
+          {
+            lineId: loan.lines[0].id,
+            quantity: '1',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          },
+        ],
+      }).expect(400);
+      expect(message(refused)).toBe(said('en', 'loans.reportSold.loanNoDay'));
+      expect(await db.select({ id: orders.id }).from(orders)).toHaveLength(
+        ordersBefore.length,
+      );
+      expect(await atStore(w, w.soap)).toBe('8.0000');
     });
   });
 });

@@ -113,7 +113,9 @@ const DONE = defineMessages<'drafted' | 'ask' | 'none'>({
  * expiry first; and the next report due, moved forward where it changes
  * (CS8a). One save makes a confirmed sale, its shipment out of the
  * store's place and, for whoever may create invoices, a draft invoice
- * (CE11); a role that may not is told whom to ask before it saves.
+ * (CE11); a role that may not is told whom to ask before it saves. On a
+ * loan a partner holds, the same dialog without the day (CQ6a): a report
+ * never moves the day it is expected back.
  *
  * Three lines at their places: more than is still with them, refused at
  * its field; the same report number again (CE10), amber, asked of the
@@ -137,6 +139,8 @@ export function ReportSoldDialog({
 }) {
   const intl = useIntl();
   const path = `/lent-records/${record.id}/report-sold`;
+  // A loan's day is the day back, never a report's (CQ6a).
+  const hasDay = record.kind === 'consignment';
   const {
     data,
     error: readError,
@@ -381,7 +385,9 @@ export function ReportSoldDialog({
       });
     }
 
-    if (unreadableEntry(FIELD.next)) {
+    if (!hasDay) {
+      // No day to check.
+    } else if (unreadableEntry(FIELD.next)) {
       found[FIELD.next] = intl.formatMessage(WORDS.dayUnreadable);
     } else if (!next) {
       found[FIELD.next] = intl.formatMessage({
@@ -414,7 +420,8 @@ export function ReportSoldDialog({
           body: JSON.stringify({
             ...(asked && { reportNumber: asked }),
             soldThrough,
-            ...(next !== record.expectedBack && { expectedBack: next }),
+            ...(hasDay &&
+              next !== record.expectedBack && { expectedBack: next }),
             lines,
           }),
         });
@@ -748,39 +755,41 @@ export function ReportSoldDialog({
                   </Stack>
                 ))}
 
-            <TextField
-              id={FIELD.next}
-              type="date"
-              required
-              label={intl.formatMessage({
-                id: 'loans.nextReportDue',
-                defaultMessage: 'Next report due',
-              })}
-              value={next}
-              onChange={(event) => {
-                setNext(event.target.value);
-                fields.clear(FIELD.next);
-              }}
-              error={!!errors[FIELD.next]}
-              helperText={
-                errors[FIELD.next] ??
-                (next !== record.expectedBack
-                  ? intl.formatMessage(
-                      {
-                        id: 'loans.reportSold.dayChanged',
-                        defaultMessage:
-                          'It was {day}. The change is kept in History.',
-                      },
-                      { day: formatDay(record.expectedBack) },
-                    )
-                  : undefined)
-              }
-              slotProps={{
-                inputLabel: { shrink: true },
-                htmlInput: { min: today },
-              }}
-              sx={{ maxWidth: rem(288) }}
-            />
+            {hasDay && (
+              <TextField
+                id={FIELD.next}
+                type="date"
+                required
+                label={intl.formatMessage({
+                  id: 'loans.nextReportDue',
+                  defaultMessage: 'Next report due',
+                })}
+                value={next}
+                onChange={(event) => {
+                  setNext(event.target.value);
+                  fields.clear(FIELD.next);
+                }}
+                error={!!errors[FIELD.next]}
+                helperText={
+                  errors[FIELD.next] ??
+                  (next !== record.expectedBack
+                    ? intl.formatMessage(
+                        {
+                          id: 'loans.reportSold.dayChanged',
+                          defaultMessage:
+                            'It was {day}. The change is kept in History.',
+                        },
+                        { day: formatDay(record.expectedBack) },
+                      )
+                    : undefined)
+                }
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  htmlInput: { min: today },
+                }}
+                sx={{ maxWidth: rem(288) }}
+              />
+            )}
 
             {plan && (
               <Typography variant="body2">

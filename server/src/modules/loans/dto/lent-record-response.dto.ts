@@ -331,8 +331,9 @@ export class LentRecordDetail {
    */
   minDaysLeft!: number | null;
   /**
-   * The sales its store reported, the last first, a voided one among
-   * them (ADR-099, amended, R9); none on a loan.
+   * The sales its store reported, or a loan's partner bought (CQ6a), the
+   * last first, a voided one among them (ADR-099, amended, R9); none on a
+   * loan our own people hold.
    */
   sales!: LentRecordSale[];
   /**
