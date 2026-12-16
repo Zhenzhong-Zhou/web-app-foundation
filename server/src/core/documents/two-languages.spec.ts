@@ -25,8 +25,9 @@ import { type DocumentText, documentText } from './document-text';
 import { pageFooter } from './sheet';
 
 /**
- * The nine documents, each drawn from the values a customer, a
- * supplier, whoever holds goods lent or whoever lent goods reads, chosen
+ * The ten documents, each drawn from the values a customer, a
+ * supplier, whoever holds goods lent or on consignment or whoever lent
+ * goods reads, chosen
  * so that none is printed anywhere else on its paper: what "a value
  * printed once" is checked against (#747).
  */
@@ -313,12 +314,14 @@ const supplierReturn: SupplierReturnPrint = {
 /** Handed over, part of it back, its paper with every field (ADR-099, R9). */
 const goodsOnLoan: LentRecordPrint = {
   number: 'LN-000012',
+  kind: 'loan',
   status: 'lent',
   createdAt: new Date('2026-11-28T18:00:00Z'),
   handedOver: true,
   settledInPart: true,
   purpose: 'show',
   expectedBack: '2026-12-16',
+  asOf: '2026-12-15',
   theirReference: 'REP-4471',
   contact: 'Li Wei · 604-555-0142',
   note: 'Bring back the case too',
@@ -339,8 +342,50 @@ const goodsOnLoan: LentRecordPrint = {
       lotCode: 'VC-0402',
       expiresAt: '2027-03-01',
       quantity: '12.0000',
+      sold: '0.0000',
       back: '8.0000',
       stillWithThem: '4.0000',
+    },
+  ],
+};
+
+/**
+ * Sent to a store, part of it sold and part back: its statement with
+ * every field, as of the day printed (ADR-099, amended, R10, CE3).
+ */
+const goodsOnConsignment: LentRecordPrint = {
+  number: 'CSG-000003',
+  kind: 'consignment',
+  status: 'lent',
+  createdAt: new Date('2026-10-30T18:00:00Z'),
+  handedOver: true,
+  settledInPart: true,
+  purpose: null,
+  expectedBack: '2027-01-08',
+  asOf: '2026-12-14',
+  theirReference: 'CON-2210',
+  contact: 'Dana Li · 604-555-0188',
+  note: 'Keep on the front shelf',
+  receivedBy: 'D. Li',
+  language: 'en',
+  secondLanguage: null,
+  seller: SELLER,
+  shipFrom: { name: 'Main', address: ADDRESS },
+  holderName: 'Harbour Health',
+  holderAddress: { ...ADDRESS, line1: '88 Water Street' },
+  whoAndWhere: null,
+  lines: [
+    {
+      sku: 'FOCUS-60CT',
+      description: 'Focus capsules',
+      secondDescription: null,
+      unitOfMeasure: 'bottle',
+      lotCode: 'L-2610-02',
+      expiresAt: '2027-10-01',
+      quantity: '24.0000',
+      sold: '18.0000',
+      back: '1.0000',
+      stillWithThem: '5.0000',
     },
   ],
 };
@@ -402,6 +447,8 @@ const DOCUMENTS = {
   'supplier return': (doc: DocumentText) =>
     supplierReturnDocument(supplierReturn, doc),
   'goods on loan': (doc: DocumentText) => lentRecordDocument(goodsOnLoan, doc),
+  'goods on consignment': (doc: DocumentText) =>
+    lentRecordDocument(goodsOnConsignment, doc),
   'goods borrowed': (doc: DocumentText) =>
     borrowedRecordDocument(goodsBorrowed, doc),
 };
@@ -453,7 +500,7 @@ describe('a document in one language', () => {
    * language's way included: each file under __text__/ was written from the
    * documents as they were before it, and a change never rewrites one.
    */
-  it('prints each of the nine as before, in English and in Chinese', async () => {
+  it('prints each of the ten as before, in English and in Chinese', async () => {
     for (const name of NAMES) {
       for (const language of ['en', 'zh-Hans'] as const) {
         const file = `${name.replaceAll(' ', '-')}.${language}.txt`;
@@ -555,6 +602,17 @@ describe('a document in two languages', () => {
       'Bring back the case too',
       'W. Li',
     ],
+    'goods on consignment': [
+      '2026-10-30',
+      'CON-2210',
+      '2026-12-14',
+      'Dana Li · 604-555-0188',
+      '2027-01-08',
+      'L-2610-02',
+      '2027-10-01',
+      'Keep on the front shelf',
+      'D. Li',
+    ],
     'goods borrowed': [
       '2026-11-20',
       'Loan 7731',
@@ -571,7 +629,7 @@ describe('a document in two languages', () => {
   const timesIn = (words: string, value: string) =>
     words.split(value).length - 1;
 
-  it('prints each value of the nine once, its dates as YYYY-MM-DD', () => {
+  it('prints each value of the ten once, its dates as YYYY-MM-DD', () => {
     for (const name of NAMES) {
       for (const doc of [englishChinese, chineseEnglish]) {
         // A value's spaces do not break: counted as the spaces they show.
@@ -663,6 +721,26 @@ describe('a document in two languages', () => {
         'These goods remain the property of Acme Naturals. They are lent, not sold, and are to be given back by the day above.',
         '以上货物仍归 Acme Naturals 所有，为借出而非出售，请于上述日期前归还。',
       ]),
+    );
+    // Goods on consignment's: who sends them, the statement's day and its
+    // figures, and the store's own block, each label in both (CE3).
+    expect(runs('goods on consignment', englishChinese)).toEqual(
+      expect.arrayContaining([
+        'Goods on consignment / 寄售单',
+        'As of / 截至 2026-12-14',
+        'FROM / 发货方',
+        'NEXT REPORT DUE / 下次对账日',
+        'Sent / 交出',
+        'Sold / 已售出',
+        'Back / 已取回',
+        'Still with you / 仍在您处',
+        'These goods remain the property of Acme Naturals until sold.',
+        '售出之前，货物仍归 Acme Naturals 所有。',
+        'CONFIRMED BY THE STORE / 对方确认以上数量',
+      ]),
+    );
+    expect(runs('goods on consignment', englishChinese)).not.toEqual(
+      expect.arrayContaining(['WHY / 用途']),
     );
     // Borrowed goods' too: the owner's line names both parties once each.
     expect(runs('goods borrowed', englishChinese)).toEqual(

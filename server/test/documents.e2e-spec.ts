@@ -11,7 +11,10 @@ import { runInTenantContext } from '../src/database/tenant-context';
 import { borrowedRecordDocument } from '../src/modules/loans/borrowed-record-document';
 import { BorrowedRecordPrintService } from '../src/modules/loans/borrowed-record-print.service';
 import { lentRecordDocument } from '../src/modules/loans/lent-record-document';
-import { LentRecordPrintService } from '../src/modules/loans/lent-record-print.service';
+import {
+  type LentRecordPrint,
+  LentRecordPrintService,
+} from '../src/modules/loans/lent-record-print.service';
 import { returnAuthorizationDocument } from '../src/modules/return-authorizations/return-authorization-document';
 import type { ReturnAuthorizationPrint } from '../src/modules/return-authorizations/return-authorization-print.service';
 import { supplierReturnDocument } from '../src/modules/supplier-returns/supplier-return-document';
@@ -1146,6 +1149,236 @@ describe('Documents as PDF (e2e)', () => {
         .get(`/v1/lent-records/${record.id}/pdf`)
         .expect(409);
       expect(body<{ code: string }>(refused).code).toBe('item_name_missing');
+    });
+
+    /**
+     * A consignment record's paper, Goods on consignment (ADR-099,
+     * amended, R10, CE3): the same record for Acme, a store, raised with
+     * no why, its day the next report due.
+     */
+    describe('Goods on consignment', () => {
+      const consign = (raise: (payload?: object) => Promise<{ id: string }>) =>
+        raise({ kind: 'consignment', purpose: undefined });
+
+      it('prints each field and no price: no why and the next report due, items before hand-over, their lots Sent after, and once anything is sold or back the store’s statement as of today, Sold beside Back, with a third block for the store; a cancelled one as cancelled (R10, CE3)', async () => {
+        const { org, north, shelf, today, expires, raise } =
+          await lentWorld('alpha');
+        await org.agent
+          .patch('/v1/organization')
+          .send({ baseCurrency: 'CAD' })
+          .expect(204);
+        const record = await consign(raise);
+        const english = documentText('en', null, 'CA', 'UTC');
+        const words = async (id = record.id) =>
+          wordsOf(lentRecordDocument(await printOf(org, id), english));
+        const figures = (print: LentRecordPrint) =>
+          print.lines.map((line) => [
+            line.sku,
+            line.quantity,
+            line.sold,
+            line.back,
+            line.stillWithThem,
+          ]);
+
+        // To hand over: the items and how many, the next report due where
+        // a loan has why and the day expected back.
+        const raised = await printOf(org, record.id);
+        expect([raised.number, raised.kind, raised.purpose]).toEqual([
+          'CSG-000001',
+          'consignment',
+          null,
+        ]);
+        const before = await words();
+        for (const field of [
+          'Goods on consignment',
+          'CSG-000001',
+          `Date ${english.dayOf(raised.createdAt)}`,
+          'Your reference REP-4471',
+          'FROM',
+          raised.seller.name,
+          'HELD BY',
+          'Acme Retail',
+          '88 Harbour Road',
+          'Li Wei · 604-555-0142',
+          'NEXT REPORT DUE',
+          english.day(dayFrom(today, 10)),
+          'Vitamin C',
+          'VITC-100',
+          'Display stand',
+          'STAND-01',
+          'Quantity',
+          '12 each',
+          '1 each',
+          'Note: Bring back the case too',
+          `These goods remain the property of ${raised.seller.name} until sold.`,
+          'HANDED OVER BY',
+          'RECEIVED BY',
+        ]) {
+          expect(before, field).toContain(field);
+        }
+        for (const field of [
+          'Goods on loan',
+          'WHY',
+          'EXPECTED BACK',
+          'They are lent',
+          'VC-0402',
+          'Sent',
+          'Sold',
+          'Still with you',
+          'As of',
+          'CONFIRMED BY THE STORE',
+        ]) {
+          expect(before, field).not.toContain(field);
+        }
+        expect(JSON.stringify(raised)).not.toMatch(
+          /price|currency|amount|value/i,
+        );
+
+        // Handed over: each lot that left, Sent, and no statement yet.
+        await org.agent
+          .post(`/v1/lent-records/${record.id}/hand-over`)
+          .send({ fromLocationId: north, receivedBy: 'W. Li' })
+          .expect(204);
+        const sent = await printOf(org, record.id);
+        const after = await words();
+        for (const field of [
+          'Sent',
+          'VC-0402',
+          english.day(expires),
+          '12 each',
+          'North depot',
+          '42 Depot Road',
+          'W. Li',
+        ]) {
+          expect(after, field).toContain(field);
+        }
+        for (const field of [
+          'Lent',
+          'Sold',
+          'Still with you',
+          'As of',
+          'CONFIRMED BY THE STORE',
+        ]) {
+          expect(after, field).not.toContain(field);
+        }
+        expect(figures(sent)).toEqual([
+          ['STAND-01', '1.0000', '0.0000', '0.0000', '1.0000'],
+          ['VITC-100', '12.0000', '0.0000', '0.0000', '12.0000'],
+        ]);
+        expect(sent.settledInPart).toBe(false);
+
+        // 5 reported sold: the store's statement, as of today, with the
+        // three blocks to sign, and still no price.
+        const lines = body<{
+          lentRecord: {
+            lines: { id: string; sku: string; lots: { lotId: string }[] }[];
+          };
+        }>(await org.agent.get(`/v1/lent-records/${record.id}`).expect(200))
+          .lentRecord.lines;
+        const vitamin = lines.find((line) => line.sku === 'VITC-100')!;
+        await org.agent
+          .post(`/v1/lent-records/${record.id}/report-sold`)
+          .send({
+            soldThrough: today,
+            lines: [
+              {
+                lineId: vitamin.id,
+                quantity: '5',
+                unitPrice: '5.50',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201);
+        const reported = await printOf(org, record.id);
+        const statement = await words();
+        for (const field of [
+          'Sent',
+          'Sold',
+          'Back',
+          'Still with you',
+          `As of ${english.day(today)}`,
+          'CONFIRMED BY THE STORE',
+        ]) {
+          expect(statement, field).toContain(field);
+        }
+        expect(statement.split('Name in print')).toHaveLength(4);
+        expect(statement).not.toMatch(/\$|CAD|5\.50/);
+        expect(reported.asOf).toBe(today);
+        expect(reported.settledInPart).toBe(true);
+        expect(figures(reported)).toEqual([
+          ['STAND-01', '1.0000', '0.0000', '0.0000', '1.0000'],
+          ['VITC-100', '12.0000', '5.0000', '0.0000', '7.0000'],
+        ]);
+
+        // 2 taken back: Back beside Sold, Still with you less both.
+        await org.agent
+          .post(`/v1/lent-records/${record.id}/take-back`)
+          .send({
+            piles: [
+              {
+                lineId: vitamin.id,
+                lotId: vitamin.lots[0].lotId,
+                quantity: '2',
+                condition: 'good',
+                toLocationId: shelf,
+              },
+            ],
+          })
+          .expect(204);
+        expect(figures(await printOf(org, record.id))).toEqual([
+          ['STAND-01', '1.0000', '0.0000', '0.0000', '1.0000'],
+          ['VITC-100', '12.0000', '5.0000', '2.0000', '5.0000'],
+        ]);
+
+        // Cancelled, it says so in its own words, nothing to sign for.
+        const other = await consign(raise);
+        await org.agent.post(`/v1/lent-records/${other.id}/cancel`).expect(204);
+        const cancelled = await words(other.id);
+        expect(cancelled).toContain(
+          'CANCELLED — nothing is on consignment on this record',
+        );
+        expect(cancelled).not.toContain('RECEIVED BY');
+        expect(cancelled).not.toContain('These goods remain the property');
+      });
+
+      it('prints in the store’s two languages, and answers a refused link with the readable page back to the record (R10, ADR-054)', async () => {
+        const { org, acme, raise } = await lentWorld('alpha');
+        await org.agent
+          .patch(`/v1/partners/${acme}`)
+          .send({ documentLanguage: 'zh-Hans', documentSecondLanguage: 'en' })
+          .expect(204);
+        const record = await consign(raise);
+
+        const print = await printOf(org, record.id);
+        const words = wordsOf(
+          lentRecordDocument(
+            print,
+            documentText(print.language, print.secondLanguage, 'CA', 'UTC'),
+          ),
+        );
+        expect(words).toContain('寄售单 / Goods on consignment');
+        expect(words).toContain('下次对账日 / NEXT REPORT DUE');
+        expect(words).toContain(print.expectedBack);
+        expect(words).not.toMatch(/\d{4}年/);
+
+        // An item with no Chinese name where one is required: the link
+        // opened in the browser reads a page, its way back the record.
+        await org.agent
+          .patch('/v1/organization')
+          .send({ requiredNameLanguages: ['zh-Hans'] })
+          .expect(204);
+        const refused = await org.agent
+          .get(`/v1/lent-records/${record.id}/pdf`)
+          .set({ 'Sec-Fetch-Mode': 'navigate' })
+          .expect(409);
+        expect(refused.headers['content-type']).toBe(
+          'text/html; charset=utf-8',
+        );
+        expect(refused.text).toContain(
+          `href="${process.env.CLIENT_URL ?? ''}/lent-records/${record.id}"`,
+        );
+      });
     });
   });
   describe('Borrowed goods', () => {

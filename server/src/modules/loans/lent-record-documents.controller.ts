@@ -11,7 +11,10 @@ import {
 import { printableLentRecord } from './lent-record-document';
 import { LentRecordPrintService } from './lent-record-print.service';
 
-/** A lent record's paper, Goods on loan, to travel with the goods (R9). */
+/**
+ * A lent record's paper, Goods on loan, or Goods on consignment for a
+ * consignment record, to travel with the goods (ADR-099, R9; amended, R10).
+ */
 @Controller({ path: 'lent-records/:id/pdf', version: '1' })
 export class LentRecordDocumentsController {
   constructor(

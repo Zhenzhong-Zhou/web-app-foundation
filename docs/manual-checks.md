@@ -7615,6 +7615,29 @@ sold, numbered by a series of their own.
   and Save numbering: refused, "Lent records and consignment records
   would print the same numbers. Give each its own prefix.", nothing
   saved. In Français: Bons de consignation; in 中文: 寄售单.
+- **MC-4702** *(ADR-099 amended, R10, CE3; ADR-071 amended)* Goods on
+  consignment, a consignment record's paper, opened by Print on the
+  record's page. As the demo Owner, raise a consignment record for a
+  store with an address, with their reference, a contact and a note, an
+  item by lot and one without, and press Print: a new tab opens Goods on
+  consignment and its CSG- number, the day it was raised and Your
+  reference; From, the organization; Held by, the store at its address
+  and the contact; no Why; Next report due, the day; each item and how
+  many, no lot yet; the boxed line "These goods remain the property of …
+  until sold."; Handed over by and Received by; no price anywhere. Hand
+  it over and open it again: a row for each lot with its expiry and
+  Sent, and no Sold, no As of. Report part of it sold and open it again:
+  Sold, Back and Still with you beside each row, As of today's date
+  under Your reference, and a third block, Confirmed by the store, under
+  Received by, the three stacked, each with Name in print, Signature and
+  Date. A cancelled record reads "CANCELLED — nothing is on consignment
+  on this record", with no boxed line and no signing block. Set the
+  store's documents to 中文 then English: 寄售单 / Goods on consignment,
+  发货方 / From, 下次对账日 / Next report due, 截至 / As of, 交出 / Sent,
+  已售出 / Sold, 仍在您处 / Still with you, 对方确认以上数量 / Confirmed by
+  the store, each value once, every date like 2026-12-05. In Français:
+  Marchandises en consignation, Expéditeur, Prochain relevé prévu, En
+  date du, Remis, Vendu, Encore chez vous, Confirmé par le magasin.
 
 ## Regressions
 
@@ -11077,3 +11100,5 @@ first.
   added.
 - 2026-12-15: ADR-099 amended, consignment out: section 47 and MC-4701
   added, Numbering's series for consignment records.
+- 2026-12-15: ADR-099 amended, Goods on consignment, a consignment
+  record's paper and the store's statement: MC-4702 added.

@@ -11,7 +11,12 @@ import {
   siteOf,
 } from '../../core/documents/parties';
 import { documentLanguages } from '../../core/organizations/document-languages';
-import type { LentPurpose, LentRecordStatus } from '../../database/schema';
+import { todayOf } from '../../core/organizations/time-zone';
+import type {
+  LentPurpose,
+  LentRecordKind,
+  LentRecordStatus,
+} from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { namedLines } from '../invoices/line-names';
 import { onlySite, siteAbove } from '../locations/sites';
@@ -34,6 +39,8 @@ export interface LentRecordPrintLine {
   expiresAt: string | null;
   /** What the record lends before hand-over; what left, after. */
   quantity: string;
+  /** Null before hand-over; none on a loan. */
+  sold: string | null;
   /** Null before hand-over. */
   back: string | null;
   /** Null before hand-over. */
@@ -41,23 +48,33 @@ export interface LentRecordPrintLine {
 }
 
 /**
- * A lent record as its paper, Goods on loan, draws it (ADR-099, R9, E5),
- * read as it stands today. No price, no value: the paper travels with the
- * goods, and whoever may see the record may print it.
+ * A lent record as its paper draws it, Goods on loan, or Goods on
+ * consignment for a consignment record (ADR-099, R9, E5; amended, R10,
+ * CE3), read as it stands today. No price, no value: the paper travels
+ * with the goods, and whoever may see the record may print it.
  */
 export interface LentRecordPrint {
   number: string;
+  kind: LentRecordKind;
   status: LentRecordStatus;
   createdAt: Date;
   /** Whether a hand-over stands: lots, and what is back, are known. */
   handedOver: boolean;
   /**
-   * Whether anything has come back or been closed since: the paper is then
-   * also the holder's statement, Back and Still with you beside each line.
+   * Whether anything has come back, been closed or been reported sold
+   * since: the paper is then also the holder's statement, Back and Still
+   * with you beside each line, and Sold on a consignment record's.
    */
   settledInPart: boolean;
-  purpose: LentPurpose;
+  /** None on a consignment record, which has no why. */
+  purpose: LentPurpose | null;
+  /** The day expected back, or a consignment record's next report due. */
   expectedBack: string;
+  /**
+   * The organization's today, the day the paper is printed: a
+   * consignment record's statement is as of it (CE3).
+   */
+  asOf: string;
   /** The holder's own number for it, a repair shop's ticket. */
   theirReference: string | null;
   contact: string | null;
@@ -81,12 +98,12 @@ export interface LentRecordPrint {
 }
 
 /**
- * Reads a lent record for its paper (ADR-099, R9): its number and dates,
- * where the goods leave from and who holds them, why, and each item, by
- * lot once handed over with what is back and still with them. Items named
- * in the holder's document languages, or the organization's for our own
- * people, refused by the purchase order's rule where a required name is
- * missing (ADR-054).
+ * Reads a lent record for its paper (ADR-099, R9; amended, R10): its
+ * number, kind and dates, where the goods leave from and who holds them,
+ * why, and each item, by lot once handed over with what is sold, back and
+ * still with them. Items named in the holder's document languages, or the
+ * organization's for our own people, refused by the purchase order's rule
+ * where a required name is missing (ADR-054).
  */
 @Injectable()
 export class LentRecordPrintService {
@@ -98,12 +115,13 @@ export class LentRecordPrintService {
       const { rows: records } = await tx.execute<{
         id: string;
         number: string;
+        kind: LentRecordKind;
         status: LentRecordStatus;
         created_at: Date;
         partner_id: string | null;
         partner_name: string | null;
         who_and_where: string | null;
-        purpose: LentPurpose;
+        purpose: LentPurpose | null;
         contact: string | null;
         expected_back: string;
         their_reference: string | null;
@@ -111,7 +129,7 @@ export class LentRecordPrintService {
         from_location_id: string | null;
         received_by: string | null;
       }>(sql`
-        select r.id, r.number, r.status, r.created_at, r.partner_id,
+        select r.id, r.number, r.kind, r.status, r.created_at, r.partner_id,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
           r.from_location_id, r.received_by
@@ -147,6 +165,7 @@ export class LentRecordPrintService {
         lot_code: string | null;
         expires_at: string | null;
         quantity: string;
+        sold: string | null;
         back: string | null;
         still: string | null;
       }>(
@@ -155,6 +174,7 @@ export class LentRecordPrintService {
             select f.line_id, l.sku, v.unit_of_measure,
               lt.code as lot_code, lt.expires_at::text as expires_at,
               f.lent::numeric(18, 4)::text as quantity,
+              f.sold::numeric(18, 4)::text as sold,
               f.back::numeric(18, 4)::text as back,
               f.still::numeric(18, 4)::text as still
             from (${recordLots(organizationId, record.id)}) f
@@ -172,7 +192,8 @@ export class LentRecordPrintService {
           : sql`
             select l.id as line_id, l.sku, v.unit_of_measure,
               null as lot_code, null as expires_at,
-              l.quantity::text as quantity, null as back, null as still
+              l.quantity::text as quantity, null as sold, null as back,
+              null as still
             from lent_record_lines l
             join product_variants v
               on v.id = l.variant_id
@@ -185,6 +206,7 @@ export class LentRecordPrintService {
 
       return {
         number: record.number,
+        kind: record.kind,
         status: record.status,
         createdAt: new Date(record.created_at),
         handedOver,
@@ -194,6 +216,7 @@ export class LentRecordPrintService {
         ),
         purpose: record.purpose,
         expectedBack: record.expected_back,
+        asOf: await todayOf(tx, organizationId),
         theirReference: record.their_reference,
         contact: record.contact,
         note: record.note,
@@ -223,6 +246,7 @@ export class LentRecordPrintService {
           lotCode: row.lot_code,
           expiresAt: row.expires_at,
           quantity: row.quantity,
+          sold: row.sold,
           back: row.back,
           stillWithThem: row.still,
         })),

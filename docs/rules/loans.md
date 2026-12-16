@@ -373,6 +373,33 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-reads.e2e-spec.ts) "reads each line’s Sold and the sales reported with their invoices, a voided one kept with who, when and why; a lot flagged by the store’s minimum days left, a loan’s by its day (R9, CS3a, CS9a)" ·
   [test](../../server/test/consignment-reads.e2e-spec.ts) "names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)"
 
+## A consignment record's paper, Goods on consignment
+
+- **A consignment record prints Goods on consignment,** a lent record's
+  paper in its own words: From, the organization sending the goods; no
+  why; Next report due where a loan's says Expected back; Sent where it
+  says Lent; and the line that the goods remain the organization's
+  property until sold. To hand over, it lists each item and how many;
+  once handed over, each lot that left. Once anything is sold, back or
+  closed it is the store's statement: Sold, Back and Still with you
+  beside each lot, as of the day printed in the organization's days,
+  and a third block under Handed over by and Received by, Confirmed by
+  the store, a name in print, a signature and a date. Cancelled, it
+  prints CANCELLED, nothing on consignment, with neither the line nor
+  the blocks.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-paper-is-also-the-statement-ce3) ·
+  [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--an-eleventh-document-goods-on-consignment-adr-099) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: no why and the next report due, items before hand-over, their lots Sent after, and once anything is sold or back the store’s statement as of today, Sold beside Back, with a third block for the store; a cancelled one as cancelled (R10, CE3)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
+  MC-4702
+- **It has no price and prints as a loan's does:** for whoever may see
+  the record, in the store's document languages, a label in each and
+  its value once, an item missing a required name refused. A refused
+  link answers with a page whose way back is the record.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-paper-is-also-the-statement-ce3) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the store’s two languages, and answers a refused link with the readable page back to the record (R10, ADR-054)" ·
+  MC-4702
+
 ## A lent record, handed over
 
 - **Hand over proposes each line's lots and shelves from the place
@@ -946,7 +973,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--a-ninth-document-goods-on-loan-adr-099) ·
   [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
   [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over) ·
   MC-4608
 - **It has no price, so whoever may see the record may print it,** with
@@ -1137,7 +1164,7 @@ kept is in the [README](README.md).
   signing block, and its page offers no Print.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, Given back and Still with us once anything is given back or lost, and a cancelled one as cancelled (R14)" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
   [test](../../client/e2e/lent-and-borrowed.spec.ts) "a borrowed record’s Print opens its paper in a new tab (review 14, K12)" ·
   [test](../../client/src/loans/borrowed-record-page.test.tsx) "cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)" ·
   [Help](../../client/src/help/guides/en/loans.md#borrowed-goods-borrowed) ·

@@ -25,13 +25,91 @@ import {
   sideBySide,
   signingBlock,
 } from '../../core/documents/sheet';
-import { t } from '../../i18n/translate';
+import type { LentRecordKind } from '../../database/schema';
+import { t, type Translatable } from '../../i18n/translate';
 import type { LentRecordPrint } from './lent-record-print.service';
 
-const TITLE = t({
-  id: 'documents.goodsOnLoan',
-  defaultMessage: 'Goods on loan',
-});
+/**
+ * Where the two kinds' papers say different things (ADR-099, amended,
+ * R10, CE3): Goods on consignment is Goods on loan with the goods the
+ * organization's until sold, sent rather than lent, from whoever sends
+ * them, and the next report due where a loan's goods are expected back.
+ */
+const WORDS: Record<
+  LentRecordKind,
+  {
+    title: Translatable;
+    cancelled: Translatable;
+    from: Translatable;
+    day: Translatable;
+    /** The quantity that left, once handed over. */
+    left: Translatable;
+    stillWithYou: Translatable;
+    property: (organization: string) => Translatable;
+  }
+> = {
+  loan: {
+    title: t({ id: 'documents.goodsOnLoan', defaultMessage: 'Goods on loan' }),
+    cancelled: t({
+      id: 'documents.goodsOnLoan.cancelled',
+      defaultMessage: 'CANCELLED — nothing is lent on this record',
+    }),
+    from: t({ id: 'documents.goodsOnLoan.from', defaultMessage: 'From' }),
+    day: t({
+      id: 'documents.goodsOnLoan.expectedBack',
+      defaultMessage: 'Expected back',
+    }),
+    left: t({ id: 'documents.goodsOnLoan.lent', defaultMessage: 'Lent' }),
+    stillWithYou: t({
+      id: 'documents.goodsOnLoan.stillWithYou',
+      defaultMessage: 'Still with you',
+    }),
+    property: (organization) =>
+      t(
+        {
+          id: 'documents.goodsOnLoan.property',
+          defaultMessage:
+            'These goods remain the property of {organization}. They are lent, not sold, and are to be given back by the day above.',
+        },
+        { organization },
+      ),
+  },
+  consignment: {
+    title: t({
+      id: 'documents.goodsOnConsignment',
+      defaultMessage: 'Goods on consignment',
+    }),
+    cancelled: t({
+      id: 'documents.goodsOnConsignment.cancelled',
+      defaultMessage: 'CANCELLED — nothing is on consignment on this record',
+    }),
+    from: t({
+      id: 'documents.goodsOnConsignment.from',
+      defaultMessage: 'From',
+    }),
+    day: t({
+      id: 'documents.goodsOnConsignment.nextReportDue',
+      defaultMessage: 'Next report due',
+    }),
+    left: t({
+      id: 'documents.goodsOnConsignment.sent',
+      defaultMessage: 'Sent',
+    }),
+    stillWithYou: t({
+      id: 'documents.goodsOnConsignment.stillWithYou',
+      defaultMessage: 'Still with you',
+    }),
+    property: (organization) =>
+      t(
+        {
+          id: 'documents.goodsOnConsignment.property',
+          defaultMessage:
+            'These goods remain the property of {organization} until sold.',
+        },
+        { organization },
+      ),
+  },
+};
 
 /**
  * A lent record as a PDF, Goods on loan (ADR-099, R9, E5), as the first
@@ -48,6 +126,12 @@ const TITLE = t({
  * expected back is not warned of here: the paper is for the holder to
  * sign. Cancelled, it prints as cancelled.
  *
+ * A consignment record's, Goods on consignment (amended, R10, CE3), says
+ * WORDS' own where they differ, has no why and its next report due in
+ * the day's place; once anything is sold or back it gives Sold beside
+ * Back, as of the day it is printed, and a third block where the store
+ * confirms the figures, so it is also the store's statement.
+ *
  * Its heading, parties and Note block are a copy of
  * borrowedRecordDocument's, kept so (review 52): the two papers name their
  * parties and lines differently. Extracted with the loans' other copies, filed
@@ -58,28 +142,21 @@ export function lentRecordDocument(
   doc: DocumentText,
 ): Drawing {
   const content: Content[] = [];
+  const words = WORDS[record.kind];
   // When it was raised, in the organization's zone (ADR-072).
   const raised = doc.dayOf(record.createdAt);
   const cancelled = record.status === 'cancelled';
+  // The store's statement: its figures as of the day printed (CE3).
+  const statement = record.kind === 'consignment' && record.settledInPart;
 
   // A paper found later must not pass for goods that left.
   if (cancelled) {
-    content.push(
-      banner(
-        doc.label(
-          t({
-            id: 'documents.goodsOnLoan.cancelled',
-            defaultMessage: 'CANCELLED — nothing is lent on this record',
-          }),
-        ),
-        [],
-      ),
-    );
+    content.push(banner(doc.label(words.cancelled), []));
   }
 
   content.push(
     masthead(
-      doc.label(TITLE),
+      doc.label(words.title),
       run(record.number, { fontSize: 15, bold: true }),
       [
         doc.labelled({
@@ -105,6 +182,15 @@ export function lentRecordDocument(
             }),
             value: record.theirReference,
           }),
+        statement &&
+          doc.labelled({
+            phrase: t(
+              { id: 'documents.asOf', defaultMessage: 'As of {date}' },
+              { date: doc.day(record.asOf) },
+            ),
+            label: t({ id: 'documents.asOf.label', defaultMessage: 'As of' }),
+            value: doc.day(record.asOf),
+          }),
       ],
     ),
   );
@@ -114,16 +200,11 @@ export function lentRecordDocument(
     sideBySide([
       // The organization at the site the goods leave from; the registered
       // address while it has none.
-      block(
-        doc.label(
-          t({ id: 'documents.goodsOnLoan.from', defaultMessage: 'From' }),
-        ),
-        [
-          seller.name,
-          shipFrom?.name,
-          ...addressLines(addressParts(shipFrom?.address ?? seller.address)),
-        ],
-      ),
+      block(doc.label(words.from), [
+        seller.name,
+        shipFrom?.name,
+        ...addressLines(addressParts(shipFrom?.address ?? seller.address)),
+      ]),
       // A partner at its address, or our own people in their words; then
       // whom to call, as typed.
       block(
@@ -137,22 +218,19 @@ export function lentRecordDocument(
         ],
       ),
     ]),
+    // A consignment record has no why (R10).
     sideBySide([
-      block(
-        doc.label(
-          t({ id: 'documents.goodsOnLoan.why', defaultMessage: 'Why' }),
-        ),
-        [doc.label(LENT_PURPOSE_WORDS[record.purpose])],
-      ),
-      block(
-        doc.label(
-          t({
-            id: 'documents.goodsOnLoan.expectedBack',
-            defaultMessage: 'Expected back',
-          }),
-        ),
-        [doc.day(record.expectedBack)],
-      ),
+      ...(record.purpose
+        ? [
+            block(
+              doc.label(
+                t({ id: 'documents.goodsOnLoan.why', defaultMessage: 'Why' }),
+              ),
+              [doc.label(LENT_PURPOSE_WORDS[record.purpose])],
+            ),
+          ]
+        : []),
+      block(doc.label(words.day), [doc.day(record.expectedBack)]),
     ]),
   );
 
@@ -178,18 +256,7 @@ export function lentRecordDocument(
   // and nothing is to be signed for.
   if (!cancelled) {
     content.push(
-      notice(
-        doc.lines(
-          t(
-            {
-              id: 'documents.goodsOnLoan.property',
-              defaultMessage:
-                'These goods remain the property of {organization}. They are lent, not sold, and are to be given back by the day above.',
-            },
-            { organization: seller.name },
-          ),
-        ),
-      ),
+      notice(doc.lines(words.property(seller.name))),
       signingBlock(
         doc,
         t({ id: 'documents.nameInPrint', defaultMessage: 'Name in print' }),
@@ -211,6 +278,25 @@ export function lentRecordDocument(
         // day stay to be written.
         record.receivedBy,
       ),
+      // Where the store confirms the statement's figures, the three
+      // blocks stacked (S44a).
+      ...(statement
+        ? [
+            signingBlock(
+              doc,
+              t({
+                id: 'documents.nameInPrint',
+                defaultMessage: 'Name in print',
+              }),
+              t({
+                id: 'documents.goodsOnConsignment.confirmedBy',
+                defaultMessage: 'Confirmed by the store',
+              }),
+              // Written by hand, its lines level with the other two's.
+              null,
+            ),
+          ]
+        : []),
     );
   }
 
@@ -219,11 +305,13 @@ export function lentRecordDocument(
 
 /**
  * The goods: before hand-over each item and how many; after, each lot
- * with its expiry and how many left; and once anything is back or
- * closed, how many are back and still with them. On paper a lot is a
- * code to read: no link.
+ * with its expiry and how many left; and once anything is back, closed
+ * or sold, how many are sold on a consignment record, back and still with
+ * them. On paper a lot is a code to read: no link.
  */
 function linesTable(record: LentRecordPrint, doc: DocumentText): Content {
+  const words = WORDS[record.kind];
+  const sells = record.kind === 'consignment';
   const item = head(
     doc.label(t({ id: 'documents.item', defaultMessage: 'Item' })),
   );
@@ -258,31 +346,31 @@ function linesTable(record: LentRecordPrint, doc: DocumentText): Content {
     item,
     head(doc.label(t({ id: 'documents.lot', defaultMessage: 'Lot' }))),
     head(doc.label(t({ id: 'documents.expires', defaultMessage: 'Expires' }))),
-    head(
-      doc.label(
-        t({ id: 'documents.goodsOnLoan.lent', defaultMessage: 'Lent' }),
-      ),
-      'right',
-    ),
+    head(doc.label(words.left), 'right'),
   ];
   if (settled) {
-    widths.push('auto', 'auto');
+    widths.push(...(sells ? ['auto'] : []), 'auto', 'auto');
     header.push(
+      ...(sells
+        ? [
+            head(
+              doc.label(
+                t({
+                  id: 'documents.goodsOnConsignment.sold',
+                  defaultMessage: 'Sold',
+                }),
+              ),
+              'right',
+            ),
+          ]
+        : []),
       head(
         doc.label(
           t({ id: 'documents.goodsOnLoan.back', defaultMessage: 'Back' }),
         ),
         'right',
       ),
-      head(
-        doc.label(
-          t({
-            id: 'documents.goodsOnLoan.stillWithYou',
-            defaultMessage: 'Still with you',
-          }),
-        ),
-        'right',
-      ),
+      head(doc.label(words.stillWithYou), 'right'),
     );
   }
   return linesOf(
@@ -293,7 +381,13 @@ function linesTable(record: LentRecordPrint, doc: DocumentText): Content {
       cell(line.lotCode ?? NO_VALUE),
       cell(line.expiresAt ? doc.day(line.expiresAt) : NO_VALUE),
       cell(quantityWithUnit(doc, line.quantity, line.unitOfMeasure), 'right'),
-      ...(settled ? [figure(line.back), figure(line.stillWithThem)] : []),
+      ...(settled
+        ? [
+            ...(sells ? [figure(line.sold)] : []),
+            figure(line.back),
+            figure(line.stillWithThem),
+          ]
+        : []),
     ]),
   );
 }
@@ -305,7 +399,8 @@ export function printableLentRecord(record: LentRecordPrint): Printable {
     secondLanguage: record.secondLanguage,
     sellerCountry: null,
     name: () => `${record.number}.pdf`,
-    which: (doc) => kindAndNumber(doc.label(TITLE), record.number),
+    which: (doc) =>
+      kindAndNumber(doc.label(WORDS[record.kind].title), record.number),
     draw: (doc) => lentRecordDocument(record, doc),
   };
 }
