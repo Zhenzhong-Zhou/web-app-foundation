@@ -47,6 +47,7 @@ const TO_HAND_OVER: LentRecordDetail = {
       lots: [],
       back: '0',
       closed: '0',
+      sold: '0',
       stillWithThem: '0',
     },
   ],
@@ -56,6 +57,8 @@ const TO_HAND_OVER: LentRecordDetail = {
   undoneTakeBacks: [],
   undoneCloses: [],
   dayMoves: [],
+  minDaysLeft: null,
+  sales: [],
 };
 
 const LENT: LentRecordDetail = {
@@ -79,6 +82,7 @@ const LENT: LentRecordDetail = {
           quantity: '5.0000',
           back: '0.0000',
           closed: '0.0000',
+          sold: '0.0000',
           stillWithThem: '5.0000',
           expired: true,
           expiresBeforeDue: false,
@@ -90,6 +94,7 @@ const LENT: LentRecordDetail = {
           quantity: '7.0000',
           back: '3.0000',
           closed: '0.0000',
+          sold: '0.0000',
           stillWithThem: '4.0000',
           expired: false,
           expiresBeforeDue: false,

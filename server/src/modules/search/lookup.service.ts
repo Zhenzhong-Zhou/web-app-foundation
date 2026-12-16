@@ -28,6 +28,7 @@ import {
   documentNumbering,
   type DocumentType,
   invoices,
+  type LentRecordKind,
   lentRecords,
   type LotExpiry,
   lots,
@@ -113,6 +114,11 @@ export interface LookupResult {
   coverFileId: string | null;
   /** An item's type, for its icon (#546); null for every other kind. */
   type: ProductType | null;
+  /**
+   * A lent record's kind, a loan or a consignment record, so its row is
+   * worded by it (ADR-099, amended); null for every other kind.
+   */
+  lentKind: LentRecordKind | null;
   /** Found by similarity, after the exact matches (a typo). */
   close: boolean;
 }
@@ -202,6 +208,7 @@ const NONE = {
   productId: sql<string | null>`null::uuid`,
   coverFileId: sql<string | null>`null::uuid`,
   type: sql<ProductType | null>`null::text`,
+  lentKind: sql<LentRecordKind | null>`null::text`,
 };
 
 /**
@@ -343,6 +350,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(orders)
             .innerJoin(
@@ -405,6 +413,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(invoices)
             .innerJoin(
@@ -453,6 +462,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(creditNotes)
             .innerJoin(
@@ -507,6 +517,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(lots)
             .innerJoin(
@@ -566,6 +577,7 @@ export class LookupService {
               coverFileId: coverOf(),
               // Its type, for its icon where it has no cover (#546).
               type: sql<ProductType>`${products.type}`,
+              lentKind: NONE.lentKind,
             })
             .from(productVariants)
             .innerJoin(
@@ -617,6 +629,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(partners)
             .where(
@@ -657,6 +670,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(productionOrders)
             .innerJoin(
@@ -704,6 +718,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(returnAuthorizations)
             .innerJoin(
@@ -755,6 +770,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(supplierReturns)
             .innerJoin(
@@ -815,6 +831,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: lentRecords.kind,
             })
             .from(lentRecords)
             .leftJoin(
@@ -872,6 +889,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(borrowedRecords)
             .innerJoin(

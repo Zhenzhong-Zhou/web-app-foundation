@@ -30,10 +30,18 @@ const LATE: LentRecordSummary = {
   whoAndWhere: null,
   purpose: 'show',
   expectedBack: '2026-12-06',
+  sentOn: null,
   daysLate: 3,
   dayMoves: 2,
   quantities: [
-    { unitOfMeasure: 'each', quantity: '13.0000', stillWithThem: '5.0000' },
+    {
+      unitOfMeasure: 'each',
+      quantity: '13.0000',
+      handedOver: '5.0000',
+      sold: '0.0000',
+      back: '0.0000',
+      stillWithThem: '5.0000',
+    },
   ],
   lineCount: 2,
   raisedOn: '2026-11-28',
@@ -55,7 +63,14 @@ const TO_HAND_OVER: LentRecordSummary = {
   daysLate: null,
   dayMoves: 0,
   quantities: [
-    { unitOfMeasure: 'each', quantity: '8.0000', stillWithThem: '0.0000' },
+    {
+      unitOfMeasure: 'each',
+      quantity: '8.0000',
+      handedOver: '0.0000',
+      sold: '0.0000',
+      back: '0.0000',
+      stillWithThem: '0.0000',
+    },
   ],
   lineCount: 1,
 };

@@ -60,7 +60,7 @@ import type {
   HandOverPlaces,
   LentRecordHandOver,
 } from './dto/lent-record-response.dto';
-import { daysToDue, expiresBeforeDue } from './due-back';
+import { daysHeldTo, expiresBeforeDue } from './due-back';
 import {
   checkedLines,
   NO_SUCH_RECORD,
@@ -1178,10 +1178,7 @@ async function proposing(
   const today = await todayOf(tx, organizationId);
   return {
     today,
-    days:
-      heldTo.kind === 'consignment'
-        ? (heldTo.minDaysLeft ?? 0)
-        : await daysToDue(tx, today, heldTo.expectedBack),
+    days: await daysHeldTo(tx, today, heldTo),
     held: await heldForSales(tx, organizationId, today, lines),
   };
 }

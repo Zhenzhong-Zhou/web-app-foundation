@@ -4,6 +4,7 @@ import { addDays, daysBetween } from '../../common/today';
 import type { Transaction } from '../../database/database.module';
 import type {
   BorrowedRecordStatus,
+  LentRecordKind,
   LentRecordStatus,
 } from '../../database/schema';
 import { shortDated } from '../stock/not-expired';
@@ -22,6 +23,28 @@ export async function daysToDue(
     select (${expectedBack}::date - ${today}::date)::int as days
   `);
   return rows[0].days;
+}
+
+/**
+ * The days a record's lots must have left (ADR-099, S6a, S11a; amended,
+ * CE9, CS3a): a loan's to its day expected back (daysToDue); a
+ * consignment record's its store's minimum days left, 0, none, where the
+ * store asks none. Hand over's proposal, Take from's figures and the
+ * record's lot flag read this one rule.
+ */
+export async function daysHeldTo(
+  tx: Transaction,
+  today: string,
+  record: {
+    kind: LentRecordKind;
+    expectedBack: string;
+    /** The store's, read for a consignment record; never a loan's. */
+    minDaysLeft: number | null;
+  },
+): Promise<number> {
+  return record.kind === 'consignment'
+    ? (record.minDaysLeft ?? 0)
+    : daysToDue(tx, today, record.expectedBack);
 }
 
 /**

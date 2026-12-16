@@ -47,6 +47,7 @@ import type {
   OrderDetail,
   OrderPage,
   OrderQuantities,
+  OrderReportedFrom,
 } from './dto/order-response.dto';
 import type { OrderFulfillment } from './order-fulfillment';
 import { latestPrint, pickListOf } from './pick-lists';
@@ -441,6 +442,22 @@ export class OrdersService {
           note: orders.note,
           pickingNote: orders.pickingNote,
           duplicatedFromId: orders.duplicatedFromId,
+          /**
+           * The consignment record a store's report made this sale from
+           * (ADR-099, amended, R9), its number and id; null for any other
+           * order. One row at most: a sale is reported once.
+           */
+          reportedFrom: sql<OrderReportedFrom | null>`(
+            select json_build_object(
+              'lentRecordId', r.id, 'number', r.number
+            )
+            from lent_record_sales s
+            join lent_records r
+              on r.id = s.lent_record_id
+              and r.organization_id = ${organizationId}::uuid
+            where s.organization_id = ${organizationId}::uuid
+              and s.order_id = ${orders.id}
+          )`,
           deliverToId: orders.deliverToId,
           deliverToName: locations.name,
 

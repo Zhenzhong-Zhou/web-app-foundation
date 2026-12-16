@@ -16,6 +16,7 @@ import { assertOwnIds } from '../../database/own-ids';
 import {
   type CloseOutcome,
   type DocumentType,
+  type InvoiceStatus,
   type LentPurpose,
   type LentRecordKind,
   lentRecordLines,
@@ -41,6 +42,8 @@ import type {
   LentRecordDetail,
   LentRecordLine,
   LentRecordLot,
+  LentRecordSale,
+  LentRecordSaleQuantity,
   LentRecordTakeBack,
   LentRecordUndoneClose,
   LentRecordUndoneHandOver,
@@ -49,7 +52,7 @@ import type {
 import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
-import { daysLateOf, daysToDue, expiresBeforeDue } from './due-back';
+import { daysHeldTo, daysLateOf, expiresBeforeDue } from './due-back';
 import { refuseLinesWithParts } from './line-parts';
 import { recordLots } from './record-lots';
 import { valueLent } from './value-lent';
@@ -184,8 +187,13 @@ export class LentRecordsService {
         handed_over_at: Date | null;
         handed_over_by_name: string | null;
         received_by: string | null;
+        min_days_left: number | null;
       }>(sql`
         select r.id, r.number, r.kind, r.status, r.partner_id,
+          -- The store's minimum days left, a consignment record's lots
+          -- are held to (CS3a); a loan's are held to its day.
+          case when r.kind = 'consignment' then p.min_days_left end
+            as min_days_left,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
           u.name as raised_by_name, r.created_at, r.cancelled_at,
@@ -241,7 +249,11 @@ export class LentRecordsService {
           organizationId,
           row.id,
           row.status === 'to_hand_over',
-          row.expected_back,
+          {
+            kind: row.kind,
+            expectedBack: row.expected_back,
+            minDaysLeft: row.min_days_left,
+          },
           locale,
         ),
         takeBacks: takeBacks.standing,
@@ -250,6 +262,11 @@ export class LentRecordsService {
         undoneTakeBacks: takeBacks.undone,
         undoneCloses: closes.undone,
         dayMoves: await dayMovesOf(tx, organizationId, row.id),
+        minDaysLeft: row.min_days_left,
+        sales:
+          row.kind === 'consignment'
+            ? await salesOf(tx, organizationId, row.id)
+            : [],
         ...(seesCosts
           ? {
               valueLent:
@@ -994,7 +1011,7 @@ async function linesOf(
   organizationId: string,
   lentRecordId: string,
   withFree: boolean,
-  expectedBack: string,
+  heldTo: HeldTo,
   locale: Locale,
 ): Promise<LentRecordLine[]> {
   const org = sql`${organizationId}::uuid`;
@@ -1011,6 +1028,7 @@ async function linesOf(
     asked_lot_code: string | null;
     back: string;
     closed: string;
+    sold: string;
     still_with_them: string;
   }>(sql`
     select lrl.id, lrl.variant_id, product_variants.product_id, lrl.sku,
@@ -1020,6 +1038,7 @@ async function linesOf(
       lrl.asked_lot_id, asked.code as asked_lot_code,
       coalesce(g.back, 0)::numeric(18, 4)::text as back,
       coalesce(g.closed, 0)::numeric(18, 4)::text as closed,
+      coalesce(g.sold, 0)::numeric(18, 4)::text as sold,
       coalesce(g.still, 0)::numeric(18, 4)::text as still_with_them
     from lent_record_lines lrl
     join product_variants
@@ -1033,7 +1052,7 @@ async function linesOf(
       and asked.organization_id = lrl.organization_id
     left join (
       select f.line_id, sum(f.back) as back, sum(f.closed) as closed,
-        sum(f.still) as still
+        sum(f.sold) as sold, sum(f.still) as still
       from (${recordLots(organizationId, lentRecordId)}) f
       group by f.line_id
     ) g on g.line_id = lrl.id
@@ -1045,7 +1064,7 @@ async function linesOf(
   const free = withFree
     ? await freeNowOf(tx, organizationId, lentRecordId)
     : new Map<string, string>();
-  const lots = await lotsOf(tx, organizationId, lentRecordId, expectedBack);
+  const lots = await lotsOf(tx, organizationId, lentRecordId, heldTo);
 
   return rows.map((row) => ({
     id: row.id,
@@ -1060,26 +1079,34 @@ async function linesOf(
     lots: lots.get(row.id) ?? [],
     back: row.back,
     closed: row.closed,
+    sold: row.sold,
     stillWithThem: row.still_with_them,
   }));
 }
 
 /**
+ * What a record's lots are held to on its read, as Hand over holds them
+ * (daysHeldTo): a loan's day expected back, a consignment record's
+ * store's minimum days left (ADR-099, amended, CS3a).
+ */
+type HeldTo = Parameters<typeof daysHeldTo>[2];
+
+/**
  * What left on each line at Hand over, by lot, earliest expiry first
  * (R3): each lot once, whatever shelves it left from, with how many of it
- * are back and still with them (R4), whether it has expired and whether
- * it expires before the day expected back, worked out now from its
- * expiry and that day, never kept (S6a, S11a).
+ * are back, closed, sold and still with them (R4, R5), whether it has
+ * expired and whether it is short of what the record holds it to,
+ * worked out now from its expiry, never kept (S6a, S11a; CS3a).
  */
 async function lotsOf(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
-  expectedBack: string,
+  heldTo: HeldTo,
 ): Promise<Map<string, LentRecordLot[]>> {
   const org = sql`${organizationId}::uuid`;
   const today = await todayOf(tx, organizationId);
-  const days = await daysToDue(tx, today, expectedBack);
+  const days = await daysHeldTo(tx, today, heldTo);
   const { rows } = await tx.execute<{
     line_id: string;
     lot_id: string | null;
@@ -1088,6 +1115,7 @@ async function lotsOf(
     quantity: string;
     back: string;
     closed: string;
+    sold: string;
     still_with_them: string;
     expired: boolean;
     expires_before_due: boolean;
@@ -1097,6 +1125,7 @@ async function lotsOf(
       f.lent::numeric(18, 4)::text as quantity,
       f.back::numeric(18, 4)::text as back,
       f.closed::numeric(18, 4)::text as closed,
+      f.sold::numeric(18, 4)::text as sold,
       f.still::numeric(18, 4)::text as still_with_them,
       not ${notExpired(today)} as expired,
       ${expiresBeforeDue(today, days)} as expires_before_due
@@ -1117,6 +1146,7 @@ async function lotsOf(
       quantity: row.quantity,
       back: row.back,
       closed: row.closed,
+      sold: row.sold,
       stillWithThem: row.still_with_them,
       expired: row.expired,
       expiresBeforeDue: row.expires_before_due,
@@ -1390,6 +1420,98 @@ async function dayMovesOf(
         : null,
     movedByName: row.moved_by_name,
     movedAt: new Date(row.created_at),
+  }));
+}
+
+/**
+ * The sales a consignment record's store reported (ADR-099, amended, R4,
+ * R9), the last first, in one statement: each with its order's number,
+ * the report number, the day sold through, what it sold by unit, its
+ * shipment's invoice still standing (by its one standing index), and once
+ * its shipment is voided who voided it, when and why (CS9a).
+ */
+async function salesOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<LentRecordSale[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    order_id: string;
+    order_number: string;
+    report_number: string | null;
+    sold_through: string;
+    quantities: LentRecordSaleQuantity[];
+    invoice_id: string | null;
+    invoice_number: string | null;
+    invoice_status: InvoiceStatus | null;
+    reported_by_name: string;
+    created_at: Date;
+    voided_at: Date | null;
+    voided_by_name: string | null;
+    void_reason: string | null;
+  }>(sql`
+    select s.order_id, o.number as order_number, s.report_number,
+      s.sold_through::text as sold_through,
+      (
+        select coalesce(json_agg(json_build_object(
+          'unitOfMeasure', q.unit_of_measure,
+          'quantity', q.quantity::numeric(18, 4)::text
+        ) order by q.quantity desc, q.unit_of_measure), '[]'::json)
+        from (
+          select pv.unit_of_measure, sum(sl.quantity) as quantity
+          from lent_record_sale_lots sl
+          join lent_record_lines l
+            on l.id = sl.lent_record_line_id
+            and l.organization_id = ${org}
+          join product_variants pv
+            on pv.id = l.variant_id
+            and pv.organization_id = ${org}
+          where sl.organization_id = ${org}
+            and sl.sale_id = s.id
+          group by pv.unit_of_measure
+        ) q
+      ) as quantities,
+      i.id as invoice_id, i.number as invoice_number,
+      i.status as invoice_status,
+      u.name as reported_by_name, s.created_at,
+      sh.voided_at, vu.name as voided_by_name, sh.void_reason
+    from lent_record_sales s
+    join orders o
+      on o.id = s.order_id
+      and o.organization_id = ${org}
+    join shipments sh
+      on sh.id = s.shipment_id
+      and sh.organization_id = ${org}
+    join users u on u.id = s.reported_by
+    left join users vu on vu.id = sh.voided_by
+    left join invoices i
+      on i.shipment_id = s.shipment_id
+      and i.organization_id = ${org}
+      and i.status <> 'voided'
+    where s.organization_id = ${org}
+      and s.lent_record_id = ${lentRecordId}::uuid
+    order by s.created_at desc, s.id desc
+  `);
+  return rows.map((row) => ({
+    orderId: row.order_id,
+    orderNumber: row.order_number,
+    reportNumber: row.report_number,
+    soldThrough: row.sold_through,
+    quantities: row.quantities,
+    invoice:
+      row.invoice_id && row.invoice_status
+        ? {
+            id: row.invoice_id,
+            number: row.invoice_number,
+            status: row.invoice_status,
+          }
+        : null,
+    reportedByName: row.reported_by_name,
+    reportedAt: new Date(row.created_at),
+    voidedAt: row.voided_at && new Date(row.voided_at),
+    voidedByName: row.voided_by_name,
+    voidReason: row.void_reason,
   }));
 }
 

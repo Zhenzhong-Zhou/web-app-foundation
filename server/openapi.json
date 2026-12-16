@@ -11497,12 +11497,36 @@
             }
           },
           {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sentOn",
+                "-sentOn"
+              ]
+            }
+          },
+          {
             "name": "search",
             "required": false,
             "in": "query",
             "schema": {
               "maxLength": 100,
               "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "loan",
+                "consignment"
+              ]
             }
           },
           {
@@ -11645,6 +11669,27 @@
         ]
       }
     },
+    "/v1/lent-records/tab-counts": {
+      "get": {
+        "operationId": "LentRecordsController_tabCounts_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordTabCounts"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
     "/v1/lent-records/items-on-hand": {
       "get": {
         "operationId": "LentRecordsController_itemsOnHand_v1",
@@ -11679,12 +11724,36 @@
             }
           },
           {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sentOn",
+                "-sentOn"
+              ]
+            }
+          },
+          {
             "name": "search",
             "required": false,
             "in": "query",
             "schema": {
               "maxLength": 100,
               "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "loan",
+                "consignment"
+              ]
             }
           },
           {
@@ -22630,6 +22699,17 @@
               "null"
             ]
           },
+          "lentKind": {
+            "enum": [
+              "loan",
+              "consignment",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -22728,6 +22808,7 @@
         },
         "required": [
           "expiry",
+          "lentKind",
           "id",
           "title",
           "detail",
@@ -25555,6 +25636,21 @@
           "line"
         ]
       },
+      "OrderReportedFrom": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number"
+        ]
+      },
       "PickList": {
         "type": "object",
         "properties": {
@@ -25988,6 +26084,16 @@
               "null"
             ]
           },
+          "reportedFrom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderReportedFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -26103,6 +26209,7 @@
           "fullyFulfilled",
           "fulfillment",
           "duplicatedFromId",
+          "reportedFrom",
           "status",
           "reference",
           "expectedAt",
@@ -31125,6 +31232,15 @@
           "quantity": {
             "type": "string"
           },
+          "handedOver": {
+            "type": "string"
+          },
+          "sold": {
+            "type": "string"
+          },
+          "back": {
+            "type": "string"
+          },
           "stillWithThem": {
             "type": "string"
           }
@@ -31132,6 +31248,9 @@
         "required": [
           "unitOfMeasure",
           "quantity",
+          "handedOver",
+          "sold",
+          "back",
           "stillWithThem"
         ]
       },
@@ -31197,6 +31316,12 @@
           "expectedBack": {
             "type": "string"
           },
+          "sentOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "daysLate": {
             "type": [
               "number",
@@ -31234,6 +31359,7 @@
           "whoAndWhere",
           "purpose",
           "expectedBack",
+          "sentOn",
           "daysLate",
           "dayMoves",
           "quantities",
@@ -31338,6 +31464,25 @@
           "counts"
         ]
       },
+      "LentRecordTabCounts": {
+        "type": "object",
+        "properties": {
+          "lent": {
+            "type": "number"
+          },
+          "consignment": {
+            "type": "number"
+          },
+          "borrowed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lent",
+          "consignment",
+          "borrowed"
+        ]
+      },
       "LentItemOnHand": {
         "type": "object",
         "properties": {
@@ -31401,6 +31546,9 @@
           "closed": {
             "type": "string"
           },
+          "sold": {
+            "type": "string"
+          },
           "stillWithThem": {
             "type": "string"
           },
@@ -31418,6 +31566,7 @@
           "quantity",
           "back",
           "closed",
+          "sold",
           "stillWithThem",
           "expired",
           "expiresBeforeDue"
@@ -31474,6 +31623,9 @@
           "closed": {
             "type": "string"
           },
+          "sold": {
+            "type": "string"
+          },
           "stillWithThem": {
             "type": "string"
           }
@@ -31491,6 +31643,7 @@
           "lots",
           "back",
           "closed",
+          "sold",
           "stillWithThem"
         ]
       },
@@ -31822,6 +31975,123 @@
           "movedAt"
         ]
       },
+      "LentRecordSaleQuantity": {
+        "type": "object",
+        "properties": {
+          "unitOfMeasure": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitOfMeasure",
+          "quantity"
+        ]
+      },
+      "LentRecordSaleInvoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "issued",
+              "voided"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status"
+        ]
+      },
+      "LentRecordSale": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "reportNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "soldThrough": {
+            "type": "string"
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordSaleQuantity"
+            }
+          },
+          "invoice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordSaleInvoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reportedByName": {
+            "type": "string"
+          },
+          "reportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "voidedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "voidedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "voidReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNumber",
+          "reportNumber",
+          "soldThrough",
+          "quantities",
+          "invoice",
+          "reportedByName",
+          "reportedAt",
+          "voidedAt",
+          "voidedByName",
+          "voidReason"
+        ]
+      },
       "LentRecordDetail": {
         "type": "object",
         "properties": {
@@ -31998,6 +32268,18 @@
               "$ref": "#/components/schemas/LentRecordDayMove"
             }
           },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordSale"
+            }
+          },
           "valueLent": {
             "anyOf": [
               {
@@ -32038,7 +32320,9 @@
           "undoneHandOvers",
           "undoneTakeBacks",
           "undoneCloses",
-          "dayMoves"
+          "dayMoves",
+          "minDaysLeft",
+          "sales"
         ]
       },
       "LentRecordEnvelope": {

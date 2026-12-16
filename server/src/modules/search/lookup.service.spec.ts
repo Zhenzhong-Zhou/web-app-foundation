@@ -21,6 +21,7 @@ const row = (kind: LookupKind, position: number, title: string) => ({
   productId: null,
   coverFileId: null,
   type: null,
+  lentKind: null,
 });
 
 describe('byKind', () => {

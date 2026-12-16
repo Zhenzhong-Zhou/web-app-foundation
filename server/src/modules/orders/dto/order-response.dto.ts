@@ -177,6 +177,12 @@ export class OrderDocuments {
   creditNotes!: OrderCreditRow[];
 }
 
+/** The consignment record a sale was reported from (ADR-099, amended). */
+export class OrderReportedFrom {
+  lentRecordId!: string;
+  number!: string;
+}
+
 export class OrderDetail {
   id!: string;
   /** Ours, SO- or PO- (ADR-071); `reference` is theirs. */
@@ -191,6 +197,11 @@ export class OrderDetail {
   fulfillment!: OrderFulfillment | null;
   /** Set when this order was raised by duplicating another (ADR-031). */
   duplicatedFromId!: string | null;
+  /**
+   * The consignment record a store's report made this sale from, its line
+   * on the sale's page (ADR-099, amended, R9); null for any other order.
+   */
+  reportedFrom!: OrderReportedFrom | null;
   status!: OrderStatus;
   reference!: string | null;
   expectedAt!: string | null;

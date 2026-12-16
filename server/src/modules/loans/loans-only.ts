@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 
 import type { FieldValues } from '../../core/audit/audit-context';
 import type { LentRecordKind } from '../../database/schema';
@@ -14,6 +14,16 @@ import type { LentRecordKind } from '../../database/schema';
  * kinds, and leave it out.
  */
 export const LOANS_ONLY = sql`r.kind = 'loan'`;
+
+/**
+ * The records of the kind a list asks for, on the record aliased `r`: a
+ * loan's by LOANS_ONLY, so a list that names no kind, as a tab opened
+ * before the kind did, keeps to loans; consignment records only when
+ * asked for, by On consignment's tab (ADR-099, amended, R9).
+ */
+export function ofKind(kind: LentRecordKind | undefined): SQL {
+  return kind === 'consignment' ? sql`r.kind = 'consignment'` : LOANS_ONLY;
+}
 
 /**
  * A consignment record's kind on each of its audit rows (ADR-099,

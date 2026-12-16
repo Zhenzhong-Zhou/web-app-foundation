@@ -1,0 +1,629 @@
+import type { INestApplication } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+
+import {
+  type Database,
+  UNSAFE_GLOBAL_DB,
+} from '../src/database/database.module';
+import { lentRecords } from '../src/database/schema';
+import { todayFor } from './utils/code-facts';
+import {
+  body,
+  createE2eApp,
+  createLocation,
+  createPartner,
+  registerOrganization,
+} from './utils/fixtures';
+import { item, receive } from './utils/reorder-world';
+import { resetDatabase } from './utils/reset-db';
+import { buy, cad, expectBooksToReconcile } from './utils/valuation';
+
+/** The day `days` after a YYYY-MM-DD day, before it when negative. */
+function dayFrom(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+interface Quantity {
+  unitOfMeasure: string;
+  quantity: string;
+  handedOver: string;
+  sold: string;
+  back: string;
+  stillWithThem: string;
+}
+
+interface Summary {
+  id: string;
+  number: string;
+  kind: string;
+  status: string;
+  sentOn: string | null;
+  expectedBack: string;
+  daysLate: number | null;
+  dayMoves: number;
+  quantities: Quantity[];
+}
+
+interface Page {
+  entries: Summary[];
+  nextCursor: string | null;
+  counts: Record<string, number> | null;
+}
+
+interface Lot {
+  lotCode: string | null;
+  sold: string;
+  stillWithThem: string;
+  expiresBeforeDue: boolean;
+}
+
+interface Read {
+  id: string;
+  number: string;
+  kind: string;
+  lines: {
+    id: string;
+    sku: string;
+    sold: string;
+    stillWithThem: string;
+    lots: Lot[];
+  }[];
+  minDaysLeft: number | null;
+  sales: {
+    orderId: string;
+    orderNumber: string;
+    reportNumber: string | null;
+    soldThrough: string;
+    quantities: { unitOfMeasure: string; quantity: string }[];
+    invoice: { id: string; number: string | null; status: string } | null;
+    reportedByName: string;
+    voidedAt: string | null;
+    voidedByName: string | null;
+    voidReason: string | null;
+  }[];
+}
+
+interface Reported {
+  orderId: string;
+  orderNumber: string;
+  shipmentId: string;
+  invoiceId: string | null;
+}
+
+/**
+ * The reads of a consignment record (ADR-099, amended, R8, R9, R14;
+ * CE12; #873's 16 and 17): On consignment's list by its kind, with what
+ * was sent, sold and back and the day sent, sortable by it; each tab's
+ * count in one read; the list's search reading the holder's reference,
+ * for both kinds; the record's read with each line's Sold, the sales
+ * reported and its lots flagged by the store's minimum days left (CS3a);
+ * the sale's read naming its record; the lookup saying the kind.
+ */
+describe('Consignment records: the reads (e2e)', () => {
+  let app: INestApplication;
+  let db: Database;
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+    db = app.get<Database>(UNSAFE_GLOBAL_DB);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(app);
+  });
+
+  afterEach(async () => {
+    await expectBooksToReconcile(db);
+  });
+
+  /**
+   * Acme Retail, a store asking no minimum days left; Main, a site; CAD
+   * the base currency; Vancouver's days. SOAP, an item without lots, 20
+   * bought at 5.00 onto Main; BOTTLE, by lot, 6 of SOON, which expires in
+   * 20 days.
+   */
+  async function world() {
+    const org = await registerOrganization(app, 'alpha');
+    await org.agent
+      .patch('/v1/organization')
+      .send({ baseCurrency: 'CAD', timeZone: 'America/Vancouver' })
+      .expect(204);
+    const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+    const supplier = await createPartner(org.agent, {
+      name: 'Harbour Supply',
+    });
+    const main = await createLocation(org.agent, {
+      type: 'site',
+      name: 'Main',
+    });
+    const soap = await item(org.agent, 'SOAP');
+    await buy(
+      { agent: org.agent, supplier, shelf: main },
+      soap,
+      '20',
+      cad('5.00'),
+    );
+    const today = await todayFor(db, org.organizationId);
+    const bottle = await item(org.agent, 'BOTTLE', true);
+    await receive(org.agent, bottle, main, '6', {
+      code: 'SOON',
+      expiry: 'date',
+      expiresAt: dayFrom(today, 20),
+    });
+    return { org, acme, main, soap, bottle, today };
+  }
+
+  type World = Awaited<ReturnType<typeof world>>;
+
+  /** A record of `kind` for Acme, its day in 10 days, raised. */
+  async function raised(
+    w: World,
+    lines: { variantId: string; quantity: string }[],
+    kind: 'consignment' | 'loan' = 'consignment',
+    extra: { theirReference?: string } = {},
+  ): Promise<Read> {
+    return body<{ lentRecord: Read }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          kind,
+          partnerId: w.acme,
+          ...(kind === 'loan' ? { purpose: 'show' } : {}),
+          expectedBack: dayFrom(w.today, 10),
+          lines,
+          ...extra,
+        })
+        .expect(201),
+    ).lentRecord;
+  }
+
+  /** Raised, then handed over from Main as Hand over proposes. */
+  async function handedOver(
+    w: World,
+    lines: { variantId: string; quantity: string }[],
+    kind: 'consignment' | 'loan' = 'consignment',
+  ): Promise<Read> {
+    const record = await raised(w, lines, kind);
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    return read(w, record.id);
+  }
+
+  async function read(w: World, id: string): Promise<Read> {
+    return body<{ lentRecord: Read }>(
+      await w.org.agent.get(`/v1/lent-records/${id}`).expect(200),
+    ).lentRecord;
+  }
+
+  async function list(w: World, query = ''): Promise<Page> {
+    return body<Page>(
+      await w.org.agent.get(`/v1/lent-records${query}`).expect(200),
+    );
+  }
+
+  const numbers = (page: Page) => page.entries.map((entry) => entry.number);
+
+  /** Report sold of the record's first line at 5.50. */
+  async function reported(
+    w: World,
+    record: Read,
+    quantity: string,
+    extra: { reportNumber?: string; expectedBack?: string } = {},
+  ): Promise<Reported> {
+    return body<{ reportedSale: Reported }>(
+      await w.org.agent
+        .post(`/v1/lent-records/${record.id}/report-sold`)
+        .send({
+          soldThrough: w.today,
+          lines: [
+            {
+              lineId: record.lines[0].id,
+              quantity,
+              unitPrice: '5.50',
+              currency: 'CAD',
+            },
+          ],
+          ...extra,
+        })
+        .expect(201),
+    ).reportedSale;
+  }
+
+  it('lists On consignment by its kind, with what was sent, sold and back and the day sent, its counts and quick filters its own, and Lent unchanged (R9, CS2a, CS8a)', async () => {
+    const w = await world();
+    const loan = await handedOver(
+      w,
+      [{ variantId: w.soap, quantity: '2' }],
+      'loan',
+    );
+
+    // Sent 10; 6 sold at a report that moves the day, 1 back; then the
+    // day moved by hand, the one move the list counts (CS8a).
+    const selling = await handedOver(w, [
+      { variantId: w.soap, quantity: '10' },
+    ]);
+    await reported(w, selling, '6', { expectedBack: dayFrom(w.today, 20) });
+    await w.org.agent
+      .post(`/v1/lent-records/${selling.id}/take-back`)
+      .send({
+        piles: [
+          {
+            lineId: selling.lines[0].id,
+            quantity: '1',
+            condition: 'good',
+            toLocationId: w.main,
+          },
+        ],
+      })
+      .expect(204);
+    await w.org.agent
+      .post(`/v1/lent-records/${selling.id}/move-day`)
+      .send({
+        expectedBack: dayFrom(w.today, 5),
+        reason: 'The store reports early',
+      })
+      .expect(204);
+
+    const waiting = await raised(w, [{ variantId: w.soap, quantity: '3' }]);
+    const late = await handedOver(w, [{ variantId: w.soap, quantity: '2' }]);
+    await db
+      .update(lentRecords)
+      .set({ expectedBack: dayFrom(w.today, -1) })
+      .where(eq(lentRecords.id, late.id));
+
+    const tab = await list(w, '?kind=consignment');
+    expect(numbers(tab).sort()).toEqual(
+      [selling.number, waiting.number, late.number].sort(),
+    );
+    expect(tab.counts).toEqual({
+      late: 1,
+      soon: 1,
+      toHandOver: 1,
+      lent: 2,
+      closed: 0,
+      cancelled: 0,
+      all: 3,
+    });
+    const row = (id: string) => tab.entries.find((entry) => entry.id === id)!;
+    expect(row(selling.id)).toMatchObject({
+      kind: 'consignment',
+      status: 'lent',
+      sentOn: w.today,
+      expectedBack: dayFrom(w.today, 5),
+      daysLate: null,
+      dayMoves: 1,
+      quantities: [
+        {
+          unitOfMeasure: 'each',
+          quantity: '10.0000',
+          handedOver: '10.0000',
+          sold: '6.0000',
+          back: '1.0000',
+          stillWithThem: '3.0000',
+        },
+      ],
+    });
+    expect(row(waiting.id)).toMatchObject({
+      status: 'to_hand_over',
+      sentOn: null,
+      quantities: [
+        expect.objectContaining({ handedOver: '0.0000', sold: '0.0000' }),
+      ],
+    });
+    expect(row(late.id)).toMatchObject({ daysLate: 1 });
+    expect(numbers(await list(w, '?kind=consignment&due=late'))).toEqual([
+      late.number,
+    ]);
+    expect(numbers(await list(w, '?kind=consignment&due=soon'))).toEqual([
+      selling.number,
+    ]);
+
+    // Lent keeps to loans, asked by its kind or by none (CS2a).
+    for (const query of ['', '?kind=loan']) {
+      const lent = await list(w, query);
+      expect(numbers(lent)).toEqual([loan.number]);
+      expect(lent.counts).toMatchObject({ all: 1, lent: 1, late: 0 });
+      expect(lent.entries[0]).toMatchObject({
+        kind: 'loan',
+        sentOn: w.today,
+        quantities: [
+          expect.objectContaining({ handedOver: '2.0000', sold: '0.0000' }),
+        ],
+      });
+    }
+    await w.org.agent.get('/v1/lent-records?kind=store').expect(400);
+
+    // Its export, its own columns and file: no why, the day sent, the
+    // next report due, what was sent, sold and back.
+    const csv = await w.org.agent
+      .get('/v1/lent-records/export?kind=consignment&due=soon')
+      .expect(200);
+    expect(csv.headers['content-disposition']).toContain('consignment-records');
+    const lines = csv.text.trim().split(/\r?\n/);
+    expect(lines).toHaveLength(2);
+    for (const header of [
+      'Sent on',
+      'Next report due',
+      'Sent',
+      'Sold',
+      'Back',
+      'Still with them',
+    ]) {
+      expect(lines[0]).toContain(header);
+    }
+    expect(lines[0]).not.toContain('Why');
+    expect(lines[0]).not.toContain('Expected back');
+    expect(lines[1]).toContain(selling.number);
+    expect(lines[1]).toContain('Partly back');
+    expect(lines[1]).toContain(`${w.today},${dayFrom(w.today, 5)}`);
+    expect(lines[1]).toContain(',10,10,6,1,3,');
+    // Lent reads On consignment for this kind.
+    const lateLine = (
+      await w.org.agent
+        .get('/v1/lent-records/export?kind=consignment&due=late')
+        .expect(200)
+    ).text
+      .trim()
+      .split(/\r?\n/)[1];
+    expect(lateLine).toContain(`${late.number},On consignment,`);
+  });
+
+  it('sorts by the day sent either way, a page at a time, those not handed over after, and refuses another order’s cursor (CE12)', async () => {
+    const w = await world();
+    const first = await handedOver(w, [{ variantId: w.soap, quantity: '1' }]);
+    const second = await handedOver(w, [{ variantId: w.soap, quantity: '1' }]);
+    const third = await handedOver(w, [{ variantId: w.soap, quantity: '1' }]);
+    const waiting = await raised(w, [{ variantId: w.soap, quantity: '1' }]);
+    // Sent 30, 20 and 10 days ago, the oldest raised first.
+    for (const [record, days] of [
+      [first, 30],
+      [second, 20],
+      [third, 10],
+    ] as const) {
+      await db
+        .update(lentRecords)
+        .set({ handedOverAt: new Date(Date.now() - days * 86_400_000) })
+        .where(eq(lentRecords.id, record.id));
+    }
+
+    const pages = async (sort: string) => {
+      const one = await list(w, `?kind=consignment&sort=${sort}&limit=2`);
+      expect(one.nextCursor).not.toBeNull();
+      const two = await list(
+        w,
+        `?kind=consignment&sort=${sort}&limit=2&cursor=${encodeURIComponent(one.nextCursor!)}`,
+      );
+      expect(two.nextCursor).toBeNull();
+      return [numbers(one), numbers(two)];
+    };
+    expect(await pages('sentOn')).toEqual([
+      [first.number, second.number],
+      [third.number, waiting.number],
+    ]);
+    expect(await pages('-sentOn')).toEqual([
+      [third.number, second.number],
+      [first.number, waiting.number],
+    ]);
+
+    const late = await list(w, '?kind=consignment&limit=2');
+    await w.org.agent
+      .get(
+        `/v1/lent-records?kind=consignment&sort=sentOn&cursor=${encodeURIComponent(late.nextCursor!)}`,
+      )
+      .expect(400);
+    await w.org.agent.get('/v1/lent-records?sort=raised').expect(400);
+  });
+
+  it('finds a record by the holder’s reference, for both kinds, each on its own tab (#873’s 16)', async () => {
+    const w = await world();
+    const loan = await raised(
+      w,
+      [{ variantId: w.soap, quantity: '1' }],
+      'loan',
+      {
+        theirReference: 'REP-4471',
+      },
+    );
+    const consigned = await raised(
+      w,
+      [{ variantId: w.soap, quantity: '1' }],
+      'consignment',
+      { theirReference: 'ACME-PO-88' },
+    );
+    await raised(w, [{ variantId: w.soap, quantity: '1' }], 'loan');
+
+    expect(numbers(await list(w, '?search=REP-4471'))).toEqual([loan.number]);
+    expect((await list(w, '?search=REP-4471')).counts).toMatchObject({
+      all: 1,
+    });
+    expect(
+      numbers(await list(w, '?kind=consignment&search=ACME-PO-88')),
+    ).toEqual([consigned.number]);
+    expect(numbers(await list(w, '?search=ACME-PO-88'))).toEqual([]);
+    expect(numbers(await list(w, '?kind=consignment&search=REP-4471'))).toEqual(
+      [],
+    );
+  });
+
+  it('counts the open records each tab holds in one read, closed and cancelled left out (#873’s 17)', async () => {
+    const w = await world();
+    const counts = async () =>
+      body<{ lent: number; consignment: number; borrowed: number }>(
+        await w.org.agent.get('/v1/lent-records/tab-counts').expect(200),
+      );
+    expect(await counts()).toEqual({ lent: 0, consignment: 0, borrowed: 0 });
+
+    await raised(w, [{ variantId: w.soap, quantity: '1' }], 'loan');
+    await handedOver(w, [{ variantId: w.soap, quantity: '1' }], 'loan');
+    const cancelled = await raised(
+      w,
+      [{ variantId: w.soap, quantity: '1' }],
+      'loan',
+    );
+    await w.org.agent
+      .post(`/v1/lent-records/${cancelled.id}/cancel`)
+      .expect(204);
+    await handedOver(w, [{ variantId: w.soap, quantity: '2' }]);
+    const sold = await handedOver(w, [{ variantId: w.soap, quantity: '1' }]);
+    // Reported whole, so it closes itself.
+    await reported(w, sold, '1');
+    await w.org.agent
+      .post('/v1/borrowed-records')
+      .send({
+        partnerId: w.acme,
+        purpose: 'to_use',
+        giveBackBy: dayFrom(w.today, 10),
+        lines: [{ variantId: w.soap, quantity: '1', locationId: w.main }],
+      })
+      .expect(201);
+
+    expect(await counts()).toEqual({ lent: 2, consignment: 1, borrowed: 1 });
+
+    const beta = await registerOrganization(app, 'beta');
+    expect(
+      body(await beta.agent.get('/v1/lent-records/tab-counts').expect(200)),
+    ).toEqual({ lent: 0, consignment: 0, borrowed: 0 });
+  });
+
+  it('reads each line’s Sold and the sales reported with their invoices, a voided one kept with who, when and why; a lot flagged by the store’s minimum days left, a loan’s by its day (R9, CS3a, CS9a)', async () => {
+    const w = await world();
+    const record = await handedOver(w, [
+      { variantId: w.soap, quantity: '10' },
+      { variantId: w.bottle, quantity: '4' },
+    ]);
+    const loan = await handedOver(
+      w,
+      [{ variantId: w.bottle, quantity: '2' }],
+      'loan',
+    );
+    const soon = (r: Read) =>
+      r.lines.find((line) => line.sku === 'BOTTLE')!.lots[0];
+
+    // The store asks no minimum: SOON, 20 days left, flagged on neither.
+    expect((await read(w, record.id)).minDaysLeft).toBeNull();
+    expect(soon(await read(w, record.id))).toMatchObject({
+      lotCode: 'SOON',
+      expiresBeforeDue: false,
+    });
+
+    // It asks 30: SOON is flagged on the consignment record, while the
+    // loan, due back in 10 days, holds it to its day still.
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ minDaysLeft: 30 })
+      .expect(204);
+    expect((await read(w, record.id)).minDaysLeft).toBe(30);
+    expect(soon(await read(w, record.id)).expiresBeforeDue).toBe(true);
+    const lent = await read(w, loan.id);
+    expect(lent.minDaysLeft).toBeNull();
+    expect(lent.sales).toEqual([]);
+    expect(soon(lent).expiresBeforeDue).toBe(false);
+
+    const kept = await reported(w, record, '6', { reportNumber: 'ACME-11' });
+    const undone = await reported(w, record, '2');
+    await w.org.agent.delete(`/v1/invoices/${undone.invoiceId}`).expect(204);
+    await w.org.agent
+      .post(`/v1/orders/${undone.orderId}/shipments/${undone.shipmentId}/void`)
+      .send({ reason: 'The store counted wrong' })
+      .expect(204);
+
+    const after = await read(w, record.id);
+    const soap = after.lines.find((line) => line.sku === 'SOAP')!;
+    expect(soap).toMatchObject({ sold: '6.0000', stillWithThem: '4.0000' });
+    expect(soap.lots).toEqual([
+      expect.objectContaining({
+        lotCode: null,
+        sold: '6.0000',
+        stillWithThem: '4.0000',
+      }),
+    ]);
+    expect(after.lines.find((line) => line.sku === 'BOTTLE')!.sold).toBe(
+      '0.0000',
+    );
+    expect(after.sales).toEqual([
+      expect.objectContaining({
+        orderId: undone.orderId,
+        orderNumber: undone.orderNumber,
+        reportNumber: null,
+        soldThrough: w.today,
+        quantities: [{ unitOfMeasure: 'each', quantity: '2.0000' }],
+        invoice: null,
+        voidedAt: expect.any(String) as string,
+        voidedByName: expect.any(String) as string,
+        voidReason: 'The store counted wrong',
+      }),
+      expect.objectContaining({
+        orderId: kept.orderId,
+        orderNumber: kept.orderNumber,
+        reportNumber: 'ACME-11',
+        quantities: [{ unitOfMeasure: 'each', quantity: '6.0000' }],
+        invoice: { id: kept.invoiceId, number: null, status: 'draft' },
+        voidedAt: null,
+        voidedByName: null,
+        voidReason: null,
+      }),
+    ]);
+    // One member reported both and voided the one.
+    expect(after.sales[0].reportedByName).toBe(after.sales[1].reportedByName);
+    expect(after.sales[0].voidedByName).toBe(after.sales[1].reportedByName);
+  });
+
+  it('names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)', async () => {
+    const w = await world();
+    const record = await handedOver(w, [{ variantId: w.soap, quantity: '4' }]);
+    const loan = await raised(
+      w,
+      [{ variantId: w.soap, quantity: '1' }],
+      'loan',
+    );
+    const sale = await reported(w, record, '1');
+
+    const order = body<{
+      reportedFrom: { lentRecordId: string; number: string } | null;
+    }>(await w.org.agent.get(`/v1/orders/${sale.orderId}`).expect(200));
+    expect(order.reportedFrom).toEqual({
+      lentRecordId: record.id,
+      number: record.number,
+    });
+
+    const other = body<{ order: { id: string } }>(
+      await w.org.agent
+        .post('/v1/orders')
+        .send({
+          direction: 'sale',
+          partnerId: w.acme,
+          lines: [{ variantId: w.soap, quantityOrdered: '1' }],
+        })
+        .expect(201),
+    ).order;
+    expect(
+      body<{ reportedFrom: unknown }>(
+        await w.org.agent.get(`/v1/orders/${other.id}`).expect(200),
+      ).reportedFrom,
+    ).toBeNull();
+
+    const found = async (q: string) =>
+      body<{
+        groups: {
+          kind: string;
+          results: { id: string; close: boolean; lentKind: string | null }[];
+        }[];
+      }>(await w.org.agent.get(`/v1/lookup?q=${q}`).expect(200))
+        .groups.find((group) => group.kind === 'lentRecord')
+        ?.results.filter((result) => !result.close);
+    expect(await found(record.number)).toEqual([
+      expect.objectContaining({ id: record.id, lentKind: 'consignment' }),
+    ]);
+    expect(await found(loan.number)).toEqual([
+      expect.objectContaining({ id: loan.id, lentKind: 'loan' }),
+    ]);
+  });
+});

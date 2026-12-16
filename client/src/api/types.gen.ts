@@ -2523,6 +2523,7 @@ export type LotTrackingStarted = {
 
 export type LookupResult = {
   expiry: 'date' | 'unknown' | 'none' | null;
+  lentKind: 'loan' | 'consignment' | null;
   id: string;
   title: string;
   detail: string | null;
@@ -3309,6 +3310,11 @@ export type Delivery = {
   line: DeliveryLine;
 };
 
+export type OrderReportedFrom = {
+  lentRecordId: string;
+  number: string;
+};
+
 export type PickList = {
   id: string;
   number: number;
@@ -3416,6 +3422,7 @@ export type OrderDetail = {
   fullyFulfilled: boolean;
   fulfillment: 'part' | 'none' | 'all' | null;
   duplicatedFromId: string | null;
+  reportedFrom: OrderReportedFrom | null;
   status: 'draft' | 'cancelled' | 'confirmed' | 'fulfilled';
   reference: string | null;
   expectedAt: string | null;
@@ -4564,6 +4571,9 @@ export type RecordSupplierAnswerDto = {
 export type LentRecordQuantity = {
   unitOfMeasure: string;
   quantity: string;
+  handedOver: string;
+  sold: string;
+  back: string;
   stillWithThem: string;
 };
 
@@ -4578,6 +4588,7 @@ export type LentRecordSummary = {
   whoAndWhere: string | null;
   purpose: 'other' | 'try_or_use' | 'show' | 'repair' | null;
   expectedBack: string;
+  sentOn: string | null;
   daysLate: number | null;
   dayMoves: number;
   quantities: Array<LentRecordQuantity>;
@@ -4609,6 +4620,12 @@ export type LentRecordPage = {
   valueLent?: LentRecordValue | null;
 };
 
+export type LentRecordTabCounts = {
+  lent: number;
+  consignment: number;
+  borrowed: number;
+};
+
 export type LentItemOnHand = {
   variantId: string;
   onHand: string;
@@ -4626,6 +4643,7 @@ export type LentRecordLot = {
   quantity: string;
   back: string;
   closed: string;
+  sold: string;
   stillWithThem: string;
   expired: boolean;
   expiresBeforeDue: boolean;
@@ -4644,6 +4662,7 @@ export type LentRecordLine = {
   lots: Array<LentRecordLot>;
   back: string;
   closed: string;
+  sold: string;
   stillWithThem: string;
 };
 
@@ -4725,6 +4744,31 @@ export type LentRecordDayMove = {
   movedAt: string;
 };
 
+export type LentRecordSaleQuantity = {
+  unitOfMeasure: string;
+  quantity: string;
+};
+
+export type LentRecordSaleInvoice = {
+  id: string;
+  number: string | null;
+  status: 'draft' | 'issued' | 'voided';
+};
+
+export type LentRecordSale = {
+  orderId: string;
+  orderNumber: string;
+  reportNumber: string | null;
+  soldThrough: string;
+  quantities: Array<LentRecordSaleQuantity>;
+  invoice: LentRecordSaleInvoice | null;
+  reportedByName: string;
+  reportedAt: string;
+  voidedAt: string | null;
+  voidedByName: string | null;
+  voidReason: string | null;
+};
+
 export type LentRecordDetail = {
   id: string;
   number: string;
@@ -4755,6 +4799,8 @@ export type LentRecordDetail = {
   undoneTakeBacks: Array<LentRecordUndoneTakeBack>;
   undoneCloses: Array<LentRecordUndoneClose>;
   dayMoves: Array<LentRecordDayMove>;
+  minDaysLeft: number | null;
+  sales: Array<LentRecordSale>;
   valueLent?: LentRecordValue | null;
 };
 
@@ -10525,7 +10571,9 @@ export type LentRecordsControllerListRecordsV1Data = {
   path?: never;
   query?: {
     withoutValue?: string;
+    sort?: 'sentOn' | '-sentOn';
     search?: string;
+    kind?: 'loan' | 'consignment';
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
     purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
@@ -10562,6 +10610,20 @@ export type LentRecordsControllerRaiseV1Responses = {
 export type LentRecordsControllerRaiseV1Response =
   LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
 
+export type LentRecordsControllerTabCountsV1Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/tab-counts';
+};
+
+export type LentRecordsControllerTabCountsV1Responses = {
+  200: LentRecordTabCounts;
+};
+
+export type LentRecordsControllerTabCountsV1Response =
+  LentRecordsControllerTabCountsV1Responses[keyof LentRecordsControllerTabCountsV1Responses];
+
 export type LentRecordsControllerItemsOnHandV1Data = {
   body?: never;
   path?: never;
@@ -10584,7 +10646,9 @@ export type LentRecordsControllerExportRecordsV1Data = {
   path?: never;
   query?: {
     withoutValue?: string;
+    sort?: 'sentOn' | '-sentOn';
     search?: string;
+    kind?: 'loan' | 'consignment';
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
     purpose?: 'try_or_use' | 'show' | 'repair' | 'other';

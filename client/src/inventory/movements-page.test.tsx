@@ -877,6 +877,7 @@ describe('MovementsPage', () => {
       productId: null,
       coverFileId: null,
       type: null,
+      lentKind: null,
       close: false,
     };
 

@@ -45,6 +45,7 @@ import type {
   LentRecordHandOverEnvelope,
   LentRecordMoveDayEnvelope,
   LentRecordPage,
+  LentRecordTabCounts,
 } from './dto/lent-record-response.dto';
 import { ListLentRecordsDto } from './dto/list-lent-records.dto';
 import { MoveDayDto, MoveDayPreviewQueryDto } from './dto/move-day.dto';
@@ -91,7 +92,8 @@ export class LentRecordsController {
   ) {}
 
   /**
-   * Lent and borrowed, Lent (R6, R8): a page, the longest late first,
+   * Lent and borrowed, Lent, or On consignment by its kind (R6, R8;
+   * amended, R9): a page, the longest late first or by the day sent,
    * with the quick filters' counts beside the first, and for a reader
    * with costs.view the value lent of every record kept (R14, E9). Its
    * query in the address, so a filtered list is a link and Back restores
@@ -108,6 +110,16 @@ export class LentRecordsController {
   }
 
   /**
+   * How many open records each tab of Lent and borrowed holds, in one
+   * read (ADR-099, amended, R9; #873's 17).
+   */
+  @Get('tab-counts')
+  @RequirePermissions(PERMISSIONS.STOCK_VIEW)
+  tabCounts(): Promise<LentRecordTabCounts> {
+    return this.list.tabCounts();
+  }
+
+  /**
    * What is on hand of each item at places of our own, read once for
    * Lend's item list (ADR-099, S33a). Under stock.move, as Lend's raise.
    */
@@ -119,7 +131,8 @@ export class LentRecordsController {
 
   /**
    * Every record the filters keep, as CSV (ADR-057): the list's own
-   * query, every page, a line for each unit a record lends in.
+   * query, every page, a line for each unit a record lends in; On
+   * consignment's with its own columns and file name (ADR-099, amended).
    */
   @Get('export')
   @RequirePermissions(PERMISSIONS.STOCK_VIEW)
@@ -143,8 +156,8 @@ export class LentRecordsController {
     });
     return csvFile(
       res,
-      'lent-records',
-      lentRecordColumns(),
+      query.kind === 'consignment' ? 'consignment-records' : 'lent-records',
+      lentRecordColumns(query.kind),
       lentRecordLines(rows),
       localeOf(acceptLanguage),
     );

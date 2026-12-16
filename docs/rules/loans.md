@@ -339,6 +339,40 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, or a report that closes it, moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "words a day moved at a report in History with its sale a link, and counts it not as moved (CS8a)"
 
+## A consignment record, read
+
+- **On consignment lists consignment records alone,** as Lent lists
+  loans, by the kind it asks for; a list that asks for none keeps to
+  loans. Each row says the day it was sent, in the organization's days,
+  and by unit what was sent, sold, back and is still with the store;
+  its quick filters, Late and Due within 7 days, and their counts are
+  its own. Its export has its own columns: no why, the day sent, the
+  next report due, sent, sold and back, the status On consignment where
+  a loan's reads Lent.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "lists On consignment by its kind, with what was sent, sold and back and the day sent, its counts and quick filters its own, and Lent unchanged (R9, CS2a, CS8a)"
+- **The list sorts by the day sent,** the longest at the store first or
+  the latest, those not yet handed over after, a page at a time; a
+  cursor of another order is refused.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "sorts by the day sent either way, a page at a time, those not handed over after, and refuses another order’s cursor (CE12)"
+- **Each tab says how many open records it holds,** in one read: Lent's
+  and On consignment's to hand over or out, Borrowed's still here;
+  closed and cancelled ones are left out.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "counts the open records each tab holds in one read, closed and cancelled left out (#873’s 17)"
+- **The record says each line's and lot's Sold, and the sales
+  reported,** the last first: each with its sale, the store's report
+  number, the day sold through, how many and its invoice still
+  standing. A report whose shipment was voided stays, with who voided
+  it, when and why, its quantity no longer sold. A lot is flagged by the
+  store's minimum days left, where a loan's is flagged by its day
+  expected back; none where the store asks no minimum. The sale's own
+  page names the record it was reported from.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "reads each line’s Sold and the sales reported with their invoices, a voided one kept with who, when and why; a lot flagged by the store’s minimum days left, a loan’s by its day (R9, CS3a, CS9a)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)"
+
 ## A lent record, handed over
 
 - **Hand over proposes each line's lots and shelves from the place
@@ -769,11 +803,13 @@ kept is in the [README](README.md).
   [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "keeps the partner a partner’s page’s See all sets: its chip names who holds the goods, the read and Export take it, and its × removes it (S22a)" ·
   [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "names the partner that emptied it, by its own read, and Clear filters clears it (S22a)" ·
   MC-4635
-- **The search finds a record** by its number, its holder, a partner by
+- **The search finds a record** by its number or the holder's reference
+  for it, as the top bar's lookup finds it, its holder, a partner by
   name or our own people by their words, an item on it, and a lot that
-  left on it.
+  left on it; each tab finds only its own kind.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a record by its number, its holder, an item on it and a lot that left on it (R8, ADR-056)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a record by its number, its holder, an item on it and a lot that left on it (R8, ADR-056)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "finds a record by the holder’s reference, for both kinds, each on its own tab (#873’s 16)"
 - **The export is the list's records,** a line for each unit its lines
   lend in, since quantities in two units are not added.
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md) ·
