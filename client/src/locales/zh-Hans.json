@@ -2203,6 +2203,7 @@
   "orders.subtitle.duplicatedFrom": "复制自先前的订单",
   "orders.subtitle.expected": "预计 {day}",
   "orders.subtitle.reference": "对方单号 {reference}",
+  "orders.subtitle.reportedFrom": "由寄售单 {number} 登记售出",
   "orders.subtitle.sample": "样品",
   "orders.summary.complete": "已完成",
   "orders.summary.completeOf": "{done} / {total}",

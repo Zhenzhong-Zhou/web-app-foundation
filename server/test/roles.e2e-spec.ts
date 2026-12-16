@@ -1280,6 +1280,9 @@ describe('Roles (e2e)', () => {
         'quantities.returned',
         'quantities.unit',
         'reference',
+        // The consignment record a sale was reported from, null here: no
+        // price (ADR-099, amended, R9).
+        'reportedFrom',
         'status',
         'unsettledReturns',
       ]);

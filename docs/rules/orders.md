@@ -820,6 +820,13 @@ follows is what the order itself allows.
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)"
+- **A sale a store reported names its consignment record** on its page,
+  "reported sold from consignment record CSG-000003", a link back to
+  it; shipped whole by the report, it asks no pick list.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "names the consignment record a sale was reported from, a link to it" ·
+  MC-4711
 - **Another organization's shipment is not found.**
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
   [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization shipment"

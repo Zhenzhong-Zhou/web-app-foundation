@@ -128,6 +128,28 @@ describe('OrderDetailPage lines', () => {
    * what a person packing or answering a customer reads. Both, side by side,
    * as the packing slip shows them.
    */
+  // ADR-099, amended, R9 and R11: a sale a store's report made names its
+  // consignment record, a link back to it; no Pick list, being shipped.
+  it('names the consignment record a sale was reported from, a link to it', async () => {
+    serve(
+      order({
+        number: 'SO-000013',
+        direction: 'sale',
+        status: 'confirmed',
+        reportedFrom: { lentRecordId: 'record-3', number: 'CSG-000003' },
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/reported sold from consignment record/),
+    ).toHaveTextContent('reported sold from consignment record CSG-000003');
+    expect(screen.getByRole('link', { name: 'CSG-000003' })).toHaveAttribute(
+      'href',
+      '/lent-records/record-3',
+    );
+  });
+
   it('names the item beside its SKU', async () => {
     serve(order({ lines: [orderLine({ description: 'Focus (60ct)' })] }));
     renderPage();

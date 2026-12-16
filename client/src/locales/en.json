@@ -2203,6 +2203,7 @@
   "orders.subtitle.duplicatedFrom": "duplicated from a previous order",
   "orders.subtitle.expected": "expected {day}",
   "orders.subtitle.reference": "their reference {reference}",
+  "orders.subtitle.reportedFrom": "reported sold from consignment record {number}",
   "orders.subtitle.sample": "sample",
   "orders.summary.complete": "Complete",
   "orders.summary.completeOf": "{done} of {total}",

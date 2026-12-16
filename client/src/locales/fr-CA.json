@@ -2203,6 +2203,7 @@
   "orders.subtitle.duplicatedFrom": "dupliquée d’une commande précédente",
   "orders.subtitle.expected": "prévue le {day}",
   "orders.subtitle.reference": "leur référence {reference}",
+  "orders.subtitle.reportedFrom": "déclarée vendue sur le bon de consignation {number}",
   "orders.subtitle.sample": "échantillon",
   "orders.summary.complete": "Terminés",
   "orders.summary.completeOf": "{done} sur {total}",

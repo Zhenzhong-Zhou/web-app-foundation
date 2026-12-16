@@ -31,6 +31,7 @@ import { api, messageFor } from '../lib/api';
 import type { OrderStatus } from '../lib/api-names';
 import { isZero } from '../lib/decimal';
 import { formatDay, SEPARATOR } from '../lib/format';
+import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
@@ -709,6 +710,32 @@ export function OrderDetailPage() {
                     defaultMessage: 'duplicated from a previous order',
                   })}
                 </Link>
+              </>
+            )}
+            {/* A sale a store's report made names its consignment record,
+                a link back to it (ADR-099, amended, R9, R11). */}
+            {order.reportedFrom && (
+              <>
+                {SEPARATOR}
+                {intl.formatMessage(
+                  {
+                    id: 'orders.subtitle.reportedFrom',
+                    defaultMessage:
+                      'reported sold from consignment record {number}',
+                  },
+                  {
+                    number: (
+                      <Link
+                        component={RouterLink}
+                        to={`/lent-records/${order.reportedFrom.lentRecordId}`}
+                        state={OFFER_BACK}
+                        underline="always"
+                      >
+                        <Reference>{order.reportedFrom.number}</Reference>
+                      </Link>
+                    ),
+                  },
+                )}
               </>
             )}
           </>

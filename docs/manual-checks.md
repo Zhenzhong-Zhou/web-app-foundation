@@ -7775,6 +7775,13 @@ sold, numbered by a series of their own.
   read "… with {store}, lent on LN-… and on consignment on CSG-…". In
   中文: 寄售单 CSG-…, … 在 {store} 处，借出单 LN-…，寄售单 CSG-…; in
   Français: En consignation sur CSG-….
+- **MC-4711** *(ADR-099 amended, R9, R11)* The sale a report made. As
+  the demo Owner, on a consignment record's page, open a sale under
+  Sales reported: the sale's page says, under its title, "reported sold
+  from consignment record CSG-…", the number a link back to the record;
+  it is shipped, so no Ship and no Pick list. Back returns to the
+  record's page. In 中文: 由寄售单 CSG-… 登记售出; in Français: déclarée
+  vendue sur le bon de consignation CSG-….
 
 ## Regressions
 
@@ -11254,3 +11261,5 @@ first.
   sale's shipment names its record: MC-4709 added.
 - 2026-12-15: ADR-099 amended, a pile at a store reads on consignment
   on its record, beside a loan's: MC-4710 added.
+- 2026-12-15: ADR-099 amended, a sale a store reported names its
+  consignment record: MC-4711 added.
