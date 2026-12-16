@@ -31,6 +31,28 @@ export function recordLots(
   const one = sql`${
     lentRecordId ? sql`and l.lent_record_id = ${lentRecordId}::uuid` : sql``
   } ${variants ? sql`and l.variant_id in ${variants}` : sql``}`;
+  // What left, bounded to some items: their lines by
+  // lent_record_lines_org_variant_idx, then each line's lots by
+  // lent_record_lots_line_idx. `offset 0` keeps the planner from
+  // flattening the lateral read into a hash join over every lot of the
+  // organization, which it plans when it cannot tell how few items a
+  // subquery names (Stock by code's codes not yet kept; ADR-099 amended,
+  // CS20a). Unbounded, every lot of the organization's is read at once.
+  const lent = variants
+    ? sql`lent_record_lines l
+      cross join lateral (
+        select rl.lent_record_line_id, rl.lot_id, rl.quantity
+        from lent_record_lots rl
+        where rl.lent_record_line_id = l.id
+          and rl.organization_id = ${org}
+        offset 0
+      ) rl
+      where l.organization_id = ${org}`
+    : sql`lent_record_lots rl
+      join lent_record_lines l
+        on l.id = rl.lent_record_line_id
+        and l.organization_id = ${org}
+      where rl.organization_id = ${org}`;
   return sql`
     select x.lent_record_id, x.line_id, x.variant_id, x.lot_id,
       sum(x.lent) as lent, sum(x.back) as back, sum(x.closed) as closed,
@@ -40,11 +62,7 @@ export function recordLots(
       select l.lent_record_id, rl.lent_record_line_id as line_id,
         l.variant_id, rl.lot_id, rl.quantity as lent, 0::numeric as back,
         0::numeric as closed, 0::numeric as sold
-      from lent_record_lots rl
-      join lent_record_lines l
-        on l.id = rl.lent_record_line_id
-        and l.organization_id = ${org}
-      where rl.organization_id = ${org}
+      from ${lent}
         ${one}
       union all
       select l.lent_record_id, tl.lent_record_line_id as line_id,
