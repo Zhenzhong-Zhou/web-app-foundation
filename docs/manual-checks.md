@@ -7710,7 +7710,8 @@ sold, numbered by a series of their own.
   Hand over… reads 寄售单上签的名字 and 打印寄售单, and its lines' notes
   say 交出 and 寄售单, never 借出; a loan's keep 借出单. Cancel CSG-000002,
   then Hand over… it from its address: the refusal reads "…请用“寄售…”开
-  一张新的寄售单。".
+  一张新的寄售单。", and in Français "… « Mettre en consignation… »
+  établit un nouveau bon.", never « Prêter… ».
   Hand over… on CSG-000002: under Take from, "The store needs 120 days
   left: a lot with fewer is not taken unless you choose it."; above the
   proposal, once for AG-2609, "Not proposed: AG-2609 has {n} days left,
@@ -11731,3 +11732,6 @@ first.
 - 2026-12-17: ADR-099 amended, the server's refusals on a consignment
   record take their words from its kind, never 借出 in 中文 (the board's
   part ⑨): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, in French a consignment record's refusals
+  name « Mettre en consignation… » and « Déplacer la date du relevé… »,
+  never a loan's actions (second review 2-2): MC-4704 changed.
