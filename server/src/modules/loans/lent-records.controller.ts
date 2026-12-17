@@ -4,7 +4,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Logger,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -15,7 +14,6 @@ import {
 import type { Response } from 'express';
 
 import { csvFile, everyRow, exportFilters } from '../../common/export';
-import { reportFault } from '../../common/faults/tracker';
 import { type AuditEntry, AuditService } from '../../core/audit/audit.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { recordContext } from '../../core/audit/audit-context';
@@ -77,8 +75,6 @@ import { TakeBackService } from './take-back.service';
  */
 @Controller({ path: 'lent-records', version: '1' })
 export class LentRecordsController {
-  private readonly logger = new Logger(LentRecordsController.name);
-
   constructor(
     private readonly records: LentRecordsService,
     private readonly list: LentRecordListService,
@@ -617,14 +613,7 @@ export class LentRecordsController {
           ]
         : []),
     ];
-    try {
-      await this.audit.recordAll(
-        rows.map((row) => ({ ...row, ip: user.ip, userAgent: user.userAgent })),
-      );
-    } catch (error) {
-      this.logger.error(`Audit write failed: ${String(error)}`);
-      reportFault(error, { failed: 'an audit write' });
-    }
+    await this.audit.recordAllAfter(rows, user);
   }
 
   /**

@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Logger,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,7 +13,6 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
-import { reportFault } from '../../common/faults/tracker';
 import { type AuditEntry, AuditService } from '../../core/audit/audit.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { enterAuditContext, takeContext } from '../../core/audit/audit-context';
@@ -57,8 +55,6 @@ import { ShippingService } from './shipping.service';
  */
 @Controller({ path: 'orders/:id/shipments', version: '1' })
 export class ShipmentsController {
-  private readonly logger = new Logger(ShipmentsController.name);
-
   constructor(
     private readonly shipments: ShipmentsService,
     private readonly shipping: ShippingService,
@@ -270,14 +266,7 @@ export class ShipmentsController {
           ]
         : []),
     ];
-    try {
-      await this.audit.recordAll(
-        rows.map((row) => ({ ...row, ip: user.ip, userAgent: user.userAgent })),
-      );
-    } catch (error) {
-      this.logger.error(`Audit write failed: ${String(error)}`);
-      reportFault(error, { failed: 'an audit write' });
-    }
+    await this.audit.recordAllAfter(rows, user);
   }
 
   /**

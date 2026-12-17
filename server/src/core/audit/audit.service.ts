@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, gte, lt, or, SQL, sql } from 'drizzle-orm';
 
+import { reportFault } from '../../common/faults/tracker';
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
 import { auditLog, orders, users } from '../../database/schema';
@@ -87,6 +88,8 @@ async function rowOf(entry: AuditEntry, names: Namer) {
  */
 @Injectable()
 export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
   constructor(private readonly tenantDb: TenantDb) {}
 
   async record(entry: AuditEntry): Promise<void> {
@@ -108,6 +111,32 @@ export class AuditService {
     const rows: Awaited<ReturnType<typeof rowOf>>[] = [];
     for (const entry of entries) rows.push(await rowOf(entry, names));
     await this.tenantDb.insertAll(auditLog, rows);
+  }
+
+  /**
+   * recordAll for the rows a controller writes once its save has
+   * committed, each with the request's IP and user agent (ADR-012). As
+   * the interceptor does for an @Audited route, a failed write is logged
+   * and reported as a fault, never as a failed request, since the save it
+   * records stands: Report sold's sale and a void's cancel (second
+   * review 2-7).
+   */
+  async recordAllAfter(
+    entries: AuditEntry[],
+    context: { ip?: string; userAgent?: string },
+  ): Promise<void> {
+    try {
+      await this.recordAll(
+        entries.map((entry) => ({
+          ...entry,
+          ip: context.ip,
+          userAgent: context.userAgent,
+        })),
+      );
+    } catch (error) {
+      this.logger.error(`Audit write failed: ${String(error)}`);
+      reportFault(error, { failed: 'an audit write' });
+    }
   }
 
   /**
