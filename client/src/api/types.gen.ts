@@ -799,6 +799,7 @@ export type AuditLink = {
     | 'role'
     | 'invoice'
     | 'lot'
+    | 'lent_record'
     | 'order'
     | 'product'
     | 'product_category'
@@ -1875,10 +1876,18 @@ export type RecordedMovementEnvelope = {
   lotCode: string | null;
 };
 
+export type OrderReportedFrom = {
+  lentRecordId: string;
+  number: string;
+  kind: 'loan' | 'consignment';
+};
+
 export type MovementDocument = {
   kind: 'run' | 'order' | 'supplierReturn' | 'lentRecord';
   id: string;
   number: string | null;
+  lentKind: 'loan' | 'consignment' | null;
+  reportedFrom: OrderReportedFrom | null;
 };
 
 export type MovementRecipient = {
@@ -2023,6 +2032,7 @@ export type StockCodeRow = {
   issued: string;
   unavailable: string;
   lent: string;
+  consignment: string;
   held: string;
   free: string;
   short: string;
@@ -2062,6 +2072,7 @@ export type IssuedRun = {
 export type PileLentOn = {
   lentRecordId: string;
   number: string;
+  kind: 'loan' | 'consignment';
   partnerId: string | null;
   holderName: string;
   expectedBack: string;
@@ -2184,6 +2195,7 @@ export type TracedLot = {
 export type LotLentOn = {
   lentRecordId: string;
   number: string;
+  kind: 'loan' | 'consignment';
   partnerId: string | null;
   holderName: string;
   expectedBack: string;
@@ -2380,6 +2392,7 @@ export type ReorderPointDetail = {
   expired: string;
   issued: string;
   lent: string;
+  consignment: string;
   lentFirstDueBack: string | null;
   lentLate: boolean;
   coming: Array<ComingSupply>;
@@ -2455,6 +2468,7 @@ export type CodeStanding = {
   issued: string;
   unavailable: string;
   lent: string;
+  consignment: string;
   held: string;
   free: string;
   stillNeeded: string;
@@ -2522,6 +2536,7 @@ export type LotTrackingStarted = {
 
 export type LookupResult = {
   expiry: 'date' | 'unknown' | 'none' | null;
+  lentKind: 'loan' | 'consignment' | null;
   id: string;
   title: string;
   detail: string | null;
@@ -2632,6 +2647,7 @@ export type HomeCard = {
     | 'lent'
     | 'production'
     | 'borrowed'
+    | 'consignment'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2654,6 +2670,7 @@ export type HomeDefaultLayout = {
     | 'lent'
     | 'production'
     | 'borrowed'
+    | 'consignment'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2670,6 +2687,7 @@ export type HomeDefaultLayout = {
     | 'lent'
     | 'production'
     | 'borrowed'
+    | 'consignment'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2707,6 +2725,7 @@ export type HomeLayoutDto = {
     | 'toShipBack'
     | 'waitingForSupplier'
     | 'lent'
+    | 'consignment'
     | 'borrowed'
     | 'production'
     | 'licences'
@@ -2723,6 +2742,7 @@ export type HomeLayoutDto = {
     | 'toShipBack'
     | 'waitingForSupplier'
     | 'lent'
+    | 'consignment'
     | 'borrowed'
     | 'production'
     | 'licences'
@@ -2731,6 +2751,7 @@ export type HomeLayoutDto = {
 };
 
 export type RecentEntry = {
+  lentKind: 'loan' | 'consignment' | null;
   kind:
     | 'run'
     | 'partner'
@@ -2843,6 +2864,7 @@ export type Numbering = {
   supplierReturn: NumberingSeries;
   lentRecord: NumberingSeries;
   borrowedRecord: NumberingSeries;
+  consignmentRecord: NumberingSeries;
   documentsInDateOrder: boolean;
   today: string;
 };
@@ -2868,6 +2890,7 @@ export type UpdateNumberingDto = {
   supplierReturn?: NumberingSeriesDto;
   lentRecord?: NumberingSeriesDto;
   borrowedRecord?: NumberingSeriesDto;
+  consignmentRecord?: NumberingSeriesDto;
   documentsInDateOrder: boolean;
 };
 
@@ -3278,6 +3301,7 @@ export type OrderSummary = {
   quantityOrdered: string;
   quantityFulfilled: string;
   fulfillment: 'part' | 'none' | 'all' | null;
+  reportedKind: 'loan' | 'consignment' | null;
 };
 
 export type OrderPage = {
@@ -3304,6 +3328,12 @@ export type Delivery = {
   expectedAt: string | null;
   late: boolean;
   line: DeliveryLine;
+};
+
+export type ReturnToStore = {
+  lentRecordId: string;
+  number: string;
+  storeName: string;
 };
 
 export type PickList = {
@@ -3413,6 +3443,8 @@ export type OrderDetail = {
   fullyFulfilled: boolean;
   fulfillment: 'part' | 'none' | 'all' | null;
   duplicatedFromId: string | null;
+  reportedFrom: OrderReportedFrom | null;
+  returnToStore: ReturnToStore | null;
   status: 'draft' | 'cancelled' | 'confirmed' | 'fulfilled';
   reference: string | null;
   expectedAt: string | null;
@@ -3619,6 +3651,7 @@ export type Shipment = {
   pickedBy: string | null;
   checkedBy: string | null;
   pickList: ShipmentPickList | null;
+  reportedSale: boolean;
   items: Array<ShippedItem>;
 };
 
@@ -3866,7 +3899,8 @@ export type ReturnLineDto = {
 };
 
 export type ReturnOrderDto = {
-  toLocationId: string;
+  toLocationId?: string;
+  lentRecordId?: string;
   returnAuthorizationId?: string;
   lines: Array<ReturnLineDto>;
   reason?: string;
@@ -3941,6 +3975,7 @@ export type ReturnAuthorizationDetail = {
   quantities: ReturnAuthorizationQuantities | null;
   allBack: boolean;
   sendBackTo: ChosenSite | null;
+  returnToStore: ReturnToStore | null;
   note: string | null;
   createdAt: string;
   closedAt: string | null;
@@ -4561,19 +4596,24 @@ export type RecordSupplierAnswerDto = {
 export type LentRecordQuantity = {
   unitOfMeasure: string;
   quantity: string;
+  handedOver: string;
+  sold: string;
+  back: string;
   stillWithThem: string;
 };
 
 export type LentRecordSummary = {
   id: string;
   number: string;
+  kind: 'loan' | 'consignment';
   status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
   partlyBack: boolean;
   partnerId: string | null;
   partnerName: string | null;
   whoAndWhere: string | null;
-  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair' | null;
   expectedBack: string;
+  sentOn: string | null;
   daysLate: number | null;
   dayMoves: number;
   quantities: Array<LentRecordQuantity>;
@@ -4605,6 +4645,12 @@ export type LentRecordPage = {
   valueLent?: LentRecordValue | null;
 };
 
+export type LentRecordTabCounts = {
+  lent: number;
+  consignment: number;
+  borrowed: number;
+};
+
 export type LentItemOnHand = {
   variantId: string;
   onHand: string;
@@ -4622,9 +4668,11 @@ export type LentRecordLot = {
   quantity: string;
   back: string;
   closed: string;
+  sold: string;
   stillWithThem: string;
   expired: boolean;
   expiresBeforeDue: boolean;
+  underStoreMinimum: boolean;
 };
 
 export type LentRecordLine = {
@@ -4640,6 +4688,7 @@ export type LentRecordLine = {
   lots: Array<LentRecordLot>;
   back: string;
   closed: string;
+  sold: string;
   stillWithThem: string;
 };
 
@@ -4707,22 +4756,54 @@ export type LentRecordUndoneClose = {
   undoReason: string;
 };
 
+export type LentRecordDayMoveSale = {
+  orderId: string;
+  orderNumber: string;
+};
+
 export type LentRecordDayMove = {
   fromDay: string;
   toDay: string;
-  reason: string;
+  reason: string | null;
+  sale: LentRecordDayMoveSale | null;
   movedByName: string;
   movedAt: string;
+};
+
+export type LentRecordSaleQuantity = {
+  unitOfMeasure: string;
+  quantity: string;
+};
+
+export type LentRecordSaleInvoice = {
+  id: string;
+  number: string | null;
+  status: 'draft' | 'issued' | 'voided';
+};
+
+export type LentRecordSale = {
+  orderId: string;
+  orderNumber: string;
+  reportNumber: string | null;
+  soldThrough: string;
+  quantities: Array<LentRecordSaleQuantity>;
+  invoice: LentRecordSaleInvoice | null;
+  reportedByName: string;
+  reportedAt: string;
+  voidedAt: string | null;
+  voidedByName: string | null;
+  voidReason: string | null;
 };
 
 export type LentRecordDetail = {
   id: string;
   number: string;
+  kind: 'loan' | 'consignment';
   status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
   partnerId: string | null;
   partnerName: string | null;
   whoAndWhere: string | null;
-  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair' | null;
   contact: string | null;
   expectedBack: string;
   daysLate: number | null;
@@ -4744,6 +4825,9 @@ export type LentRecordDetail = {
   undoneTakeBacks: Array<LentRecordUndoneTakeBack>;
   undoneCloses: Array<LentRecordUndoneClose>;
   dayMoves: Array<LentRecordDayMove>;
+  minDaysLeft: number | null;
+  handOverMinDaysLeft: number | null;
+  sales: Array<LentRecordSale>;
   valueLent?: LentRecordValue | null;
 };
 
@@ -4758,9 +4842,10 @@ export type LentRecordLineDto = {
 };
 
 export type RaiseLentRecordDto = {
+  kind?: 'loan' | 'consignment';
   partnerId?: string;
   whoAndWhere?: string;
-  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
   contact?: string;
   expectedBack: string;
   theirReference?: string;
@@ -4877,17 +4962,18 @@ export type HandOverPickDto = {
 };
 
 export type HandOverNowDto = {
+  kind?: 'loan' | 'consignment';
   partnerId?: string;
   whoAndWhere?: string;
-  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
   contact?: string;
   expectedBack: string;
   theirReference?: string;
   note?: string;
   lines: Array<LentRecordLineDto>;
   askedLocationId?: string;
-  fromLocationId: string;
   receivedBy?: string;
+  fromLocationId: string;
   byHand?: Array<HandOverPickDto>;
 };
 
@@ -4957,6 +5043,91 @@ export type CloseDto = {
 export type UndoCloseDto = {
   closeId: string;
   reason: string;
+};
+
+export type ReportSoldLot = {
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  expired: boolean;
+  stillWithThem: string;
+};
+
+export type ReportSoldPlanLine = {
+  lineId: string;
+  variantId: string;
+  sku: string;
+  tracksLots: boolean;
+  stillWithThem: string;
+  lots: Array<ReportSoldLot>;
+  unitPrice: string | null;
+  currency: string | null;
+};
+
+export type ReportSoldSameReport = {
+  recordedOn: string;
+  orderId: string;
+  orderNumber: string;
+  lentRecordId: string;
+  recordNumber: string;
+};
+
+export type ReportSoldSameReports = {
+  sales: Array<ReportSoldSameReport>;
+  more: number;
+};
+
+export type ReportSoldPlan = {
+  placeName: string;
+  currency: string | null;
+  hasPriceList: boolean;
+  lines: Array<ReportSoldPlanLine>;
+  sameReports: ReportSoldSameReports | null;
+  invoiceMakers: Array<string> | null;
+};
+
+export type ReportSoldPlanEnvelope = {
+  reportSold: ReportSoldPlan;
+};
+
+export type ReportSoldLotDto = {
+  lotId: string;
+  quantity: string;
+};
+
+export type ReportSoldLineDto = {
+  lineId: string;
+  quantity: string;
+  unitPrice?: string;
+  currency?: string;
+  lots?: Array<ReportSoldLotDto>;
+};
+
+export type ReportSoldDto = {
+  reportNumber?: string;
+  soldThrough: string;
+  expectedBack?: string;
+  lines: Array<ReportSoldLineDto>;
+};
+
+export type ReportedExpiredLot = {
+  sku: string;
+  lotCode: string;
+  expiresAt: string;
+};
+
+export type ReportedSale = {
+  orderId: string;
+  orderNumber: string;
+  shipmentId: string;
+  invoiceId: string | null;
+  invoiceMakers: Array<string> | null;
+  recordClosed: boolean;
+  expiredLots: Array<ReportedExpiredLot>;
+};
+
+export type ReportedSaleEnvelope = {
+  reportedSale: ReportedSale;
 };
 
 export type MoveDayWarning = {
@@ -5351,6 +5522,7 @@ export const AuditAction = {
   LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
+  LENT_RECORD_SOLD_REPORTED: 'lent_record.sold_reported',
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
   BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
@@ -6064,6 +6236,7 @@ export type AuditControllerListV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6214,6 +6387,7 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6576,6 +6750,7 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6726,6 +6901,7 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -10430,7 +10606,9 @@ export type LentRecordsControllerListRecordsV1Data = {
   path?: never;
   query?: {
     withoutValue?: string;
+    sort?: 'sentOn' | '-sentOn';
     search?: string;
+    kind?: 'loan' | 'consignment';
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
     purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
@@ -10467,6 +10645,20 @@ export type LentRecordsControllerRaiseV1Responses = {
 export type LentRecordsControllerRaiseV1Response =
   LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
 
+export type LentRecordsControllerTabCountsV1Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/tab-counts';
+};
+
+export type LentRecordsControllerTabCountsV1Responses = {
+  200: LentRecordTabCounts;
+};
+
+export type LentRecordsControllerTabCountsV1Response =
+  LentRecordsControllerTabCountsV1Responses[keyof LentRecordsControllerTabCountsV1Responses];
+
 export type LentRecordsControllerItemsOnHandV1Data = {
   body?: never;
   path?: never;
@@ -10489,7 +10681,9 @@ export type LentRecordsControllerExportRecordsV1Data = {
   path?: never;
   query?: {
     withoutValue?: string;
+    sort?: 'sentOn' | '-sentOn';
     search?: string;
+    kind?: 'loan' | 'consignment';
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
     purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
@@ -10731,6 +10925,40 @@ export type LentRecordsControllerUndoCloseV1Responses = {
 
 export type LentRecordsControllerUndoCloseV1Response =
   LentRecordsControllerUndoCloseV1Responses[keyof LentRecordsControllerUndoCloseV1Responses];
+
+export type LentRecordsControllerReportSoldPlanV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    reportNumber?: string;
+  };
+  url: '/v1/lent-records/{id}/report-sold';
+};
+
+export type LentRecordsControllerReportSoldPlanV1Responses = {
+  200: ReportSoldPlanEnvelope;
+};
+
+export type LentRecordsControllerReportSoldPlanV1Response =
+  LentRecordsControllerReportSoldPlanV1Responses[keyof LentRecordsControllerReportSoldPlanV1Responses];
+
+export type LentRecordsControllerReportSoldV1Data = {
+  body: ReportSoldDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/report-sold';
+};
+
+export type LentRecordsControllerReportSoldV1Responses = {
+  201: ReportedSaleEnvelope;
+};
+
+export type LentRecordsControllerReportSoldV1Response =
+  LentRecordsControllerReportSoldV1Responses[keyof LentRecordsControllerReportSoldV1Responses];
 
 export type LentRecordsControllerMoveDayPreviewV1Data = {
   body?: never;

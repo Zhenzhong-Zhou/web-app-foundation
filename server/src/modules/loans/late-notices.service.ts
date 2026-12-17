@@ -11,8 +11,10 @@ import {
 } from '../../core/notifications/notifications.service';
 import type { Database } from '../../database/database.module';
 import { UNSAFE_GLOBAL_DB } from '../../database/database.tokens';
+import type { LentRecordKind } from '../../database/schema';
 import { t } from '../../i18n/translate';
 import { lateBorrowed, lateLent } from './due-back';
+import { ofKind } from './loans-only';
 
 /**
  * The numbers a notice about several records names before "and 3 more";
@@ -32,14 +34,15 @@ type Claimed = {
 type Kind = 'lent' | 'borrowed';
 
 /**
- * A record turned late, in the bell (ADR-099, R14), by ADR-085's timer,
- * over every organization: no request and so no tenant, hence the global
- * database, as low stock's notices have it. Each record that turned late
- * is claimed on its row before anyone is told, so two instances or two
- * runs never tell it twice, and its claim cleared once it is not late, so
- * a day moved and passed again is told again; a claim whose telling fails
- * is not retried (ADR-036). Late is the list's own Late (lateLent,
- * lateBorrowed), by each organization's today (ADR-072).
+ * A record turned late, in the bell (ADR-099, R14; amended, R15), by
+ * ADR-085's timer, over every organization: no request and so no tenant,
+ * hence the global database, as low stock's notices have it. Each record
+ * that turned late is claimed on its row before anyone is told, so two
+ * instances or two runs never tell it twice, and its claim cleared once it
+ * is not late, so a day moved and passed again is told again; a claim
+ * whose telling fails is not retried (ADR-036). Late is the list's own
+ * Late (lateLent, lateBorrowed), by each organization's today (ADR-072):
+ * a consignment record's day is its next report's.
  */
 @Injectable()
 export class LateNoticesService {
@@ -74,12 +77,18 @@ export class LateNoticesService {
     for (const organization of holding) {
       try {
         const today = todayIn(organization.time_zone, now);
-        const lent = await this.claimLent(organization.id, today);
+        const lent = await this.claimLent(organization.id, today, 'loan');
+        const consigned = await this.claimLent(
+          organization.id,
+          today,
+          'consignment',
+        );
         const borrowed = await this.claimBorrowed(organization.id, today);
-        if (lent.length + borrowed.length === 0) continue;
+        const count = lent.length + consigned.length + borrowed.length;
+        if (count === 0) continue;
 
-        await this.tell(organization.id, lent, borrowed);
-        told += lent.length + borrowed.length;
+        await this.tell(organization.id, lent, borrowed, consigned);
+        told += count;
       } catch (error) {
         this.logger.error(
           `Could not tell organization ${organization.id} of its late records`,
@@ -96,13 +105,17 @@ export class LateNoticesService {
   }
 
   /**
-   * In one statement: claims each lent record late and not yet told, and
-   * clears the claim of each no longer late, its day moved, taken back,
-   * closed or its hand-over undone. The longest late first.
+   * In one statement, for one kind: claims each record of it late and not
+   * yet told, and clears the claim of each no longer late, its day moved,
+   * taken back, closed, sold or its hand-over undone. A loan's by
+   * LOANS_ONLY, so a consignment record is never told as late back (CS2a);
+   * a consignment record's apart, past its next report's day (R15). The
+   * longest late first.
    */
   private async claimLent(
     organizationId: string,
     today: string,
+    kind: LentRecordKind,
   ): Promise<Claimed[]> {
     const org = sql`${organizationId}::uuid`;
     const { rows } = await this.db.execute<Claimed>(sql`
@@ -111,6 +124,7 @@ export class LateNoticesService {
         set late_notified_at = null
         where r.organization_id = ${org}
           and r.late_notified_at is not null
+          and ${ofKind(kind)}
           and not ${lateLent(today)}
       ),
       claimed as (
@@ -118,6 +132,7 @@ export class LateNoticesService {
         set late_notified_at = now()
         where r.organization_id = ${org}
           and r.late_notified_at is null
+          and ${ofKind(kind)}
           and ${lateLent(today)}
         returning r.id, r.number, r.partner_id, r.who_and_where,
           r.expected_back
@@ -163,15 +178,19 @@ export class LateNoticesService {
   }
 
   /**
-   * One notice a person for each kind that turned late, to whoever may
-   * take back, give back or move the day (TOLD.late): one record by its
-   * number and who, opening it; several by how many and their numbers,
-   * opening the tab with Late chosen.
+   * To whoever may take back, give back or move the day (TOLD.late),
+   * each person: one notice for each kind of loan or borrowed
+   * record that turned late, one record by its number and who, opening
+   * it, several by how many and their numbers, opening the tab with Late
+   * chosen; and one notice for each consignment record past its day,
+   * opening it (R15), written least late first, so the bell, newest
+   * first, reads the longest late at the top.
    */
   private async tell(
     organizationId: string,
     lent: Claimed[],
     borrowed: Claimed[],
+    consigned: Claimed[],
   ): Promise<void> {
     const people = await this.notifications.recipientsWith(
       organizationId,
@@ -182,6 +201,7 @@ export class LateNoticesService {
     const notices = [
       ...(lent.length > 0 ? [noticeOf('lent', lent)] : []),
       ...(borrowed.length > 0 ? [noticeOf('borrowed', borrowed)] : []),
+      ...consigned.toReversed().map(consignmentNoticeOf),
     ];
     await this.notifications.emit(
       people.flatMap((userId) =>
@@ -189,6 +209,34 @@ export class LateNoticesService {
       ),
     );
   }
+}
+
+/**
+ * A consignment record past its next report's day (ADR-099, amended,
+ * R15): always about one record, held by a store, a partner.
+ */
+function consignmentNoticeOf(
+  record: Claimed,
+): Omit<Emission, 'userId' | 'organizationId'> {
+  return {
+    type: NOTIFICATION_TYPES.CONSIGNMENT_RECORD_LATE,
+    title: t(
+      {
+        id: 'notifications.consignmentLate.title',
+        defaultMessage: '{number} is past its report day',
+      },
+      { number: record.number },
+    ),
+    body: t(
+      {
+        id: 'notifications.consignmentLate.body',
+        defaultMessage: '{who}. Report what the store sold, or move the day.',
+      },
+      { who: record.who },
+    ),
+    resourceType: 'lent_record',
+    resourceId: record.id,
+  };
 }
 
 /** A kind's notice: about one record, or about several. */

@@ -94,14 +94,23 @@ export class CodeStanding {
   isActive!: boolean;
   onHand!: string;
   usable!: string;
-  /** Expired, issued, unavailable and lent together. */
+  /** Expired, issued, unavailable, lent and on consignment together. */
   notUsable!: string;
   expired!: string;
   issued!: string;
   /** At a place not available, a holder's place aside (ADR-042). */
   unavailable!: string;
-  /** At a place that stands for a holder, on a lent record (ADR-099, D3a). */
+  /**
+   * At a place that stands for a holder, on a loan (ADR-099, D3a): what
+   * is there less the part on consignment.
+   */
   lent!: string;
+  /**
+   * What open consignment records still have with their stores, from the
+   * records' lots (ADR-099, amended, CS6a); with lent, the stock at
+   * holders' places.
+   */
+  consignment!: string;
   held!: string;
   /** Usable less held, never below 0: what can still be promised. */
   free!: string;

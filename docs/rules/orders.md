@@ -420,24 +420,32 @@ authorization and its credit note are in
   shipped or All shipped on a sale. It is worked out from the lines and
   nobody sets it; a line closed short counts as done, an order whose
   every line was closed short with nothing in reads Not received, and
-  any other status shows none.
+  any other status shows none. A sale reported from a record, shipped
+  whole though nothing was sent, reads Sold at the store in place of All
+  shipped, Sold by the holder where a loan's, on its page and in the
+  list, which says the record's kind for it.
   [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
   [test](../../server/test/orders.e2e-spec.ts) "reads a purchase as nothing, part and all received, and none before confirming or once closed" ·
   [test](../../server/test/orders.e2e-spec.ts) "counts a line closed short as done, as Still to receive does" ·
   [test](../../server/test/orders.e2e-spec.ts) "reads an order whose every line was closed short with nothing in as Not received" ·
   [test](../../server/test/orders.e2e-spec.ts) "reads a sale by what has shipped" ·
   [test](../../client/src/orders/orders-page.test.tsx) "says beside Status how much of each confirmed order has come or gone" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "names a reported sale’s record kind in the orders list, so its chip says sold at the store, and none for any other order (review 18)" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "says a reported sale shipped whole was sold at the store, or by the holder, never All shipped" ·
   [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
   MC-409
 - **Once nothing more is due, the page offers to close the order, once,**
   in its own words for a purchase ("Everything has arrived"), a sale
   ("Everything has shipped") and an order with a line closed short
   ("Nothing more is expected"), to whoever may change orders; any other
-  reader sees the label alone.
+  reader sees the label alone. A reported sale says "Everything was sold
+  at the store", or "… by the holder" where a loan's.
   [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "offers to close a purchase all received, once, closing it at once" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "offers to close an order every line of which was closed short, Not received, nothing more expected" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "says a sale all shipped in its own words" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says a sale reported from a consignment record was sold at the store, never shipped" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says a sale a loan’s holder bought was sold by the holder, never shipped" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "shows a reader who cannot close it the label alone" ·
   [test](../../client/e2e/orders.spec.ts) "An order’s page, Confirmed: received in part, Partly received; the rest received, All received beside Confirmed, with “Everything has arrived. Close the order?”; Close order closes it" ·
   [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
@@ -799,9 +807,19 @@ follows is what the order itself allows.
   [test](../../server/test/shipments.e2e-spec.ts) "refuses once a lot from it has been returned, and moves nothing" ·
   [test](../../server/test/shipments.e2e-spec.ts) "refuses once an untracked item from it has been returned"
 - **A void is refused while an invoice stands on the shipment,** a draft
-  or an issued one: delete the draft, or void the invoice, first.
+  or an issued one: delete the draft, or void the invoice, first. The
+  shipment's card then offers no Void and says why, to a person who may
+  void, in the refusal's words: "This shipment has a draft invoice.
+  Delete it first to void the shipment." or "This shipment is billed on
+  {number}. Void the invoice first to void the shipment."; a voided
+  shipment says nothing.
   [ADR-046](../adr/0046-invoicing.md#decision--void-shipment-is-refused-while-an-invoice-stands-not-while-the-order-is-closed) ·
-  [test](../../server/test/invoices.e2e-spec.ts) "is refused while an issued invoice stands, and allowed once it is voided"
+  [test](../../server/test/invoices.e2e-spec.ts) "is refused while an issued invoice stands, and allowed once it is voided" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says a draft invoice is deleted first, to a person who may void" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says an issued invoice is voided first, naming it" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "offers Void and says nothing with no invoice standing" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says nothing to a person who may not void" ·
+  MC-4732
 - **Voiding a shipment of a closed order reopens it,** since it was closed
   on the understanding that the goods had left. A draft or a cancelled
   order has no shipments to void.
@@ -809,6 +827,75 @@ follows is what the order itself allows.
   [test](../../server/test/shipments.e2e-spec.ts) "reopens a closed order" ·
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that voiding reopens a closed order" ·
   partly tested
+- **A sale a store reported from a consignment record is voided the
+  same way,** its draft invoice deleted first, as for any sale, and its
+  goods back at the store's place, the one place a void may put them
+  that stands for a holder; the record's Sold falls, and a record the
+  report had closed reads On consignment again. Every other void goes
+  back to its own shelf. What Report sold makes is
+  [Lent and borrowed's](loans.md#a-consignment-record-reported-sold).
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)"
+- **A sale reported from a record was never sent,** so its shipment has
+  no carrier, tracking number or packing slip: Edit shipment details and
+  the packing slip, its read and its PDF, are refused, "This sale was
+  reported from a consignment record. Nothing was sent, so it has no
+  carrier, tracking number or packing slip.", a lent record's naming the
+  lent record. The shipment's read says it is one, and its card reads
+  "Sold at the store, nothing sent" where the carrier would stand,
+  "Sold by the holder, nothing sent" where a loan's holder bought it,
+  voided or not. Void shipment, Take a return and the draft invoice are
+  as for any shipment; an ordinary shipment is unchanged.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Edit shipment details and the packing slip, its read and its PDF, for a reported sale’s shipment, saying nothing was sent, voided too; its read says it is one; an ordinary sale’s shipment is unchanged (CS30a)" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "reads a reported sale’s shipment as sold at the store, nothing sent, with no carrier, no Edit shipment details and no packing slip" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "reads a voided reported sale’s shipment the same, struck through" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "reads a sale a loan’s holder bought as sold by the holder, nothing sent" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "keeps an ordinary shipment’s carrier, Edit shipment details and packing slip" ·
+  MC-4729
+- **A reported sale's void also cancels the sale,** in the same save and
+  by the order's own rule, since the store's report is undone: nothing
+  on it waits to ship, it holds no stock, and its number stays used.
+  Its History says so in a row of its own, Status Cancelled, naming the
+  record and the shipment voided, never the reason; written after the
+  void's row, it stands just above it. Every other void leaves its order
+  confirmed, to ship again.
+  Reported again, the record makes a new sale with a new number. The
+  dialog says so, in place of "the order can ship again": "Voiding
+  undoes it on {record}: Sold goes down, the goods count as still with
+  {store}, and this sale is cancelled. No goods move."; its hint under
+  Why names a wrong report's causes, the store or the holder counting
+  wrong, a report typed twice or on the wrong record. A closed
+  one is cancelled too, never reopened, so its dialog says nothing of
+  reopening. Once cancelled, its summary's Still to ship and its lines'
+  Outstanding read —, since it will never ship; any other cancelled
+  order still reads what its lines left, as before.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "cancels a reported sale’s order when its shipment is voided, by the order’s own rule, its number kept: nothing waits to ship, so Free, Home’s orders to ship and Reorder read as before the report; the order’s History says so in its own row, naming the record, with the void’s actor, IP and user agent and never its reason; reported again, a new sale with a new number, the voided one not said (CS12a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves any other sale’s order confirmed when its shipment is voided, to ship again, with no row of its own (CS12a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes a reported sale’s void, then its cancel, one after the other: each of 20 orders’ History reads the void, then the cancel above it, naming the shipment voided and never the reason (CS15a)" ·
+  [test](../../client/e2e/consignment.spec.ts) "a reported sale’s page, its shipment: no Void while its invoice stands; with the draft deleted, Void asks why, and the goods are with the store again, Sold back down, the sale cancelled and Free as before the report (row 14)" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that a reported sale is undone on the record and cancelled, no goods moving, with a wrong report’s causes under Why, and never that the order can ship again" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that an ordinary shipment's order can ship again" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "says nothing of reopening on a closed reported sale, only that it is cancelled" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "shows nothing still to ship on a reported sale its void cancelled" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "words Void's warning for a sale a store's report made, naming the store and the record" ·
+  MC-4719 ·
+  MC-4720
+- **A sale a store reported names its consignment record** on its page,
+  "reported sold from consignment record CSG-000003", a link back to
+  it; one a loan's partner bought names its lent record, "reported sold
+  from lent record LN-000004". Shipped whole by the report, it asks no
+  pick list. Its void's warning names the record and, for a loan, the
+  partner where a store's says "the store".
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "names the consignment record a sale was reported from, a link to it" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "names the lent record a sale a loan’s partner bought was reported from" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns of a sale a loan’s partner bought in its own words, naming the partner, never “the store” (CQ6a)" ·
+  MC-4711 · MC-4724
 - **Another organization's shipment is not found.**
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
   [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization shipment"
@@ -997,12 +1084,12 @@ its test and its manual check.
   Chinese first, and a tracking number too long for its line moves to the
   next whole. In one language each prints as before.
   [ADR-054, amended](../adr/0054-languages.md#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097) ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "keeps a colon once where the phrase has one, the first language’s way, and none where it has none" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints a sentence as a label and its values, Credits and Voids staying with the label" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "says the shared parts once: the tax number, a tax, the total and the page, Page once in French and English" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "draws the label quieter than its value, and keeps a value whole but what was typed" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the nine as before, in English and in Chinese" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the ten as before, in English and in Chinese" ·
   MC-R124
 
 ## Orders' list

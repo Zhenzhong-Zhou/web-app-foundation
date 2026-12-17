@@ -529,6 +529,11 @@ describe('Organization deletion (e2e)', () => {
       // (ADR-099, S24a).
       expect(readme).toContain('在 lent_records.csv 中，每一张借出单');
       expect(readme).toContain('在 borrowed_records.csv 中，每一张借入单');
+      // A sale a store reported, and what it took (ADR-099, amended, R11).
+      expect(readme).toContain(
+        '在 lent_record_sales.csv 中，每一笔在寄售单上登记售出的销售',
+      );
+      expect(readme).toContain('lent_record_sale_lots.csv');
       // A give-back undone keeps its row, said so (ADR-070; review 60).
       expect(readme).toContain(
         '撤回时还有 undone_at、undone_by 和 undo_reason',

@@ -20,6 +20,7 @@ import {
 import { TenantDb } from '../../database/tenant-db.service';
 import { openNeedsCost } from '../costs/open-needs-cost';
 import { lateBorrowed, lateLent } from '../loans/due-back';
+import { LOANS_ONLY, ofKind } from '../loans/loans-only';
 import { ofOurOwn } from '../locations/sites';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
@@ -401,7 +402,9 @@ async function totalsOf(
     ...(kinds.some(isSupplierReturnKind)
       ? [supplierReturnTotals(organizationId)]
       : []),
-    ...(kinds.includes('lent') ? [lentTotals(organizationId, today)] : []),
+    ...(kinds.includes('lent') || kinds.includes('consignment')
+      ? [lentTotals(organizationId, today, kinds)]
+      : []),
     ...(kinds.includes('borrowed')
       ? [borrowedTotals(organizationId, today)]
       : []),
@@ -410,6 +413,7 @@ async function totalsOf(
       isSupplierReturnKind(kind) ||
       kind === 'lowStock' ||
       kind === 'lent' ||
+      kind === 'consignment' ||
       kind === 'borrowed'
         ? []
         : [totalOf(kind, organizationId, today, expiringWithin, kept)],
@@ -423,18 +427,33 @@ async function totalsOf(
 }
 
 /**
- * The branch of totalsOf() for Lent (ADR-099, S16a): the lent records the
- * Lent tab lists with Lent chosen, handed over and not closed, and the
- * late among them by that tab's own Late (lateLent), on the records'
- * status index. One filter of the list, as every tile opens.
+ * The branch of totalsOf() for Lent and On consignment (ADR-099, S16a;
+ * amended, CS10a): the lent records each tab lists with its out status
+ * chosen, handed over and not closed, by the kind each tab keeps to
+ * (`ofKind`, CS2a), and the late among them by the tabs' own Late
+ * (lateLent), on the records' status index. One filter of each list, as
+ * every tile opens, and one read for the two, a row for each kind with
+ * any; a kind with none counts nothing.
  */
-function lentTotals(organizationId: string, today: string): SQL {
+function lentTotals(
+  organizationId: string,
+  today: string,
+  kinds: HomeKind[],
+): SQL {
+  const wanted = [
+    ...(kinds.includes('lent') ? [LOANS_ONLY] : []),
+    ...(kinds.includes('consignment') ? [ofKind('consignment')] : []),
+  ];
   return sql`
-    select 'lent'::text as kind, count(*)::int as count,
+    select (case when ${LOANS_ONLY} then 'lent' else 'consignment' end)::text
+        as kind,
+      count(*)::int as count,
       count(*) filter (where ${lateLent(today)})::int as late
     from lent_records r
     where r.organization_id = ${organizationId}::uuid
+      and (${sql.join(wanted, sql` or `)})
       and r.status = 'lent'
+    group by r.kind
   `;
 }
 
@@ -530,7 +549,12 @@ function supplierReturnTotals(organizationId: string): SQL {
 function totalOf(
   kind: Exclude<
     HomeKind,
-    OrderKind | SupplierReturnKind | 'lowStock' | 'lent' | 'borrowed'
+    | OrderKind
+    | SupplierReturnKind
+    | 'lowStock'
+    | 'lent'
+    | 'consignment'
+    | 'borrowed'
   >,
   organizationId: string,
   today: string,

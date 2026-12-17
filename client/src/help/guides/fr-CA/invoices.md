@@ -11,6 +11,8 @@ Une facture porte sur une expédition et se crée à partir de celle-ci, dans la
 
 Un brouillon que personne à l’extérieur n’a vu peut être retiré avec **Supprimer le brouillon**, et l’expédition facturée de nouveau.
 
+Le relevé d’un magasin sur des marchandises vendues en consignation crée un brouillon pour vous si vous pouvez créer des factures ([Prêts et emprunts](/lent-records#report-sold)) : il facture exactement ce qui a été déclaré, aux prix donnés, sans code de taxe pour l’instant, et c’est à vous de le compléter et de l’émettre.
+
 > Seule une personne qui peut créer des factures voit **Créer la facture**, et seule une personne qui peut émettre des factures voit **Émettre**, **Créditer** et **Annuler**.
 
 ## Créditer une partie d’une facture {#credit}

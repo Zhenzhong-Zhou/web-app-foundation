@@ -13,6 +13,7 @@ import { CloseService } from '../../modules/loans/close.service';
 import { HandOverService } from '../../modules/loans/hand-over.service';
 import { LentRecordsService } from '../../modules/loans/lent-records.service';
 import { MoveDayService } from '../../modules/loans/move-day.service';
+import { ReportSoldService } from '../../modules/loans/report-sold.service';
 import { TakeBackService } from '../../modules/loans/take-back.service';
 import { LocationsService } from '../../modules/locations/locations.service';
 import { OrderLifecycleService } from '../../modules/orders/order-lifecycle.service';
@@ -82,6 +83,7 @@ export interface Services {
   takeBacks: TakeBackService;
   closes: CloseService;
   dayMoves: MoveDayService;
+  reportSold: ReportSoldService;
   borrowedRecords: BorrowedRecordsService;
   borrowedCorrections: BorrowedCorrectionsService;
   reorderPoints: ReorderPointsService;
@@ -124,6 +126,7 @@ export function servicesOf(app: INestApplicationContext): Services {
     takeBacks: app.get(TakeBackService),
     closes: app.get(CloseService),
     dayMoves: app.get(MoveDayService),
+    reportSold: app.get(ReportSoldService),
     borrowedRecords: app.get(BorrowedRecordsService),
     borrowedCorrections: app.get(BorrowedCorrectionsService),
     reorderPoints: app.get(ReorderPointsService),

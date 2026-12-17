@@ -1,9 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import type { Shipment, ShipmentPickList } from '../api/types.gen';
+import type {
+  OrderReportedFrom,
+  Shipment,
+  ShipmentPickList,
+} from '../api/types.gen';
 import { ToastProvider } from '../components/toast-provider';
 import { server } from '../test/setup';
 import { ShipmentsList } from './shipments-list';
@@ -29,6 +34,7 @@ function shipment(
     shippedByName: 'Dana Lee',
     ...names,
     pickList,
+    reportedSale: false,
     items: [],
   };
 }
@@ -49,7 +55,16 @@ function serve(shipments: Shipment[]) {
   );
 }
 
-function renderList(arrived: Arrived | null = null) {
+function renderList(
+  arrived: Arrived | null = null,
+  reported: {
+    storeName: string;
+    reportedFrom: OrderReportedFrom;
+  } | null = null,
+  canVoid = false,
+  canEditDetails = false,
+  canViewInvoices = false,
+) {
   render(
     <MemoryRouter>
       <ToastProvider>
@@ -57,10 +72,12 @@ function renderList(arrived: Arrived | null = null) {
           orderId="order-1"
           arrived={arrived}
           refreshKey={0}
-          canVoid={false}
-          canEditDetails={false}
+          canVoid={canVoid}
+          canEditDetails={canEditDetails}
           orderClosed={false}
-          canViewInvoices={false}
+          reportedFrom={reported?.reportedFrom}
+          storeName={reported?.storeName}
+          canViewInvoices={canViewInvoices}
           canInvoice={false}
           onVoided={() => undefined}
         />
@@ -277,5 +294,209 @@ describe('ShipmentsList', () => {
       within(one).queryByText(/Picked by|Checked by/),
     ).not.toBeInTheDocument();
     expect(within(one).getAllByText(/Shipped by/)).toHaveLength(1);
+  });
+
+  // ADR-099, amended, R5 and CS14a: the page hands a reported sale's record
+  // and store to the Void dialog, which then words its warning for it.
+  it("words Void's warning for a sale a store's report made, naming the store and the record", async () => {
+    const user = userEvent.setup();
+    serve([shipment('shipment-1', null)]);
+    renderList(
+      null,
+      {
+        storeName: 'Kerrisdale Natural Health',
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
+      },
+      true,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Void' }));
+
+    expect(
+      await screen.findByText(/^Only for a report that was wrong/),
+    ).toHaveTextContent(
+      /Voiding undoes it on CSG-000003: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled\./,
+    );
+  });
+
+  // Review 19, words ㉛: a sale a loan's holder bought was sold by the
+  // holder, never "at the store".
+  it('reads a sale a loan’s holder bought as sold by the holder, nothing sent', async () => {
+    serve([{ ...shipment('shipment-1', null), reportedSale: true }]);
+    renderList(
+      null,
+      {
+        storeName: 'Acme Retail',
+        reportedFrom: {
+          lentRecordId: 'record-4',
+          number: 'LN-000004',
+          kind: 'loan',
+        },
+      },
+      false,
+      true,
+    );
+
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent(
+      /^\w{3} \d+, 2026 · Sold by the holder, nothing sent$/,
+    );
+  });
+
+  // ADR-099, amended, CS30a: nothing was sent for a sale a report made.
+  it('reads a reported sale’s shipment as sold at the store, nothing sent, with no carrier, no Edit shipment details and no packing slip', async () => {
+    const reported = {
+      ...shipment('shipment-1', null),
+      carrier: 'Canada Post',
+      reportedSale: true,
+    };
+    serve([reported]);
+    renderList(null, null, false, true);
+
+    const heading = await screen.findByRole('heading', { level: 3 });
+    expect(heading).toHaveTextContent(
+      /^\w{3} \d+, 2026 · Sold at the store, nothing sent$/,
+    );
+    const reportedCard = await card();
+    expect(
+      within(reportedCard).queryByRole('button', {
+        name: 'Edit shipment details',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(reportedCard).queryByRole('link', { name: 'Packing slip' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(reportedCard).queryByRole('link', { name: 'Download PDF' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reads a voided reported sale’s shipment the same, struck through', async () => {
+    serve([
+      {
+        ...shipment('shipment-1', null),
+        reportedSale: true,
+        voidedAt: '2026-12-04T18:00:00.000Z',
+        voidReason: 'Counted twice',
+      },
+    ]);
+    renderList(null, null, false, true);
+
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent(
+      'Sold at the store, nothing sent',
+    );
+    expect(
+      within(await card()).queryByRole('link', { name: 'Packing slip' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps an ordinary shipment’s carrier, Edit shipment details and packing slip', async () => {
+    serve([{ ...shipment('shipment-1', null), carrier: 'Canada Post' }]);
+    renderList(null, null, false, true);
+
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent(
+      /^\w{3} \d+, 2026 · Canada Post$/,
+    );
+    const ordinary = await card();
+    expect(
+      within(ordinary).getByRole('button', { name: 'Edit shipment details' }),
+    ).toBeVisible();
+    expect(
+      within(ordinary).getByRole('link', { name: 'Packing slip' }),
+    ).toBeVisible();
+  });
+
+  // ADR-099, amended, CS34a: why Void is not offered, in the server's words.
+  describe('why a shipment offers no Void', () => {
+    function invoiced(
+      invoice: { number: string | null; status: string } | null,
+    ) {
+      server.use(
+        http.get('/api/v1/invoices', () =>
+          HttpResponse.json({
+            entries: invoice
+              ? [
+                  {
+                    id: 'invoice-1',
+                    shipmentId: 'shipment-1',
+                    orderId: 'order-1',
+                    ...invoice,
+                  },
+                ]
+              : [],
+            nextCursor: null,
+          }),
+        ),
+      );
+    }
+
+    it('says a draft invoice is deleted first, to a person who may void', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced({ number: null, status: 'draft' });
+      renderList(null, null, true, false, true);
+
+      expect(
+        await screen.findByText(
+          'This shipment has a draft invoice. Delete it first to void the shipment.',
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: 'Void' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('says an issued invoice is voided first, naming it', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced({ number: 'INV-000007', status: 'issued' });
+      renderList(null, null, true, false, true);
+
+      expect(
+        await screen.findByText(
+          'This shipment is billed on INV-000007. Void the invoice first to void the shipment.',
+        ),
+      ).toBeVisible();
+    });
+
+    it('offers Void and says nothing with no invoice standing', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced(null);
+      renderList(null, null, true, false, true);
+
+      expect(await screen.findByRole('button', { name: 'Void' })).toBeVisible();
+      expect(
+        screen.queryByText(/to void the shipment/),
+      ).not.toBeInTheDocument();
+    });
+
+    it('says nothing to a person who may not void', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced({ number: null, status: 'draft' });
+      renderList(null, null, false, false, true);
+      expect(
+        await screen.findByRole('link', { name: 'Draft invoice' }),
+      ).toBeVisible();
+      expect(
+        screen.queryByText(/to void the shipment/),
+      ).not.toBeInTheDocument();
+    });
+
+    it('says nothing on a voided shipment', async () => {
+      serve([
+        {
+          ...shipment('shipment-1', null),
+          voidedAt: '2026-12-04T18:00:00.000Z',
+          voidReason: 'Counted twice',
+        },
+      ]);
+      invoiced({ number: 'INV-000007', status: 'voided' });
+      renderList(null, null, true, false, true);
+      expect(await screen.findByText(/Counted twice/)).toBeVisible();
+      expect(
+        screen.queryByText(/to void the shipment/),
+      ).not.toBeInTheDocument();
+    });
   });
 });

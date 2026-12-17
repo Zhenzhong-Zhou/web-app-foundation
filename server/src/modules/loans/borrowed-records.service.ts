@@ -25,7 +25,6 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { itemName, namesIn } from '../stock/item-name';
 import { atLine } from './at-line';
@@ -42,7 +41,7 @@ import type {
   LostOrDamagedDto,
   RecordBorrowedDto,
 } from './dto/record-borrowed.dto';
-import { daysLateToGiveBack } from './due-back';
+import { daysLateOf } from './due-back';
 import { assertOwnPlaces } from './hand-over.service';
 
 /** A borrowed record that does not exist, or is another organization's. */
@@ -134,7 +133,7 @@ export class BorrowedRecordsService {
         purpose: row.purpose,
         contact: row.contact,
         giveBackBy: row.give_back_by,
-        daysLate: daysLateToGiveBack(row.status, row.give_back_by, today),
+        daysLate: daysLateOf(row.status, row.give_back_by, today),
         theirReference: row.their_reference,
         conditionOnArrival: row.condition_on_arrival,
         note: row.note,
@@ -157,8 +156,9 @@ export class BorrowedRecordsService {
    * with no note, a line with an item and words or neither (400); an item
    * or a place of another organization, and a day to give back before
    * today in the organization's days (400); a partner of another
-   * organization (400) or retired (409); a holder's place to keep them at
-   * (409), as every route that takes a place refuses it (R1).
+   * organization (400) or retired (409). A holder's place to keep them at
+   * is refused before any of them, at the request's edge, as every route
+   * that takes a place refuses it (R1).
    */
   async record(
     input: RecordBorrowedDto,
@@ -177,7 +177,6 @@ export class BorrowedRecordsService {
     const recorded = await this.tenantDb.transaction(
       async (tx, organizationId) => {
         const places = input.lines.map((line) => line.locationId);
-        await refuseHolderPlaces(tx, organizationId, places);
         await assertOwnPlaces(tx, organizationId, places);
         const lines = await checkedLines(tx, organizationId, input.lines);
         const today = await todayOf(tx, organizationId);

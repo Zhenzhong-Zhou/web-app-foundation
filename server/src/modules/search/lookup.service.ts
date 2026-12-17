@@ -28,6 +28,7 @@ import {
   documentNumbering,
   type DocumentType,
   invoices,
+  type LentRecordKind,
   lentRecords,
   type LotExpiry,
   lots,
@@ -113,6 +114,11 @@ export interface LookupResult {
   coverFileId: string | null;
   /** An item's type, for its icon (#546); null for every other kind. */
   type: ProductType | null;
+  /**
+   * A lent record's kind, a loan or a consignment record, so its row is
+   * worded by it (ADR-099, amended); null for every other kind.
+   */
+  lentKind: LentRecordKind | null;
   /** Found by similarity, after the exact matches (a typo). */
   close: boolean;
 }
@@ -155,7 +161,14 @@ const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
   supplier_return: 'supplierReturn',
   lent_record: 'lentRecord',
   borrowed_record: 'borrowedRecord',
+  // A consignment record is a lent record's kind (ADR-099, amended).
+  consignment_record: 'lentRecord',
 };
+
+/** The kinds a series numbers, whose number a query may name whole. */
+const NUMBERED: ReadonlySet<LookupKind> = new Set(
+  Object.values(KIND_OF_SERIES),
+);
 
 /** A prefix's text before its date, and the kind it names. */
 type Shaped = { start: string; kind: LookupKind };
@@ -200,6 +213,7 @@ const NONE = {
   productId: sql<string | null>`null::uuid`,
   coverFileId: sql<string | null>`null::uuid`,
   type: sql<ProductType | null>`null::text`,
+  lentKind: sql<LentRecordKind | null>`null::text`,
 };
 
 /**
@@ -224,7 +238,7 @@ const byPosition = sql`"position"`;
  * whole lookup found fewer than LOOKUP_LIMIT records, close matches for a
  * typo in each kind, best first, after its exact ones and marked as such: a
  * typo is a search that finds (almost) nothing, and a lot code that finds
- * five lots is not one. Skipping the close pass then is what keeps a code's
+ * five lots is not one; nor is a number found whole (#884). Skipping the close pass then is what keeps a code's
  * lookup inside its budget (ADR-051): word similarity across every kind's
  * numbers is the costliest query here, and was all noise. Each pass is one
  * statement, every kind a branch of its union all with its own order and
@@ -265,8 +279,17 @@ export class LookupService {
         (sum, rows) => sum + rows.length,
         0,
       );
+      // A number typed whole is what was meant: a record of a series
+      // found by it exactly, its case aside, sends no close pass, whatever
+      // the series (#884).
+      const typed = terms.text.toLowerCase();
+      const wholeNumber = [...exact.entries()].some(
+        ([kind, rows]) =>
+          NUMBERED.has(kind) &&
+          rows.some((row) => row.title.toLowerCase() === typed),
+      );
       const near =
-        found < LOOKUP_LIMIT
+        found < LOOKUP_LIMIT && !wholeNumber
           ? await together(
               queries.map(({ kind, query }) => {
                 const ids = (exact.get(kind) ?? []).map((row) => row.id);
@@ -341,6 +364,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(orders)
             .innerJoin(
@@ -403,6 +427,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(invoices)
             .innerJoin(
@@ -451,6 +476,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(creditNotes)
             .innerJoin(
@@ -505,6 +531,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(lots)
             .innerJoin(
@@ -564,6 +591,7 @@ export class LookupService {
               coverFileId: coverOf(),
               // Its type, for its icon where it has no cover (#546).
               type: sql<ProductType>`${products.type}`,
+              lentKind: NONE.lentKind,
             })
             .from(productVariants)
             .innerJoin(
@@ -615,6 +643,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(partners)
             .where(
@@ -655,6 +684,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(productionOrders)
             .innerJoin(
@@ -702,6 +732,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(returnAuthorizations)
             .innerJoin(
@@ -753,6 +784,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(supplierReturns)
             .innerJoin(
@@ -813,6 +845,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: lentRecords.kind,
             })
             .from(lentRecords)
             .leftJoin(
@@ -870,6 +903,7 @@ export class LookupService {
               productId: NONE.productId,
               coverFileId: NONE.coverFileId,
               type: NONE.type,
+              lentKind: NONE.lentKind,
             })
             .from(borrowedRecords)
             .innerJoin(

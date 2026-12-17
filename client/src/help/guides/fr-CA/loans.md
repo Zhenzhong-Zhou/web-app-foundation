@@ -1,6 +1,6 @@
 # Prêts et emprunts
 
-Prêts et emprunts a deux onglets. **Prêtés** sert aux marchandises qui sont à vous mais chez quelqu’un d’autre pour un temps, à l’essai, pour un salon ou pour réparation, avec le jour où chacune doit revenir. **Empruntés** sert aux marchandises d’un autre gardées chez vous, qui n’entrent jamais dans votre stock. Chacun met d’abord ce qui est en retard, le plus grand retard en haut.
+Prêts et emprunts a trois onglets. **Prêtés** sert aux marchandises qui sont à vous mais chez quelqu’un d’autre pour un temps, à l’essai, pour un salon ou pour réparation, avec le jour où chacune doit revenir. **En consignation** sert aux marchandises à vous chez un magasin, qui restent à vous jusqu’à ce qu’il les déclare vendues, avec le jour où son prochain relevé est prévu. **Empruntés** sert aux marchandises d’un autre gardées chez vous, qui n’entrent jamais dans votre stock. Chacun met d’abord ce qui est en retard, le plus grand retard en haut.
 
 ## Prêter des marchandises {#lend}
 
@@ -70,6 +70,40 @@ Dès que des marchandises sont reprises ou clôturées, **Annuler la remise** es
 
 Rien d’annulé ne quitte l’historique du bon : l’étape reste à sa place, en gris, suivie du mot « annulé », et l’annulation est une ligne à elle au-dessus, avec ce qu’elle a déplacé, pourquoi et qui. Les chiffres, dont **Repris**, **Clôturé** et **Encore chez eux**, ne comptent que ce qui tient.
 
+## Marchandises en consignation {#consignment}
+
+Les marchandises en consignation sont à vous, chez un magasin, jusqu’à ce qu’il les déclare vendues. Un bon de consignation fonctionne comme un bon de prêt, avec trois différences : c’est un magasin qui le détient, jamais votre personnel; il ne demande pas de motif; et sa date est le **Prochain relevé prévu**, le jour où le magasin doit remettre son prochain relevé de ce qu’il a vendu, jamais un jour de retour des marchandises. Il prend un numéro à lui, CSG-000001 par défaut.
+
+1. Dans l’onglet **En consignation**, appuyez sur **Mettre en consignation…**. Sous **Détenu par**, choisissez le magasin, un client ou un fournisseur, et sous **Prochain relevé prévu**, le jour de son prochain relevé. Ajoutez au besoin une **Personne-ressource**, **Leur référence**, la référence du magasin lui-même s’il en a donné une, et une note, puis chaque article et en quelle quantité.
+2. Appuyez sur **Établir**. Le bon indique **À remettre**; rien ne bouge et tous les comptes restent comme ils étaient. La remise vient ensuite, depuis la page du bon : on ne peut pas établir et remettre d’un seul coup.
+
+La remise fonctionne comme ci-dessus, avec une différence : ses lots sont tenus au nombre de jours restants que demande le magasin, jamais à une date de retour, comme Expédier tient une vente à ce que demande un client ([Commandes](/orders#days-left)). Un lot qui a moins de jours restants que ce qu’exige le magasin, ou un lot expiré, n’est jamais proposé, et chaque lot écarté pour le magasin est nommé au-dessus de la proposition avec ses jours restants : il ne part que si vous le choisissez à la main, où il est signalé dès qu’il est listé, et un lot choisi qui n’a pas assez de jours restants dit en une ligne ambre de vérifier d’abord auprès du magasin, ou de la personne qui s’en occupe; l’historique et le document le disent ensuite. Les marchandises restent à vous : En stock et la valeur du stock ne changent pas, et Inventaire les dit en consignation, une partie de ce qui est inutilisable à côté de ce qui est prêté.
+
+La reprise et la clôture, par **Reprendre…** et **Clôturer ce qui ne reviendra pas…**, sont celles du bon de prêt, tenues à ce qui est encore chez le magasin : ce qu’il a déclaré vendu n’y est plus. Des marchandises que le magasin paie sont des marchandises qu’il achète : utilisez **Déclarer les ventes**, plus bas, plutôt que Clôturer. Le bon se clôture de lui-même quand plus rien n’est chez le magasin.
+
+Un bon est en retard le lendemain de son **Prochain relevé prévu**, comme un prêt l’est le lendemain de son retour prévu, et le panneau de l’accueil pour ce qui est en retard le compte. **Plus** › **Déplacer la date du relevé…** le déplace avec une raison, gardée dans l’Historique comme « Prochain relevé prévu déplacé du … au … », sans avertir d’aucun lot, puisque ce jour est celui d’un relevé, pas d’un retour de marchandises. Le jour où il passe en retard, la vérification horaire suivante avise dans la cloche qui peut déplacer des stocks, un avis pour chaque bon, comme « CSG-000001 : en retard de relevé », qui ouvre sa page.
+
+Appuyez sur **Imprimer** pour Marchandises en consignation, le papier qui accompagne les marchandises, sans prix ni motif : il dit que les marchandises restent à vous jusqu’à leur vente. Imprimé de nouveau une fois que quelque chose est vendu ou repris, c’est le relevé du magasin à la date du jour, avec **Vendu** et **Repris** à côté de chaque lot, et un troisième bloc où le magasin confirme les quantités.
+
+> Seule une personne qui peut déplacer du stock voit **Mettre en consignation…**, **Remettre…**, **Reprendre…** et **Déplacer la date du relevé…**; **Déclarer les ventes…** exige aussi le droit de créer et d’expédier des commandes. Chacun dit à qui s’adresser quand vous ne le pouvez pas.
+
+## Déclarer ce que le magasin a vendu {#report-sold}
+
+Quand le magasin déclare ce qu’il a vendu, saisissez-le sur la page du bon, tant que le bon est **En consignation**.
+
+1. Appuyez sur **Déclarer les ventes…**. Saisissez le **No de relevé du magasin**, le numéro que le magasin donne à son relevé, et choisissez **Ventes jusqu’au**, le dernier jour que couvre le relevé : aujourd’hui ou un jour précédent.
+2. Sur chaque ligne, saisissez combien le magasin en a vendu; une ligne sans vente reste vide. Le prix est proposé d’après la liste de prix qui s’applique au magasin, la sienne ou la **Liste de prix de vente par défaut**, et peut être modifié, un article qui n’y est pas restant vide; quand aucune liste de prix ne s’applique, chaque prix est saisi, et la fenêtre le dit. Les lots se prennent par date d’expiration la plus proche, ou se choisissent à la main. Plus que ce qu’il y a chez le magasin est refusé sur sa ligne.
+3. Si le jour du prochain relevé a changé, choisissez le nouveau **Prochain relevé prévu**; le changement est gardé dans l’historique.
+4. Appuyez sur **Déclarer les ventes**.
+
+Une seule sauvegarde crée une vente confirmée au magasin à ces prix, l’expédie en entier depuis l’emplacement du magasin et crée un brouillon de facture, à vous d’émettre ([Factures](/invoices)). Un rôle qui ne peut pas créer de factures crée quand même la vente et son expédition : la vente indique qu’une facture reste à faire, et la boîte de dialogue dit à qui s’adresser. Le bon liste chaque relevé sous **Ventes déclarées**, le plus récent en premier, avec sa vente, le numéro du relevé du magasin, le jour jusqu’où il a vendu, la quantité et sa facture; la page de la vente nomme le bon, un lien de retour. Quand plus rien n’est chez le magasin, le bon se clôture de lui-même.
+
+Deux lignes ambre ne refusent jamais un relevé : un numéro de relevé déjà enregistré pour ce magasin, et un lot expiré, qui est enregistré comme vendu quand même. Un magasin qui a plusieurs bons se déclare bon par bon, avec le même numéro de relevé sur chacun, et la ligne ambre nomme alors le bon où chaque vente a été enregistrée. Un numéro déjà enregistré sur ce même bon dit de vérifier qu’il ne s’agit pas du même relevé saisi deux fois.
+
+Un relevé erroné s’annule sur la vente, jamais sur le bon. Supprimez son brouillon de facture, ou annulez la facture si elle est émise, puis appuyez sur **Annuler** sur l’expédition de la vente et dites pourquoi, par exemple le magasin a mal compté ou le relevé a été saisi deux fois : le relevé est retiré du bon, **Vendu** baisse, les marchandises comptent de nouveau comme chez le magasin, sans que rien ne bouge, et la vente est annulée. Le relevé reste sous **Ventes déclarées**, affiché comme annulé, et **Annuler la remise** est refusé tant qu’une vente est déclarée. Si le magasin a renvoyé des marchandises après les avoir déclarées vendues, enregistrez plutôt un retour sur la vente ([Retours](/return-authorizations)). Tant que le bon est ouvert, son **Placer dans** propose le magasin en dernier, Chez le magasin (bon de consignation CSG-…) : les marchandises retournent à l’emplacement du magasin, **Vendu** baisse et **Encore chez eux** monte, et la note de crédit se fait comme d’habitude. Une fois le bon clôturé, elles nous reviennent, dans un de nos emplacements.
+
+Un partenaire qui détient un prêt peut en acheter une partie, un appareil de démonstration qu’il garde, par exemple. Déclarez-le à partir du bon de prêt tant qu’il est **Prêté** : appuyez sur **Plus**, puis **Déclarer les ventes…**. La boîte de dialogue est la même, sans **Prochain relevé prévu**, car une déclaration ne déplace jamais la date de retour d’un prêt, et son premier champ est le **No de relevé du détenteur**. La même vente, la même expédition et le même brouillon de facture sont créés; les lignes du prêt affichent alors **Vendu**, son document l’imprime, et la page de la vente nomme le bon de prêt. Les marchandises que le partenaire renvoie ensuite nous reviennent, dans un de nos emplacements. Un prêt détenu par notre personnel n’a pas de **Déclarer les ventes…**.
+
 ## Marchandises empruntées {#borrowed}
 
 Les marchandises empruntées sont celles d’un autre, gardées chez vous. Elles ne sont jamais dans Stock, En stock ni la valeur du stock : seul leur bon les détient, pour qu’un inventaire ne les compte jamais comme les vôtres.
@@ -89,20 +123,21 @@ Appuyez sur **Imprimer** pour Marchandises empruntées, le bon qui accompagne le
 
 ## Lire la liste {#list}
 
-Choisissez **Prêtés** ou **Empruntés**. Les filtres rapides disent ce qu’ils comptent : **Tous**, **En retard**, **Retour prévu d’ici 7 jours** (**À rendre d’ici 7 jours** sur Empruntés), et chaque statut, comme **À remettre**, **Prêté**, **Clôturé** et **Annulé**. La recherche trouve un numéro, le détenteur, leur référence, le code d’un article ou un lot. Choisissez une plage de jours, puis **Exporter** pour ce que gardent les filtres. Sous 600 px chaque bon est une carte.
+Choisissez **Prêtés**, **En consignation** ou **Empruntés**. Le nombre sur chaque onglet compte ses bons ouverts : un bon clôturé ou annulé est sous **Tous**, pas dans le nombre. Les filtres rapides disent ce qu’ils comptent : **Tous**, **En retard**, **Retour prévu d’ici 7 jours** (**Prévu d’ici 7 jours** sur En consignation, **À rendre d’ici 7 jours** sur Empruntés), **Sortis en ce moment** (**Chez un magasin en ce moment** sur En consignation), les bons dont les marchandises sont sorties, qui peuvent être moins nombreux que le nombre de l’onglet, puisqu’un bon à remettre est ouvert aussi, et chaque autre statut, comme **À remettre**, **Clôturé** et **Annulé**. La recherche trouve un numéro, le détenteur, leur référence, le code d’un article ou un lot. Choisissez une plage de jours, puis **Exporter** pour ce que gardent les filtres. Sous 600 px chaque bon est une carte.
 
-Qui peut voir les coûts lit aussi **Valeur prêtée, au coût** sur la page d’un bon prêté, et sous la liste des prêtés pour tous les bons qu’elle garde : ce qui est encore chez les détenteurs, chaque lot au coût d’aujourd’hui, l’équipement compris, que Valeur du stock laisse de côté. Elle dit **Provisoire** tant qu’une partie attend encore un coût, comme Valeur du stock. Un bon à remettre, clôturé ou annulé n’a rien chez un détenteur, donc n’en montre aucune.
+Qui peut voir les coûts lit aussi **Valeur prêtée, au coût** sur la page d’un bon prêté, et sous la liste des prêtés pour tous les bons qu’elle garde : ce qui est encore chez les détenteurs, chaque lot au coût d’aujourd’hui, l’équipement compris, que Valeur du stock laisse de côté. Elle dit **Provisoire** tant qu’une partie attend encore un coût, comme Valeur du stock. Un bon à remettre, clôturé ou annulé n’a rien chez un détenteur, donc n’en montre aucune. En consignation lit **Valeur en consignation, au coût** de la même façon, pour ce qui est encore chez les magasins.
 
-Les tuiles de l’accueil, **Prêts et emprunts · Prêté** et **Prêts et emprunts · Emprunté**, restent masquées jusqu’à ce qu’on les affiche dans Personnaliser l’accueil, chacune ouvrant son onglet avec son statut choisi. Tant qu’une est masquée, ce qui est en retard s’affiche quand même dans le panneau de ce qui est en retard.
+Les tuiles de l’accueil, **Prêts et emprunts · Prêté**, **Prêts et emprunts · En consignation** et **Prêts et emprunts · Emprunté**, restent masquées jusqu’à ce qu’on les affiche dans Personnaliser l’accueil, chacune ouvrant son onglet avec son statut choisi. Tant qu’une est masquée, ce qui est en retard s’affiche quand même dans le panneau de ce qui est en retard.
 
 ## Ce que disent les autres écrans {#elsewhere}
 
 - **Inventaire** lit les marchandises prêtées comme chez leur détenteur, chaque bon un lien, et une ligne là n’a aucune action, seulement une ligne qui nomme le bon sur lequel le reprendre, un lien vers lui. Voir [Lire le stock](/inventory#stock).
-- **Réapprovisionner** laisse le stock prêté hors de l’utilisable et le dit, et un lot qui expire pendant qu’il est prêté compte quand même comme périmé.
+- **Inventaire** et **État du stock** disent les marchandises en consignation comme une partie à part de ce qui est inutilisable, à côté de ce qui est prêté, et une pile chez un magasin se lit « En consignation sur CSG-000003 ». **Mouvements** dit une remise à un magasin « Déplacé : mis en consignation ».
+- **Réapprovisionner** laisse le stock prêté et les marchandises en consignation hors de l’utilisable et le dit, et un lot qui expire pendant qu’il est prêté compte quand même comme périmé.
 - **Commencer le suivi par lot…** met aussi les marchandises prêtées dans le lot, en nommant chaque bon, qui nomme ensuite le lot.
 - **Tracer le lot** trouve qui détient un lot prêté, avec la personne-ressource de son bon. Voir [Tracer un lot](/lots#trace).
-- **Partenaires** refuse de retirer un partenaire qui détient encore des marchandises prêtées ou dont les marchandises sont encore ici, en nommant les bons.
-- La page d’un partenaire liste, sous **Prêts et emprunts**, les bons **Prêtés à ce partenaire**, ceux encore **À remettre** après eux, et **Empruntés à ce partenaire**, les plus en retard d’abord, cinq de chaque; **Tout voir dans Prêts et emprunts** ouvre la liste pour ce seul partenaire, et la puce sous ses filtres le retire.
+- **Partenaires** refuse de retirer un partenaire qui détient encore des marchandises prêtées ou en consignation ou dont les marchandises sont encore ici, en nommant les bons.
+- La page d’un partenaire liste, sous **Prêts et emprunts**, les bons **Prêtés à ce partenaire**, ceux encore **À remettre** après eux, **En consignation chez ce partenaire** et **Empruntés à ce partenaire**, les plus en retard d’abord, cinq de chaque; **Tout voir dans Prêts et emprunts** ouvre la liste pour ce seul partenaire, et la puce sous ses filtres le retire.
 
 ## Les mots que vous croiserez {#words}
 
@@ -112,14 +147,20 @@ Les tuiles de l’accueil, **Prêts et emprunts · Prêté** et **Prêts et empr
 - **Encore chez eux** : le prêté moins ce qui est repris et ce qui est clôturé. **Encore chez nous** est la même chose pour les marchandises empruntées.
 - **Libre maintenant** : ce qui est libre sur la tablette à l’établissement du bon, jamais conservé.
 - **En retard** : au moins un jour après le jour prévu.
+- **En consignation** : vos marchandises chez un magasin, encore à vous jusqu’à ce qu’il les déclare vendues. **Vendu** est ce que le magasin a déclaré vendu d’une ligne.
+- **Prochain relevé prévu** : le jour où le prochain relevé de ce qu’un magasin a vendu est attendu, comme **Retour prévu** l’est pour un prêt.
 
 ## Si quelque chose est refusé {#refused}
 
 - On ne peut prêter à un partenaire retiré, ni l’avoir comme propriétaire. Remettez-le en usage dans les [Partenaires](/partners) d’abord, ou choisissez-en un autre.
 - Un bon de prêt a un seul détenteur, un partenaire ou votre personnel, pas les deux.
 - Une remise exige que les lots choisis totalisent ce que le bon prête. Choisissez des lots pour exactement cette quantité, ou modifiez d’abord le bon.
-- Des marchandises réservées pour une vente confirmée, ou délivrées à une fabrication, ne peuvent être remises : expédiez d’abord cette commande, choisissez un autre lot, ou modifiez le bon à ce qui peut partir.
+- Des marchandises réservées pour une vente confirmée ne peuvent être remises : expédiez d’abord cette commande, ou modifiez le bon à ce qui peut partir. Un autre lot n’y change rien, puisqu’une vente réserve l’article, pas un lot. Des marchandises attribuées à une fabrication ne peuvent partir de leur emplacement : choisissez un autre emplacement, ou clôturez d’abord la fabrication.
 - Une remise, une reprise ou une clôture de plus que ce qu’il y a est refusée sur sa ligne, en disant combien il y en a.
 - Un bon remis ne peut être modifié ni annulé : utilisez **Déplacer la date…** et **Reprendre…**, ou annulez d’abord la remise.
 - Les marchandises prêtées ne bougent que sur leur bon. Un déplacement qui nomme l’emplacement fait pour leur détenteur est refusé : reprenez d’abord les marchandises.
 - **Annuler la remise** après une reprise ou une clôture est refusé. Annulez d’abord chaque reprise ou clôture, la dernière en premier.
+- Un bon de consignation est détenu par un magasin, un partenaire, jamais par votre personnel, et on ne met rien en consignation chez un magasin retiré. Choisissez un magasin en usage.
+- **Déclarer les ventes…** vaut pour un bon **En consignation**, ou un prêt que détient un partenaire : un prêt détenu par votre personnel, un bon encore à remettre, un bon clôturé et un bon annulé sont refusés, avec la raison.
+- Un relevé de plus que ce qui est encore chez le magasin est refusé sur sa ligne, en disant combien il y en a, et des lots choisis à la main doivent totaliser la ligne.
+- **Annuler la remise** est refusé tant qu’une vente est déclarée. Supprimez d’abord le brouillon de facture et annulez l’expédition de la vente.

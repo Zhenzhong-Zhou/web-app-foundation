@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 import {
+  LENT_RECORD_KINDS,
+  type LentRecordKind,
   LOT_EXPIRIES,
   type LotExpiry,
   type OrderDirection,
@@ -50,6 +52,12 @@ export class LookupResult {
   coverFileId!: string | null;
   /** An item's type, for its icon where it has no cover (#546); null for other kinds. */
   type!: ProductType | null;
+  /**
+   * A lent record's kind, so a consignment record is worded as one
+   * (ADR-099, amended); null for other kinds.
+   */
+  @ApiProperty({ enum: LENT_RECORD_KINDS, nullable: true })
+  lentKind!: LentRecordKind | null;
   /** Found by similarity, after the exact matches: a typo. */
   close!: boolean;
 }

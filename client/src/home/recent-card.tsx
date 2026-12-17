@@ -20,11 +20,7 @@ import {
   type RecentEntry,
   type RecentKind,
 } from '../lib/recent';
-import {
-  RECENT_KIND_LABELS,
-  recentTitle,
-  recentWhen,
-} from '../lib/recent-labels';
+import { recentKindWord, recentTitle, recentWhen } from '../lib/recent-labels';
 import { RowLink } from './row-link';
 
 /** How many Home shows (ADR-058). */
@@ -76,7 +72,7 @@ function linesOf(
   intl: IntlShape,
   entry: RecentEntry,
 ): { name: string; detail: string } {
-  const kind = intl.formatMessage(RECENT_KIND_LABELS[entry.kind]);
+  const kind = recentKindWord(intl, entry);
   const withKind = (code: string | null) =>
     code
       ? intl.formatMessage(

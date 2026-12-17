@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { recordPrevious } from '../../core/audit/audit-context';
+import { recordContext, recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { lentRecordDayMoves, lentRecords } from '../../database/schema';
@@ -20,7 +20,9 @@ import type {
 } from './dto/lent-record-response.dto';
 import type { MoveDayDto } from './dto/move-day.dto';
 import { daysToDue, expiresBeforeDue } from './due-back';
+import type { Locked } from './hand-over.service';
 import { NO_SUCH_RECORD } from './lent-records.service';
+import { kindOnRow } from './loans-only';
 import { recordLots } from './record-lots';
 
 /**
@@ -31,6 +33,11 @@ import { recordLots } from './record-lots';
  * proposal reads (expiresBeforeDue); a warning, never a refusal, since the
  * goods are already out. The save keeps the day and answers nothing
  * (review 58): the page reads the record again.
+ *
+ * A consignment record's day is its next report due (ADR-099, amended,
+ * CE2): moved the same way, and late by the same rule, but its preview
+ * warns of no lot (CS3a), since the day is a report's, not the goods'
+ * return; its lots are held to the store's minimum days left instead.
  */
 @Injectable()
 export class MoveDayService {
@@ -48,7 +55,10 @@ export class MoveDayService {
       await assertMovable(tx, organizationId, row, expectedBack);
       return {
         expectedBack,
-        warnings: await warningsOf(tx, organizationId, row.id, expectedBack),
+        warnings:
+          row.kind === 'consignment'
+            ? []
+            : await warningsOf(tx, organizationId, row.id, expectedBack),
       };
     });
   }
@@ -67,31 +77,21 @@ export class MoveDayService {
       async (tx, organizationId) => {
         const row = await lentOne(tx, organizationId, lentRecordId, true);
         await assertMovable(tx, organizationId, row, input.expectedBack);
-
-        await tx.insert(lentRecordDayMoves).values({
+        await moveDayWithin(
+          tx,
           organizationId,
-          lentRecordId: row.id,
-          fromDay: row.expectedBack,
-          toDay: input.expectedBack,
-          reason: input.reason,
-          movedBy: actorId,
-        });
-        await tx
-          .update(lentRecords)
-          .set({ expectedBack: input.expectedBack })
-          .where(
-            and(
-              eq(lentRecords.organizationId, organizationId),
-              eq(lentRecords.id, row.id),
-            ),
-          );
-
+          row,
+          input.expectedBack,
+          { reason: input.reason },
+          actorId,
+        );
         return { row };
       },
     );
 
     // The day it had, in the shape it is sent (ADR-018): why stays out.
     recordPrevious({ expectedBack: moved.row.expectedBack });
+    recordContext(kindOnRow(moved.row));
     this.logger.log(`Lent record ${moved.row.number} day moved`);
   }
 }
@@ -116,23 +116,70 @@ async function lentOne(
   if (!row) throw new NotFoundException(NO_SUCH_RECORD());
   if (row.status === 'lent') return row;
 
+  const said = { number: row.number, status: row.status };
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.moveDay.notLent',
-        defaultMessage:
-          '{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its day expected back.} closed {{number} is closed, so it is expected back no more.} other {{number} is cancelled, so it is expected back no more.}}',
-      },
-      { number: row.number, status: row.status },
-    ),
+    row.kind === 'consignment'
+      ? t(
+          {
+            id: 'loans.moveDay.notOnConsignment',
+            defaultMessage:
+              '{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its next report due.} closed {{number} is closed, so no report is due from the store.} other {{number} is cancelled, so no report is due from the store.}}',
+          },
+          said,
+        )
+      : t(
+          {
+            id: 'loans.moveDay.notLent',
+            defaultMessage:
+              '{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its day expected back.} closed {{number} is closed, so it is expected back no more.} other {{number} is cancelled, so it is expected back no more.}}',
+          },
+          said,
+        ),
   );
 }
 
-/** A day before today, or the day it already has: refused at its field. */
-async function assertMovable(
+/**
+ * The move, kept, and the record's day: the one write of Move the day…
+ * and of Report sold's new day (CS8a), inside the caller's transaction,
+ * the record already locked and its day already checked (assertMovable).
+ * A move made at a report names its sale in place of a reason.
+ */
+export async function moveDayWithin(
   tx: Transaction,
   organizationId: string,
-  row: { number: string; expectedBack: string },
+  row: Pick<Locked, 'id' | 'expectedBack'>,
+  expectedBack: string,
+  why: { reason: string } | { saleId: string },
+  actorId: string,
+): Promise<void> {
+  await tx.insert(lentRecordDayMoves).values({
+    organizationId,
+    lentRecordId: row.id,
+    fromDay: row.expectedBack,
+    toDay: expectedBack,
+    ...why,
+    movedBy: actorId,
+  });
+  await tx
+    .update(lentRecords)
+    .set({ expectedBack })
+    .where(
+      and(
+        eq(lentRecords.organizationId, organizationId),
+        eq(lentRecords.id, row.id),
+      ),
+    );
+}
+
+/**
+ * A day before today, or the day it already has: refused at its field, a
+ * consignment record's in the words of its next report due. Report sold's
+ * new day is held to it too (CS8a), never a copy.
+ */
+export async function assertMovable(
+  tx: Transaction,
+  organizationId: string,
+  row: Pick<Locked, 'number' | 'kind' | 'expectedBack'>,
   expectedBack: string,
 ): Promise<void> {
   if (expectedBack < (await todayOf(tx, organizationId))) {
@@ -144,15 +191,25 @@ async function assertMovable(
     );
   }
   if (expectedBack === row.expectedBack) {
+    const said = { number: row.number, day: calendarDay(row.expectedBack) };
     throw new BadRequestException(
-      t(
-        {
-          id: 'loans.moveDay.sameDay',
-          defaultMessage:
-            '{number} is already expected back on {day}. Choose another day.',
-        },
-        { number: row.number, day: calendarDay(row.expectedBack) },
-      ),
+      row.kind === 'consignment'
+        ? t(
+            {
+              id: 'loans.moveDay.sameReportDay',
+              defaultMessage:
+                'The next report on {number} is already due on {day}. Choose another day.',
+            },
+            said,
+          )
+        : t(
+            {
+              id: 'loans.moveDay.sameDay',
+              defaultMessage:
+                '{number} is already expected back on {day}. Choose another day.',
+            },
+            said,
+          ),
     );
   }
 }

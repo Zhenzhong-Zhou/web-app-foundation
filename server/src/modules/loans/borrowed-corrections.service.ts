@@ -20,7 +20,6 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
 import {
   assertOwner,
   checkedLines,
@@ -72,15 +71,6 @@ export class BorrowedCorrectionsService {
   ): Promise<void> {
     const changed = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        // A holder's place first, as every route that takes a place refuses
-        // it before anything else is read (R1, F57).
-        if (input.lines) {
-          await refuseHolderPlaces(
-            tx,
-            organizationId,
-            input.lines.map((line) => line.locationId),
-          );
-        }
         const row = await lockRecord(tx, organizationId, borrowedRecordId);
         if (row.status !== 'borrowed') throw notBorrowed(row);
 

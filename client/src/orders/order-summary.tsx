@@ -211,7 +211,13 @@ export function OrderSummary({
                   })
             }
           >
-            <strong>{inUnit(quantities.outstanding)}</strong>
+            {/* A reported sale cancelled by its void will never ship:
+                nothing is still to ship (review 54). */}
+            <strong>
+              {order.status === 'cancelled' && order.reportedFrom
+                ? NO_VALUE
+                : inUnit(quantities.outstanding)}
+            </strong>
           </Fact>
           {sale && (
             <Fact

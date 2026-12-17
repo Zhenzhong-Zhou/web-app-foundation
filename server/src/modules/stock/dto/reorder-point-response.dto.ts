@@ -192,11 +192,17 @@ export class ReorderPointDetail {
   /** Left out in all, as issued to runs. */
   issued!: string;
   /**
-   * Left out in all, as lent: still with a holder on a lent record
-   * (ADR-099, S4a, S7a). Never counted toward reorder, but named, so a
+   * Left out in all, as lent: still with a holder on a loan (ADR-099,
+   * S4a, S7a). Never counted toward reorder, but named, so a
    * buyer sees it before ordering more.
    */
   lent!: string;
+  /**
+   * Left out in all, as on consignment: still with a store on a
+   * consignment record (ADR-099, amended, CS6a), never in `lent`, with
+   * no day back and never counted as coming, since a store sells it.
+   */
+  consignment!: string;
   /**
    * The first day expected back among the lent records still holding it,
    * `YYYY-MM-DD`; null with none lent.

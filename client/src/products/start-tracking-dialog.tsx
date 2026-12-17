@@ -262,7 +262,7 @@ export function StartTrackingDialog({
                           {
                             id: 'products.startTracking.lentToo',
                             defaultMessage:
-                              'The goods lent on {records} go into it too, and each record will name the lot.',
+                              'The goods on {records} go into it too, and each record will name the lot.',
                           },
                           {
                             records: intl.formatList(

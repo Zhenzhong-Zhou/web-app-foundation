@@ -15,8 +15,9 @@ import { alias } from 'drizzle-orm/pg-core';
 import { instantRange } from '../../common/date-range';
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
-import { detailOf } from '../../common/movement-reasons';
+import { detailOf, LENT, ON_CONSIGNMENT } from '../../common/movement-reasons';
 import { notInThisList, type SortOrder } from '../../common/sorted-page';
+import type { LentRecordKind } from '../../database/schema';
 import {
   lentRecords,
   locations,
@@ -30,6 +31,7 @@ import {
   supplierReturns,
   users,
 } from '../../database/schema';
+import { recordsOwnMove } from '../loans/reported-sales';
 import { quantity } from './code-figures';
 import type { ListMovementsDto } from './dto/list-movements.dto';
 import type {
@@ -276,7 +278,9 @@ export async function movementPage(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
-    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
+    query.lentRecordId
+      ? recordsOwnMove(organizationId, query.lentRecordId)
+      : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     ...instantRange(stockMovements.createdAt, query),
   ].filter((filter): filter is SQL => filter !== undefined);
@@ -462,8 +466,12 @@ export async function movementPage(
         unitOfMeasure: item.unitOfMeasure,
         quantity: row.quantity,
         reason: row.reason,
-        // A detail stored as text read as its key (#647).
-        reasonDetail: detailOf(row.reasonDetail),
+        // A detail stored as text read as its key (#647); a hand-over to
+        // a store as on consignment, by its record's kind (CS4a).
+        reasonDetail: detailShown(
+          detailOf(row.reasonDetail),
+          documents.get(row.id),
+        ),
         note: row.note,
         fromLocationId: row.fromLocationId,
         fromLocationName: sight.places ? row.fromLocationName : null,
@@ -665,7 +673,9 @@ async function periodOf(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
-    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
+    query.lentRecordId
+      ? recordsOwnMove(organizationId, query.lentRecordId)
+      : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     query.from
       ? gte(stockMovements.createdAt, new Date(query.from))
@@ -766,17 +776,6 @@ function ofSupplierReturn(supplierReturnId: string): SQL {
 }
 
 /**
- * A lent record's movements (ADR-099, R10): its hand-over, take-backs,
- * closes and each undo, every one naming the record as its reference
- * (loans), by the movements' reference index. The organization is the
- * list's own first condition.
- */
-function ofLentRecord(lentRecordId: string): SQL {
-  return sql`(${stockMovements.referenceType} = 'lent_record'
-    and ${stockMovements.referenceId} = ${lentRecordId}::uuid)`;
-}
-
-/**
  * The document each movement was for, by the movement's id (55a), for the
  * page's alone: a purchase order received on, a sale shipped on (by its
  * shipment) or returned on (by its return), a supplier return shipped
@@ -804,6 +803,10 @@ async function documentsOf(
     supplier_return_number: string | null;
     lent_record_id: string | null;
     lent_record_number: string | null;
+    lent_kind: LentRecordKind | null;
+    reported_from_id: string | null;
+    reported_from_number: string | null;
+    reported_from_kind: LentRecordKind | null;
   }>(sql`
     select m.id,
       coalesce(po.id, so.id, ro.id) as order_id,
@@ -813,7 +816,11 @@ async function documentsOf(
       sr.id as supplier_return_id,
       sr.number as supplier_return_number,
       lr.id as lent_record_id,
-      lr.number as lent_record_number
+      lr.number as lent_record_number,
+      lr.kind as lent_kind,
+      rr.id as reported_from_id,
+      rr.number as reported_from_number,
+      rr.kind as reported_from_kind
     from stock_movements m
     left join orders po
       on m.reference_type = 'purchase_order'
@@ -826,6 +833,14 @@ async function documentsOf(
     left join orders so
       on so.id = sh.order_id
       and so.organization_id = ${org}
+    -- A shipment Report sold made out of a store's place names its
+    -- consignment record beside its sale (ADR-099, amended, R11).
+    left join lent_record_sales rs
+      on rs.shipment_id = sh.id
+      and rs.organization_id = ${org}
+    left join lent_records rr
+      on rr.id = rs.lent_record_id
+      and rr.organization_id = ${org}
     left join order_returns rt
       on m.reference_type = 'order_return'
       and rt.id = m.reference_id
@@ -859,28 +874,61 @@ async function documentsOf(
         kind: 'order',
         id: row.order_id,
         number: row.order_number,
+        lentKind: null,
+        reportedFrom:
+          row.reported_from_id &&
+          row.reported_from_number &&
+          row.reported_from_kind
+            ? {
+                lentRecordId: row.reported_from_id,
+                number: row.reported_from_number,
+                kind: row.reported_from_kind,
+              }
+            : null,
       });
     } else if (sight.orders && row.supplier_return_id) {
       documents.set(row.id, {
         kind: 'supplierReturn',
         id: row.supplier_return_id,
         number: row.supplier_return_number,
+        lentKind: null,
+        reportedFrom: null,
       });
     } else if (row.lent_record_id) {
       documents.set(row.id, {
         kind: 'lentRecord',
         id: row.lent_record_id,
         number: row.lent_record_number,
+        lentKind: row.lent_kind,
+        reportedFrom: null,
       });
     } else if (sight.runs && row.run_id) {
       documents.set(row.id, {
         kind: 'run',
         id: row.run_id,
         number: row.run_reference,
+        lentKind: null,
+        reportedFrom: null,
       });
     }
   }
   return documents;
+}
+
+/**
+ * A movement's detail as Movements, the stock card and the stock export
+ * say it (ADR-099, amended, CS4a): a hand-over to a store, `lent` on a
+ * consignment record, reads `on_consignment`, from the record's kind,
+ * where a loan's reads `lent`; nothing new is stored, so the movement
+ * keeps the detail Hand over wrote (A3).
+ */
+function detailShown(
+  detail: string | null,
+  document: MovementDocument | undefined,
+): string | null {
+  return detail === LENT && document?.lentKind === 'consignment'
+    ? ON_CONSIGNMENT
+    : detail;
 }
 
 /**

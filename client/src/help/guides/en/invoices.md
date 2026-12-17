@@ -11,6 +11,8 @@ An invoice bills one shipment, and is created from it on the order. Once issued 
 
 A draft nobody outside has seen can be removed with **Delete draft**, and the shipment invoiced again.
 
+A store’s report of goods sold on consignment makes a draft for you if you may create invoices ([Lent and borrowed](/lent-records#report-sold)): it bills exactly what was reported, at the prices given, with no tax code yet, and is yours to complete and issue.
+
 > Only someone who may create invoices sees **Create invoice**, and only someone who may issue invoices sees **Issue**, **Credit** and **Void**.
 
 ## Credit part of an invoice {#credit}

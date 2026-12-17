@@ -26,3 +26,22 @@ export function partnersRefused(
     { ownPeople: ownPeople ? 'yes' : 'no' },
   );
 }
+
+/**
+ * The same for Consign…'s Held by, which has no Our own people: a store
+ * is a partner, so a reader who may not see them cannot choose one (review
+ * 49; words ㊱).
+ */
+export function storesRefused(
+  failure: unknown,
+  intl: IntlShape,
+): string | undefined {
+  if (!(failure instanceof ApiError) || failure.status !== 403) {
+    return undefined;
+  }
+  return intl.formatMessage({
+    id: 'loans.storesRefused',
+    defaultMessage:
+      'You can’t see customers and suppliers, so you can’t choose a store. Someone who can see them can raise this.',
+  });
+}

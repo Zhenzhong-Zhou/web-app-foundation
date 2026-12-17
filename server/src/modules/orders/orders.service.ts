@@ -24,6 +24,7 @@ import {
   creditNotes,
   invoiceLines,
   invoices,
+  type LentRecordKind,
   locations,
   orderLines,
   orderReturns,
@@ -39,6 +40,8 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import type { ReturnToStore } from '../loans/dto/report-sold-response.dto';
+import { returnToStoreOf } from '../loans/reported-sales';
 import { partnerMatches } from '../partners/partner-search';
 import { itemName, namesIn } from '../stock/item-name';
 import type { Tx } from '../stock/stock.service';
@@ -47,6 +50,7 @@ import type {
   OrderDetail,
   OrderPage,
   OrderQuantities,
+  OrderReportedFrom,
 } from './dto/order-response.dto';
 import type { OrderFulfillment } from './order-fulfillment';
 import { latestPrint, pickListOf } from './pick-lists';
@@ -391,6 +395,17 @@ export class OrdersService {
             from ${orderLines} where ${orderLines.orderId} = ${orders.id}
           )`,
           fulfillment: fulfillmentOf(),
+          // The kind of record a report made this sale from, so its
+          // chip says sold there (review 18); null for any other order.
+          reportedKind: sql<LentRecordKind | null>`(
+            select r.kind
+            from lent_record_sales s
+            join lent_records r
+              on r.id = s.lent_record_id
+              and r.organization_id = ${organizationId}::uuid
+            where s.organization_id = ${organizationId}::uuid
+              and s.order_id = ${orders.id}
+          )`,
         })
         .from(orders)
         // Inner, not left: partner_id is not null and the foreign key
@@ -441,6 +456,27 @@ export class OrdersService {
           note: orders.note,
           pickingNote: orders.pickingNote,
           duplicatedFromId: orders.duplicatedFromId,
+          /**
+           * The record a report made this sale from (ADR-099, amended, R9,
+           * CQ6a), its number, id and kind; null for any other order. One
+           * row at most: a sale is reported once.
+           */
+          reportedFrom: sql<OrderReportedFrom | null>`(
+            select json_build_object(
+              'lentRecordId', r.id, 'number', r.number, 'kind', r.kind
+            )
+            from lent_record_sales s
+            join lent_records r
+              on r.id = s.lent_record_id
+              and r.organization_id = ${organizationId}::uuid
+            where s.organization_id = ${organizationId}::uuid
+              and s.order_id = ${orders.id}
+          )`,
+          // Where Take a return may put the goods back (CE6, CE13).
+          returnToStore: sql<ReturnToStore | null>`${returnToStoreOf(
+            organizationId,
+            sql`${orders.id}`,
+          )}`,
           deliverToId: orders.deliverToId,
           deliverToName: locations.name,
 

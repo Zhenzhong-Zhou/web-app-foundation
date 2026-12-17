@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { documentText } from '../src/core/documents/document-text';
 import {
@@ -11,6 +11,9 @@ import {
   invoiceLines,
   invoiceLineTaxes,
   invoices,
+  orderLines,
+  orders,
+  shipments,
 } from '../src/database/schema';
 import { creditNoteDocument } from '../src/modules/invoices/credit-note-document';
 import type { CreditNoteDetail } from '../src/modules/invoices/dto/credit-note-response.dto';
@@ -222,6 +225,96 @@ describe('Invoices (e2e)', () => {
         .post('/v1/invoices')
         .send({ shipmentId: theirs.shipmentId })
         .expect(404);
+    });
+
+    /**
+     * The four checks made again at draft that Confirm already guarantees
+     * for any sale confirmed since ADR-046 (#264's first item): no route
+     * reaches them, so each is set by rows directly, and each refusal
+     * leaves no invoice.
+     */
+    describe('checked again at draft, set by rows directly (#264)', () => {
+      async function refused(org: Org, shipmentId: string, status: number) {
+        const res = await org.agent
+          .post('/v1/invoices')
+          .send({ shipmentId })
+          .expect(status);
+        expect(await db.select().from(invoices)).toHaveLength(0);
+        return body<{ message: string }>(res).message;
+      }
+
+      /** One of the shipped sale's order lines, by its SKU. */
+      function lineOf(orderId: string, sku: string) {
+        return and(eq(orderLines.orderId, orderId), eq(orderLines.sku, sku));
+      }
+
+      it('refuses a shipment that is not a sale’s', async () => {
+        const org = await registerOrganization(app, 'alpha');
+        const s = await shipped(org);
+        await db
+          .update(orders)
+          .set({ direction: 'purchase' })
+          .where(eq(orders.id, s.orderId));
+
+        expect(await refused(org, s.shipmentId, 400)).toBe(
+          'Only a sale is invoiced',
+        );
+      });
+
+      it('refuses a shipment that carried nothing', async () => {
+        const org = await registerOrganization(app, 'alpha');
+        const s = await shipped(org);
+        const [shipment] = await db
+          .select()
+          .from(shipments)
+          .where(eq(shipments.id, s.shipmentId));
+        // A second shipment of the same sale, with no movement of its own.
+        const [empty] = await db
+          .insert(shipments)
+          .values({
+            organizationId: shipment.organizationId,
+            orderId: shipment.orderId,
+            fromLocationId: shipment.fromLocationId,
+            language: shipment.language,
+            createdBy: shipment.createdBy,
+          })
+          .returning({ id: shipments.id });
+
+        expect(await refused(org, empty.id, 409)).toBe(
+          'That shipment carried nothing',
+        );
+      });
+
+      it('refuses a line with no price on the order, naming it', async () => {
+        const org = await registerOrganization(app, 'alpha');
+        const s = await shipped(org);
+        await db
+          .update(orderLines)
+          .set({
+            unitPrice: null,
+            currency: null,
+            priceSource: null,
+            priceListId: null,
+          })
+          .where(lineOf(s.orderId, 'SCOOP'));
+
+        expect(await refused(org, s.shipmentId, 409)).toBe(
+          'SCOOP has no price on the order — price the order line before invoicing',
+        );
+      });
+
+      it('refuses a shipment that carried items in more than one currency', async () => {
+        const org = await registerOrganization(app, 'alpha');
+        const s = await shipped(org);
+        await db
+          .update(orderLines)
+          .set({ currency: 'USD' })
+          .where(lineOf(s.orderId, 'SCOOP'));
+
+        expect(await refused(org, s.shipmentId, 409)).toBe(
+          'An invoice is in one currency, and this shipment carried items in more than one',
+        );
+      });
     });
   });
 

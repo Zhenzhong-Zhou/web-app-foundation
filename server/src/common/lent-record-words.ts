@@ -1,4 +1,8 @@
-import type { BorrowedPurpose, LentPurpose } from '../database/schema';
+import type {
+  BorrowedPurpose,
+  LentPurpose,
+  LentRecordKind,
+} from '../database/schema';
 import { t, type Translatable } from '../i18n/translate';
 
 /**
@@ -13,6 +17,19 @@ export const LENT_PURPOSE_WORDS: Record<LentPurpose, Translatable> = {
   show: t({ id: 'loans.purpose.show', defaultMessage: 'For a show' }),
   repair: t({ id: 'loans.purpose.repair', defaultMessage: 'For repair' }),
   other: t({ id: 'loans.purpose.other', defaultMessage: 'Other' }),
+};
+
+/**
+ * A lent record's two kinds (ADR-099, amended, CQ1a), in words: the
+ * Activity log says them, since a series' prefix may change and a number
+ * alone does not say the kind.
+ */
+export const LENT_RECORD_KIND_WORDS: Record<LentRecordKind, Translatable> = {
+  loan: t({ id: 'loans.kind.loan', defaultMessage: 'Loan' }),
+  consignment: t({
+    id: 'loans.kind.consignment',
+    defaultMessage: 'Consignment',
+  }),
 };
 
 /**

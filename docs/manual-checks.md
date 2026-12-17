@@ -232,6 +232,27 @@ once, 2 rolls given back in two parts and 1 lost; and **BW-000003**,
 cancelled, from **Fraser Valley Labels**. Home's two tiles, shown, read
 "4 · 1 late" and "2 · 1 late".
 
+For goods on consignment (ADR-099, amended, R12), the seed reads each
+back and stops if one is gone. **PO-DEMO-21** bought two items of their
+own, all on Main's **Shelf**: the ashwagandha gummies **GUM-ASH-60**,
+200, in **AG-2609**, 80, expiring in 100 days, and **AG-2611**, 120; and
+the elderberry syrup **SYR-ELD-250**, 150, lot **ES-2611**. Every lot
+expires after the 90 days Expiring soon counts, so its figures stay as
+they were. **Kerrisdale Natural Health**, a customer who asks 120 days
+left on a lot, with the sale list **Retail stores CAD** and a billing
+address, holds three consignment records: **CSG-000001**, 80 gummies, 60
+of AG-2611 and 20 of AG-2609 chosen by hand, which the store's minimum
+would leave out, and 24 syrups, with its next report due 6 days ago, the
+only consignment record late, 30 gummies and 10 syrups reported sold on
+the store's report **KNH-0412**, the sale shipped and its invoice in
+draft; **CSG-000002**, 30 gummies still to hand over, so Hand over
+proposes AG-2611 and leaves AG-2609 to be chosen by hand; and
+**CSG-000003**, closed, 12 syrups, 9 reported sold on **KNH-0388** and 3
+taken back. **Granville Island Apothecary**, which holds the loan
+LN-000005 too, holds **CSG-000004**, 20 syrups, its next report due in 5
+days. The tab reads "3 open" and Home's late line "1 consignment record
+past its report day"; Home's two tiles for loans are as they were.
+
 Keep a second browser profile, or a private window, for one of the team or
 a second organization.
 
@@ -6743,9 +6764,10 @@ them: one for each of five partners, and one for our own people.
 
 - **MC-4601** *(ADR-099, R1)* Locations lists the places made for goods
   lent apart. As the demo Owner, open Locations: below the tree, a
-  heading With others, the line "A lent record makes these places the
-  first time goods go to whoever holds them. Their goods move only on
-  that record, in Lent and borrowed.", and a row for each, "With" its
+  heading With others, the line "A lent record or a consignment record
+  makes these places the first time goods go to whoever holds them.
+  Their goods move only on such a record, in Lent and borrowed.", and a
+  row for each, "With" its
   partner's name, and With our own people. None has Edit, Address or Add
   inside, and none is in the tree above. Edit Main and open Inside:
   neither is offered. In Français: Chez des tiers, Chez
@@ -6834,8 +6856,8 @@ them: one for each of five partners, and one for our own people.
   2026-12-05; a record held by our own people prints their words under
   Held by, in the organization's document language. A role with See
   what is on hand and where alone opens it; a role without gets a page
-  saying so, with Back to the lent record; an unknown id's page reads
-  "This lent record doesn't exist". In Français: Marchandises prêtées,
+  saying so, with Back to the record; an unknown id's page reads "This
+  record doesn't exist", 该单据不存在, never naming a kind (CS47a). In Français: Marchandises prêtées,
   Prêteur, Détenu par, Retour prévu, Repris, Encore chez vous.
 - **MC-4609** *(R6, R8)* Lent and borrowed lists the records, the
   longest late first. As the demo Owner, the side menu's Lent and
@@ -6913,8 +6935,8 @@ them: one for each of five partners, and one for our own people.
   reason, each take-back and close. A role with See what is on hand and
   where alone sees no Edit, Cancel or Hand over…, and "Your role does
   not include lending goods or handing them over." with whom to ask. An
-  unknown id reads "This lent record doesn't exist" with a link to Lent
-  and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
+  unknown id reads "This record doesn't exist" (该单据不存在, « Ce bon
+  n'existe pas ») with a link to Lent and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
 - **MC-4613** *(R3, S6a, S8a, S11a, S27a, S32a, S34a, E3, E4; the
   table's rows 6 to 8)* Hand over chooses the lots and shelves. On a
   record to hand over, press Hand over…: focus on Take from, the place
@@ -7050,7 +7072,7 @@ them: one for each of five partners, and one for our own people.
   quantity. Open its places: the holder's reads "With {partner}", "Lent
   on LN-…" beneath it as a link to the record, never "Not usable: a
   place not available"; its lots' button reads "… show the lots with
-  {partner}, lent on LN-…", and each lot's row has no Actions but "Take
+  {partner} on LN-…", and each lot's row has no Actions but "Take
   it back on LN-… first", the number a link to the record unless the
   row's own "Lent on LN-…" links it already: one link to a record a row.
   The Lot view and the item's By place and lot read the
@@ -7077,8 +7099,8 @@ them: one for each of five partners, and one for our own people.
 - **MC-4625** *(S2a, F61)* Start tracking lots names goods lent. On an
   item not tracked by lot with some lent, open Start tracking lots…:
   each place "… at {place}", the holder's "… with {partner}, lent on
-  LN-…", and "The goods lent on LN-… go into it too, and each record
-  will name the lot." Cancel. In 中文: 借出单 LN-… 上的货也放进这个批次，单上记为该批次。
+  LN-…", and "The goods on LN-… go into it too, and each record will
+  name the lot." Cancel. In 中文: LN-… 上的货也放进这个批次，单上记为该批次。
 - **MC-4626** *(R10)* Movements and the top bar find a lent record. In
   Movements' Find an item, lot or order, type a lent record's number:
   under Lent records, "LN-… · {holder} · Lent"; choose it: the chip
@@ -7319,7 +7341,8 @@ them: one for each of five partners, and one for our own people.
   and nothing more is told until that day has passed. A member whose
   role only sees stock is told nothing; one with Warehouse is. In Roles,
   Receive, ship or transfer stock says "Also told when a lent record is
-  late back, or a borrowed one late to give back." In Français
+  late back, a borrowed one late to give back, or a consignment record
+  past its report day." In Français
   « LN-… : en retard de retour »; in 中文 "LN-… 逾期未取回" and
   "BW-… 逾期未归还".
 - **MC-4642** *(ADR-099, S30a)* Lend… from a place's row keeps that
@@ -7460,7 +7483,11 @@ them: one for each of five partners, and one for our own people.
   can’t see customers and suppliers. Someone who can see them can raise
   this, or choose Our own people."; Our own people can still be chosen.
   Record borrowed's From says the same, without "or choose Our own
-  people". As the Owner, both list the partners as before. In Français
+  people". On On consignment, Consign… and open Held by: "You can’t see
+  customers and suppliers, so you can’t choose a store. Someone who can
+  see them can raise this.", never Our own people; in 中文
+  "你看不到客户和供应商，所以选不了对方。请让能看到的同事来开这张寄售单。". As the
+  Owner, all three list the partners as before. In Français
   « Vous ne pouvez pas voir les clients et les fournisseurs. Quelqu’un
   qui peut les voir peut établir ce bon, ou choisissez Notre personnel. »;
   in 中文 "你看不到客户和供应商。请让能看到的同事来开这张单，或者选择“本公司人员”。".
@@ -7601,6 +7628,518 @@ them: one for each of five partners, and one for our own people.
   {place}." in place of an empty table, also after Choose the lots by
   hand. Help's Hand over section ends its first step with the same
   advice, in English, Français and 中文.
+
+## 47. Goods on consignment (ADR-099, amended)
+
+A consignment record is a second kind of lent record: goods at a store,
+a partner, that stay the organization's until the store reports them
+sold, numbered by a series of their own.
+
+- **MC-4701** *(ADR-099 amended, R2; ADR-073 amended)* Numbering has a
+  row for consignment records. As the demo Owner, open Settings,
+  Organization, Numbering: Consignment records follows Borrowed records,
+  CSG-, 6 digits, Never, Prints as CSG-000001. Type LN- as its prefix
+  and Save numbering: refused, "Lent records and consignment records
+  would print the same numbers. Give each its own prefix.", nothing
+  saved. In Français: Bons de consignation; in 中文: 寄售单.
+- **MC-4702** *(ADR-099 amended, R10, CE3; ADR-071 amended)* Goods on
+  consignment, a consignment record's paper, opened by Print on the
+  record's page. As the demo Owner, raise a consignment record for a
+  store with an address, with their reference, a contact and a note, an
+  item by lot and one without, and press Print: a new tab opens Goods on
+  consignment and its CSG- number, the day it was raised and Your
+  reference; From, the organization; Held by, the store at its address
+  and the contact; no Why; Next report due, the day; each item and how
+  many, no lot yet; the boxed line "These goods remain the property of …
+  until sold."; Handed over by and Received by; no price anywhere. Hand
+  it over and open it again: a row for each lot with its expiry and
+  Sent, and no Sold, no As of. Report part of it sold and open it again:
+  Sold, Back and Still with you beside each row, As of today's date
+  under Your reference, and a third block, Confirmed by the store, under
+  Received by, the three stacked, each with Name in print, Signature and
+  Date. A cancelled record reads "CANCELLED — nothing is on consignment
+  on this record", with no boxed line and no signing block. Set the
+  store's documents to 中文 then English: 寄售单 / Goods on consignment,
+  发货方 / From, 下次对账日 / Next report due, 截至 / As of, 交出 / Sent,
+  已售出 / Sold, 仍在您处 / Still with you, 对方确认以上数量 / Confirmed by
+  the store, each value once, every date like 2026-12-05. In Français:
+  Marchandises en consignation, Expéditeur, Prochain relevé prévu, En
+  date du, Remis, Vendu, Encore chez vous, Confirmé par le magasin.
+- **MC-4703** *(ADR-099 amended, R9, CE12; #873's 17; CS11a)* On
+  consignment, the third tab of Lent and borrowed, and Consign…. As the
+  demo Owner, open Lent and borrowed: three tabs, Lent, Borrowed and On
+  consignment, each with its number of open records in grey beside it;
+  a screen reader reads "On consignment, 3 open". In a second
+  organization, with no consignment record, On consignment says "Goods
+  at a store stay yours until the store reports them sold. Start with
+  Consign…." with Consign…. Press
+  it: the dialog Consign opens on Held by, with no Our own people, no
+  Why and no Raise and hand over now; the day reads Next report due.
+  Press Raise with nothing chosen: Held by and Next report due each say
+  what is missing, nothing saved. Raise one for a store: its page opens
+  at its title, "Raised CSG-… Nothing has moved yet.". Back on the tab,
+  its number has grown by one with no reload; the row reads its number,
+  Held by, Sent on —, Sent "12 each to hand over", Sold, Back and Still
+  with them —, its Next report due and To hand over. Hand it over and
+  come back: Sent on is today, Sent the figure, Still with them the
+  same, the status On consignment; for a role that may see costs, the
+  tab's total reads "Value on consignment, at cost, of what is still
+  with the stores on every record listed: …". Press Sent on: the
+  longest at a store
+  first, the address keeping sort=sentOn; again, the latest first. Late
+  and Due within 7 days each count their records; the chip for goods out
+  reads "With a store now · 2 records" (Lent's "Out now · …"), the rows'
+  status still On consignment; in 中文 货在对方处 · 2 张单据, 已交出未取回. Export downloads
+  consignment-records.csv. At 390 px each record is a card: its number
+  and store, its status, Sent on, Still with them and Next report due.
+  A role without stock.move sees no Consign…, and the empty tab says
+  whom to ask. In 中文 the tab reads 寄售, the status 寄售中, the
+  columns 交出日, 交出, 已售出, 已取回, 仍在对方处, 下次对账日; in
+  Français, En consignation, Remis le, Remis, Vendu, Repris, Prochain
+  relevé prévu.
+- **MC-4704** *(ADR-099 amended, R3, R9; CS3a, CS9a)* A consignment
+  record's page. As the demo Owner, open CSG-000001, handed over to
+  Kerrisdale Natural Health, which asks 120 days left: its header reads
+  On consignment, and late, how many days; Next report due in place of
+  Expected back, and no Why; the trail Lent and borrowed opens On
+  consignment. Each lot reads Sent, Sold, Back, Closed and Still with
+  them; AG-2609, which has fewer days left than the store asks, reads
+  "Fewer than 120 days left", never "Expires before it is due back".
+  In 中文, CSG-000002, still to hand over: no 借出 on its page but the
+  trail's 借出与借入; Cancel reads 取消寄售单 and its dialog 保留寄售单;
+  Hand over… reads 寄售单上签的名字 and 打印寄售单, and its lines' notes
+  say 交出 and 寄售单, never 借出; a loan's keep 借出单. Cancel CSG-000002,
+  then Hand over… it from its address: the refusal reads "…请用“寄售…”开
+  一张新的寄售单。", and in Français "… « Mettre en consignation… »
+  établit un nouveau bon.", never « Prêter… ». Where every place
+  holding its items is By hand only, Hand over… in Français says under
+  Take from « Aucun lot ne peut être proposé pour ce bon. … », never
+  « ce prêt ».
+  Hand over… on CSG-000002: under Take from, "The store needs 120 days
+  left: a lot with fewer is not taken unless you choose it."; above the
+  proposal, once for AG-2609, "Not proposed: AG-2609 has {n} days left,
+  fewer than the 120 the store needs.". Choose the lots by hand:
+  AG-2609 reads "Fewer than 120 days left" under its expiry before
+  anything is typed; type a figure on it: "AG-2609 has fewer than 120
+  days left, which the store needs. Check with the store, or with
+  whoever deals with it, before you hand it over. History and the paper
+  will say so.". In 中文: "未建议：AG-2609 剩余 … 天，不足对方要求的 120
+  天。", "… 交出前请先向对方或负责对接的同事确认。历史和寄售单上会注明。".
+  After a report, Sales reported lists it, the newest first:
+  its sale a link, the store's report number, Sales up to, the
+  quantity with its unit and the invoice, Draft a link; History reads
+  "Reported sold 3 each, SO-… · name". Void that sale's shipment and come back: the report is
+  greyed with "· undone", its line in History too, and a line "Report
+  sold undone, SO-…: “why” · name". Under More, Undo hand-over is greyed,
+  "Not once goods are sold". As the Owner, Value on consignment, at
+  cost, under its fields; a sale reported by a role that may not create
+  invoices reads Still to make under Invoice. Before handing over
+  CSG-000002, Edit it and Save: "Consignment record saved.". At 390 px each sale is
+  a card. Under More,
+  Move the report day…, never Move the day…: the dialog "Move the report
+  day · CSG-000001", its field New day the next report is due, "Next
+  report due on {day} until now." under it; press Move the day with
+  nothing: "Choose the new day the next report is due." and "Say why the
+  day moves, such as “The store reports at month end”."; the day it has:
+  "The next report is already due on {day}. Choose another day."; a
+  later day and why: "CSG-000001: the next report is now due on {day}.",
+  and History "Next report due moved from … to …: “why” · name", never
+  Expected back. A loan's More keeps Move the day…. In 中文:
+  登记过的销售, 对方销售清单编号, 销售截至日, 已撤回登记售出, 改对账日…,
+  新的下次对账日, 下次对账日由 … 改为 …; in Français: Ventes déclarées, No
+  de relevé du magasin, Ventes jusqu’au, Déplacer la date du relevé…, its
+  title at 390 px keeping CSG-000001 whole, never CSG- above 000001.
+- **MC-4705** *(ADR-099 amended, R9)* The top bar's search finds a
+  consignment record. Type a CSG- number: its row reads the store and
+  On consignment, and Show all in Lent and borrowed · On consignment
+  opens that tab with the search kept. Type a number both a loan and a
+  consignment record share part of, such as 000003: each row says its
+  own status, and each kind has its own Show all, the loan's opening
+  Lent.
+- **MC-4706** *(ADR-099 amended, CS10a; ADR-091)* Home's Lent and
+  borrowed · On consignment waits hidden. As the demo Owner, open
+  Customise Home: Lent and borrowed · On consignment is listed after
+  Lent and borrowed · Lent, hidden; every other tile is where it was.
+  With a consignment record past its next report due, Home's panel of
+  what is late has a line of its own, "1 consignment record past its
+  report day", beside the lent records' line, whose figure is
+  unchanged, and a line saying the hidden tile's late record still
+  shows there; it opens On consignment with Late chosen, the same
+  number of rows. Show the tile and press Done: its figure is the tab's
+  with On consignment chosen, and it opens that tab; with none, it reads
+  "Nothing on consignment". Move that record's day to a later one with
+  Move the report day… and go back to Home: the line is gone, with no
+  reload. In 中文: 借出与借入 · 寄售中, 1 张逾期未对账的寄售单, worded as its neighbours, the count first, 没有寄售中的货; in
+  Français: Prêts et emprunts · En consignation, 1 bon de consignation en
+  retard de relevé, Rien en consignation. Hide it again.
+- **MC-4707** *(ADR-099 amended, R4, CE4, CE10, CE11; CS8a)* Report
+  sold…. As the demo Owner, open CSG-000001, at Kerrisdale Natural
+  Health, whose list Retail stores CAD prices both items: Report sold…
+  is the main button, Take back… beside it. Press it: the dialog Report
+  sold · CSG-… · the store opens on Store's report no.; Sales up to is
+  today, "The last day the store’s report covers." under it; each line, in the record's order, reads Still with them, an
+  empty Sold and its Unit price from the store's list; under them,
+  "Prices come from the price list that applies to this store and can
+  be changed; an item not on it is left blank. Lots are taken earliest
+  expiry first." and Choose the lots by hand (the same when only the
+  organization's Default sale price list applies; where none applies,
+  "No price list applies to … so type each price. …"); Next
+  report due is the record's day; above the buttons, "Saving makes a
+  confirmed sale, ships it from {the store}, and makes a draft
+  invoice.". Type KNH-0412, already reported on this record: one amber
+  line, "KNH-0412 was already recorded on this record: on {day} as SO-….
+  Check that this is not the same report typed twice.", and Report sold
+  still works. Type more than Still with them on
+  a line and press Report sold: refused under that Sold, "Only 6 of …
+  are with {the store}…", the focus there; empty a price: refused under
+  it, the focus there; a Sales up to after today, and a Next report
+  due before today, each refused at its field; nothing saved. On a
+  record with a lot that has expired at the store, which the demo has
+  none of, a figure on that lot's line shows one amber line, "Lot …
+  expired on …. It is recorded as sold all the same.". Move Next report
+  due later: "It was {day}. The change is kept in History.". Choose the
+  lots by hand: each lot starts as the save would take it, "6 of 6
+  chosen"; empty one and press Report sold: "The lots chosen add up to
+  …, not the … sold.", nothing saved. At 390 px at Larger text, move
+  Next report due: its hint, "It was {day}. …", scrolls into view above
+  the buttons. Put it back and press Report
+  sold: the record's page, focus on its title, the message "CSG-…: 4 of
+  … reported sold. Sale SO-… is shipped, and a draft invoice is made.";
+  Sales reported lists the sale with its Draft, History says the day
+  moved at the report, its sale a link, and Still with them is lower.
+  As the demo Warehouse, which may not view orders, that History line
+  names the sale with no link. As a role with
+  stock.move but not orders.create: no Report sold…, and the line "Your
+  role does not include reporting goods sold, which makes a sale and
+  ships it. To do that, ask …". As a role that may not create invoices:
+  "Saving makes a confirmed sale and ships it from …", then "Your role
+  does not create invoices. The sale will say an invoice is still to
+  make; ask …", and after the save "… An invoice is still to make: ask
+  …". In 中文: 登记售出…, 对方销售清单编号, 销售截至日, 下次对账日,
+  原来是 …。改了会记在历史里。; in Français: Déclarer les ventes…, No de
+  relevé du magasin, Ventes jusqu’au, Prochain relevé prévu.
+- **MC-4708** *(ADR-099 amended, R11; CS6a)* The not-usable line's
+  part on consignment. As the demo Owner, with a store holding the same
+  item on a loan and on a consignment record, open Stock and the item's
+  code: below 600 px its card reads "… not usable: … lent and … on
+  consignment", each part to the unit, and the two add up to what the
+  store's place holds; Where it stands says the same line. Report some
+  of the consignment record sold, then reload: on consignment falls by
+  what was sold and lent stays. Export Stock: On consignment sits beside
+  Not usable. Open Reorder and the item's row: "… on consignment, left
+  out" on a line of its own, never in "… left out as lent", with no day.
+  In 中文: 寄售中 …, … 寄售在外，不算可用; in Français: en consignation
+  (…), … en consignation, exclus.
+- **MC-4709** *(ADR-099 amended, R11; CS4a)* Movements of goods on
+  consignment. As the demo Owner, open Movements for an item handed
+  over on a consignment record and on a loan: the consignment record's
+  hand-over reads "Moved: on consignment", For its CSG- number, and the
+  loan's "Moved: lent". Report some of the record sold: its shipment
+  reads "Shipped", from the store's place, For "SO-… · CSG-…", each a
+  link to its page. Open the item's stock card and export Movements:
+  the same words, and For "SO-… · CSG-…". In 中文: 移库：寄售; in
+  Français: Déplacé : mis en consignation.
+- **MC-4710** *(ADR-099 amended, R11)* A pile at a store. As the demo
+  Owner, open Stock and an item a store holds on a loan and on a
+  consignment record, then its row: the store's place reads "With
+  {store}", then "Lent on LN-…" and, on a line of its own, "On
+  consignment on CSG-…", each number a link. The Lot view and the lot's
+  page say the same; on Stock, Start tracking lots reads "… with
+  {store}, lent on LN-… and on consignment on CSG-…", and the lots'
+  button "… show the lots with {store} on LN-… and CSG-…", each record
+  by its number alone. In 中文: 寄售单 CSG-…, … 在 {store} 处，借出单
+  LN-…，寄售单 CSG-…, and the lots' button "…显示在 {store} 处的批次，
+  LN-… 和 CSG-…", never 借出单 before CSG-…; in Français: En
+  consignation sur CSG-…, « … afficher les lots chez {store} sur LN-… et
+  CSG-… », never « prêtés ».
+- **MC-4711** *(ADR-099 amended, R9, R11)* The sale a report made. As
+  the demo Owner, on a consignment record's page, open a sale under
+  Sales reported: the sale's page says, under its title, "reported sold
+  from consignment record CSG-…", the number a link back to the record;
+  it is shipped, so no Ship and no Pick list. Beside Confirmed it reads
+  Sold at the store, never All shipped, and "Everything was sold at the
+  store. Close the order?"; on Orders its row reads the same chip. A
+  sale a loan's holder bought (MC-4724) reads Sold by the holder and "…
+  sold by the holder.". Back returns to the record's page. In 中文: 由寄售单
+  CSG-… 登记售出, 在对方处售出, 货物已全部在对方处售出。关闭订单？; in
+  Français: déclarée vendue sur le bon de consignation CSG-…, Vendu chez
+  le magasin.
+- **MC-4712** *(ADR-099 amended, CE5)* Close on a consignment record.
+  As the demo Owner, on a consignment record with goods at the store,
+  More, then Close what will not come back…: under the rows, "If the
+  store pays for goods lost in its care, use Report sold instead."; on a
+  loan's Close, no such line. In 中文: 如果由对方赔付，请改用“登记售出”。;
+  in Français: Si le magasin paie les marchandises perdues pendant
+  qu’il les avait, déclarez-les plutôt vendues.
+- **MC-4713** *(ADR-099 amended, R11, R14; #881)* A lot at a store,
+  then sold to it. As the demo Owner, open the page of a lot a
+  consignment record handed over: its places list the store's place,
+  "On consignment on CSG-…", with the record's contact, if it has one,
+  "Contact on CSG-…: …" (中文 "CSG-… 的联系人：…", never 借出单), and
+  above Who received it, "Nothing from this lot has left the business." Report some of it sold: the store's
+  place holds the rest, and Who received it names the store with the
+  sale, "Received by 1 partner". On a lot only our own people received,
+  as in MC-4670, two of them under different words: "Received by 2 of
+  our own people", never "partner", each its own row; Back from a row's
+  link puts focus on that row. A lot a partner and our own people
+  received reads "Received by 1 partner and 1 of our own people". In
+  中文: 2 位本公司人员已收货; in Français: Reçu par 2 membres de notre
+  personnel.
+- **MC-4714** *(ADR-099 amended, R11)* A store's page. As the demo
+  Owner, open the page of a store that holds goods on a loan and on a
+  consignment record: Lent and borrowed lists "Lent to them · 1" with
+  the LN- record alone, and beside it "Consigned to them · 1" with the
+  CSG- record, its card saying Sent on; its See all opens On
+  consignment filtered to the store, and Back returns. Turn off In use:
+  refused, "{store} still holds goods lent on LN-…: take them back, or
+  close what will not come back, on each record. {store} still holds
+  goods on consignment on CSG-…: report them sold, take them back, or
+  close what will not come back, on each record. Then retire {store}."
+  In 中文: 寄售给对方, 仍持有寄售单 CSG-… 上的货; in Français: En
+  consignation chez ce partenaire.
+- **MC-4715** *(ADR-099 amended, R11)* A store's place. As the demo
+  Owner, open Locations: With others' line says "A lent record or a
+  consignment record makes these places…", and a store a consignment
+  record handed goods to is a row, "With {store}". Choose that place as
+  Move's To, or edit it by its id in an old tab: refused, "That place
+  stands for goods with {store}, which move only on their record, in
+  Lent and borrowed.", and "… is kept by their lent and consignment
+  records". In 中文: 借出单或寄售单; in Français: un bon de prêt ou un bon
+  de consignation.
+- **MC-4716** *(ADR-099 amended, R11)* The Activity log and the
+  export. As the demo Owner, raise a consignment record, hand it over
+  and move its day, then open Settings, Activity log: the rows read
+  "Consignment record raised", "Consignment record handed over" and
+  "Next report due moved", each for a Consignment record CSG-…; a
+  loan's rows still read "Lent record raised". Report 1 sold with
+  KNH-0412: its "Reported sold" row reads Report no. KNH-0412 (No de
+  relevé; 对方销售清单编号), and so does a loan's (MC-4724). Numbering lists
+  Consignment records, CSG-. Export the organization's data: README.txt
+  says what lent_record_sales.csv and lent_record_sale_lots.csv hold,
+  and both files are in the zip. In 中文: 寄售单已开, 下次对账日已改期; in
+  Français: Bon de consignation établi.
+- **MC-4717** *(ADR-099 amended, R11)* Recently opened and Movements'
+  chip. As the demo Owner, open a consignment record, then a loan, then
+  Home: Recently opened reads "CSG-… · Consignment record" under the
+  store's name, and "LN-… · Lent record"; the top bar's Recently opened
+  says the same. On Movements, find the record by its CSG- number: its
+  option reads "CSG-… · {store} · On consignment", never Lent; choose
+  it: the chip reads "Consignment record: CSG-…". In 中文: 寄售单,
+  寄售单：CSG-…, its option 寄售中, never 借出中; in Français: Bon de
+  consignation.
+- **MC-4718** *(ADR-099 amended, R14; #878)* Help on goods held. Open
+  Help, Lent and borrowed, If something is refused: the line on goods
+  held for a confirmed sale says to ship that order first, or edit the
+  record to what can go, and that another lot does not help; goods
+  issued to a run, to choose another place or close the run first.
+  Never "choose another lot". The same in Français and 中文.
+- **MC-4719** *(ADR-099 amended, R5; CS12a, CS15a)* A reported sale's void
+  cancels the sale. As the demo Owner, note an item's Free on Stock and
+  Home's To ship, then on a consignment record with that item at the
+  store, Report sold 2 of it. On the sale, delete its draft invoice,
+  then Void its shipment with a reason: the sale reads Cancelled, with
+  nothing left to ship and no Ship, its summary's Still to ship and its
+  line's Outstanding both —; Free and To ship read as before the
+  report. The sale's History has, just above Shipment voided, a row
+  Order updated, Status Cancelled, Reported from the record, Shipment
+  the sale's own number, as a shipment is named, and no reason. Report
+  sold again with the same report number: no amber line, and a new sale
+  with a new number. In Français: Commande modifiée, Statut, Annulée,
+  Expédition; in 中文: 订单已更新, 状态, 已取消, 发货.
+- **MC-4720** *(ADR-099 amended, R5; CS14a; review 46)* The void
+  dialog's warning. As the demo Owner, open the sale a report made (from
+  MC-4707's) and, on its Shipments tab, press Void on the shipment: the
+  warning reads "Only for a report that was wrong. Voiding undoes it on
+  CSG-…: Sold goes down, the goods count as still with {the store}, and
+  this sale is cancelled. No goods move. If the store sent goods back,
+  take a return instead.", and never "the order can ship again"; under
+  Why, "The store counted wrong, the report was typed twice, or it was
+  typed on the wrong record.". On a loan's reported sale (MC-4724) the
+  partner's name in place of the store and "The holder counted
+  wrong…". Close the sale first, from its "Close the order?" line, and
+  press Void again: the same warning alone, never "This order is
+  closed. Voiding reopens it". In 中文 at 390 px, the record's number,
+  CSG-…, stays on one line. Cancel, then press Void on an ordinary
+  sale's shipment: it reads "Only for a box that has not left…", as
+  before. In Français: "… L’annulation les retire de CSG-… : Vendu
+  diminue…"; in 中文: "仅用于登记有误的情况。作废会撤回 CSG-…
+  上的这次登记：已售数量减少，货物仍算在…处，这笔销售同时取消。货物不会移动。…",
+  and 对方数错了、同一份清单登记了两次，或登记到了别的单上。.
+- **MC-4721** *(ADR-099 amended, R12, R13; CS11a)* Help on goods on
+  consignment. On On consignment's empty state (a new organization, or
+  one with no record), Learn more opens Help at "Goods on consignment";
+  open Lent and borrowed's guide: it says what the tab is, how to
+  Consign…, Hand over, Report sold, what Take back and Close do and that
+  a tab's number counts its open records, closed ones being under All. In
+  Orders' guide, the line on a reported sale's Void; in Invoices', the
+  line on the draft invoice a report makes. In Inventory's guide, goods
+  on consignment in the not-usable line, Reorder's line and a holder's
+  place; in Home's, the Lent and borrowed · On consignment tile and its
+  late line; in Returns', the store offered last under Put it in. The
+  same in Français and 中文, where the guides say 显示为 for a word the
+  screen shows and 算作 for how goods count, never 读作.
+- **MC-4722** *(ADR-099 amended, CE6, CE13)* A return after a reported
+  sale, back with the store. As the demo Owner, open CSG-000001 and
+  note its Sold and Still with them; open the sale a report made on it
+  (Sales reported), and press Take a return: Put it in lists our places,
+  then last "With Kerrisdale Natural Health (consignment record
+  CSG-000001)". Choose it, return 1 of a line, and Receive return: back
+  on CSG-000001, that line's Sold is 1 lower and Still with them 1
+  higher, and the store's place on Stock holds 1 more on consignment;
+  the order's History row names the record, and its Lines tab has no
+  line "To send replacements, raise a new sale.". Report the rest of the
+  record sold, so it closes, then open Take a return on that sale
+  again: the store is not offered, and the goods go to a place of ours.
+  In Français: "Chez Kerrisdale Natural Health (bon de consignation
+  CSG-000001)"; in 中文: "在 Kerrisdale Natural Health 处（寄售单
+  CSG-000001）".
+- **MC-4723** *(ADR-099 amended, CE10; CS25a)* A report number on another
+  record. As the demo Owner, open CSG-000001 at Kerrisdale Natural
+  Health and press Report sold…. Type knh-0412, in small letters: the
+  line of MC-4707, "knh-0412 was already recorded on this record: …",
+  the number as typed. Type KNH-0388, reported on the
+  closed CSG-000003: "KNH-0388 was already recorded for this store on
+  {day}, as SO-… on CSG-000003. That is expected when one report covers
+  several records."; report 1 sold with it, and the save works. Press
+  Report sold… again and type KNH-0388: now on this record too, the
+  line names this record's sale alone, "KNH-0388 was already recorded
+  on this record: on {day} as SO-…. Check that this is not the same
+  report typed twice.", never "expected"; in 中文 "KNH-0388 已在本单登记过：
+  …（SO-…）。请确认不是同一份清单重复登记。". The line stays so
+  however many of the store's other records have the number: with
+  KNH-0388 reported on three more of Kerrisdale's records, it still
+  names this record's sale, never "expected". Open the new sale and press Edit: under Reference, "The
+  store’s report number. Changing it here changes it on CSG-000001
+  too."; on a loan's reported sale, "The holder’s…". Edit its Reference
+  to KNH-0389 and save:
+  the record's Sales reported reads KNH-0389, and Report sold… with
+  KNH-0389 names that sale. Edit it back to KNH-0388. Delete the new
+  sale's draft invoice and void its shipment:
+  KNH-0388 names CSG-000003 alone again. In 中文: "这家的 KNH-0388 已在 … 登记过（SO-…，
+  CSG-000003）。一份清单包含几张单据时，这是正常的。", the record by its
+  number alone; in Français: "… sous SO-…, sur CSG-000003. C’est normal
+  quand un même relevé couvre plusieurs bons." On the late loan with
+  Northside Pharmacy (MC-4724), Report sold… with a number already
+  reported on it says 本单 and « ce bon » too, never 寄售单.
+- **MC-4724** *(ADR-099 amended, R15; CQ6a)* Report sold on a loan a
+  partner holds. As the demo Owner, open the late loan with Northside
+  Pharmacy: no Report sold… button beside Take back…; under More, Report
+  sold… comes after Close what will not come back…. Open it: the same
+  dialog as a consignment record's, with no Next report due; its first
+  field reads Holder's report no., "The last day the holder's report
+  covers." under Sales up to, and a later day than today is refused,
+  "Choose the last day the holder's report covers: today or an earlier
+  day."; never "the store". Report 2
+  gummies sold at any price: the page lands at its title, the lines show
+  Sold 2 beside Lent and Still with them 2 lower, Sales reported lists
+  the sale, and Print shows Sold beside Back. Open the sale: "reported
+  sold from lent record LN-…", a link back; Take a return's Put it in
+  offers no "With Northside Pharmacy" (cancel it); Void shipment's
+  warning says "If Northside Pharmacy sent goods back", not "the
+  store"; its Shipments tab reads "{date} · Sold by the holder, nothing
+  sent". Delete the draft invoice and void the shipment: the loan
+  reads as before, Sold gone, the sale greyed and undone. Open the loan
+  with Priya, our own people: More has no Report sold…. Help's Lent and
+  borrowed guide says the same: Report sold… is for a record On
+  consignment or a loan a partner holds, a loan our own people hold
+  refused. In 中文: 更多 里有
+  “登记售出…”，销售单上 “由借出单 LN-… 登记售出”; in Français: « déclarée
+  vendue sur le bon de prêt LN-… ».
+- **MC-4725** *(ADR-099 amended, R15)* A consignment record past its
+  day, in the bell. As the demo Owner, start the server and wait a
+  minute: beside MC-4641's notices, the bell holds "CSG-000001 is past
+  its report day", "Kerrisdale Natural Health. Report what the store
+  sold, or move the day.", a notice of its own; it opens CSG-000001.
+  CSG-000004, due in 5 days, and CSG-000002, still to hand over, are
+  not told. Restart the server: no second notice. On CSG-000001, Move
+  the day… to a day ahead, and nothing more is told until that day has
+  passed. A member whose role only sees stock is told nothing; one with
+  Warehouse is. In Roles, Receive, ship or transfer stock says "Also
+  told when a lent record is late back, a borrowed one late to give
+  back, or a consignment record past its report day." In 中文
+  "CSG-000001 已过对账日" and "Kerrisdale Natural Health。请登记售出，或改期。";
+  in Français « CSG-000001 : en retard de relevé ».
+- **MC-4726** *(ADR-099 amended, CS28a)* A record's Movements, whole. As
+  the demo Owner, open CSG-000001, report 1 of a line sold, and take a
+  return of it back with the store (MC-4722). Open Movements from the
+  record's page, by "All movements of CSG-000001" under its items, which
+  a role that may not see stock is not offered: beside the hand-over's rows, Moved: on consignment,
+  each reported sale's rows Shipped out of Kerrisdale Natural Health
+  with its sale and the record, a voided report's rows back, and the
+  return's row into Kerrisdale Natural Health; no row of CSG-000003,
+  the same store's other record. For a lot, its rows into the store less
+  its rows out of it are the lot's Still with them on the record's page.
+  Export: the same rows. Set From to the day after the hand-over: the
+  chip still reads "Consignment record: CSG-000001", never "Lent
+  record". Open the sale's own All movements: its shipment and the
+  return alone, as before.
+- **MC-4727** *(ADR-099 amended, CS29a)* A lot under the store's
+  minimum, kept. As the demo Owner, give Kerrisdale Natural Health 120
+  days left needed on a lot, raise a consignment record to it of an item
+  by lot, and in Hand over choose by hand one lot with fewer than 120
+  days left and one with more. After Hand over, History reads "Handed
+  over, received by … · {lot} under the store’s 120 days · Demo Owner",
+  naming the short lot alone; Print shows "Under your 120 days" under
+  that lot's expiry and nothing under the other's. Change the store's
+  days to 30: the line and the paper are unchanged. Undo hand-over: the
+  line is gone with the hand-over. A store with no days needed: no such
+  line. In 中文: "{lot} 剩余不足对方要求的 120 天", and on the paper in the
+  store's 中文 "不足贵方要求的 120 天"; in Français: "{lot} sous les 120
+  jours restants qu’exige le magasin", « Sous vos 120 jours restants ».
+- **MC-4728** *(ADR-099 amended, CS31a)* Report sold on a record whose
+  day has passed. As the demo Owner, open CSG-000001, late, and press
+  Report sold…: Next report due is empty, required, and reads under it
+  "{day} has passed. Choose the next report’s day." Type 1 sold of a
+  line and press Report sold: the dialog stops at Next report due,
+  nothing saved. Choose a day two weeks ahead and save: the record is
+  late no more on On consignment, its Late filter and Home's tile, and
+  the bell tells it not again. Open CSG-000004, due in 5 days: Report
+  sold… keeps its day, which may stay. On a late record, report all
+  that is with the store sold: no day is asked, and the record closes.
+  In 中文: "{day} 已过。请选择下一次对账日。"; in Français: « Le {day}
+  est passé. Choisissez la date du prochain relevé. »
+- **MC-4729** *(ADR-099 amended, CS30a)* A reported sale's shipment. As
+  the demo Owner, open a sale a report made on CSG-000001 (Sales
+  reported) and its Shipments tab: the card reads "{date} · Sold at the
+  store, nothing sent", with no Edit shipment details, no Packing slip
+  and no Download PDF; its draft invoice's link and Void, once the draft
+  is deleted, are as on any shipment. A voided one reads the same,
+  struck through. Open any ordinary sale's shipment: its carrier, Edit
+  shipment details and Packing slip are as before. In 中文: "{date} · 在对方处售出，没有发货"; in Français:
+  « {date} · Vendu chez le magasin, rien n’a été expédié ».
+- **MC-4730** *(ADR-099 amended, CS32a)* Hand over's count. As the demo
+  Owner, open CSG-000002, still to hand over, press Hand over… and
+  Choose the lots by hand. On a line, type more than its quantity: under
+  it, in red with a mark, "{sum} of {quantity} chosen: {over} too many";
+  type less: "…: {under} more to choose"; Hand over is off. With a
+  screen reader on Hand over, it reads those lines as its description.
+  Make each line add up: the line reads grey, "{quantity} of {quantity}
+  chosen", and Hand over is on. The same on a loan's Hand over, and in
+  Report sold… on CSG-000001: type 3 Sold on a line, Choose the lots by
+  hand, and make its lots 6, then 1: "6 of 3 chosen: 3 too many", "1 of
+  3 chosen: 2 more to choose". In 中文:
+  "已选 70，应为 50：多了 20", "已选 0，应为 20：还差 20"; in Français:
+  « 70 sur 50 choisis : 20 de trop », « 0 sur 20 choisis : encore 20 à
+  choisir ».
+- **MC-4731** *(ADR-099 amended; #873's 28)* A lot's flag, and the late
+  chip. As the demo Owner, open a consignment record with a lot flagged
+  "Fewer than {days} days left" and report all of that lot sold, or a
+  loan with a lot flagged "Expires before it is due back" and take all
+  of it back: the flag is gone from that lot's row, and stays on a lot
+  the holder still has some of. Open CSG-000001, late, with the
+  browser's console open: no warning "`<div>` cannot be a descendant of
+  `<p>`" beside Next report due's late chip; the same on a late loan.
+- **MC-4732** *(ADR-099 amended, CS34a)* Why a shipment offers no Void.
+  As the demo Owner, open a sale a report made on CSG-000001, with its
+  draft invoice: under the shipment's heading, "This shipment has a
+  draft invoice. Delete it first to void the shipment.", and no Void.
+  Issue an ordinary sale's draft invoice: its shipment reads "This
+  shipment is billed on INV-…. Void the invoice first to void the
+  shipment." Delete the draft, or void the invoice: Void is back and the
+  line gone. As a member who may not ship: no such line. A voided
+  shipment: none. In 中文: "这次发货有一张发票草稿。要作废发货，请先删除草稿。", "这次发货已开具发票 INV-…。要作废发货，请先作废发票。";
+  in Français: « Cette expédition a un brouillon de facture. Supprimez-le
+  d’abord pour annuler l’expédition. »
 
 ## Regressions
 
@@ -11061,3 +11600,189 @@ first.
 - 2026-12-14: ADR-096, a reset or a change refuses the current password,
   and Change password offers the reset link from the start (#904): MC-R134
   added.
+- 2026-12-15: ADR-099 amended, consignment out: section 47 and MC-4701
+  added, Numbering's series for consignment records.
+- 2026-12-15: ADR-099 amended, Goods on consignment, a consignment
+  record's paper and the store's statement: MC-4702 added.
+- 2026-12-15: ADR-099 amended, On consignment's tab with each tab's
+  count, Consign…, a consignment record's page and the lookup's row:
+  MC-4703 to MC-4705 added.
+- 2026-12-15: ADR-099 amended, Home's Lent and borrowed · On
+  consignment, hidden until shown, and its late line: MC-4706 added.
+- 2026-12-15: ADR-099 amended, the Report sold dialog, its amber lines
+  and whom to ask: MC-4707 added.
+- 2026-12-15: ADR-099 amended, the not-usable line's part on
+  consignment, on Stock, Where it stands, its export and Reorder:
+  MC-4708 added.
+- 2026-12-15: ADR-099 amended, Movements, the stock card and the stock
+  export word a hand-over to a store on consignment, and a reported
+  sale's shipment names its record: MC-4709 added.
+- 2026-12-15: ADR-099 amended, a pile at a store reads on consignment
+  on its record, beside a loan's: MC-4710 added.
+- 2026-12-15: ADR-099 amended, a sale a store reported names its
+  consignment record: MC-4711 added.
+- 2026-12-15: ADR-099 amended, Close on a consignment record says goods
+  the store pays for are reported sold: MC-4712 added.
+- 2026-12-15: ADR-099 amended, a lot's trace at a store then sold to
+  it, and our own people counted apart from partners (#881): MC-4713
+  added.
+- 2026-12-15: ADR-099 amended, a partner's page lists Consigned to
+  them, and retiring a store names its consignment records apart:
+  MC-4714 added.
+- 2026-12-15: ADR-099 amended, Locations' With others and a holder's
+  place's refusals say a consignment record makes and moves such a
+  place too: MC-4601 changed, MC-4715 added.
+- 2026-12-15: ADR-099 amended, the Activity log names a consignment
+  record's rows by its kind, and the export's README its reported
+  sales: MC-4716 added.
+- 2026-12-15: ADR-099 amended, Recently opened and Movements' chip name
+  a consignment record by its kind: MC-4717 added.
+- 2026-12-15: ADR-099 amended, Help's line on goods held for a sale no
+  longer says to choose another lot (#878): MC-4718 added.
+- 2026-12-15: ADR-099 amended, the demo's goods on consignment (R12): the
+  header's new paragraph, and MC-4703, MC-4704 and MC-4707 name the demo's
+  records, CSG-000001 to CSG-000004.
+- 2026-12-15: ADR-099 amended, a reported sale's void cancels the sale
+  (CS12a): MC-4719 added.
+- 2026-12-15: ADR-099 amended, the cancel's row above the void's (CS15a):
+  MC-4719 says where it stands and that it names the shipment.
+- 2026-12-16: ADR-099 amended, the void dialog's warning for a reported sale
+  (CS14a) and Help's consignment section (R12, R13): MC-4720 and MC-4721
+  added.
+- 2026-12-16: ADR-099 amended, a return after a reported sale back with the
+  store while its record is open (CE6, CE13): MC-4722 added.
+- 2026-12-16: ADR-099 amended, the amber line for a report number recorded
+  on another record of the store names that record (CS25a): MC-4723
+  added.
+- 2026-12-16: ADR-099 amended, Report sold on a loan a partner holds,
+  under More, without the day (CQ6a): MC-4724 added.
+- 2026-12-16: ADR-099 amended, a consignment record past its next
+  report's day told in the bell, one notice for each record (R15):
+  MC-4725 added, and MC-4641's line in Roles names it.
+- 2026-12-16: ADR-099 amended, a record's Movements lists its reported
+  sales' moves, their voids and the returns back to the store (CS28a):
+  MC-4726 added.
+- 2026-12-16: ADR-099 amended, a hand-over of a lot under the store's
+  minimum days left kept in History and on the paper (CS29a): MC-4727
+  added.
+- 2026-12-16: ADR-099 amended, Report sold on a record whose day has
+  passed asks for the next report's day (CS31a): MC-4728 added.
+- 2026-12-16: ADR-099 amended, a reported sale's shipment has no
+  carrier, tracking number or packing slip (CS30a): MC-4729 added.
+- 2026-12-16: ADR-099 amended, Hand over's count says how many too many
+  or too few (CS32a): MC-4730 added.
+- 2026-12-16: ADR-099 amended, a lot's flag only while the holder still
+  has some, and the late chip in a record's day no longer inside a
+  paragraph as a div (#873's 28): MC-4731 added.
+- 2026-12-16: ADR-099 amended, a shipment's card says why it offers no
+  Void while an invoice stands (CS34a): MC-4732 added.
+- 2026-12-16: ADR-099 amended, an Edit of a reported sale's Reference
+  changes the report's number too (review 8): MC-4723 changed.
+- 2026-12-16: ADR-099 amended, Report sold's Activity log row keeps the
+  store's report number (CS37b): MC-4716 changed.
+- 2026-12-16: ADR-099 amended, Help and the glossary no longer say a
+  loan is never sold (review 11): MC-4724 changed.
+- 2026-12-16: ADR-099 amended, Help's Inventory, Home and Returns guides
+  name goods on consignment (review 12): MC-4721 changed.
+- 2026-12-16: ADR-099 amended, Help in 中文 says 显示为 and 算作 where it
+  said 读作 (review 13): MC-4721 changed.
+- 2026-12-16: ADR-099 amended, Void on a closed reported sale says only
+  that the sale is cancelled, never that the order reopens (review 5):
+  MC-4720 changed.
+- 2026-12-16: ADR-099 amended, Movements' chip names a consignment
+  record by its kind over days that list only its reported sales (review
+  6): MC-4726 changed.
+- 2026-12-16: ADR-099 amended, a reported sale with a return no longer
+  says to raise a new sale for replacements (review 7): MC-4722 changed.
+- 2026-12-17: ADR-099 amended, Edit on a reported sale says under
+  Reference that the number changes on the record too (review 8):
+  MC-4723 changed.
+- 2026-12-17: ADR-099 amended, History's day moved at a report links its
+  sale only for a reader who may view orders (review 9): MC-4707
+  changed.
+- 2026-12-17: ADR-099 amended, a record's page links All movements of
+  its number, as an order's page does, and Help's Movements guide says
+  so (review 14): MC-4726 changed.
+- 2026-12-17: ADR-099 amended, Move the day on a consignment record
+  names the next report's day throughout, Move the report day… (review
+  17): MC-4704 and MC-4706 changed.
+- 2026-12-17: ADR-099 amended, a reported sale shipped whole reads Sold
+  at the store, or Sold by the holder, never All shipped, and offers to
+  close in those words (review 18): MC-4711 changed.
+- 2026-12-17: ADR-099 amended, a sale a loan's holder bought reads Sold
+  by the holder, nothing sent, and Report sold's refusal on a loan names
+  the holder (review 19): MC-4724 changed.
+- 2026-12-17: ADR-099 amended, a consignment record's value, a sale
+  still to invoice and Edit's saved message each checked (review 23):
+  MC-4703 and MC-4704 changed.
+- 2026-12-17: ADR-099 amended, Report sold's lots chosen by hand say by
+  how many they are too many or too few, as Hand over's do (review 29):
+  MC-4730 changed.
+- 2026-12-17: ADR-099 amended, Void on a reported sale says the report
+  is undone on its record and no goods move, with a wrong report's
+  causes under Why (review 46): MC-4720 changed.
+- 2026-12-17: ADR-099 amended, Void on a reported sale says the report
+  is undone on its record and no goods move, with a wrong report's
+  causes under Why (review 46): MC-4720 changed.
+- 2026-12-17: ADR-099 amended, Hand over names each lot left out for the
+  store's minimum, marks it by hand at once, and says to check with the
+  store before handing one over (review 48): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, Consign…'s Held by tells a reader who may
+  not see partners that no store can be chosen, never Our own people
+  (review 49): MC-4652 changed.
+- 2026-12-17: ADR-099 amended, the quick filter for goods out reads With
+  a store now on On consignment and Out now on Lent (review 50): MC-4703
+  changed.
+- 2026-12-17: ADR-099 amended, Report sold says where its prices come
+  from, or that a store with no price list has each price typed (review
+  51): MC-4707 changed.
+- 2026-12-17: ADR-099 amended, a report number already recorded on the
+  same record says to check that it is not the same report typed twice
+  (review 52): MC-4707 and MC-4723 changed.
+- 2026-12-17: ADR-099 amended, Report sold's day and Sales reported's
+  column read Sales up to, with the day it covers said under the field
+  (review 53): MC-4704 and MC-4707 changed.
+- 2026-12-17: ADR-099 amended, Home's late chip in 中文 puts the count
+  first, a record's number stays whole in the void's warning, Report
+  sold's moved-day hint comes into view, and a cancelled reported sale
+  shows nothing still to ship (review 54): MC-4706, MC-4707, MC-4719 and
+  MC-4720 changed.
+- 2026-12-17: ADR-099 amended, a consignment record's page, Hand over,
+  Cancel and Edit take their words from the record's kind, never 借出 in
+  中文 nor lend in English (the board's part ⑨): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, the server's refusals on a consignment
+  record take their words from its kind, never 借出 in 中文 (the board's
+  part ⑨): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, in French a consignment record's refusals
+  name « Mettre en consignation… » and « Déplacer la date du relevé… »,
+  never a loan's actions (second review 2-2): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, Report sold's same-number line names this
+  record's own sale however many of the store's other records came
+  before (second review 2-3): MC-4723 changed.
+- 2026-12-17: ADR-099 amended, Report sold's same-number lines name a
+  record by its number alone, this one as 本单, since a loan reports
+  sales too (second review 2-4): MC-4723 changed.
+- 2026-12-17: ADR-099 amended, Report sold says its prices come from the
+  price list that applies to the store, its own or the organization's
+  default, or that none applies (second review 2-8): MC-4707 changed.
+- 2026-12-17: ADR-099 amended, Report sold on a loan says the holder's
+  report, at its field, its hint and its refusals, and the Activity log
+  names the number Report no. for either kind (second review 2-9):
+  MC-4716 and MC-4724 changed.
+- 2026-12-17: ADR-099 amended, Movements' find box says a consignment
+  record is On consignment, never Lent (second review 2-14): MC-4717
+  changed.
+- 2026-12-17: ADR-099 amended, outside a record's own screens a record
+  is named by its number alone, never 借出单 in 中文 nor "lent on" in
+  English, and a record that does not exist is No such record (second
+  review 2-15): MC-4621, MC-4625, MC-4710 and MC-4713 changed.
+- 2026-12-17: ADR-099 amended, in French Hand over on a consignment
+  record says no lot can be proposed for « ce bon », never « ce prêt »
+  (second review 2-16): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, a lent record that does not exist, of
+  either kind, reads "This record doesn't exist" on its page and its
+  PDF's refusal page, whose way back names the record's kind only once
+  it is known (CS47a): MC-4608 and MC-4612 changed.
+- 2026-12-17: ADR-099 amended, Move the report day's title keeps the
+  record's number whole, which French broke at its hyphen at 390 px
+  (CS46a's pictures): MC-4704 changed.

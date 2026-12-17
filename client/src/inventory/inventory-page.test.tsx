@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { IntlProvider } from 'react-intl';
 import {
   Link,
   MemoryRouter,
@@ -26,6 +27,7 @@ import type {
 import { ToastProvider } from '../components/toast-provider';
 import { OFFER_BACK } from '../lib/offer-back';
 import { SEARCH_WAIT_MS } from '../lib/use-list-search';
+import zh from '../locales/zh-Hans.json';
 import { apiError, HOLDER_PLACES, LOCATIONS } from '../test/handlers';
 import { heldRouter } from '../test/held-router';
 import { renderWithAuth } from '../test/render-with-auth';
@@ -77,6 +79,7 @@ const CODE: StockCodeRow = {
   issued: '0.0000',
   unavailable: '12.0000',
   lent: '0.0000',
+  consignment: '0.0000',
   held: '30.0000',
   free: '0.0000',
   short: '20.0000',
@@ -422,6 +425,7 @@ describe('InventoryPage', () => {
       const record = {
         lentRecordId: 'record-12',
         number: 'LN-000012',
+        kind: 'loan' as const,
         partnerId: 'partner-acme',
         holderName: 'Acme Retail',
         contact: null,
@@ -482,7 +486,7 @@ describe('InventoryPage', () => {
 
       await user.click(
         screen.getByRole('button', {
-          name: '1 lot: show the lots with Acme Retail, lent on LN-000012',
+          name: '1 lot: show the lots with Acme Retail on LN-000012',
         }),
       );
       expect(await screen.findByText('NN-2401')).toBeVisible();
@@ -497,6 +501,71 @@ describe('InventoryPage', () => {
       expect(
         within(row).queryByRole('button', { name: /^Actions/ }),
       ).not.toBeInTheDocument();
+    });
+
+    // In 中文 a consignment record is never 借出单: outside its own screens
+    // it is named by its number alone (second review 2-15; words Ⓖ, Ⓑ).
+    it('names a consignment record’s lots by its number alone in 中文, never 借出', async () => {
+      const user = userEvent.setup();
+      const record = {
+        lentRecordId: 'record-3',
+        number: 'CSG-000003',
+        kind: 'consignment' as const,
+        partnerId: 'partner-harbour',
+        holderName: 'Harbour Health',
+        contact: null,
+        expectedBack: '2026-12-14',
+        quantity: '4.0000',
+      };
+      answer();
+      server.use(
+        http.get('/api/v1/stock/by-code/variant-1/places', () =>
+          HttpResponse.json({
+            places: [
+              PLACES[1]!,
+              {
+                locationId: 'held-harbour',
+                locationName: 'Harbour Health',
+                locationCode: null,
+                locationPath: [],
+                isAvailable: false,
+                onHand: '4.0000',
+                lots: [
+                  {
+                    ...pile('9', 'NN-2401', '2026-01-01', 'Harbour Health'),
+                    locationId: 'held-harbour',
+                    quantity: '4.0000',
+                    lentOn: [record],
+                  },
+                ],
+              },
+            ] satisfies StockPlace[],
+          }),
+        ),
+      );
+      renderWithAuth(
+        <IntlProvider locale="zh-Hans" messages={zh} defaultLocale="en">
+          <MemoryRouter initialEntries={['/inventory']}>
+            <InventoryPage />
+          </MemoryRouter>
+        </IntlProvider>,
+        { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+      );
+
+      await user.click(
+        await screen.findByRole('button', {
+          name: /^2 个存放地点：显示Vitamin D/,
+        }),
+      );
+      const lots = await screen.findByRole('button', {
+        name: /Harbour Health 处的批次/,
+      });
+      expect(lots).toHaveAccessibleName(/CSG-000003$/);
+      expect(lots).not.toHaveAccessibleName(/借出/);
+      await user.click(lots);
+      expect(await screen.findByText('NN-2401')).toBeVisible();
+      const row = screen.getByText('NN-2401').closest('tr') as HTMLElement;
+      expect(row).not.toHaveTextContent(/借出/);
     });
 
     it('opens straight to the lots for a reader without places, never naming a place', async () => {
@@ -1634,6 +1703,7 @@ describe('InventoryPage', () => {
                 {
                   lentRecordId: 'record-14',
                   number: 'LN-000014',
+                  kind: 'loan',
                   partnerId: null,
                   holderName: 'Maria, sales car',
                   contact: null,

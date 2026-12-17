@@ -45,6 +45,8 @@ function order(over: Partial<OrderDetail> = {}): OrderDetail {
     note: null,
     pickingNote: null,
     duplicatedFromId: null,
+    reportedFrom: null,
+    returnToStore: null,
     deliverTo: null,
     fullyFulfilled: false,
     fulfillment: null,
@@ -127,6 +129,57 @@ describe('OrderDetailPage lines', () => {
    * what a person packing or answering a customer reads. Both, side by side,
    * as the packing slip shows them.
    */
+  // ADR-099, amended, R9 and R11: a sale a store's report made names its
+  // consignment record, a link back to it; no Pick list, being shipped.
+  it('names the consignment record a sale was reported from, a link to it', async () => {
+    serve(
+      order({
+        number: 'SO-000013',
+        direction: 'sale',
+        status: 'confirmed',
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/reported sold from consignment record/),
+    ).toHaveTextContent('reported sold from consignment record CSG-000003');
+    expect(screen.getByRole('link', { name: 'CSG-000003' })).toHaveAttribute(
+      'href',
+      '/lent-records/record-3',
+    );
+  });
+
+  // CQ6a: a sale a loan's partner bought names its lent record.
+  it('names the lent record a sale a loan’s partner bought was reported from', async () => {
+    serve(
+      order({
+        number: 'SO-000014',
+        direction: 'sale',
+        status: 'confirmed',
+        reportedFrom: {
+          lentRecordId: 'record-4',
+          number: 'LN-000004',
+          kind: 'loan',
+        },
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/reported sold from lent record/),
+    ).toHaveTextContent('reported sold from lent record LN-000004');
+    expect(screen.getByRole('link', { name: 'LN-000004' })).toHaveAttribute(
+      'href',
+      '/lent-records/record-4',
+    );
+  });
+
   it('names the item beside its SKU', async () => {
     serve(order({ lines: [orderLine({ description: 'Focus (60ct)' })] }));
     renderPage();
@@ -1368,6 +1421,48 @@ describe('OrderDetailPage, how much has come', () => {
     expect(screen.getByText('All shipped')).toBeInTheDocument();
   });
 
+  // Review 18, words ㉙ and ㉚: a reported sale shipped whole had nothing
+  // sent, so it reads sold there, at the store or by the holder.
+  async function expectSoldThere(
+    kind: 'consignment' | 'loan',
+    number: string,
+    chip: string,
+    line: string,
+  ) {
+    serve({
+      ...allIn,
+      direction: 'sale',
+      number: 'SO-000013',
+      reportedFrom: { lentRecordId: 'record-3', number, kind },
+    });
+    renderPage([...ALL, 'orders.ship']);
+
+    expect(await screen.findByText(line)).toBeInTheDocument();
+    expect(screen.getByText(chip)).toBeInTheDocument();
+    expect(screen.queryByText('All shipped')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Everything has shipped/),
+    ).not.toBeInTheDocument();
+  }
+
+  it('says a sale reported from a consignment record was sold at the store, never shipped', async () => {
+    await expectSoldThere(
+      'consignment',
+      'CSG-000003',
+      'Sold at the store',
+      'Everything was sold at the store. Close the order?',
+    );
+  });
+
+  it('says a sale a loan’s holder bought was sold by the holder, never shipped', async () => {
+    await expectSoldThere(
+      'loan',
+      'LN-000004',
+      'Sold by the holder',
+      'Everything was sold by the holder. Close the order?',
+    );
+  });
+
   it('shows a reader who cannot close it the label alone', async () => {
     serve(allIn);
     renderPage(['orders.view']);
@@ -2122,5 +2217,77 @@ describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
         'Returns don’t reopen an item. To send replacements, raise a new sale.',
       ),
     ).toBeVisible();
+  });
+
+  // Review 54: a reported sale cancelled by its void will never ship, so
+  // neither its summary nor its line says anything is still to ship.
+  it('shows nothing still to ship on a reported sale its void cancelled', async () => {
+    serve(
+      order({
+        number: 'SO-000020',
+        direction: 'sale',
+        status: 'cancelled',
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
+        quantities: {
+          unit: 'each',
+          ordered: '40.0000',
+          fulfilled: '0.0000',
+          returned: '0.0000',
+          outstanding: '40.0000',
+        },
+        lines: [
+          orderLine({
+            quantityOrdered: '40.0000',
+            quantityFulfilled: '0.0000',
+            quantityOutstanding: '40.0000',
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    const toShip = (await screen.findByText('Still to ship')).parentElement!;
+    expect(toShip).toHaveTextContent('Still to ship—');
+    const table = (await rowFor('WIDGET-1')).closest('table')!;
+    const column = within(table)
+      .getAllByRole('columnheader')
+      .findIndex((cell) => cell.textContent === 'Outstanding');
+    expect(
+      within(await rowFor('WIDGET-1')).getAllByRole('cell')[column],
+    ).toHaveTextContent('—');
+  });
+
+  // Review 7: a reported sale's goods are with the store, or the loan's
+  // holder; a new sale would ship from our shelves, so no such note.
+  it('says nothing of replacements on a reported sale whose goods came back to the store', async () => {
+    serve(
+      order({
+        number: 'SO-000013',
+        direction: 'sale',
+        status: 'fulfilled',
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityReturned: '2.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/reported sold from consignment record/),
+    ).toBeVisible();
+    expect(screen.queryByText(/To send replacements/)).not.toBeInTheDocument();
   });
 });

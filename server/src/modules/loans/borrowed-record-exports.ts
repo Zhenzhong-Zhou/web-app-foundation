@@ -14,14 +14,12 @@ import { LENT_RECORD_STATUS_WORDS } from './lent-record-exports';
  * A borrowed record's status in the words of its tab's quick filters
  * (ADR-099, D6, the v4 board), so its export reads as its list.
  */
-export const BORROWED_RECORD_STATUS_WORDS: Record<
-  BorrowedRecordStatus,
-  Translatable
-> = {
-  borrowed: t({ id: 'loans.status.borrowed', defaultMessage: 'Borrowed' }),
-  closed: LENT_RECORD_STATUS_WORDS.closed,
-  cancelled: LENT_RECORD_STATUS_WORDS.cancelled,
-};
+const BORROWED_RECORD_STATUS_WORDS: Record<BorrowedRecordStatus, Translatable> =
+  {
+    borrowed: t({ id: 'loans.status.borrowed', defaultMessage: 'Borrowed' }),
+    closed: LENT_RECORD_STATUS_WORDS.closed,
+    cancelled: LENT_RECORD_STATUS_WORDS.cancelled,
+  };
 
 /** A row a unit: a record borrowing in two is two rows' worth. */
 type ExportRow = BorrowedRecordSummary & {

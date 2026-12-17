@@ -6,9 +6,10 @@ import type {
   BorrowedPurpose,
   BorrowedRecordStatus,
   LentPurpose,
+  LentRecordKind,
   LentRecordStatus,
 } from '../lib/api-names';
-import { SEPARATOR } from '../lib/format';
+import { displayQuantity, SEPARATOR } from '../lib/format';
 
 /**
  * A lent record's statuses in one set of words everywhere (ADR-099, D6):
@@ -22,6 +23,10 @@ const LENT_STATUS = defineMessages({
     defaultMessage: 'To hand over',
   },
   lent: { id: 'loans.status.lent', defaultMessage: 'Lent' },
+  onConsignment: {
+    id: 'loans.status.onConsignment',
+    defaultMessage: 'On consignment',
+  },
   partlyBack: { id: 'loans.status.partlyBack', defaultMessage: 'Partly back' },
   closed: { id: 'loans.status.closed', defaultMessage: 'Closed' },
   cancelled: { id: 'loans.status.cancelled', defaultMessage: 'Cancelled' },
@@ -52,15 +57,22 @@ const BORROWED_PURPOSE = defineMessages({
   other: { id: 'loans.purpose.other', defaultMessage: 'Other' },
 });
 
-/** A lent record's status as its chip says it, Lent with something back as Partly back. */
+/**
+ * A lent record's status as its chip says it, Lent with something back as
+ * Partly back; a consignment record's Lent reads On consignment (ADR-099,
+ * amended, R9), as the server's export words it.
+ */
 export function lentStatusWord(
   status: LentRecordStatus,
   partlyBack = false,
+  kind: LentRecordKind = 'loan',
 ): string {
   return intl().formatMessage(
     status === 'lent' && partlyBack
       ? LENT_STATUS.partlyBack
-      : LENT_STATUS[status],
+      : status === 'lent' && kind === 'consignment'
+        ? LENT_STATUS.onConsignment
+        : LENT_STATUS[status],
   );
 }
 
@@ -76,11 +88,15 @@ export function borrowedStatusWord(status: BorrowedRecordStatus): string {
 export function recordStatusWord(
   kind: 'lentRecord' | 'borrowedRecord',
   status: string | null | undefined,
+  /** A lent record's kind, the lookup's `lentKind` (ADR-099, amended). */
+  lentKind?: LentRecordKind | null,
 ): string | null {
   if (!status) return null;
   if (kind === 'lentRecord') {
-    return Object.hasOwn(LENT_STATUS, status) && status !== 'partlyBack'
-      ? lentStatusWord(status as LentRecordStatus)
+    return Object.hasOwn(LENT_STATUS, status) &&
+      status !== 'partlyBack' &&
+      status !== 'onConsignment'
+      ? lentStatusWord(status as LentRecordStatus, false, lentKind ?? 'loan')
       : null;
   }
   return Object.hasOwn(BORROWED_STATUS, status)
@@ -104,6 +120,17 @@ export function lendWord(): string {
   return intl().formatMessage({
     id: 'loans.lend.open',
     defaultMessage: 'Lend…',
+  });
+}
+
+/**
+ * Consign…, the button that raises a consignment record (ADR-099,
+ * amended, R9): on On consignment's list and its empty state.
+ */
+export function consignWord(): string {
+  return intl().formatMessage({
+    id: 'loans.consign.open',
+    defaultMessage: 'Consign…',
   });
 }
 
@@ -133,3 +160,67 @@ export function holderName(
   });
   return record.whoAndWhere ? `${own}${SEPARATOR}${record.whoAndWhere}` : own;
 }
+
+/**
+ * What moved, or was reported, a quantity of each: "3 of VC-0402 and 1 of
+ * STAND-01", as an undo, History and Report sold's message name it
+ * (review 36).
+ */
+export function quantitiesOf(
+  items: { quantity: string; what: string }[],
+  intl: IntlShape,
+): string {
+  return intl.formatList(
+    items.map(({ quantity, what }) =>
+      intl.formatMessage(
+        { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
+        { quantity: displayQuantity(quantity), what },
+      ),
+    ),
+  );
+}
+
+/**
+ * Words a consignment record's screens share with a loan's, each one whole
+ * message chosen by the record's kind, so 中文 never calls a consignment
+ * record 借出单 (the board's part ⑨, words ㊻ and ㊼).
+ */
+export const RECORD_WORDS = {
+  cancel: defineMessages<LentRecordKind>({
+    loan: { id: 'loans.cancel.action', defaultMessage: 'Cancel record' },
+    consignment: {
+      id: 'loans.cancel.action.consignment',
+      defaultMessage: 'Cancel record',
+    },
+  }),
+  keep: defineMessages<LentRecordKind>({
+    loan: { id: 'loans.cancel.keep', defaultMessage: 'Keep the record' },
+    consignment: {
+      id: 'loans.cancel.keep.consignment',
+      defaultMessage: 'Keep the record',
+    },
+  }),
+  // The partner's report number, Report sold's field and Sales
+  // reported's column: a store's, or a loan's holder's (second review
+  // 2-9; words Ⓔ).
+  reportNumber: defineMessages<LentRecordKind>({
+    consignment: {
+      id: 'loans.sales.reportNumber',
+      defaultMessage: 'Store’s report no.',
+    },
+    loan: {
+      id: 'loans.sales.reportNumberLoan',
+      defaultMessage: 'Holder’s report no.',
+    },
+  }),
+  receivedByHelp: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.receivedBy.help',
+      defaultMessage: 'The name signed on the paper',
+    },
+    consignment: {
+      id: 'loans.handOver.receivedBy.help.consignment',
+      defaultMessage: 'The name signed on the paper',
+    },
+  }),
+};

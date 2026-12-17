@@ -13,20 +13,29 @@ import {
 import { runInTenantContext } from '../src/database/tenant-context';
 import { TenantDb } from '../src/database/tenant-db.service';
 import { translate } from '../src/i18n/translate';
+import {
+  NOT_A_PLACE,
+  PLACE_FIELDS,
+  PLACES_READ_AS_IS,
+} from '../src/modules/locations/place-fields';
 import { placeInRefusal } from '../src/modules/stock/place-paths';
 import { SupplierReturnPrintService } from '../src/modules/supplier-returns/supplier-return-print.service';
 import {
+  addMember,
+  addViewer,
   body,
   createE2eApp,
   createLocation,
   createPartner,
   createVariant,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { holderPlaceOf, lendToHolder } from './utils/holders';
 import { item, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { type MessageId, said } from './utils/said';
+import { captureStatements, type SentStatement } from './utils/statements';
 import { receivedPurchase } from './utils/supplier-return-world';
 import { lotIdOf } from './utils/valuation';
 
@@ -43,39 +52,16 @@ interface Location {
   holder: 'partner' | 'own_people' | null;
 }
 
-/** A place's fields as server/openapi.json names them (inventory, 1a). */
-const PLACE_FIELDS = new Set([
-  'fromLocationId',
-  'toLocationId',
-  'locationId',
-  'deliverToId',
-  'sendBackToId',
-  'sourceLocationId',
-  'parentId',
-  'askedLocationId',
-]);
-
-/** A field named as a place's that is not one: a category's parent. */
-const NOT_A_PLACE = [
-  'POST /v1/products/categories body:parentId',
-  'PATCH /v1/products/categories/{id} body:parentId',
-];
-
 /**
- * Reads that take a place as a filter, As is in the inventory's 1a: a
- * holder's place may be chosen, and its stock read, as at any place.
+ * A field whose name says it is a place's, which the guard must read or a
+ * list must leave as it is (F57).
  */
-const AS_IS = [
-  'GET /v1/stock/movements query:locationId',
-  'GET /v1/stock/movements/export query:locationId',
-  'GET /v1/stock/by-code query:locationId',
-  'GET /v1/stock/by-code/counts query:locationId',
-  'GET /v1/stock/by-code/export query:locationId',
-  'GET /v1/stock/by-code/{variantId}/places query:locationId',
-  'GET /v1/stock/by-lot query:locationId',
-  'GET /v1/stock/by-lot/counts query:locationId',
-  'GET /v1/stock/by-lot/export query:locationId',
-];
+const PLACE_LIKE = /(?:Location|Place)Id$/;
+
+/** Named as a place's, by the guard's list or by its name. */
+function placeLike(name: string): boolean {
+  return PLACE_FIELDS.has(name) || PLACE_LIKE.test(name);
+}
 
 type Schema = {
   $ref?: string;
@@ -126,7 +112,7 @@ function placeFieldsOf(document: Document): string[] {
     if (schema.items) found.push(...walk(schema.items, `${at}[]`, seen));
     for (const [name, property] of Object.entries(schema.properties ?? {})) {
       const here = at ? `${at}.${name}` : name;
-      if (PLACE_FIELDS.has(name)) found.push(here);
+      if (placeLike(name)) found.push(here);
       found.push(...walk(property, here, seen));
     }
     return found;
@@ -137,7 +123,7 @@ function placeFieldsOf(document: Document): string[] {
       const route = `${method.toUpperCase()} ${path}`;
       for (const parameter of operation.parameters ?? []) {
         if (
-          PLACE_FIELDS.has(parameter.name) ||
+          placeLike(parameter.name) ||
           (parameter.in === 'path' &&
             parameter.name === 'id' &&
             path.startsWith('/v1/locations/{id}'))
@@ -313,7 +299,8 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
    * place in it alone, everything else as it would be sent: the refusal
    * its words say, before any other rule about the place or the document
    * is read, so an id of no record does. A route added later that takes a
-   * place fails the walk below until it is here or in AS_IS (F57).
+   * place fails the walk below until it is here or in PLACES_READ_AS_IS
+   * (F57).
    */
   const REFUSE: Record<
     string,
@@ -648,8 +635,28 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
       readFileSync(join(__dirname, '..', 'openapi.json'), 'utf8'),
     ) as Document;
     expect(placeFieldsOf(document).sort()).toEqual(
-      [...Object.keys(REFUSE), ...AS_IS, ...NOT_A_PLACE].sort(),
+      [...Object.keys(REFUSE), ...PLACES_READ_AS_IS, ...NOT_A_PLACE].sort(),
     );
+    // Report sold and its read name no place: the shipment leaves from the
+    // store's place, which the record names (ADR-099, amended, R4), so the
+    // guard has nothing to read and keeps no exception for it.
+    const reportSold = document.paths['/v1/lent-records/{id}/report-sold'];
+    expect(Object.keys(reportSold).sort()).toEqual(['get', 'post']);
+    expect(
+      placeFieldsOf(document).filter((field) => field.includes('report-sold')),
+    ).toEqual([]);
+    // A field named as a place's that the guard does not read: its name
+    // goes in PLACE_FIELDS, or its route in NOT_A_PLACE.
+    expect(
+      placeFieldsOf(document).filter((field) => {
+        const name = field.split(/[.:]/).at(-1)!;
+        return (
+          PLACE_LIKE.test(name) &&
+          !PLACE_FIELDS.has(name) &&
+          !NOT_A_PLACE.includes(field)
+        );
+      }),
+    ).toEqual([]);
 
     const w = await world();
     for (const [route, { words, call }] of Object.entries(REFUSE)) {
@@ -658,6 +665,16 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
       expect(message(res), route).toBe(
         said('en', words, { holder: 'Acme Retail' }),
       );
+    }
+
+    // The reads left as they are answer at a holder's place as at any.
+    for (const field of PLACES_READ_AS_IS) {
+      const [method, path] = field.split(' ');
+      expect(method, field).toBe('GET');
+      const res = await w.org.agent
+        .get(path.replace('{variantId}', w.vitamin))
+        .query({ locationId: w.held });
+      expect(res.status, field).toBe(200);
     }
 
     // Nothing moved, and the place is as it was made.
@@ -670,6 +687,97 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
       isAvailable: false,
       parentId: null,
     });
+  });
+
+  it('refuses a person who may not act as such, after every guard, a route’s own among them, and never says whom the place stands for (#874’s 54)', async () => {
+    const w = await world();
+    const transfer = {
+      variantId: w.vitamin,
+      fromLocationId: w.held,
+      toLocationId: w.main,
+      quantity: '1',
+      reason: 'transfer',
+    };
+
+    const viewer = await addViewer(app, w.org, 'viewer@alpha.test');
+    const looked = await viewer
+      .post('/v1/stock/movements')
+      .send(transfer)
+      .expect(403);
+    expect(message(looked)).not.toContain('Acme Retail');
+
+    // May move stock, not correct it: Adjust's own guard answers first.
+    await customRole(app, w.org.organizationId, 'Mover', [
+      'stock.view',
+      'stock.move',
+    ]);
+    const mover = await addMember(app, w.org, 'mover@alpha.test', 'Mover');
+    const adjusted = await mover
+      .post('/v1/stock/movements')
+      .send({
+        variantId: w.vitamin,
+        fromLocationId: w.held,
+        quantity: '1',
+        reason: 'adjustment',
+        note: 'Counted wrong',
+      })
+      .expect(403);
+    expect(message(adjusted)).not.toContain('Acme Retail');
+
+    // Who may move it is told, in R1's words.
+    const moved = await mover
+      .post('/v1/stock/movements')
+      .send(transfer)
+      .expect(409);
+    expect(message(moved)).toBe(
+      said('en', 'locations.holder.movesByRecord', { holder: 'Acme Retail' }),
+    );
+  });
+
+  it('reads every place a request names, at any depth, in one statement, and none where it names none or none shaped as an id (#874’s 54)', async () => {
+    const w = await world();
+    const heldReads = (statements: SentStatement[]) =>
+      statements.filter(({ text }) => /"holder" is not null/.test(text));
+
+    const { result: shipped, statements } = await captureStatements(() =>
+      w.org.agent.post(`/v1/orders/${randomUUID()}/shipments`).send({
+        fromLocationId: w.main,
+        lines: [
+          {
+            lineId: randomUUID(),
+            quantity: '1',
+            lots: [{ lotId: randomUUID(), quantity: '1', locationId: w.held }],
+          },
+        ],
+      }),
+    );
+    expect(shipped.status).toBe(409);
+    expect(heldReads(statements)).toHaveLength(1);
+    expect(heldReads(statements)[0].text).toMatch(
+      /"locations"\."id" in \(\$\d+, \$\d+\)/,
+    );
+
+    const { statements: none } = await captureStatements(() =>
+      w.org.agent
+        .patch(`/v1/orders/${randomUUID()}`)
+        .send({ reference: 'PO-1' })
+        .expect(404),
+    );
+    expect(heldReads(none)).toEqual([]);
+
+    const { statements: notIds } = await captureStatements(() =>
+      w.org.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: w.vitamin,
+          fromLocationId: 'Acme Retail',
+          toLocationId: 'Main',
+          quantity: '1',
+          reason: 'transfer',
+        })
+        .expect(400),
+    );
+    expect(heldReads(notIds)).toEqual([]);
   });
 
   it('never lists a holder’s place in Take from, for a record or for lines typed, though it holds the goods (S27a)', async () => {

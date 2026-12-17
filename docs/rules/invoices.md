@@ -38,7 +38,24 @@ is kept is in the [README](README.md).
   checks again, and also refuses a shipment that is not a sale's, or that
   carried nothing.
   [ADR-046](../adr/0046-invoicing.md#decision--a-sale-is-priced-before-it-is-confirmed) ·
-  no test
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a shipment that is not a sale’s" ·
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a shipment that carried nothing" ·
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a line with no price on the order, naming it" ·
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a shipment that carried items in more than one currency"
+- **Report sold drafts the invoice in its own save,** for a member who
+  may create invoices: the draft bills the shipment the report made, at
+  the prices given, with no tax code, which is chosen on the draft before
+  issue; nothing is issued. Whatever the draft refuses refuses the whole
+  report. Anyone else gets the sale and its shipment alone, told who may
+  create invoices, and the invoice is drafted from the shipment later, as
+  for any sale.
+  [ADR-046, amended](../adr/0046-invoicing.md#amendment-december-2026--a-draft-made-when-a-store-reports-a-sale-adr-099) ·
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was" ·
+  [Help](../../client/src/help/guides/en/invoices.md#create-and-issue-an-invoice-issue) ·
+  MC-4707
 - **A draft's quantities never change; its prices, tax codes, due date
   and note do.** A different quantity is a different shipment. An empty
   due date or note clears it.
@@ -343,12 +360,12 @@ is the organization's, on Organization → Documents.
   long for its line moves to the next whole. In one language each prints
   as before.
   [ADR-054, amended](../adr/0054-languages.md#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097) ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "keeps a colon once where the phrase has one, the first language’s way, and none where it has none" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints a sentence as a label and its values, Credits and Voids staying with the label" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "says the shared parts once: the tax number, a tax, the total and the page, Page once in French and English" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "draws the label quieter than its value, and keeps a value whole but what was typed" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the nine as before, in English and in Chinese" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the ten as before, in English and in Chinese" ·
   MC-R124
 - **The paper is the organization's choice, or else follows the seller's
   country as the invoice copied it:** Letter in Canada and the United
@@ -362,8 +379,11 @@ is the organization's, on Organization → Documents.
   carries, else the browser's; the way back to the document's page, which
   reads Sign in when signed out; and the item's page when a name is
   missing. An unknown document's page names its kind, a return
-  authorization, a supplier return, a lent record and a borrowed record
-  each its own. The app's own
+  authorization, a supplier return and a borrowed record each its own; a
+  lent record, of either kind, is "This record doesn't exist", since
+  nobody knows which, and its way back names its kind, a lent record or
+  a consignment record, once the route has read it, "Back to the record"
+  before (ADR-099, amended; CS47a). The app's own
   requests get the refusal as before. The page is never cached and runs
   no script.
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#decision--a-readable-page-for-a-refused-document-opened-from-a-link) ·
@@ -374,6 +394,8 @@ is the organization's, on Organization → Documents.
   [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
   [test](../../server/test/document-refusals.e2e-spec.ts) "titles a 404 with the app’s own words for the document" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "names a return authorization and a supplier return apart, and a lent and a borrowed record" ·
+  [test](../../server/src/core/documents/refusal-page.spec.ts) "words a lent record’s way back by its kind where the route read it, and as a record where not (CS47a)" ·
+  [test](../../server/src/core/documents/refusal-page.filter.spec.ts) "names the kind the route noted on the way back" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "escapes the message, which can hold typed text" ·
   [test](../../client/src/components/pdf-actions.test.tsx) "says 中文 when the app is in it, whatever the browser’s language" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "links each shipment to its packing slip, to print and to download, saying the app’s language" ·

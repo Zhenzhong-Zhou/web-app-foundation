@@ -22,7 +22,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t } from '../../i18n/translate';
-import { holderPlace, refuseHolderPlaces } from '../locations/holder-places';
+import { holderPlace } from '../locations/holder-places';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { placedLotCandidates, untrackedByPlace } from '../stock/lot-allocation';
@@ -58,12 +58,21 @@ import type {
   HandOverPlaces,
   LentRecordHandOver,
 } from './dto/lent-record-response.dto';
-import { daysToDue, expiresBeforeDue } from './due-back';
+import {
+  aLoan,
+  daysHeldTo,
+  expiresBeforeDue,
+  type HandOverMinimum,
+  type HeldTo,
+  heldToOf,
+  underStoreMinimum,
+} from './due-back';
 import {
   checkedLines,
   NO_SUCH_RECORD,
   raiseWithin,
 } from './lent-records.service';
+import { kindOnRow } from './loans-only';
 import { takeFromFigures } from './take-from';
 
 /** The record locked, as Hand over, Take back and their undos read it. */
@@ -73,6 +82,11 @@ export type Locked = typeof lentRecords.$inferSelect;
 interface Saying {
   /** Raise and hand over now's, whose refusals have no record to edit. */
   now: boolean;
+  /**
+   * The record's kind, whose words its refusals take (the board's part
+   * ⑨); Raise and hand over now's is a loan.
+   */
+  kind?: Locked['kind'];
   /** A reader who may open orders, to whom held orders are named (2nd 19). */
   seesOrders: boolean;
 }
@@ -153,10 +167,8 @@ export class HandOverService {
     seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      // A place sent is checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [fromLocationId]);
       const [record] = await tx
-        .select({ id: lentRecords.id, expectedBack: lentRecords.expectedBack })
+        .select(HELD_TO_COLUMNS)
         .from(lentRecords)
         .where(
           and(
@@ -172,7 +184,7 @@ export class HandOverService {
         organizationId,
         await linesOf(tx, organizationId, record.id),
         fromLocationId,
-        record.expectedBack,
+        await heldToOf(tx, organizationId, record),
         seesPlaces,
         seesOrders,
       );
@@ -189,7 +201,7 @@ export class HandOverService {
   places(lentRecordId: string, seesPlaces: boolean): Promise<HandOverPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const [record] = await tx
-        .select({ id: lentRecords.id, expectedBack: lentRecords.expectedBack })
+        .select(HELD_TO_COLUMNS)
         .from(lentRecords)
         .where(
           and(
@@ -202,7 +214,7 @@ export class HandOverService {
         tx,
         organizationId,
         await linesOf(tx, organizationId, record.id),
-        record.expectedBack,
+        await heldToOf(tx, organizationId, record),
         seesPlaces,
       );
     });
@@ -223,7 +235,7 @@ export class HandOverService {
         tx,
         organizationId,
         await draftLinesOf(tx, organizationId, checked),
-        input.expectedBack,
+        aLoan(input.expectedBack),
         seesPlaces,
       );
     });
@@ -235,7 +247,7 @@ export class HandOverService {
     organizationId: string,
     lines: Line[],
     fromLocationId: string,
-    expectedBack: string,
+    heldTo: HeldTo,
     seesPlaces: boolean,
     seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
@@ -244,7 +256,7 @@ export class HandOverService {
       organizationId,
       lines,
       fromLocationId,
-      expectedBack,
+      heldTo,
     );
     const seen = await placesSeen(
       tx,
@@ -254,7 +266,7 @@ export class HandOverService {
     );
     return {
       fromLocationId,
-      expectedBack,
+      expectedBack: heldTo.expectedBack,
       lines: proposed.map(({ line, piles, heldForSales, ...figures }) => ({
         lineId: line.id,
         variantId: line.variantId,
@@ -321,8 +333,6 @@ export class HandOverService {
     seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      // A place sent is checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [input.fromLocationId]);
       await assertOwnPlaces(tx, organizationId, [input.fromLocationId]);
       const checked = await checkedLines(tx, organizationId, input.lines);
       const lines = await draftLinesOf(tx, organizationId, checked);
@@ -331,7 +341,7 @@ export class HandOverService {
         organizationId,
         lines,
         input.fromLocationId,
-        input.expectedBack,
+        aLoan(input.expectedBack),
         seesPlaces,
         seesOrders,
       );
@@ -342,20 +352,25 @@ export class HandOverService {
    * Raise and hand over now (ADR-099, Q4b): a raise and its hand-over
    * saved as one, in one transaction, each with its own refusals, so a
    * refused hand-over leaves no record and no number taken. Lots chosen by
-   * hand name their line by its item's id, as `planNow` gives it.
+   * hand name their line by its item's id, as `planNow` gives it. A loan's
+   * alone: a consignment record is raised, then handed over from its page
+   * (ADR-099, amended), refused before anything is read.
    */
   async raiseAndHandOver(
     input: HandOverNowDto,
     actorId: string,
     seesOrders: boolean,
   ): Promise<{ id: string }> {
+    if (input.kind === 'consignment') {
+      throw new BadRequestException(
+        t({
+          id: 'loans.consignmentNotNow',
+          defaultMessage:
+            'Goods on consignment are raised first and handed over from the record’s page. Raise the record, then use Hand over….',
+        }),
+      );
+    }
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
-      // Places sent are checked before the raise's own refusals, so a
-      // holder's place is refused in its own words (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [
-        input.fromLocationId,
-        ...(input.byHand ?? []).map((pick) => pick.locationId),
-      ]);
       const raised = await raiseWithin(tx, organizationId, input, actorId);
       const lines = await linesOf(tx, organizationId, raised.id);
       const lineOf = new Map(lines.map((line) => [line.variantId, line.id]));
@@ -387,17 +402,23 @@ export class HandOverService {
   }
 
   /** What left, for History, and the log line, once a hand-over is saved. */
-  private handedOver(
-    done: { row: Locked; takes: Take[] },
-    input: HandOverDto,
-  ): void {
+  private handedOver(done: HandedOver, input: HandOverDto): void {
     // What left, for History, as a list its reader's language joins; the
     // place chosen by reference (ADR-076). Each shelf stays on Movements.
+    // The lots under the store's minimum by reference, with the days
+    // kept, never a sentence (CS29a).
     recordContext({
+      ...kindOnRow(done.row),
       items: done.takes.map(
         (take) => `${take.sku} ${readableQuantity(take.quantity)}`,
       ),
       locationId: input.fromLocationId,
+      ...(done.under
+        ? {
+            minDaysLeft: done.under.days,
+            lotsUnderMinimum: done.under.lotIds,
+          }
+        : {}),
     });
     this.logger.log(`Lent record ${done.row.number} handed over`);
   }
@@ -410,13 +431,8 @@ export class HandOverService {
     input: HandOverDto,
     actorId: string,
     { now, seesOrders }: Saying,
-  ): Promise<{ row: Locked; takes: Take[] }> {
+  ): Promise<HandedOver> {
     const byHand = input.byHand ?? [];
-    // Places sent in a body are checked first (ADR-099, R1).
-    await refuseHolderPlaces(tx, organizationId, [
-      input.fromLocationId,
-      ...byHand.map((pick) => pick.locationId),
-    ]);
     const row = await lockRecord(tx, organizationId, lentRecordId);
     if (row.status !== 'to_hand_over') throw notToHandOver(row);
     await assertOwnPlaces(tx, organizationId, [
@@ -432,12 +448,13 @@ export class HandOverService {
 
     const named = await namedTakes(tx, organizationId, row, lines, byHand, now);
     const chosen = new Set(byHand.map((pick) => pick.lineId));
+    const heldTo = await heldToOf(tx, organizationId, row);
     const proposed = await proposalOf(
       tx,
       organizationId,
       lines.filter((line) => !chosen.has(line.id)),
       input.fromLocationId,
-      row.expectedBack,
+      heldTo,
     );
     for (const each of proposed) {
       if (each.shortBy !== null) {
@@ -445,9 +462,9 @@ export class HandOverService {
           tx,
           organizationId,
           each,
-          row.expectedBack,
+          heldTo,
           input.fromLocationId,
-          { now, seesOrders },
+          { now, seesOrders, kind: row.kind },
         );
       }
     }
@@ -475,6 +492,7 @@ export class HandOverService {
     await assertNotHeld(tx, organizationId, takes, today, {
       now,
       seesOrders,
+      kind: row.kind,
     });
 
     const holder = await holderPlace(tx, organizationId, row.partnerId);
@@ -505,6 +523,11 @@ export class HandOverService {
       });
     }
 
+    // The store's minimum in force today is kept with the hand-over
+    // (CS29a), so a later change of the store's rule changes nothing said
+    // of it; a loan's lots are held to its day, and keep none.
+    const minDaysLeft =
+      heldTo.kind === 'consignment' ? heldTo.minDaysLeft : null;
     await tx
       .update(lentRecords)
       .set({
@@ -513,6 +536,7 @@ export class HandOverService {
         handedOverAt: new Date(),
         handedOverBy: actorId,
         receivedBy: input.receivedBy || null,
+        handOverMinDaysLeft: minDaysLeft,
       })
       .where(
         and(
@@ -521,8 +545,18 @@ export class HandOverService {
         ),
       );
 
+    const under = minDaysLeft
+      ? await lotsUnder(tx, organizationId, takes, {
+          day: today,
+          days: minDaysLeft,
+        })
+      : [];
     await keepCodeFacts(tx, organizationId, codes);
-    return { row, takes };
+    return {
+      row,
+      takes,
+      under: under.length ? { days: minDaysLeft!, lotIds: under } : null,
+    };
   }
 
   /**
@@ -622,6 +656,7 @@ export class HandOverService {
             handedOverAt: null,
             handedOverBy: null,
             receivedBy: null,
+            handOverMinDaysLeft: null,
           })
           .where(
             and(
@@ -638,6 +673,7 @@ export class HandOverService {
     // What was put back, for History; the reason stays on the record,
     // never in the audit payload (ADR-018).
     recordContext({
+      ...kindOnRow(undone.row),
       items: undone.moved.map(
         (movement) => `${movement.sku} ${readableQuantity(movement.quantity)}`,
       ),
@@ -718,9 +754,9 @@ function notToHandOver(row: Locked) {
       {
         id: 'loans.handOver.notToHandOver',
         defaultMessage:
-          '{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Lend… raises a new record.}}',
+          '{kind, select, consignment {{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Consign… raises a new record.}}} other {{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Lend… raises a new record.}}}}',
       },
-      { number: row.number, status: row.status },
+      { kind: row.kind, number: row.number, status: row.status },
     ),
   );
 }
@@ -740,9 +776,10 @@ function notLent(row: Locked) {
 }
 
 /**
- * Undo hand-over is refused once anything is back or closed (R3, E11;
- * F62): the goods already back are undone first, the last first, or the
- * rest taken back; a close is undone first.
+ * Undo hand-over is refused once anything is back, closed or sold (R3,
+ * E11; F62; amended, R3): the goods already back are undone first, the
+ * last first, or the rest taken back; a close is undone first; a sale a
+ * store reported, by voiding its shipment, a voided one counting as none.
  */
 async function assertNothingBack(
   tx: Transaction,
@@ -764,6 +801,32 @@ async function assertNothingBack(
           id: 'loans.undoHandOver.closed',
           defaultMessage:
             'Goods on {number} are already closed as not coming back, so its hand-over can no longer be undone. Take the rest back, or undo the close first.',
+        },
+        { number: row.number },
+      ),
+    );
+  }
+
+  // A consignment record's goods are sold, and a loan's where the
+  // partner holding it bought some (ADR-099, amended, CQ6a).
+  const { rows: sold } = await tx.execute(sql`
+    select 1
+    from lent_record_sales s
+    join shipments sh
+      on sh.id = s.shipment_id
+      and sh.organization_id = ${organizationId}::uuid
+      and sh.voided_at is null
+    where s.organization_id = ${organizationId}::uuid
+      and s.lent_record_id = ${row.id}::uuid
+    limit 1
+  `);
+  if (sold.length) {
+    throw new ConflictException(
+      t(
+        {
+          id: 'loans.undoHandOver.sold',
+          defaultMessage:
+            'Goods on {number} are already reported sold, so its hand-over can no longer be undone. Take the rest back, or void each sale’s shipment first.',
         },
         { number: row.number },
       ),
@@ -928,13 +991,13 @@ async function proposalOf(
   organizationId: string,
   lines: Line[],
   fromLocationId: string,
-  expectedBack: string,
+  heldTo: HeldTo,
 ): Promise<Proposed[]> {
   const { today, days, held } = await proposing(
     tx,
     organizationId,
     lines,
-    expectedBack,
+    heldTo,
   );
   const proposed: Proposed[] = [];
   // Two quantities a line adds, each added by Postgres in one statement
@@ -1069,9 +1132,61 @@ async function proposalOf(
 }
 
 /**
+ * A hand-over saved: the record, what left, and the lots that left under
+ * the store's minimum days left with the days kept (CS29a), null for
+ * none.
+ */
+interface HandedOver {
+  row: Locked;
+  takes: Take[];
+  under: { days: number; lotIds: string[] } | null;
+}
+
+/**
+ * The lots of what left that are under the store's minimum on the
+ * hand-over's day (CS29a), each once, by the one test History and the
+ * paper read (underStoreMinimum).
+ */
+async function lotsUnder(
+  tx: Transaction,
+  organizationId: string,
+  takes: Take[],
+  minimum: HandOverMinimum,
+): Promise<string[]> {
+  const ids = [
+    ...new Set(
+      takes.flatMap((take) => (take.lotId === null ? [] : [take.lotId])),
+    ),
+  ];
+  if (!ids.length) return [];
+  const { rows } = await tx.execute<{ id: string }>(sql`
+    select lt.id from lots lt
+    where lt.organization_id = ${organizationId}::uuid
+      and lt.id in (${sql.join(
+        ids.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
+      and ${underStoreMinimum(minimum)}
+    order by lt.expires_at, lt.code
+  `);
+  return rows.map((row) => row.id);
+}
+
+/** What a record is read for to say what its lots are held to. */
+const HELD_TO_COLUMNS = {
+  id: lentRecords.id,
+  kind: lentRecords.kind,
+  partnerId: lentRecords.partnerId,
+  expectedBack: lentRecords.expectedBack,
+};
+
+/**
  * What a proposal at any place shares (review 50): the organization's
- * today, the days to the day expected back, and what confirmed sales leave
- * short, worked out once for Take from's every place.
+ * today, the days a lot must have left, and what confirmed sales leave
+ * short, worked out once for Take from's every place. The days are the
+ * one rule both copies read, the proposal's and takeFromFigures': to the
+ * day expected back for a loan, the store's minimum for a consignment
+ * record (CE9), 0, none, where it asks none.
  */
 interface Proposing {
   today: string;
@@ -1083,12 +1198,12 @@ async function proposing(
   tx: Transaction,
   organizationId: string,
   lines: Line[],
-  expectedBack: string,
+  heldTo: HeldTo,
 ): Promise<Proposing> {
   const today = await todayOf(tx, organizationId);
   return {
     today,
-    days: await daysToDue(tx, today, expectedBack),
+    days: await daysHeldTo(tx, today, heldTo),
     held: await heldForSales(tx, organizationId, today, lines),
   };
 }
@@ -1432,7 +1547,7 @@ async function placesFor(
   tx: Transaction,
   organizationId: string,
   lines: Line[],
-  expectedBack: string,
+  heldTo: HeldTo,
   seesPlaces: boolean,
 ): Promise<HandOverPlaces> {
   const org = sql`${organizationId}::uuid`;
@@ -1483,7 +1598,7 @@ async function placesFor(
     organizationId,
     candidates,
     lines,
-    await proposing(tx, organizationId, lines, expectedBack),
+    await proposing(tx, organizationId, lines, heldTo),
   );
 
   const { rows: figures } = await tx.execute<{
@@ -1668,7 +1783,7 @@ async function proposalShort(
   tx: Transaction,
   organizationId: string,
   proposed: Proposed,
-  expectedBack: string,
+  heldTo: HeldTo,
   fromLocationId: string,
   saying: Saying,
 ): Promise<ConflictException> {
@@ -1695,6 +1810,29 @@ async function proposalShort(
   ).rows;
   const count = readableQuantity(figures.count);
 
+  if (proposed.expiresBeforeDue !== null && heldTo.kind === 'consignment') {
+    // The store's minimum days left, as Ship holds a lot to its
+    // customer's (ADR-099, amended, CE9).
+    return new ConflictException(
+      atLine(
+        t(
+          {
+            id: 'loans.handOver.tooFewDaysLeft',
+            defaultMessage:
+              '{sku}: only {count} of {quantity} have the {days, plural, one {# day} other {# days}} left the store needs. Choose the other {rest} by hand if the store agrees.',
+          },
+          {
+            sku: line.sku,
+            count,
+            quantity: readableQuantity(line.quantity),
+            days: heldTo.minDaysLeft ?? 0,
+            rest: readableQuantity(proposed.shortBy ?? '0'),
+          },
+        ),
+        line.id,
+      ),
+    );
+  }
   if (proposed.expiresBeforeDue !== null) {
     return new ConflictException(
       atLine(
@@ -1708,7 +1846,7 @@ async function proposalShort(
             sku: line.sku,
             count,
             quantity: readableQuantity(line.quantity),
-            due: calendarDay(expectedBack),
+            due: calendarDay(heldTo.expectedBack),
             rest: readableQuantity(proposed.shortBy ?? '0'),
           },
         ),
@@ -1722,7 +1860,7 @@ async function proposalShort(
         {
           id: 'loans.handOver.tooFewThere',
           defaultMessage:
-            '{now, select, yes {Only {count} of {sku} can go from {place}. Lend {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}',
+            '{kind, select, consignment {{now, select, yes {Only {count} of {sku} can go from {place}. Hand over {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}} other {{now, select, yes {Only {count} of {sku} can go from {place}. Lend {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}}}',
         },
         {
           sku: line.sku,
@@ -1730,6 +1868,7 @@ async function proposalShort(
           place: await placeNamed(tx, organizationId, fromLocationId),
           // Raise and hand over now has no record to edit yet (K7).
           now: now ? 'yes' : 'no',
+          kind: saying.kind ?? 'loan',
         },
       ),
       line.id,
@@ -1935,9 +2074,10 @@ async function namedTakes(
           {
             id: 'loans.handOver.notCovered',
             defaultMessage:
-              'The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.',
+              '{kind, select, consignment {The lots chosen for {sku} add up to {picked}, and {number} hands over {quantity}. Choose lots for exactly that, or edit the record first.} other {The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.}}',
           },
           {
+            kind: row.kind,
             sku: notCovered.sku,
             picked: readableQuantity(notCovered.picked),
             quantity: readableQuantity(notCovered.quantity),
@@ -2061,7 +2201,7 @@ async function assertNotHeld(
 function heldRefusal(
   sku: string,
   held: { takeable: string; held: string; orders: string[] },
-  { now, seesOrders }: Saying,
+  { now, seesOrders, kind = 'loan' }: Saying,
   lineId: string,
   lotId: string | null = null,
 ): ConflictException {
@@ -2071,7 +2211,7 @@ function heldRefusal(
         {
           id: 'loans.handOver.held',
           defaultMessage:
-            'Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}',
+            '{kind, select, consignment {Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or hand over what can go.} other {or edit the record to what can go.}}} other {Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}}}',
         },
         {
           sku,
@@ -2085,6 +2225,7 @@ function heldRefusal(
               }),
           count: seesOrders && held.orders.length === 1 ? 'one' : 'other',
           now: now ? 'yes' : 'no',
+          kind,
         },
       ),
       lineId,

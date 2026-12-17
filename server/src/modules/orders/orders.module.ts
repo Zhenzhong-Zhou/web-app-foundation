@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { AuditModule } from '../../core/audit/audit.module';
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { DocumentsModule } from '../../core/documents/documents.module';
 import { NotificationsModule } from '../../core/notifications/notifications.module';
@@ -34,6 +35,9 @@ import { ShippingService } from './shipping.service';
  */
 @Module({
   imports: [
+    // AuditService: the order's own row when a reported sale's void
+    // cancels it (ADR-099, amended, CS12a).
+    AuditModule,
     // PermissionsService: what of an order's money its reader may see.
     AuthorizationModule,
     StockModule,

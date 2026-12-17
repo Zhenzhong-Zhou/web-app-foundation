@@ -311,3 +311,10 @@ ADR-099 adds a seventh and an eighth document series: Goods on loan,
 with no reset and dated the day its record is raised. They are kept,
 shown and changed as the others are, and their prefixes are held
 apart from the others' by the same refusal.
+
+## Amendment (December 2026) — a series for consignment records (ADR-099)
+
+ADR-099's amendment for consignment adds one series: a consignment
+record, `CSG-` and six digits, with no reset and dated the day its
+record is raised. It is kept, shown and changed as the others are, and
+its prefix is held apart from the others' by the same refusal.

@@ -6,6 +6,7 @@ import { detailOf } from '../../common/movement-reasons';
 import { searchTerms } from '../../common/search';
 import { dayIn, todayIn } from '../../common/today';
 import type {
+  LentRecordKind,
   LotExpiry,
   ReleaseLicenceStatus,
   SupplierReturnStatus,
@@ -14,6 +15,7 @@ import { requestTimeZone } from '../../database/tenant-context';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t, translate } from '../../i18n/translate';
 import { recordLots } from '../loans/record-lots';
+import { isHolderPlaceOf } from '../locations/holder-places';
 import type { LotLentOn, LotSourceKind } from './dto/lot-trace-response.dto';
 import { codeThen } from './former-codes';
 import { itemName, namesIn } from './item-name';
@@ -900,6 +902,7 @@ async function lentOnOf(
     location_id: string;
     lent_record_id: string;
     number: string;
+    kind: LentRecordKind;
     partner_id: string | null;
     holder_name: string;
     contact: string | null;
@@ -907,7 +910,7 @@ async function lentOnOf(
     quantity: string;
   }>(sql`
     select x.lot_id, hp.id as location_id, r.id as lent_record_id,
-      r.number, r.partner_id, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
+      r.number, r.kind, r.partner_id, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
       r.expected_back::text as expected_back,
       x.still::numeric(18, 4)::text as quantity
     from lent_records r
@@ -915,8 +918,7 @@ async function lentOnOf(
       on p.id = r.partner_id and p.organization_id = ${org}
     join locations hp
       on hp.organization_id = ${org}
-      and (case when r.partner_id is null then hp.holder = 'own_people'
-        else hp.holder = 'partner' and hp.partner_id = r.partner_id end)
+      and ${isHolderPlaceOf(sql`hp`, sql`r.partner_id`)}
     cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
     where r.organization_id = ${org}
       and r.status = 'lent'
@@ -938,6 +940,7 @@ async function lentOnOf(
     on.push({
       lentRecordId: row.lent_record_id,
       number: row.number,
+      kind: row.kind,
       partnerId: row.partner_id,
       holderName: row.holder_name,
       contact: row.contact,

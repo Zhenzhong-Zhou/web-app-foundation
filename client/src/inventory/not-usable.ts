@@ -10,13 +10,16 @@ type NotUsableParts = {
   issued: string;
   unavailable: string;
   lent: string;
+  consignment: string;
 };
 
 /**
  * "37 not usable: 24 expired, 1 at a place not available, 12 lent": why
  * some of On hand is not usable, each part with its quantity (#646), lent
- * a part of its own (ADR-099, D3a), a part with none left out. Where it
- * stands and Stock's phone card say it in these words (#612).
+ * a part of its own (ADR-099, D3a) and on consignment another, goods a
+ * store holds until it reports them sold (amended, CS6a), a part with
+ * none left out. Where it stands and Stock's phone card say it in these
+ * words (#612).
  */
 export function notUsableWhy(parts: NotUsableParts, intl: IntlShape): string {
   const reasons = [
@@ -51,6 +54,14 @@ export function notUsableWhy(parts: NotUsableParts, intl: IntlShape): string {
           defaultMessage: '{quantity} lent',
         },
         { quantity: displayQuantity(parts.lent) },
+      ),
+    !isZero(parts.consignment) &&
+      intl.formatMessage(
+        {
+          id: 'products.stock.part.consignment',
+          defaultMessage: '{quantity} on consignment',
+        },
+        { quantity: displayQuantity(parts.consignment) },
       ),
   ].filter((reason): reason is string => !!reason);
 

@@ -99,6 +99,16 @@ export interface Org {
     /** A partner holding goods lent: its page's Lent and borrowed. */
     lentPartnerId: string;
   };
+  /**
+   * Goods on consignment (ADR-099, amended, R12), named in the manifest:
+   * a record on consignment with eight lines, nothing reported yet, which
+   * Report sold's read and save work on, and one partly sold with six
+   * lines and a sale, whose page is read.
+   */
+  consignment: {
+    onConsignmentId: string;
+    partlySoldId: string;
+  };
 }
 
 /** A sale to ship and what a shipment of it would ask for. */
@@ -275,6 +285,7 @@ export async function discover(
   const shipCases = await findShipCases(session);
   const supplierReturns = await findSupplierReturns(session);
   const loans = await findLoans(session, anchors);
+  const consignment = findConsignment(session, anchors);
 
   // Two weeks after seeding, the newcomer's Home is anyone's: still timed,
   // but no longer what its name says.
@@ -304,6 +315,30 @@ export async function discover(
     shipCases,
     supplierReturns,
     loans,
+    consignment,
+  };
+}
+
+/**
+ * Goods on consignment, named and not assumed (ADR-099, amended, R12): the
+ * records the manifest names, one on consignment with eight lines and one
+ * partly sold with six. A volume seeded before the records has none: perf
+ * names it and stops. Untimed.
+ */
+function findConsignment(
+  session: Session,
+  anchors: Anchors,
+): Org['consignment'] {
+  const named = anchors.consignment;
+  if (!named?.onConsignmentId || !named.partlySoldId) {
+    throw new Error(
+      `${session.label} has no consignment record named in its manifest. Was it seeded with seed:volume since ADR-099's second branch, which writes them?`,
+    );
+  }
+
+  return {
+    onConsignmentId: named.onConsignmentId,
+    partlySoldId: named.partlySoldId,
   };
 }
 
@@ -942,6 +977,25 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     // gave, which has no trigram index (R10).
     read('GET /lookup?q=lent number', () => '/lookup?q=LN-000012'),
     read('GET /lookup?q=lent reference', () => '/lookup?q=REP-4004'),
+    // Goods on consignment (ADR-099, amended, R9, R12): the third tab as it
+    // opens, by its kind, with its counts; the three tabs' counts in one
+    // read; a record's page, the one partly sold with six lines and its
+    // sale; Report sold's read for the record on consignment with eight
+    // lines; and the lookup by a record's number, as for #884's watch.
+    read(
+      'GET /lent-records?kind=consignment',
+      () => '/lent-records?kind=consignment',
+    ),
+    read('GET /lent-records/tab-counts', () => '/lent-records/tab-counts'),
+    read(
+      'GET /lent-records/:id (partly sold)',
+      (org) => `/lent-records/${org.consignment.partlySoldId}`,
+    ),
+    read(
+      'GET /lent-records/:id/report-sold',
+      (org) => `/lent-records/${org.consignment.onConsignmentId}/report-sold`,
+    ),
+    read('GET /lookup?q=consignment number', () => '/lookup?q=CSG-000012'),
     // Borrowed, the other tab (R7, R8): as it opens, Late, a find by a
     // word of a line's description, and a record partly given back.
     read('GET /borrowed-records', () => '/borrowed-records'),

@@ -227,6 +227,12 @@ export const AUDIT_ACTIONS = {
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   /** The day expected back moved (R6, E8): from and to; the reason stays out. */
   LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
+  /**
+   * A store's sale reported on a consignment record (ADR-099, amended,
+   * R4): its kind, the sale by reference, what was sold; never the
+   * store's report number.
+   */
+  LENT_RECORD_SOLD_REPORTED: 'lent_record.sold_reported',
   /** Another party's goods recorded (ADR-099, R7); carries what, as items. */
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   /** A part given back to its owner (R7); carries what, and closed if so. */

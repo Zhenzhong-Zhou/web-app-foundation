@@ -2,6 +2,7 @@ import type {
   ReturnAuthorizationStatus,
   ReturnResolution,
 } from '../../../database/schema';
+import type { ReturnToStore } from '../../loans/dto/report-sold-response.dto';
 import type { ChosenSite } from '../../locations/dto/location-response.dto';
 
 /**
@@ -101,6 +102,11 @@ export class ReturnAuthorizationDetail {
    * address.
    */
   sendBackTo!: ChosenSite | null;
+  /**
+   * Where Take a return may put the goods back, as the order's read has it
+   * (ADR-099, amended, CE6, CE13); null for any other sale.
+   */
+  returnToStore!: ReturnToStore | null;
   note!: string | null;
   createdAt!: Date;
   closedAt!: Date | null;

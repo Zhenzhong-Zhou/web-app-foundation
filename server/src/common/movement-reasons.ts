@@ -64,6 +64,12 @@ export const SHIP_BACK_UNDONE = 'ship_back_undone';
  * from a plain Move by this key.
  */
 export const LENT = 'lent';
+/**
+ * Never stored: a hand-over's `lent` on a consignment record as Movements,
+ * the stock card and the stock export say it, worked out from the
+ * record's kind when read (ADR-099, amended, CS4a; movement-view.ts).
+ */
+export const ON_CONSIGNMENT = 'on_consignment';
 
 /**
  * A lent record's take-back, a transfer's detail (ADR-099, R4): goods

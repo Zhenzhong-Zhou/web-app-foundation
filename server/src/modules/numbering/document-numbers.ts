@@ -23,14 +23,19 @@ export function orderSeries(direction: OrderDirection): DocumentType {
  * registered by the release still serving while the deploy that added the
  * series went on, which wrote the series it knew alone. The lot codes
  * (ADR-094), supplier returns (ADR-098) and lent and borrowed records
- * (ADR-099) came so; every other
+ * (ADR-099), and consignment records (ADR-099, amended) came so; every other
  * organization has its row, from the series' migration or its
  * registration, and this writes nothing.
  */
 export async function openSeries(
   tx: Transaction,
   organizationId: string,
-  documentType: 'lot' | 'supplier_return' | 'lent_record' | 'borrowed_record',
+  documentType:
+    | 'lot'
+    | 'supplier_return'
+    | 'lent_record'
+    | 'borrowed_record'
+    | 'consignment_record',
 ): Promise<void> {
   await tx
     .insert(documentNumbering)

@@ -168,7 +168,7 @@ describe("Lent and borrowed's two tiles", () => {
   const words = (
     locale: string,
     messages: Record<string, string>,
-    kind: 'lent' | 'borrowed',
+    kind: 'lent' | 'consignment' | 'borrowed',
     late: number,
   ) => {
     const lang = intlFor(locale, messages);
@@ -189,6 +189,12 @@ describe("Lent and borrowed's two tiles", () => {
   it('opens each tab with its status chosen, and its late line with Late chosen', () => {
     expect(CARDS.lent.list).toBe('/lent-records?status=lent');
     expect(CARDS.lent.late?.list).toBe('/lent-records?status=late');
+    expect(CARDS.consignment.list).toBe(
+      '/lent-records?tab=consignment&status=lent',
+    );
+    expect(CARDS.consignment.late?.list).toBe(
+      '/lent-records?tab=consignment&status=late',
+    );
     expect(CARDS.borrowed.list).toBe(
       '/lent-records?tab=borrowed&status=borrowed',
     );
@@ -212,6 +218,26 @@ describe("Lent and borrowed's two tiles", () => {
       hidden:
         'Lent and borrowed · Borrowed is hidden; its 1 late record still shows here',
     });
+    // On consignment's own (CS10a): its hidden line still under the panel.
+    expect(words('en', en, 'consignment', 1)).toEqual({
+      title: 'Lent and borrowed · On consignment',
+      summary: '3 · 1 late',
+      button: '1 consignment record past its report day',
+      hidden:
+        'Lent and borrowed · On consignment is hidden; its 1 late record still shows here',
+    });
+    expect(words('en', en, 'consignment', 0).summary).toBe(
+      'Nothing on consignment',
+    );
+    expect(words('zh-Hans', zh, 'consignment', 2)).toEqual({
+      title: '借出与借入 · 寄售中',
+      summary: '3 · 2 项逾期',
+      button: '2 张逾期未对账的寄售单',
+      hidden: '“借出与借入 · 寄售中”已隐藏，但其 2 张逾期的单据仍会显示在这里',
+    });
+    expect(words('fr-CA', fr, 'consignment', 2).button).toBe(
+      '2 bons de consignation en retard de relevé',
+    );
     expect(words('en', en, 'lent', 0).summary).toBe('Nothing lent');
     expect(words('en', en, 'borrowed', 0).summary).toBe('Nothing borrowed');
     expect(words('zh-Hans', zh, 'lent', 2)).toEqual({

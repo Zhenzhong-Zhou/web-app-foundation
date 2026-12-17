@@ -19,7 +19,7 @@ import {
   Typography,
 } from '@mui/material';
 import { type FormEvent, useMemo, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import type {
@@ -37,7 +37,7 @@ import { Reference } from '../components/reference';
 import { VariantPicker } from '../components/variant-picker';
 import { placePaths } from '../inventory/stock-places';
 import { api, withQuery } from '../lib/api';
-import type { LentPurpose } from '../lib/api-names';
+import type { LentPurpose, LentRecordKind } from '../lib/api-names';
 import { isZero } from '../lib/decimal';
 import {
   displayQuantity,
@@ -59,7 +59,7 @@ import { useVariants } from '../lib/use-variants';
 import { displayWithUnit } from '../products/units';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { HandOverDialog, type HandOverDraft } from './hand-over-dialog';
-import { partnersRefused } from './partners-refused';
+import { partnersRefused, storesRefused } from './partners-refused';
 import { lentPurposeWord } from './words';
 
 /** The fixed four, in the board's order (ADR-099, A7). */
@@ -128,6 +128,20 @@ function daysTo(day: string, today: string): number {
   return Math.round(ms / 86_400_000);
 }
 
+/** An item twice, in the record's own word (the board's part ⑨). */
+const ITEM_TWICE = defineMessages<LentRecordKind>({
+  loan: {
+    id: 'loans.lend.itemTwice',
+    defaultMessage:
+      '{sku} is on this record already. Put all of it on one line.',
+  },
+  consignment: {
+    id: 'loans.lend.itemTwice.consignment',
+    defaultMessage:
+      '{sku} is on this record already. Put all of it on one line.',
+  },
+});
+
 /**
  * Lend… (ADR-099, R2; the v2 board's middle): who holds the goods, a
  * partner or our own people in words (Q3a); why, the day expected back, a
@@ -143,15 +157,23 @@ function daysTo(day: string, today: string): number {
  * retired partner is never offered. Focus on Held by as it opens, the
  * interaction table's first two rows. With `record`, the same dialog
  * changes one still to hand over, its fields as they stand.
+ *
+ * With `kind` consignment, Consign… (ADR-099, amended, R9): the same
+ * dialog for goods at a store, Held by a partner and required, no why,
+ * the day worded Next report due, and no Raise and hand over now, since
+ * that route stays a loan's; a consignment record's Edit is the same.
  */
 export function LendDialog({
   item,
   record,
+  kind = 'loan',
   onClose,
   onSaved,
 }: {
   /** The item a Stock row or a lot's page brings, filled in. */
   item?: LentItem;
+  /** A new record's kind; a record changed keeps its own. */
+  kind?: LentRecordKind;
   /** A record to change, still to hand over; none raises a new one. */
   record?: LentRecordDetail;
   onClose: () => void;
@@ -176,6 +198,7 @@ export function LendDialog({
   );
   const askedPlaceName = askedPlace && placePaths(locations)(askedPlace);
 
+  const consignment = (record?.kind ?? kind) === 'consignment';
   const [ownPeople, setOwnPeople] = useState(
     record ? record.partnerId === null : false,
   );
@@ -272,10 +295,15 @@ export function LendDialog({
               },
               { number: raised.number },
             )
-          : intl.formatMessage({
-              id: 'loans.edit.saved',
-              defaultMessage: 'Lent record saved.',
-            }),
+          : consignment
+            ? intl.formatMessage({
+                id: 'loans.consign.saved',
+                defaultMessage: 'Consignment record saved.',
+              })
+            : intl.formatMessage({
+                id: 'loans.edit.saved',
+                defaultMessage: 'Lent record saved.',
+              }),
     },
   );
 
@@ -334,7 +362,7 @@ export function LendDialog({
           'Say who of our own people has the goods, and where, such as “Maria, sales car”.',
       });
     }
-    if (!purpose) {
+    if (!consignment && !purpose) {
       found.purpose = intl.formatMessage({
         id: 'loans.lend.purposeMissing',
         defaultMessage: 'Choose why the goods go.',
@@ -346,10 +374,15 @@ export function LendDialog({
         defaultMessage: 'Type the whole date.',
       });
     } else if (!expectedBack) {
-      found.expectedBack = intl.formatMessage({
-        id: 'loans.lend.dayMissing',
-        defaultMessage: 'Choose the day the goods are expected back.',
-      });
+      found.expectedBack = consignment
+        ? intl.formatMessage({
+            id: 'loans.consign.dayMissing',
+            defaultMessage: 'Choose the day the store’s next report is due.',
+          })
+        : intl.formatMessage({
+            id: 'loans.lend.dayMissing',
+            defaultMessage: 'Choose the day the goods are expected back.',
+          });
     } else if (expectedBack < today && expectedBack !== record?.expectedBack) {
       found.expectedBack = intl.formatMessage({
         id: 'loans.lend.dayPast',
@@ -380,11 +413,7 @@ export function LendDialog({
         });
       } else if (seen.has(line.variantId)) {
         lineFound[itemId(line.key)] = intl.formatMessage(
-          {
-            id: 'loans.lend.itemTwice',
-            defaultMessage:
-              '{sku} is on this record already. Put all of it on one line.',
-          },
+          ITEM_TWICE[consignment ? 'consignment' : 'loan'],
           { sku: line.sku },
         );
       }
@@ -419,7 +448,8 @@ export function LendDialog({
       : { partnerId };
     return {
       ...holder,
-      purpose,
+      // A consignment record asks no why (ADR-099, amended, R2).
+      ...(!consignment && { purpose }),
       expectedBack,
       contact: contact.trim(),
       theirReference: theirReference.trim(),
@@ -479,7 +509,10 @@ export function LendDialog({
       }
       const { lentRecord } = await api<LentRecordEnvelope>('/lent-records', {
         method: 'POST',
-        body: JSON.stringify(newRecord(body)),
+        body: JSON.stringify({
+          ...newRecord(body),
+          ...(consignment && { kind: 'consignment' }),
+        }),
       });
       return lentRecord;
     });
@@ -521,10 +554,15 @@ export function LendDialog({
                 { id: 'loans.edit.title', defaultMessage: 'Edit {number}' },
                 { number: record.number },
               )
-            : intl.formatMessage({
-                id: 'loans.lend.title',
-                defaultMessage: 'Lend',
-              })}
+            : consignment
+              ? intl.formatMessage({
+                  id: 'loans.consign.title',
+                  defaultMessage: 'Consign',
+                })
+              : intl.formatMessage({
+                  id: 'loans.lend.title',
+                  defaultMessage: 'Lend',
+                })}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2.5}>
@@ -538,45 +576,49 @@ export function LendDialog({
 
             {refusal && <FormError message={refusal} />}
 
-            <FormControl>
-              <FormLabel id="lend-held-by">
-                {intl.formatMessage({
-                  id: 'loans.heldBy',
-                  defaultMessage: 'Held by',
-                })}
-              </FormLabel>
-              <RadioGroup
-                aria-labelledby="lend-held-by"
-                value={ownPeople ? 'own' : 'partner'}
-                onChange={(event) => {
-                  setOwnPeople(event.target.value === 'own');
-                  fields.clear('partner', 'whoAndWhere');
-                }}
-              >
-                <FormControlLabel
-                  value="partner"
-                  control={
-                    <Radio
-                      id={FIELD_ID.holder}
-                      // Where the dialog starts (ADR-099's table, rows 1, 2).
-                      autoFocus
-                    />
-                  }
-                  label={intl.formatMessage({
-                    id: 'loans.lend.aPartner',
-                    defaultMessage: 'A customer or supplier',
+            {/* A store holds goods on consignment, never our own people. */}
+            {!consignment && (
+              <FormControl>
+                <FormLabel id="lend-held-by">
+                  {intl.formatMessage({
+                    id: 'loans.heldBy',
+                    defaultMessage: 'Held by',
                   })}
-                />
-                <FormControlLabel
-                  value="own"
-                  control={<Radio />}
-                  label={intl.formatMessage({
-                    id: 'loans.lend.ownPeopleChoice',
-                    defaultMessage: 'Our own people, at a show or on the road',
-                  })}
-                />
-              </RadioGroup>
-            </FormControl>
+                </FormLabel>
+                <RadioGroup
+                  aria-labelledby="lend-held-by"
+                  value={ownPeople ? 'own' : 'partner'}
+                  onChange={(event) => {
+                    setOwnPeople(event.target.value === 'own');
+                    fields.clear('partner', 'whoAndWhere');
+                  }}
+                >
+                  <FormControlLabel
+                    value="partner"
+                    control={
+                      <Radio
+                        id={FIELD_ID.holder}
+                        // Where the dialog starts (ADR-099's table, rows 1, 2).
+                        autoFocus
+                      />
+                    }
+                    label={intl.formatMessage({
+                      id: 'loans.lend.aPartner',
+                      defaultMessage: 'A customer or supplier',
+                    })}
+                  />
+                  <FormControlLabel
+                    value="own"
+                    control={<Radio />}
+                    label={intl.formatMessage({
+                      id: 'loans.lend.ownPeopleChoice',
+                      defaultMessage:
+                        'Our own people, at a show or on the road',
+                    })}
+                  />
+                </RadioGroup>
+              </FormControl>
+            )}
 
             {ownPeople ? (
               <TextField
@@ -604,14 +646,27 @@ export function LendDialog({
             ) : (
               <PartnerPicker
                 id={FIELD_ID.partner}
-                label={intl.formatMessage({
-                  id: 'loans.lend.partner',
-                  defaultMessage: 'Customer or supplier',
-                })}
+                label={
+                  consignment
+                    ? intl.formatMessage({
+                        id: 'loans.heldBy',
+                        defaultMessage: 'Held by',
+                      })
+                    : intl.formatMessage({
+                        id: 'loans.lend.partner',
+                        defaultMessage: 'Customer or supplier',
+                      })
+                }
+                // Where Consign… starts (ADR-099's table, rows 1, 2).
+                autoFocus={consignment}
                 options={holders}
                 loading={!answered}
                 first="customer"
-                refused={partnersRefused(failure, intl, true)}
+                refused={
+                  consignment
+                    ? storesRefused(failure, intl)
+                    : partnersRefused(failure, intl, true)
+                }
                 value={partnerId}
                 onChange={(next) => {
                   setPartnerId(next);
@@ -624,38 +679,47 @@ export function LendDialog({
             )}
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                id={FIELD_ID.purpose}
-                select
-                fullWidth
-                required
-                label={intl.formatMessage({
-                  id: 'loans.why',
-                  defaultMessage: 'Why',
-                })}
-                value={purpose}
-                onChange={(event) => {
-                  setPurpose(event.target.value as LentPurpose);
-                  fields.clear('purpose', 'note');
-                }}
-                error={!!errors.purpose}
-                helperText={errors.purpose}
-              >
-                {PURPOSES.map((each) => (
-                  <MenuItem key={each} value={each}>
-                    {lentPurposeWord(each)}
-                  </MenuItem>
-                ))}
-              </TextField>
+              {!consignment && (
+                <TextField
+                  id={FIELD_ID.purpose}
+                  select
+                  fullWidth
+                  required
+                  label={intl.formatMessage({
+                    id: 'loans.why',
+                    defaultMessage: 'Why',
+                  })}
+                  value={purpose}
+                  onChange={(event) => {
+                    setPurpose(event.target.value as LentPurpose);
+                    fields.clear('purpose', 'note');
+                  }}
+                  error={!!errors.purpose}
+                  helperText={errors.purpose}
+                >
+                  {PURPOSES.map((each) => (
+                    <MenuItem key={each} value={each}>
+                      {lentPurposeWord(each)}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
               <TextField
                 id={FIELD_ID.expectedBack}
                 type="date"
                 fullWidth
                 required
-                label={intl.formatMessage({
-                  id: 'loans.expectedBack',
-                  defaultMessage: 'Expected back',
-                })}
+                label={
+                  consignment
+                    ? intl.formatMessage({
+                        id: 'loans.nextReportDue',
+                        defaultMessage: 'Next report due',
+                      })
+                    : intl.formatMessage({
+                        id: 'loans.expectedBack',
+                        defaultMessage: 'Expected back',
+                      })
+                }
                 value={expectedBack}
                 onChange={(event) => {
                   setExpectedBack(event.target.value);
@@ -707,10 +771,19 @@ export function LendDialog({
                 })}
                 value={theirReference}
                 onChange={(event) => setTheirReference(event.target.value)}
-                helperText={intl.formatMessage({
-                  id: 'loans.lend.theirReference.help',
-                  defaultMessage: 'A repair shop’s ticket, if they gave one',
-                })}
+                helperText={
+                  consignment
+                    ? intl.formatMessage({
+                        id: 'loans.consign.theirReference.help',
+                        defaultMessage:
+                          'The store’s own reference, if it gave one',
+                      })
+                    : intl.formatMessage({
+                        id: 'loans.lend.theirReference.help',
+                        defaultMessage:
+                          'A repair shop’s ticket, if they gave one',
+                      })
+                }
                 slotProps={{ htmlInput: { maxLength: 100 } }}
               />
             </Stack>
@@ -793,8 +866,10 @@ export function LendDialog({
           submitting={submitting}
           onCancel={close}
           start={
-            // A new record only: one already raised has its own Hand over….
-            !record && (
+            // A new loan only: one already raised has its own Hand over…,
+            // and a consignment record is raised first (ADR-099, amended).
+            !record &&
+            !consignment && (
               <Button
                 variant="text"
                 onClick={handOverNow}
@@ -813,10 +888,15 @@ export function LendDialog({
                   id: 'common.save',
                   defaultMessage: 'Save',
                 })
-              : intl.formatMessage({
-                  id: 'loans.lend.raise',
-                  defaultMessage: 'Raise',
-                })
+              : consignment
+                ? intl.formatMessage({
+                    id: 'loans.consign.raise',
+                    defaultMessage: 'Raise',
+                  })
+                : intl.formatMessage({
+                    id: 'loans.lend.raise',
+                    defaultMessage: 'Raise',
+                  })
           }
           pendingLabel={
             record

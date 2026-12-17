@@ -205,6 +205,26 @@ server refuses is counted and left, as a person's would be: none at small.
 A volume seeded before 9 December 2026 has no loans and no `loans` in its
 manifest; reseed it.
 
+Goods on consignment (ADR-099, amended, R12), right after the loans: 80
+consignment records at small (800 at large), by position and never from
+the random source, each raised to a customer, of what the loans left free
+(a quarter of an item's, as theirs). Of every ten, one is left to hand
+over, two are on consignment with nothing reported, one is partly sold, one
+partly sold with its day moved at the report, two sold out by a report that
+closed them, one taken back whole, one with part reported sold and the rest
+taken back, and one cancelled. Each report is a sale at the item's price,
+its shipment out of the store's place and a draft invoice, with its rows in
+`lent_record_sales` and `lent_record_sale_lots`: five records in ten, 40 at
+small. The first to hand over and the first on consignment have 8 lines,
+for Hand over's proposal and Report sold's read, and the first partly sold
+6, for the record's page; the manifest's `consignment` names them, with a
+record closed by a report and a take-back and a record cancelled. The
+records are dated with the loans by `dateLoans`, each kind numbered apart
+so the loans are dated as before, and each report three days after its
+record was handed over. A step the server refuses is counted and left. A
+volume seeded before 15 December 2026 has no consignment records and no
+`consignment` in its manifest; reseed it.
+
 A pool that has had many late costs (ADR-098, R4; #693), last of all: the
 good `LATE-0001`, 600 received with no price, so its stock waits for a cost;
 a shipment of 5 that a void could reverse, a shipment of 5 with a return
@@ -314,6 +334,16 @@ answers:
     shelves Ship back proposes for an open one, and what may still go back
     for the purchase with the most lines, of the latest 250 received in
     full, which perf finds and does not assume;
+  - Lent and borrowed (ADR-099, R11), from the manifest's `loans`: the
+    lent list (all, late, lent, searched and a second page), a lent
+    record and one still to hand over, Hand over's read and Take from's
+    places (#882), a partner's page's three short lists, every item's
+    on hand for Lend (`lend: every item's on hand`), and the borrowed
+    list (all, late, searched) with one borrowed record;
+  - On consignment (ADR-099, amended, R12), from the manifest's
+    `consignment`: the list by kind with its counts, the tab counts, the
+    record partly sold, Report sold's read for the record of eight lines,
+    and the lookup by a record's number;
   - Home (ADR-058), an owner's and a newcomer's, and Recently opened;
   - dates and sorting (ADR-057): the first page of the invoices by total
     and the orders by expected date, and the invoices and movements of the
@@ -428,7 +458,15 @@ fix that brings the budget back.
 access query (ADR-080), in the first seeded organization of its `--scale`
 (small by default), records the SQL they send, and runs
 `EXPLAIN (ANALYZE, BUFFERS)` on each statement in a transaction it rolls
-back. It fails on a sequential scan of a table the planner estimates at
+back, after the settings the service had in force there, as the lookup's
+close-match threshold: without them the lookup's close pass was explained
+at the default 0.6, not 0.3, and read 38 ms where it took 152 (#872).
+Each probe runs with the organization's time zone in its context, as a
+request carries it from the membership it reads, so its statements are
+the ones a request sends: without it, each today and each time zone read
+the organization's row, two more on a record's page (ADR-099's review
+41, 16 December 2026). It
+fails on a sequential scan of a table the planner estimates at
 10,000 rows or more (`--min-rows` to change). It warns when the manifest
 lists one organization: every row is then that organization's, so a full
 scan is the right plan and says nothing about a busier database. A scan
@@ -488,6 +526,18 @@ from the confirmed orders and runs that name a partner. `partners:
 search` beside them is the same read with a search. Each reads the
 orders once for all the partners, not once for each.
 
+Two probes, `consignment record: Report sold's save, every line, one unit
+each` and `… one line` (ADR-099, amended, CS19a), run Report sold's save for
+the record on consignment with eight lines, as the Owner saves it, who may
+create invoices, so its draft is made: one unit of each line, or of the
+first alone, at the price the read proposes. Each runs in the save's own
+transaction, rolled back once the save is done, so no unit is used and the
+record keeps what it holds. The save's reads are explained as any probe's,
+and every statement it sends, a write too, is counted and printed beside
+the table, the transaction's own `begin` and `commit` apart: the service's
+own, without the audit rows the route writes after it. A record the timed
+saves of a step have sold out is refused with its reason.
+
 Three probes, `late costs: a voided shipment`, `a customer's return` and
 `an undone ship back`, each run on the pool the seed gave 24 late costs
 (ADR-098, R4; #693) and rolled back, so none is used up. Each is also timed
@@ -505,6 +555,14 @@ a transaction it rolls back itself (ADR-095, S19a). Its trigger, 9 ms,
 twice the slowest of five runs at large and under the 16.7 ms of the plan
 before, says what to read when the code's soonest expiry on hand finds its
 lots' stock by the code again, every stock row of the code for each lot.
+On 16 December 2026 it read 14.26 ms at large and 9.28 on the volume of
+10 December, past it on both: the part on consignment, which every save
+reads, went through every lent record of the organization. Bounded to the
+saved codes' lines, by `lent_record_lines_org_variant_idx`, it read 2.94
+and 4.67 ms, a median of five runs on each volume in turn (ADR-099's
+amendment, CS23a). The code with the most lots holds 25 at large today and
+392 on the volume of 10 December, so only that volume tries the
+lot-heavy plan the trigger watches.
 
 ## Reports
 

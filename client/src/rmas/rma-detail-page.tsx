@@ -522,6 +522,7 @@ export function RmaDetailPage() {
         open={taking}
         orderId={rma.orderId}
         locations={leavesOf(locations)}
+        returnToStore={rma.returnToStore}
         canSeeRmas
         rmaId={rma.id}
         onRmaPage

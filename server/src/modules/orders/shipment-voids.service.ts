@@ -12,15 +12,27 @@ import { isCheckViolation } from '../../database/errors';
 import {
   invoices,
   orders,
+  type OrderStatus,
   shipments,
   stockMovements,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { afterVoid, reportedFrom } from '../loans/reported-sales';
 import { keepCodeFacts } from '../stock/code-facts';
 import { StockService } from '../stock/stock.service';
 import type { VoidShipmentDto } from './dto/void-shipment.dto';
 import { loadOrder, lockOrderCodes } from './load-order';
+import { assertMayGo, assertNothingMoved } from './order-lifecycle.service';
+
+/**
+ * A reported sale's order its void cancelled, and the record the sale was
+ * reported from, for the order's own row (ADR-099, amended, CS12a); null
+ * for every other void, whose order stays confirmed.
+ */
+export interface CancelledByVoid {
+  lentRecordId: string;
+}
 
 /**
  * Voiding a shipment recorded before the box left (ADR-041, ADR-046).
@@ -63,15 +75,26 @@ export class ShipmentVoidsService {
    *
    * Refused while an invoice stands on the shipment; allowed on a closed
    * order, which it reopens (ADR-046).
+   *
+   * A sale a store reported from a consignment record (ADR-099, amended,
+   * R5) is voided the same way: its goods go back to the store's place as
+   * the record's own move (reported-sales.ts), the record's row locked
+   * before the codes, as its own saves lock it; its Sold falls and a
+   * record the report had closed reads On consignment again; its order is
+   * cancelled (CS12a).
    */
   async void(
     orderId: string,
     shipmentId: string,
     input: VoidShipmentDto,
     actorId: string,
-  ): Promise<void> {
+  ): Promise<CancelledByVoid | null> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const order = await loadOrder(tx, organizationId, orderId);
+      // The consignment record a reported sale came from, locked before
+      // the codes, as Report sold and Take back lock it; null for any
+      // other shipment.
+      const reported = await reportedFrom(tx, organizationId, shipmentId);
       // Every code on the order (ADR-095, 11a): what the shipment carried
       // comes back, and a closed order reopens, so each open line is still
       // needed again.
@@ -267,6 +290,8 @@ export class ShipmentVoidsService {
             referenceType: 'shipment',
             referenceId: shipmentId,
             note: input.reason,
+            // Back to the store's place, a reported sale's alone.
+            byRecord: reported !== null,
           },
           actorId,
         );
@@ -315,13 +340,29 @@ export class ShipmentVoidsService {
         })
         .where(eq(shipments.id, shipmentId));
 
-      // Part of the same transaction and the same audit row as the void.
-      const reopened = order.status === 'fulfilled';
+      if (reported) await afterVoid(tx, organizationId, reported);
 
-      if (reopened) {
+      /**
+       * Part of the same transaction as the void. Its goods back, the order
+       * is confirmed, a closed one reopened, to ship again. A reported
+       * sale's is then cancelled (ADR-099, amended, CS12a): the store's
+       * report is undone, so the sale never happened, and left confirmed
+       * it would hold the goods and wait to ship them from a shelf of ours.
+       * By the order's own rule, from confirmed, nothing moved against it;
+       * cancelled stays terminal, and its number used.
+       */
+      let status: OrderStatus = 'confirmed';
+      if (reported) {
+        assertMayGo(status, 'cancelled');
+        await assertNothingMoved(tx, organizationId, orderId);
+        status = 'cancelled';
+      }
+      const reopened = order.status === 'fulfilled' && status === 'confirmed';
+
+      if (status !== order.status) {
         await tx
           .update(orders)
-          .set({ status: 'confirmed' })
+          .set({ status })
           .where(
             and(
               eq(orders.organizationId, organizationId),
@@ -338,9 +379,14 @@ export class ShipmentVoidsService {
       recordContext({
         items: moved.map((movement) => `${movement.sku} ${movement.quantity}`),
         ...(reopened ? { reopened: true } : {}),
+        // A reported sale's void names the record it was reported from
+        // (ADR-099, amended, CS9a).
+        ...(reported ? { lentRecordId: reported.id } : {}),
       });
 
       this.logger.log(`Order ${orderId} shipment ${shipmentId} voided`);
+
+      return reported ? { lentRecordId: reported.id } : null;
     });
   }
 }

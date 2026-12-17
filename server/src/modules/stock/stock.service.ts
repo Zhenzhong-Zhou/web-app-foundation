@@ -124,6 +124,8 @@ export interface RecordMovementInput {
    * A lent record's own move (ADR-099, R1): the one way stock enters or
    * leaves the place that stands for its holder. Set by the record's
    * service alone, never by a body; every other move refuses such a place.
+   * A sale a store reported from a consignment record, and its void, are
+   * such moves (ADR-099, amended; loans/reported-sales.ts).
    */
   byRecord?: boolean;
   /**
@@ -165,14 +167,6 @@ export class StockService {
        * (400) before anything asks whether there is enough to take (409).
        */
       this.resolveDirection(input);
-
-      // A holder's place before anything else is read of it, so its words
-      // win over a hand-out's "not usable" and "not for sending" (ADR-099,
-      // F55).
-      await refuseHolderPlaces(tx, organizationId, [
-        input.fromLocationId,
-        input.toLocationId,
-      ]);
 
       // The code's lock before its stock is read, its kept facts last
       // (ADR-095, 11a).
@@ -383,8 +377,9 @@ export class StockService {
        * unavailable: a retention bin, a quarantine shelf (ADR-042). Moving
        * stock out of one is still allowed — it is still ours — so only the
        * source of a shipment or a sample is checked. One exception: a lent
-       * record's own move out of its holder's place, a close as handed out,
-       * since those goods left the building on the record (ADR-099, R5).
+       * record's own move out of its holder's place, a close as handed out
+       * or a sale a store reported, since those goods left the building on
+       * the record (ADR-099, R5; amended, R4).
        */
       if (
         locationId === direction.from &&

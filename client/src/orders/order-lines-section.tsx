@@ -395,7 +395,11 @@ export function OrderLinesSection({
                       </Tooltip>
                     ) : (
                       <>
-                        {counted(line.quantityOutstanding, line)}
+                        {/* A reported sale cancelled by its void will
+                            never ship (review 54). */}
+                        {order.status === 'cancelled' && order.reportedFrom
+                          ? NO_VALUE
+                          : counted(line.quantityOutstanding, line)}
                         {/* The backorder: needed, and not held because
                             earlier-confirmed orders came first (ADR-045).
                             '0.0000' is nothing, compared as text. Under the
@@ -531,8 +535,11 @@ export function OrderLinesSection({
       {/* Returns sit beside shipped rather than reducing what is
           outstanding (ADR-043), which reads as a mismatch until said; a
           sale's words, never a purchase's, whose ship back is to its
-          supplier (ADR-098). */}
+          supplier (ADR-098). Never on a sale a report made: its goods
+          are already with the store or holder, and a new sale would ship
+          from our shelves (review 7). */}
       {order.direction === 'sale' &&
+        !order.reportedFrom &&
         order.lines.some((line) => Number(line.quantityReturned) > 0) && (
           <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1 }}>
             {intl.formatMessage({

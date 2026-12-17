@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
@@ -12,6 +13,8 @@ import type {
   LentRecordHandOver,
   Location,
 } from '../api/types.gen';
+import { organizationToday } from '../lib/time-zone';
+import fr from '../locales/fr-CA.json';
 import { apiError, LOCATIONS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -88,6 +91,25 @@ const SHORT: LentRecordHandOver = {
   ],
 };
 
+/**
+ * SHORT for a store that needs 60 days left: VC-0301 has 20, so the
+ * proposal leaves it out (review 48).
+ */
+const SHORT_FOR_STORE: LentRecordHandOver = (() => {
+  const day = new Date(`${organizationToday()}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + 20);
+  const in20 = day.toISOString().slice(0, 10);
+  return {
+    ...SHORT,
+    lines: SHORT.lines.map((line) => ({
+      ...line,
+      piles: line.piles.map((each) =>
+        each.lotId === 'lot-301' ? { ...each, expiresAt: in20 } : each,
+      ),
+    })),
+  };
+})();
+
 /** A place Take from lists, holding `count` of the record's 12. */
 const place = (
   locationId: string,
@@ -137,6 +159,8 @@ function renderDialog(
   record: LentRecordDetail = RECORD,
   permissions = ['stock.view', 'stock.move', 'locations.view'],
   onEdit?: () => void,
+  /** Another language's catalogue, for its words. */
+  locale?: { locale: string; messages: Record<string, string> },
 ) {
   server.use(
     http.get('/api/v1/lent-records/lr-12/hand-over/places', async () =>
@@ -158,7 +182,7 @@ function renderDialog(
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  return renderWithAuth(
+  const dialog = (
     <MemoryRouter>
       <HandOverDialog
         record={record}
@@ -166,7 +190,20 @@ function renderDialog(
         onHandedOver={() => Promise.resolve()}
         onEdit={onEdit}
       />
-    </MemoryRouter>,
+    </MemoryRouter>
+  );
+  return renderWithAuth(
+    locale ? (
+      <IntlProvider
+        locale={locale.locale}
+        messages={locale.messages}
+        defaultLocale="en"
+      >
+        {dialog}
+      </IntlProvider>
+    ) : (
+      dialog
+    ),
     { permissions },
   );
 }
@@ -749,7 +786,7 @@ describe('HandOverDialog', () => {
     });
   });
 
-  it('says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)', async () => {
+  it('says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up, a line that does not saying by how many, too many or more to choose, in the error colour, the button described by it (2nd 4, CS32a)', async () => {
     const user = userEvent.setup();
     renderDialog(SHORT, []);
 
@@ -760,9 +797,15 @@ describe('HandOverDialog', () => {
       }),
     );
     const handOver = within(dialog).getByRole('button', { name: 'Hand over' });
-    expect(within(dialog).getByText('5 of 12 chosen')).toBeInTheDocument();
+    // Short: how many more, in the error colour, the button described by
+    // it, so a screen reader hears why it is off (CS32a).
+    const under = within(dialog).getByText('5 of 12 chosen: 7 more to choose');
+    expect(under).toBeVisible();
+    expect(within(under).getByTestId('ErrorOutlinedIcon')).toBeInTheDocument();
     expect(handOver).toBeDisabled();
-    expect(handOver).toHaveAccessibleDescription('5 of 12 chosen');
+    expect(handOver).toHaveAccessibleDescription(
+      '5 of 12 chosen: 7 more to choose',
+    );
 
     await user.type(
       within(dialog).getByRole('textbox', {
@@ -770,8 +813,11 @@ describe('HandOverDialog', () => {
       }),
       '8',
     );
-    expect(within(dialog).getByText('13 of 12 chosen')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('13 of 12 chosen: 1 too many'),
+    ).toBeVisible();
     expect(handOver).toBeDisabled();
+    expect(handOver).toHaveAccessibleDescription('13 of 12 chosen: 1 too many');
 
     await user.clear(
       within(dialog).getByRole('textbox', {
@@ -786,6 +832,7 @@ describe('HandOverDialog', () => {
     );
     expect(within(dialog).getByText('12 of 12 chosen')).toBeInTheDocument();
     expect(handOver).toBeEnabled();
+    expect(handOver).not.toHaveAccessibleDescription();
   });
 
   it('says in one amber line that an expired lot chosen by hand has expired, once a figure is typed on it (review 28, K25)', async () => {
@@ -1244,6 +1291,106 @@ describe('HandOverDialog, one site a hand-over (review 38, K30)', () => {
     expect(within(dialog).queryByRole('table')).not.toBeInTheDocument();
     expect(within(dialog).getByText(/^None of/)).toHaveTextContent(
       'None of VITC-100 is at Main Site › Shelf 1-A.',
+    );
+  });
+});
+
+describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)', () => {
+  /** A store that asks 60 days left; VC-0301 has fewer. */
+  const CONSIGNED = {
+    ...RECORD,
+    number: 'CSG-000003',
+    kind: 'consignment',
+    minDaysLeft: 60,
+  } as LentRecordDetail;
+
+  // In French « ce bon », never « ce prêt » (second review 2-16; Ⓘ).
+  it('says in French that no lot can be proposed for « ce bon », never « ce prêt », with places by hand only', async () => {
+    server.use(http.get('/api/v1/locations', () => HttpResponse.json(TREE)));
+    renderDialog(
+      WHOLE,
+      [],
+      placesOf(
+        byHand('shelf-1b', '12.0000', {
+          locationName: 'Shelf 1-B',
+          locationPath: ['Main Site'],
+        }),
+      ),
+      CONSIGNED,
+      undefined,
+      undefined,
+      { locale: 'fr-CA', messages: fr },
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/^Aucun lot ne peut être proposé/),
+    ).toHaveTextContent(
+      'Aucun lot ne peut être proposé pour ce bon. Choisissez un emplacement et les lots à la main.',
+    );
+    expect(dialog).not.toHaveTextContent(/ce prêt/);
+  });
+
+  it('says under Take from what the store needs, never “due back”, the line short in its days, and above the proposal the lot left out with its days (words ⑤ and ㉞)', async () => {
+    const sent: unknown[] = [];
+    renderDialog(SHORT_FOR_STORE, sent, AT_MAIN, CONSIGNED);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(
+        'The store needs 60 days left: a lot with fewer is not taken unless you choose it.',
+      ),
+    ).toBeVisible();
+    // The short line and the proposal's rule come with the proposal, read
+    // once Take from has chosen its place, after the line above: waited
+    // for, so a slow read under load cannot fail it (CS45a).
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        'Only 5 of 12 have the 60 days left the store needs. Choose the other 7 by hand.',
+      ),
+    );
+    expect(dialog).toHaveTextContent(
+      'Earliest expiry first. An expired lot is never proposed.',
+    );
+    expect(dialog).not.toHaveTextContent(/due back/);
+    // Review 48, words ㉞: the lot left out, named once above the proposal.
+    expect(within(dialog).getAllByText(/^Not proposed: /)).toHaveLength(1);
+    expect(
+      within(dialog)
+        .getByText(/^Not proposed: /)
+        .closest('[role="alert"]'),
+    ).toHaveTextContent(
+      'Not proposed: VC-0301 has 20 days left, fewer than the 60 the store needs.',
+    );
+  });
+
+  it('marks a lot with too few days left for the store as soon as it is listed by hand, and once chosen says to check with the store first (words ㉟; review 48)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderDialog(SHORT_FOR_STORE, sent, AT_MAIN, CONSIGNED);
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: 'Choose the lots by hand',
+      }),
+    );
+    // Marked short as soon as listed, before a figure is typed (review 48).
+    expect(
+      within(within(dialog).getByRole('table')).getByText(
+        'Fewer than 60 days left',
+      ),
+    ).toBeVisible();
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0301 from Main Site › Shelf 1-A',
+      }),
+      '7',
+    );
+    expect(
+      within(dialog).getByText(/has fewer than 60 days left/),
+    ).toHaveTextContent(
+      'VC-0301 has fewer than 60 days left, which the store needs. Check with the store, or with whoever deals with it, before you hand it over. History and the paper will say so.',
     );
   });
 });

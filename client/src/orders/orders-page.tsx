@@ -46,7 +46,11 @@ import { useListSearch, withSearch } from '../lib/use-list-search';
 import { type ListSort, useListSort, withSort } from '../lib/use-list-sort';
 import { rem } from '../theme/rem';
 import { STATUS_TONES } from '../theme/status';
-import { fulfillmentLabel, orderStatusLabel } from './status';
+import {
+  fulfillmentChipLabel,
+  fulfillmentLabel,
+  orderStatusLabel,
+} from './status';
 
 /**
  * `status` is the document's lifecycle and says nothing about how much has
@@ -515,9 +519,10 @@ export function OrdersPage() {
                             tone={
                               STATUS_TONES.orderFulfillment[order.fulfillment]
                             }
-                            label={fulfillmentLabel(
+                            label={fulfillmentChipLabel(
                               order.fulfillment,
                               order.direction,
+                              order.reportedKind,
                             )}
                           />
                         </Box>

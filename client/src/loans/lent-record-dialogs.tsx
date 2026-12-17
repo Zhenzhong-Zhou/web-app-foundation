@@ -16,6 +16,7 @@ import { Reference } from '../components/reference';
 import { api } from '../lib/api';
 import { useFormCheck } from '../lib/use-form-check';
 import { useSubmit } from '../lib/use-submit';
+import { RECORD_WORDS } from './words';
 
 /**
  * Cancel a record still to hand over (ADR-099, R2): nothing has moved, so
@@ -75,20 +76,14 @@ export function CancelLentRecordDialog({
       <DialogFooter
         submitting={submitting}
         onCancel={close}
-        cancelLabel={intl.formatMessage({
-          id: 'loans.cancel.keep',
-          defaultMessage: 'Keep the record',
-        })}
+        cancelLabel={intl.formatMessage(RECORD_WORDS.keep[record.kind])}
         destructive
         onConfirm={() =>
           void submit(() =>
             api(`/lent-records/${record.id}/cancel`, { method: 'POST' }),
           )
         }
-        label={intl.formatMessage({
-          id: 'loans.cancel.action',
-          defaultMessage: 'Cancel record',
-        })}
+        label={intl.formatMessage(RECORD_WORDS.cancel[record.kind])}
         pendingLabel={intl.formatMessage({
           id: 'loans.cancel.pending',
           defaultMessage: 'Cancelling…',
@@ -169,10 +164,9 @@ export function ReceivedByDialog({
             })}
             value={receivedBy}
             onChange={(event) => setReceivedBy(event.target.value)}
-            helperText={intl.formatMessage({
-              id: 'loans.handOver.receivedBy.help',
-              defaultMessage: 'The name signed on the paper',
-            })}
+            helperText={intl.formatMessage(
+              RECORD_WORDS.receivedByHelp[record.kind],
+            )}
             slotProps={{ htmlInput: { maxLength: 100 } }}
           />
         </DialogContent>

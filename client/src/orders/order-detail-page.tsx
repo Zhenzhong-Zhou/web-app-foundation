@@ -27,10 +27,12 @@ import { PageHeader } from '../components/page-header';
 import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
 import { LoadFailure } from '../errors/load-failure';
+import { AllMovementsOf } from '../inventory/all-movements-of';
 import { api, messageFor } from '../lib/api';
-import type { OrderStatus } from '../lib/api-names';
+import type { LentRecordKind, OrderStatus } from '../lib/api-names';
 import { isZero } from '../lib/decimal';
 import { formatDay, SEPARATOR } from '../lib/format';
+import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
@@ -50,7 +52,7 @@ import { EditOrderDialog } from './edit-order-dialog';
 import { EditOrderLineDialog } from './edit-order-line-dialog';
 import { OrderDocuments } from './order-documents';
 import { OrderLinesSection } from './order-lines-section';
-import { AllMovementsOf, OrderReceipts } from './order-receipts';
+import { OrderReceipts } from './order-receipts';
 import { OrderStatusActions } from './order-status-actions';
 import { OrderSummary } from './order-summary';
 import { PickingNote, PrintedPickList } from './pick-list';
@@ -62,7 +64,11 @@ import { ReturnsList } from './returns-list';
 import { placesAbove, placesOffered, startingPlace } from './ship-from';
 import { ShipOrderDialog } from './ship-order-dialog';
 import { ShipmentsList } from './shipments-list';
-import { fulfillmentLabel, orderStatusLabel, transitionLabel } from './status';
+import {
+  fulfillmentChipLabel,
+  orderStatusLabel,
+  transitionLabel,
+} from './status';
 import type { Arrived } from './use-arrived-shipment';
 import { usePrintPickList } from './use-print-pick-list';
 
@@ -75,6 +81,21 @@ import { usePrintPickList } from './use-print-pick-list';
  */
 type OrderTab =
   'items' | 'receipts' | 'shipments' | 'returns' | 'documents' | 'history';
+
+/**
+ * The line that offers Close on a reported sale shipped whole: nothing was
+ * sent, so sold there (review 18; words ㉚), by the record's kind.
+ */
+const CLOSE_SOLD_THERE = defineMessages<LentRecordKind>({
+  consignment: {
+    id: 'orders.fulfillment.closeSoldAtStore',
+    defaultMessage: 'Everything was sold at the store. Close the order?',
+  },
+  loan: {
+    id: 'orders.fulfillment.closeSoldByHolder',
+    defaultMessage: 'Everything was sold by the holder. Close the order?',
+  },
+});
 
 /**
  * Where Ship would be, on a confirmed sale with something to ship, for a
@@ -482,14 +503,17 @@ export function OrderDetailPage() {
               id: 'orders.fulfillment.closeShort',
               defaultMessage: 'Nothing more is expected. Close the order?',
             })
-          : intl.formatMessage(
-              {
-                id: 'orders.fulfillment.close',
-                defaultMessage:
-                  '{direction, select, sale {Everything has shipped. Close the order?} other {Everything has arrived. Close the order?}}',
-              },
-              { direction: order.direction },
-            )}
+          : order.reportedFrom
+            ? // Nothing was sent: sold there (review 18; words ㉚).
+              intl.formatMessage(CLOSE_SOLD_THERE[order.reportedFrom.kind])
+            : intl.formatMessage(
+                {
+                  id: 'orders.fulfillment.close',
+                  defaultMessage:
+                    '{direction, select, sale {Everything has shipped. Close the order?} other {Everything has arrived. Close the order?}}',
+                },
+                { direction: order.direction },
+              )}
       </Typography>
       <Button
         fullWidth
@@ -636,7 +660,11 @@ export function OrderDetailPage() {
           ...(order.fulfillment
             ? [
                 {
-                  label: fulfillmentLabel(order.fulfillment, order.direction),
+                  label: fulfillmentChipLabel(
+                    order.fulfillment,
+                    order.direction,
+                    order.reportedFrom?.kind ?? null,
+                  ),
                   color:
                     COLOR_OF_TONE[
                       STATUS_TONES.orderFulfillment[order.fulfillment]
@@ -709,6 +737,34 @@ export function OrderDetailPage() {
                     defaultMessage: 'duplicated from a previous order',
                   })}
                 </Link>
+              </>
+            )}
+            {/* A sale a store's report made names its consignment record,
+                a link back to it (ADR-099, amended, R9, R11); a sale a
+                loan's partner bought, its lent record (CQ6a). */}
+            {order.reportedFrom && (
+              <>
+                {SEPARATOR}
+                {intl.formatMessage(
+                  {
+                    id: 'orders.subtitle.reportedFrom',
+                    defaultMessage:
+                      'reported sold from {kind, select, loan {lent record} other {consignment record}} {number}',
+                  },
+                  {
+                    kind: order.reportedFrom.kind,
+                    number: (
+                      <Link
+                        component={RouterLink}
+                        to={`/lent-records/${order.reportedFrom.lentRecordId}`}
+                        state={OFFER_BACK}
+                        underline="always"
+                      >
+                        <Reference>{order.reportedFrom.number}</Reference>
+                      </Link>
+                    ),
+                  },
+                )}
               </>
             )}
           </>
@@ -862,6 +918,8 @@ export function OrderDetailPage() {
                         // status: the server refuses only a voided one.
                         canEditDetails={canShip}
                         orderClosed={order.status === 'fulfilled'}
+                        reportedFrom={order.reportedFrom}
+                        storeName={order.partnerName}
                         canViewInvoices={canViewInvoices}
                         canInvoice={canInvoice && !order.isSample}
                         onVoided={async () => {
@@ -874,7 +932,7 @@ export function OrderDetailPage() {
                       {/* Its shipments, voids and returns on Movements
                           (ADR-093, R25). */}
                       <AllMovementsOf
-                        orderId={order.id}
+                        of={{ orderId: order.id }}
                         number={order.number}
                       />
                     </Stack>
@@ -1037,6 +1095,7 @@ export function OrderDetailPage() {
         open={returning}
         orderId={order.id}
         locations={leaves}
+        returnToStore={order.returnToStore}
         canSeeRmas={can('return_authorizations.view')}
         onClose={() => setReturning(false)}
         onReturned={async () => {

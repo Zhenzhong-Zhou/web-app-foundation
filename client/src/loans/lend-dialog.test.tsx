@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
+import { ToastProvider } from '../components/toast-provider';
 import { partnerRow } from '../test/factories';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
@@ -47,13 +48,15 @@ beforeEach(() => {
   );
 });
 
-function renderDialog(item?: LentItem) {
+function renderDialog(item?: LentItem, kind?: 'consignment') {
   return renderWithAuth(
     <MemoryRouter initialEntries={['/lent-records']}>
       <Routes>
         <Route
           path="/lent-records"
-          element={<LendDialog item={item} onClose={() => undefined} />}
+          element={
+            <LendDialog item={item} kind={kind} onClose={() => undefined} />
+          }
         />
         <Route path="/lent-records/:id" element={<p>The record</p>} />
       </Routes>
@@ -188,6 +191,27 @@ describe('LendDialog', () => {
     expect(
       screen.getByRole('radio', { name: /^Our own people/ }),
     ).toBeEnabled();
+  });
+
+  // Review 49, words ㊱: Consign… has no Our own people, so it says only
+  // who can raise it.
+  it('says on Consign…’s Held by, where the partners are refused, that no store can be chosen and who can raise it, never Our own people', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/partners', () =>
+        apiError(403, 'You don’t have permission to do this.'),
+      ),
+    );
+    renderDialog(undefined, 'consignment');
+
+    await user.click(screen.getByRole('combobox', { name: 'Held by' }));
+    expect(
+      await screen.findByText(
+        'You can’t see customers and suppliers, so you can’t choose a store. Someone who can see them can raise this.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Our own people/)).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^Our own people/ })).toBeNull();
   });
 
   it('from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)', async () => {
@@ -479,6 +503,66 @@ describe('LendDialog', () => {
     ]);
   });
 
+  // Review 23: Edit of a consignment record says so after the save.
+  it('says Consignment record saved. after Edit of a consignment record', async () => {
+    const user = userEvent.setup();
+    let saved = false;
+    server.use(
+      http.patch(
+        '/api/v1/lent-records/lr-13',
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const record = {
+      id: 'lr-13',
+      number: 'CSG-000003',
+      kind: 'consignment',
+      status: 'to_hand_over',
+      partnerId: 'acme',
+      partnerName: 'Acme Retail',
+      whoAndWhere: null,
+      purpose: null,
+      contact: null,
+      expectedBack: '2099-12-19',
+      theirReference: null,
+      note: null,
+      takeBacks: [],
+      undoneTakeBacks: [],
+      closes: [],
+      undoneCloses: [],
+      lines: [
+        {
+          id: 'line-1',
+          variantId: 'variant-plain',
+          productId: 'product-plain',
+          sku: 'PLAIN-1',
+          description: 'Plain Widget',
+          quantity: '12.0000',
+        },
+      ],
+    } as unknown as LentRecordDetail;
+    renderWithAuth(
+      <MemoryRouter>
+        <ToastProvider>
+          <LendDialog
+            record={record}
+            onClose={() => undefined}
+            onSaved={() => {
+              saved = true;
+            }}
+          />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await expect.poll(() => saved).toBe(true);
+    // The dialog stays open here, so the toast is under its aria-hidden.
+    expect(
+      await screen.findByRole('status', { hidden: true }),
+    ).toHaveTextContent('Consignment record saved.');
+  });
+
   it('keeps a line History names in Edit: its item read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, S46a, S47a)', async () => {
     const user = userEvent.setup();
     const line = (id: string, variant: string, sku: string) => ({
@@ -768,6 +852,51 @@ describe('LendDialog', () => {
         lines: [{ variantId: 'variant-plain', quantity: '2' }],
         fromLocationId: 'location-a',
         receivedBy: 'Li Wei',
+      },
+    ]);
+  });
+});
+
+describe('LendDialog as Consign… (ADR-099, amended, R2, R9)', () => {
+  it('raises a consignment record: Held by a partner and first, no why, the day worded Next report due, no Raise and hand over now', async () => {
+    const user = userEvent.setup();
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' }, 'consignment');
+
+    expect(screen.getByRole('heading', { name: 'Consign' })).toBeVisible();
+    const holder = screen.getByRole('combobox', { name: 'Held by' });
+    expect(holder).toHaveFocus();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Why' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Raise and hand over now' }),
+    ).not.toBeInTheDocument();
+
+    // Each refused at its field, nothing sent: no store, no day.
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '5');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+    expect(holder).toHaveFocus();
+    expect(holder).toHaveAccessibleDescription('Choose who holds the goods.');
+    expect(
+      screen.getByLabelText(/^Next report due/),
+    ).toHaveAccessibleDescription(
+      'Choose the day the store’s next report is due.',
+    );
+    expect(sent).toEqual([]);
+
+    await user.click(holder);
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await user.type(screen.getByLabelText(/^Next report due/), '2099-12-19');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+
+    expect(await screen.findByText('The record')).toBeVisible();
+    expect(sent).toEqual([
+      {
+        partnerId: 'acme',
+        kind: 'consignment',
+        expectedBack: '2099-12-19',
+        lines: [{ variantId: 'variant-plain', quantity: '5' }],
       },
     ]);
   });

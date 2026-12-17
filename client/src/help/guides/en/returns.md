@@ -18,7 +18,7 @@ An RMA comes before the goods move and stock does not change; a return is the bo
 
 1. When the box arrives, open the sale and press **Take a return**, on its Items or its Returns tab. Or press **Take a return…** on the RMA’s own page: the sale’s dialog opens with that RMA chosen.
 2. Under **Return authorization**, the sale’s one open RMA is chosen by itself. With several, choose one, or **No authorization**, before saving. With **No authorization** while one is open, one amber line says the return earns no credit until it is linked; it is still received.
-3. Choose where to **Put it in**: usually a bin marked not available, so nothing ships it before it is checked. Each lot is a link to its page.
+3. Choose where to **Put it in**: usually a bin marked not available, so nothing ships it before it is checked. Each lot is a link to its page. For a sale a store reported from a consignment record still open, the store comes last, “With Kerrisdale Natural Health (consignment record CSG-000001)”: the goods go back to it on the record.
 4. Press **Receive return**. Nothing is restocked yet: once checked, move it to a shelf, or correct the count if it is written off. After the box that brings the last of an RMA’s goods back, the message says so, with **Open** and the RMA’s number: its credit or replacement waits there.
 
 A line shipped before its item tracked lots says **Shipped before lot tracking**, and where it goes: **Goes into lot** the lot made when tracking started, or **Goes into a lot made for us as it comes back** where the item then held nothing. It comes back at the cost it left at, and a shipment voided the same way puts its goods back in the same lot.

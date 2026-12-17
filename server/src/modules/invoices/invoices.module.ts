@@ -28,5 +28,7 @@ import { ProFormaService } from './pro-forma.service';
     InvoiceDocumentsExport,
     ProFormaService,
   ],
+  // Report sold drafts its invoice in its own save (ADR-099, amended, CE11).
+  exports: [InvoiceDraftsService],
 })
 export class InvoicesModule {}

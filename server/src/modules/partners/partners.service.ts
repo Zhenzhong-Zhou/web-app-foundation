@@ -16,6 +16,7 @@ import { addresses, contacts, partners } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import type { PartnerKind } from '../../shared/partner-kinds';
+import { ofKind } from '../loans/loans-only';
 import { assertListAssignable } from '../price-lists/list-price';
 import { nameSortKey } from '../stock/item-name';
 import type { CreatePartnerDto } from './dto/create-partner.dto';
@@ -385,11 +386,12 @@ function noSuchPartner(): NotFoundException {
 }
 
 /**
- * Refuses to retire a partner that still holds goods lent to it, or whose
- * goods are still here on a borrowed record (ADR-099, R10; #307's 21),
- * naming the records: each is settled on its own record first, by Take
- * back or Close, Give back or Lost or damaged here. A record to hand over
- * holds nothing yet and stops nothing.
+ * Refuses to retire a partner that still holds goods lent to it, or on
+ * consignment, or whose goods are still here on a borrowed record
+ * (ADR-099, R10; #307's 21; amended, R11), naming the records by their
+ * kind: each is settled on its own record first, by Take back or Close,
+ * Report sold too for goods on consignment, Give back or Lost or damaged
+ * here. A record to hand over holds nothing yet and stops nothing.
  */
 async function refuseWhileGoodsOut(
   tx: Parameters<Parameters<TenantDb['transaction']>[0]>[0],
@@ -398,10 +400,13 @@ async function refuseWhileGoodsOut(
 ): Promise<void> {
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<{
-    kind: 'lent' | 'borrowed';
+    kind: 'lent' | 'consigned' | 'borrowed';
     number: string;
   }>(sql`
-    select 'lent' as kind, r.number
+    select
+      case when ${ofKind('consignment')} then 'consigned' else 'lent' end
+        as kind,
+      r.number
     from lent_records r
     where r.organization_id = ${org}
       and r.partner_id = ${partner.id}::uuid
@@ -415,23 +420,24 @@ async function refuseWhileGoodsOut(
     order by kind desc, number
   `);
   if (rows.length === 0) return;
-  const lent = rows
-    .filter((row) => row.kind === 'lent')
-    .map((row) => row.number);
-  const borrowed = rows
-    .filter((row) => row.kind === 'borrowed')
-    .map((row) => row.number);
+  const numbersOf = (kind: (typeof rows)[number]['kind']) =>
+    rows.filter((row) => row.kind === kind).map((row) => row.number);
+  const lent = numbersOf('lent');
+  const consigned = numbersOf('consigned');
+  const borrowed = numbersOf('borrowed');
   throw new ConflictException(
     t(
       {
         id: 'partners.retireGoodsOut',
         defaultMessage:
-          '{lent, select, none {} other {{name} still holds goods lent on {lentRecords}: take them back, or close what will not come back, on each record. }}{borrowed, select, none {} other {{name}’s goods are still here on {borrowedRecords}: give them back, or record them lost or damaged here. }}Then retire {name}.',
+          '{lent, select, none {} other {{name} still holds goods lent on {lentRecords}: take them back, or close what will not come back, on each record. }}{consigned, select, none {} other {{name} still holds goods on consignment on {consignmentRecords}: report them sold, take them back, or close what will not come back, on each record. }}{borrowed, select, none {} other {{name}’s goods are still here on {borrowedRecords}: give them back, or record them lost or damaged here. }}Then retire {name}.',
       },
       {
         name: partner.name,
         lent: lent.length ? 'some' : 'none',
         lentRecords: lent,
+        consigned: consigned.length ? 'some' : 'none',
+        consignmentRecords: consigned,
         borrowed: borrowed.length ? 'some' : 'none',
         borrowedRecords: borrowed,
       },

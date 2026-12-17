@@ -1280,6 +1280,11 @@ describe('Roles (e2e)', () => {
         'quantities.returned',
         'quantities.unit',
         'reference',
+        // The consignment record a sale was reported from, null here: no
+        // price (ADR-099, amended, R9).
+        'reportedFrom',
+        // Where a return may go back to the store, null here (CE6).
+        'returnToStore',
         'status',
         'unsettledReturns',
       ]);
@@ -1298,6 +1303,7 @@ describe('Roles (e2e)', () => {
         'entries[].quantityFulfilled',
         'entries[].quantityOrdered',
         'entries[].reference',
+        'entries[].reportedKind',
         'entries[].status',
         'nextCursor',
       ]);

@@ -27,7 +27,8 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
+import type { ReturnToStore } from '../loans/dto/report-sold-response.dto';
+import { returnToStoreOf } from '../loans/reported-sales';
 import { assertSite, onlySite, siteShippedFrom } from '../locations/sites';
 import { takeNumber } from '../numbering/document-numbers';
 import { loadOrder } from '../orders/load-order';
@@ -141,6 +142,11 @@ export class ReturnAuthorizationsService {
           orderReference: orders.reference,
           invoiceNumber: invoices.number,
           sendBackToName: locations.name,
+          // Where Take a return may put the goods back (ADR-099, CE6).
+          returnToStore: sql<ReturnToStore | null>`${returnToStoreOf(
+            organizationId,
+            sql`${returnAuthorizations.orderId}`,
+          )}`,
           ...goodsOf(organizationId),
         })
         .from(returnAuthorizations)
@@ -195,6 +201,7 @@ export class ReturnAuthorizationsService {
           rma.sendBackToId && row.sendBackToName
             ? { id: rma.sendBackToId, name: row.sendBackToName }
             : null,
+        returnToStore: row.returnToStore,
         note: rma.note,
         createdAt: rma.createdAt,
         closedAt: rma.closedAt,
@@ -224,8 +231,6 @@ export class ReturnAuthorizationsService {
   async create(input: CreateReturnAuthorizationDto, actorId: string) {
     const created = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        // A place sent in a body is checked first (ADR-099, R1).
-        await refuseHolderPlaces(tx, organizationId, [input.sendBackToId]);
         const order = await loadOrder(tx, organizationId, input.orderId);
 
         if (order.direction !== 'sale') {
@@ -365,8 +370,6 @@ export class ReturnAuthorizationsService {
   ): Promise<void> {
     const previous = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        // A place sent in a body is checked first (ADR-099, R1).
-        await refuseHolderPlaces(tx, organizationId, [input.sendBackToId]);
         const rma = await lockOpen(tx, organizationId, returnAuthorizationId);
 
         if (

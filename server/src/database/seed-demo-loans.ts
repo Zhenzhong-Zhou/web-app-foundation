@@ -101,10 +101,6 @@ export async function addLoans(
 ): Promise<string> {
   const products = app.get(ProductsService);
   const records = app.get(LentRecordsService);
-  const handOvers = app.get(HandOverService);
-  const takeBacks = app.get(TakeBackService);
-  const closes = app.get(CloseService);
-  const dayMoves = app.get(MoveDayService);
   const borrowed = app.get(BorrowedRecordsService);
   const corrections = app.get(BorrowedCorrectionsService);
   const lentList = app.get(LentRecordListService);
@@ -238,96 +234,11 @@ export async function addLoans(
     throw new Error('PO-DEMO-20 made no lots for its tracked lines');
   }
 
-  /** Raise, as POST /lent-records writes it, with its audit row. */
-  function raise(input: RaiseLentRecordDto) {
-    return audited(
-      actor,
-      {
-        action: AUDIT_ACTIONS.LENT_RECORD_CREATED,
-        type: 'lent_record',
-        id: (raised: { id: string }) => raised.id,
-        body: input,
-        fields: [
-          'partnerId',
-          'purpose',
-          'expectedBack',
-          'theirReference',
-          'lines',
-        ],
-      },
-      () => records.raise(input, actor),
-    );
-  }
-
-  /** Hand over, as POST /lent-records/:id/hand-over writes it. */
-  function handOver(id: string, input: HandOverDto) {
-    return audited(
-      actor,
-      {
-        action: AUDIT_ACTIONS.LENT_RECORD_HANDED_OVER,
-        type: 'lent_record',
-        id,
-        body: input,
-        fields: ['receivedBy'],
-      },
-      // As the Owner, who may open orders.
-      () => handOvers.handOver(id, input, actor, true),
-    );
-  }
-
-  /** Take back, as POST /lent-records/:id/take-back writes it. */
-  function takeBack(id: string, input: TakeBackDto) {
-    return audited(
-      actor,
-      {
-        action: AUDIT_ACTIONS.LENT_RECORD_TAKEN_BACK,
-        type: 'lent_record',
-        id,
-      },
-      () => takeBacks.takeBack(id, input, actor),
-    );
-  }
-
-  /** Close, as POST /lent-records/:id/close writes it. */
-  function close(id: string, input: CloseDto) {
-    return audited(
-      actor,
-      {
-        action: AUDIT_ACTIONS.LENT_RECORD_GOODS_CLOSED,
-        type: 'lent_record',
-        id,
-      },
-      () => closes.close(id, input, actor),
-    );
-  }
-
-  /** Move the day, as POST /lent-records/:id/move-day writes it. */
-  function moveDay(id: string, input: MoveDayDto) {
-    return audited(
-      actor,
-      {
-        action: AUDIT_ACTIONS.LENT_RECORD_DAY_MOVED,
-        type: 'lent_record',
-        id,
-        body: input,
-        fields: ['expectedBack'],
-      },
-      () => dayMoves.move(id, input, actor),
-    );
-  }
-
-  /** Cancel, as POST /lent-records/:id/cancel writes it. */
-  function cancel(id: string) {
-    return audited(
-      actor,
-      {
-        action: AUDIT_ACTIONS.LENT_RECORD_CANCELLED,
-        type: 'lent_record',
-        id,
-      },
-      () => records.cancel(id, actor),
-    );
-  }
+  const { raise, handOver, takeBack, close, moveDay, cancel } = loanSteps(
+    app,
+    audited,
+    actor,
+  );
 
   const northside = anchors.customerId;
   const okanagan = await partnerOf('OKANAGAN');
@@ -739,6 +650,118 @@ export async function addLoans(
     `${lentStates.get(shortDated.id)?.number} holding a lot that expires before its day back; ` +
     `${borrowedCounts?.all} borrowed records (${borrowedCounts?.late} late, ${borrowedCounts?.borrowed} borrowed, ${borrowedCounts?.cancelled} cancelled)`
   );
+}
+
+/**
+ * A lent record's steps, each written to its History as its route's
+ * @Audited() writes it (R11): raised, handed over, taken back, closed, its
+ * day moved and cancelled. The same for a loan and for a consignment record
+ * (ADR-099, amended), the services keeping the kind in the row, so the
+ * consignment seed (seed-demo-consignment.ts) calls them and copies none.
+ */
+export function loanSteps(
+  app: INestApplicationContext,
+  audited: Audited,
+  actor: string,
+) {
+  const records = app.get(LentRecordsService);
+  const handOvers = app.get(HandOverService);
+  const takeBacks = app.get(TakeBackService);
+  const closes = app.get(CloseService);
+  const dayMoves = app.get(MoveDayService);
+
+  /** Raise, as POST /lent-records writes it, with its audit row. */
+  function raise(input: RaiseLentRecordDto) {
+    return audited(
+      actor,
+      {
+        action: AUDIT_ACTIONS.LENT_RECORD_CREATED,
+        type: 'lent_record',
+        id: (raised: { id: string }) => raised.id,
+        body: input,
+        fields: [
+          'partnerId',
+          'purpose',
+          'expectedBack',
+          'theirReference',
+          'lines',
+        ],
+      },
+      () => records.raise(input, actor),
+    );
+  }
+
+  /** Hand over, as POST /lent-records/:id/hand-over writes it. */
+  function handOver(id: string, input: HandOverDto) {
+    return audited(
+      actor,
+      {
+        action: AUDIT_ACTIONS.LENT_RECORD_HANDED_OVER,
+        type: 'lent_record',
+        id,
+        body: input,
+        fields: ['receivedBy'],
+      },
+      // As the Owner, who may open orders.
+      () => handOvers.handOver(id, input, actor, true),
+    );
+  }
+
+  /** Take back, as POST /lent-records/:id/take-back writes it. */
+  function takeBack(id: string, input: TakeBackDto) {
+    return audited(
+      actor,
+      {
+        action: AUDIT_ACTIONS.LENT_RECORD_TAKEN_BACK,
+        type: 'lent_record',
+        id,
+      },
+      () => takeBacks.takeBack(id, input, actor),
+    );
+  }
+
+  /** Close, as POST /lent-records/:id/close writes it. */
+  function close(id: string, input: CloseDto) {
+    return audited(
+      actor,
+      {
+        action: AUDIT_ACTIONS.LENT_RECORD_GOODS_CLOSED,
+        type: 'lent_record',
+        id,
+      },
+      () => closes.close(id, input, actor),
+    );
+  }
+
+  /** Move the day, as POST /lent-records/:id/move-day writes it. */
+  function moveDay(id: string, input: MoveDayDto) {
+    return audited(
+      actor,
+      {
+        action: AUDIT_ACTIONS.LENT_RECORD_DAY_MOVED,
+        type: 'lent_record',
+        id,
+        body: input,
+        fields: ['expectedBack'],
+      },
+      () => dayMoves.move(id, input, actor),
+    );
+  }
+
+  /** Cancel, as POST /lent-records/:id/cancel writes it. */
+  function cancel(id: string) {
+    return audited(
+      actor,
+      {
+        action: AUDIT_ACTIONS.LENT_RECORD_CANCELLED,
+        type: 'lent_record',
+        id,
+      },
+      () => records.cancel(id, actor),
+    );
+  }
+
+  return { raise, handOver, takeBack, close, moveDay, cancel };
 }
 
 /** A purchase line in CAD, bought at a price. */

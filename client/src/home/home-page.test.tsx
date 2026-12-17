@@ -428,6 +428,7 @@ describe('HomePage', () => {
               id: 'order-1',
               title: 'SO-000001',
               detail: 'Acme Co',
+              lentKind: null,
               openedAt: new Date().toISOString(),
             },
           ],

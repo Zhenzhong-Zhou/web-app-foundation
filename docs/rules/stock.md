@@ -31,15 +31,18 @@ file is kept is in the [README](README.md).
   MC-607 · MC-309
 - **On hand is every unit at every place, usable or not;** what is not
   usable is said beside it, by why: expired, issued to a run, at a
-  place not available, such as quarantine, or lent, at a place that
-  stands for whoever holds it, never counted as at a place not
-  available. Usable and not usable add up to on hand, and the four
-  parts to not usable.
+  place not available, such as quarantine, or at a place that stands
+  for whoever holds it, never counted as at a place not available:
+  there on consignment, what open consignment records still have with
+  their stores, read from the records' lots, and lent, the rest. Usable
+  and not usable add up to on hand, the five parts to not usable, and
+  lent and on consignment to the stock at holders' places.
   [ADR-093](../adr/0093-inventory-and-movements.md#decision--one-rule-for-usable-stock-and-figures-that-add-up) ·
   [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--unavailable-locations-hold-stock-that-is-not-for-sending) ·
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
   [test](../../server/test/reservations.e2e-spec.ts) "leaves an expired lot, an issued quantity and a place not available out of Free, each said beside On hand" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "counts its stock as lent, a part of not usable of its own, never at a place not available (D3a)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "splits the not-usable line by the records: a loan and a consignment record holding the same lot at one store each read as their own part, to the unit, after a hand-over, a report, its void, a take-back and a close; Reorder names each apart (CS6a)" ·
   [test](../../server/test/code-figures.e2e-spec.ts) "walks every code of an organization: on hand is the ledger’s, held the holds’ total, and every sum holds" ·
   [Help](../../client/src/help/guides/en/inventory.md#read-the-stock-stock) ·
   MC-309 · MC-312
@@ -67,9 +70,9 @@ file is kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/holder-places.e2e-spec.ts) "is made once for each partner and once for our own people: a site at the top, with no code, not available, named for the partner" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "is held by the table: a site, not available, a partner’s naming the partner, one each"
-- **Only a lent record moves stock into or out of such a place.** Every
-  route that takes a place refuses it, saying the goods move only on
-  their lent record: Move, Receive stock, Count it in, Correct the
+- **Only a lent record moves stock into or out of such a place,** a
+  loan or a consignment record. Every route that takes a place refuses
+  it, saying the goods move only on their record: Move, Receive stock, Count it in, Correct the
   count, Ship out, Send a sample, an order's Receive, Ship, its preview
   and pick list, Take a return, Deliver to, Send back to, a run's place,
   its issue plan and Release, Ship back, and a lent record's Hand over,
@@ -78,11 +81,18 @@ file is kept is in the [README](README.md).
   to an available location first. Move to another lot there is refused
   too, until the goods are taken back; Start tracking lots puts the
   goods there into the start lot, where they are, as at every place.
+  The one shipment that leaves such a place is a sale a store reported
+  on a consignment record, from that record's own lots, and its void
+  puts them back there
+  ([Lent and borrowed's](loans.md#a-consignment-record-reported-sold)).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [ADR-042, amended](../adr/0042-samples-and-stock-that-is-not-for-sending.md#amendment-december-2026--a-second-exception-for-a-place-not-available-a-sale-reported-from-a-store-adr-099) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "says so for our own people’s place, and in the reader’s language" ·
-  [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)"
+  [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)" ·
+  MC-4715
 - **Locations keeps such a place as its records made it:** it cannot be
   renamed, given a code, retired, marked available, given an address,
   or hold other places.
@@ -106,7 +116,8 @@ file is kept is in the [README](README.md).
   filters list them last, under With others, each "With" its partner or
   "With our own people"; chosen, Stock says what is with them.
   Locations lists them apart, under With others, with a line saying a
-  lent record makes them, and no Edit, Address or Add inside.
+  lent record or a consignment record makes them, and no Edit, Address
+  or Add inside.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../client/src/lib/use-locations.test.ts) "leaves the places that stand for whoever holds goods lent out of its places, and gives them apart" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "offers the places that stand for whoever holds goods lent in the Location filter alone, under With others" ·
@@ -117,7 +128,7 @@ file is kept is in the [README](README.md).
   [test](../../client/src/rmas/send-back-to-dialog.test.tsx) "offers our own sites alone, never a place that stands for whoever holds goods lent" ·
   [test](../../client/src/production/create-run-dialog.test.tsx) "offers only active places of our own that hold stock, each as its path" ·
   [test](../../client/src/production/release-run-dialog.test.tsx) "offers only active, available places of our own that hold stock, each as its path" ·
-  MC-4601 · MC-4602
+  MC-4601 · MC-4602 · MC-4715
 - **Such a place is no site of our own.** "The one site" a document
   takes when nobody chose, New order's Deliver to, a new RMA's Send back
   to and a supplier return paper's From, counts our own sites alone, and
@@ -147,8 +158,14 @@ file is kept is in the [README](README.md).
   LN-000012": the lots' button on Stock, Edit lot details and Start
   tracking lots; and Movements says what such a place counts as "what is
   with Acme Retail". Move to another lot there, from an old tab or the
-  API, names the record the goods are on.
+  API, names the record the goods are on. A consignment record's goods
+  read "On consignment on CSG-000003", on a line of its own beside a
+  loan's, and "4 each with Acme Retail, on consignment on CSG-000003"
+  (ADR-099, amended).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace, which then names the store as receiving what it reported sold (R11)" ·
+  [test](../../client/src/loans/lent-on-line.test.tsx) "says a loan’s goods are lent and a consignment record’s on consignment, each on its own line" ·
+  [test](../../client/src/loans/lent-on.test.ts) "names a store’s goods on consignment on their record, beside a loan’s, in each language" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names the lent records on each pile at a holder’s place, with how many are still with the holder, on Stock’s opened code, the Lot view and Where it stands; every pile of ours names none (R10, S5a)" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "refuses Move to another lot at a holder’s place, naming the record the goods are on (S2a)" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "reads a holder’s place as with the holder, each record a link, its lots behind a button named its own way, with no actions but Take it back first" ·
@@ -199,9 +216,10 @@ follow.
   [Help](../../client/src/help/guides/en/items.md#where-it-stands-stands) ·
   MC-219
 - **What of on hand is not usable says each part with its quantity,**
-  lent a part of its own: "28 not usable: 8 expired, 4 at a place not
-  available and 16 lent", a part with none left out, on Where it stands
-  and on Stock's card below 600 px.
+  lent a part of its own and on consignment another: "28 not usable: 8
+  expired, 4 at a place not available, 6 lent and 10 on consignment", a
+  part with none left out, on Where it stands and on Stock's card below
+  600 px. Stock's export has On consignment beside Not usable.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
   [test](../../client/src/products/where-it-stands.test.tsx) "says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "says on a card why Free is less than On hand" ·
@@ -503,7 +521,8 @@ follow.
   orders, supplier returns and lent records alone, a supplier return by
   ours or the supplier's number with its supplier and where it stands, a
   lent record by ours or the holder's number with its holder and where
-  it stands (ADR-099, R10), never a run or a customer's return, the
+  it stands by its kind, a consignment record On consignment, never Lent
+  (ADR-099, R10; second review 2-14), never a run or a customer's return, the
   exact matches alone while any match, a lot by its code, its
   supplier's lot or a former code, the supplier's lot named on its
   option, a whole lot code, supplier's lot or former code its lot alone,
@@ -534,6 +553,7 @@ follow.
   [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a lot by the keyboard: its item and the lot, each a chip, a stock card; › an order: its chip" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "finds a supplier return, its supplier and where it stands; chosen, its chip, In and Out kept" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "finds a lent record, its holder and where it stands; chosen, its chip, In and Out kept" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "finds a consignment record by its number, saying On consignment" ·
   [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a supplier return by the supplier’s number: its chip, In and Out; the ship back to its supplier, its undo a correction, each For the return; Reason › Returned to supplier (ADR-098, R8)" ·
   [test](../../server/test/lookup.e2e-spec.ts) "says an order's direction and how much of it has come, and neither for other kinds" ·
   [test](../../client/e2e/stock.spec.ts) "Stock, a lot’s Actions › Movements, Location › its shelf, then × Lot and × Item: Movements of the shelf alone, its chip left" ·
@@ -867,12 +887,19 @@ follow.
   and after is two rows adding up to what one said; a return is counted
   under the code its boxes left under, the latest shipment of the lot
   on its order before it, never the code on the day it came back; a lot
-  never corrected reads as before.
+  never corrected reads as before. Goods on consignment are at the
+  store's place until it reports them sold; then the store received
+  them, through the sale. The count above the list says partners and
+  our own people apart, "Received by 1 partner and 2 of our own
+  people", each of our own people by their words, a row of their own.
   [ADR-044, amended](../adr/0044-lot-trace.md#amendment-november-2026--the-recall-lists-export-and-a-lots-expired-days-adr-093) ·
   [ADR-044, amended again](../adr/0044-lot-trace.md#amendment-november-2026--the-trace-follows-a-move-between-lots-and-one-rule-for-the-lot-search-adr-094) ·
   [ADR-044, amended for a former code](../adr/0044-lot-trace.md#amendment-november-2026--a-lot-found-by-its-former-code-and-a-recall-that-names-the-code-on-the-boxes-adr-094s-amendment-665) ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "splits a recipient’s row by the code the stock left under, saying it on the page and after today’s code in the export (E3a, F1)" ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "counts a return under the code its shipment left under, not the code on the day it came back (review 76)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace, which then names the store as receiving what it reported sold (R11)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "counts our own people apart where only they received it, each row its own (#881)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "says partners and our own people apart where both received it (#881)" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "says “shipped as” in Through lot for what left before a correction, a row a code" ·
   [test](../../client/e2e/lots-at-receipt.spec.ts) "Edit lot details, Save, the code changed: one write; the message names both codes, with Open the lot; Stock, the lot reading “was”; its page, “was” by its title, Former codes and “shipped as” in Who received it (R9)" ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "follows an ingredient through the batch to everyone who received it" ·
@@ -880,7 +907,7 @@ follow.
   [test](../../server/test/lot-trace.e2e-spec.ts) "lists on the first lot’s recall list a customer who received only the second lot, with the lot it came through, on the page and in the export (R21)" ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "follows a chain of three moves and a move back, each lot once, the recall list naming each lot’s supplier’s lot (R21)" ·
   [Help](../../client/src/help/guides/en/lots.md#read-a-trace-read) ·
-  MC-906 · MC-908 · MC-911
+  MC-906 · MC-908 · MC-911 · MC-4713
 - **A corrected lot says so on its page:** "was {code}", its newest
   former code, beside its title, and Former codes under it lists every
   one, newest first, with Used until, Changed by and Why; a lot never
@@ -1059,8 +1086,12 @@ follow.
   buyer never reads a past day as goods already back. Its usable, its
   position and Stock's export are as they were. How many is the figure
   Stock's row reads as lent, what is at the holders' places, so the two
-  never disagree.
+  never disagree. Goods on consignment are a line of their own, "18 on
+  consignment, left out", never in the lent quantity, with no day back
+  and never counted as coming, since a store sells them.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "splits the not-usable line by the records: a loan and a consignment record holding the same lot at one store each read as their own part, to the unit, after a hand-over, a report, its void, a take-back and a close; Reorder names each apart (CS6a)" ·
+  [test](../../client/src/inventory/reorder-points-tab.test.tsx) "names stock on consignment left out on a line of its own, never in the lent quantity and with no day back" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names lent stock left out on Reorder’s opened row with the first day it is due back, late once that day has passed; the row’s usable and position as before (S4a, S7a)" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "takes Reorder’s Lent line from the figure the row reads, so the two agree even where a holder’s place holds goods no record names (review 55)" ·
   [test](../../client/src/inventory/reorder-points-tab.test.tsx) "names lent stock left out beside expired, with the first day it is due back, and late back since that day once it has passed (ADR-099, S4a, S7a)" ·
@@ -1745,8 +1776,9 @@ follow.
   place that stands for their holder, and each lent record names the lot
   from then on, with a line in its History where some are still with
   the holder. The question says so before it starts: each such place
-  "4 each with Acme Retail, lent on LN-000012", and "The goods lent on
-  LN-000012 go into it too, and each record will name the lot."
+  "4 each with Acme Retail, lent on LN-000012", and "The goods on
+  LN-000012 go into it too, and each record will name the lot.", each
+  record by its number alone, of either kind (second review 2-15).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "lists in Start tracking lots the records whose lent goods go into the lot too, at the holder’s place (S2a, F61)" ·

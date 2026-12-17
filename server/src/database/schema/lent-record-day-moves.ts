@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { primaryKey } from './columns';
+import { lentRecordSales } from './lent-record-sales';
 import { lentRecords } from './lent-records';
 import { organizations } from './organizations';
 import { users } from './users';
@@ -41,7 +42,16 @@ export const lentRecordDayMoves = pgTable(
     /** The day expected back after it, YYYY-MM-DD. */
     toDay: date('to_day', { mode: 'string' }).notNull(),
 
-    reason: text('reason').notNull(),
+    /** Why, as typed; null for a move made at a report, which names its sale. */
+    reason: text('reason'),
+
+    /**
+     * The reported sale whose save moved the day (CS8a); null for Move the
+     * day…. CASCADE: a sale goes only with its record, as its moves do.
+     */
+    saleId: uuid('sale_id').references(() => lentRecordSales.id, {
+      onDelete: 'cascade',
+    }),
 
     movedBy: uuid('moved_by')
       .notNull()
@@ -56,7 +66,13 @@ export const lentRecordDayMoves = pgTable(
 
     check(
       'lent_record_day_moves_reason_not_blank_check',
-      sql`length(btrim(${t.reason})) > 0`,
+      sql`${t.reason} is null or length(btrim(${t.reason})) > 0`,
+    ),
+
+    // A reason, or the sale it moved at (CS8a): exactly one of the two.
+    check(
+      'lent_record_day_moves_reason_or_sale_check',
+      sql`num_nonnulls(${t.reason}, ${t.saleId}) = 1`,
     ),
 
     // A record's moves, for its read and the list's count.
@@ -64,5 +80,10 @@ export const lentRecordDayMoves = pgTable(
       t.organizationId,
       t.lentRecordId,
     ),
+
+    // A sale's move, for the cascade from its sale.
+    index('lent_record_day_moves_sale_idx')
+      .on(t.saleId)
+      .where(sql`${t.saleId} is not null`),
   ],
 );

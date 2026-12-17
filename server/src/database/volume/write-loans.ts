@@ -458,16 +458,19 @@ export async function writeLoans(
  * statement each, by position among an organization's records in the
  * order they were numbered, never from the random source:
  *
- * - **Every third record with a holder is late,** by 1 to 45 days, its
- *   day moved along with its day expected back, since no route takes a
- *   day already past (R2, R6).
+ * - **Every third record of each kind with a holder is late,** by 1 to 45
+ *   days, numbered by kind so the loans are dated as they were before
+ *   consignment records joined them, its day moved along with its day
+ *   expected back, since no route takes a day already past (R2, R6).
  * - **Raised across the year:** the open ones in the last two months, the
  *   closed and cancelled ones over the year before, a late one before its
  *   own day; handed over a day after it was raised, taken back four days
  *   after that and closed six.
  *
  * A record's movements keep the day they were written: a ledger row is
- * never edited.
+ * never edited. Consignment records (write-consignment.ts) are dated with
+ * them, being lent records of a second kind, and their reports three days
+ * after they were handed over.
  */
 export async function dateLoans(
   db: Database,
@@ -479,7 +482,7 @@ export async function dateLoans(
 
   await db.execute(sql`
     with numbered as (
-      select id, row_number() over (order by number) as rn
+      select id, row_number() over (partition by kind order by number) as rn
       from lent_records
       where organization_id = ${org} and status = 'lent'
     )
@@ -497,7 +500,7 @@ export async function dateLoans(
   `);
   await db.execute(sql`
     with numbered as (
-      select id, row_number() over (order by number) as rn
+      select id, row_number() over (partition by kind order by number) as rn
       from lent_records where organization_id = ${org}
     )
     update lent_records r
@@ -527,6 +530,16 @@ export async function dateLoans(
       where t.lent_record_id = r.id and t.organization_id = ${org}
     `);
   }
+  // A consignment record's reports (ADR-099, amended): made three days
+  // after it was handed over, each covering up to the day before.
+  await db.execute(sql`
+    update lent_record_sales s
+    set created_at = least(now(), r.handed_over_at + interval '3 days'),
+        sold_through =
+          (least(now(), r.handed_over_at + interval '3 days'))::date - 1
+    from lent_records r
+    where s.lent_record_id = r.id and s.organization_id = ${org}
+  `);
 
   await db.execute(sql`
     with numbered as (

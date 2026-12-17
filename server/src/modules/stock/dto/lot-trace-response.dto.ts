@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 import {
+  type LentRecordKind,
   LOT_EXPIRIES,
   type LotExpiry,
   type ReleaseLicenceStatus,
@@ -103,6 +104,11 @@ export class LotBalance {
 export class PileLentOn {
   lentRecordId!: string;
   number!: string;
+  /**
+   * A loan, or a consignment record, whose goods a pile reads as on
+   * consignment where a loan's read as lent (ADR-099, amended, R11).
+   */
+  kind!: LentRecordKind;
   /** The partner holding them; null for our own people. */
   partnerId!: string | null;
   /** The partner's name, or our own people's words. */

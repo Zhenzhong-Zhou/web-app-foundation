@@ -1,3 +1,4 @@
+import { IntersectionType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -78,24 +79,6 @@ export class HandOverDto extends HandOverDetailsDto {
 }
 
 /**
- * Hand over's proposal before the record is raised (ADR-099, Q4b): the
- * place its lots are taken from, the day expected back they are held to,
- * and the lines as the Lend dialog holds them.
- */
-export class HandOverNowPlanDto extends HandOverPlanQueryDto {
-  /** YYYY-MM-DD: the day expected back, as the Lend dialog has it. */
-  @IsCalendarDay()
-  expectedBack!: string;
-
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(200)
-  @ValidateNested({ each: true })
-  @Type(() => LentRecordLineDto)
-  lines!: LentRecordLineDto[];
-}
-
-/**
  * Take from's places before the record is raised (ADR-099, S27a): the
  * lines as the Lend dialog holds them, and the day expected back the
  * proposal holds their lots to.
@@ -114,29 +97,24 @@ export class HandOverNowPlacesDto {
 }
 
 /**
+ * Hand over's proposal before the record is raised (ADR-099, Q4b): Take
+ * from's places' fields, the lines and the day expected back their lots
+ * are held to, with the place they are taken from.
+ */
+export class HandOverNowPlanDto extends IntersectionType(
+  HandOverNowPlacesDto,
+  HandOverPlanQueryDto,
+) {}
+
+/**
  * Raise and hand over now (ADR-099, Q4b): a raise and its hand-over in one
  * save, the record's fields with Hand over's. A line chosen by hand is
  * named by its item's id.
  */
-export class HandOverNowDto extends RaiseLentRecordDto {
-  @IsUUID()
-  fromLocationId!: string;
-
-  /** The name signed on the paper. */
-  @IsOptional()
-  @trim()
-  @IsString()
-  @MaxLength(100)
-  receivedBy?: string;
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(200)
-  @ValidateNested({ each: true })
-  @Type(() => HandOverPickDto)
-  byHand?: HandOverPickDto[];
-}
+export class HandOverNowDto extends IntersectionType(
+  RaiseLentRecordDto,
+  HandOverDto,
+) {}
 
 /** Undo hand-over (R3, E11): why, required, kept on the record alone. */
 export class UndoHandOverDto {

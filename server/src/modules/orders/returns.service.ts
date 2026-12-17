@@ -18,7 +18,8 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
+import { storeOfReturn } from '../loans/reported-sales';
+import { holderPlace } from '../locations/holder-places';
 import { ReturnAuthorizationReceiptsService } from '../return-authorizations/return-authorization-receipts.service';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
@@ -94,6 +95,14 @@ interface ReturnPart {
  * what each lot shipped and what came back of it still match, and no
  * column says which was which.
  */
+/** One place for the goods: a place of ours or the store's record. */
+const ONE_PLACE = () =>
+  t({
+    id: 'orders.return.onePlace',
+    defaultMessage:
+      'Choose one place to put the goods in: a place of ours, or back with the store on its record.',
+  });
+
 @Injectable()
 export class ReturnsService {
   private readonly logger = new Logger(ReturnsService.name);
@@ -184,9 +193,29 @@ export class ReturnsService {
 
   async receive(orderId: string, input: ReturnOrderDto, actorId: string) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      // A place sent in a body is checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [input.toLocationId]);
       await this.loadReturnable(tx, organizationId, orderId);
+
+      if (input.toLocationId != null && input.lentRecordId != null) {
+        throw new BadRequestException(ONE_PLACE());
+      }
+
+      /**
+       * Back with the store, on the consignment record the sale was
+       * reported from (ADR-099, amended, CE6): the record's row locked
+       * before the codes, as a void locks it, and its store's place found
+       * from it, never named by the request. The return's movements are
+       * then the record's own (`byRecord`), and `recordLots` counts what
+       * came back there as sold no more.
+       */
+      const store = input.lentRecordId
+        ? await storeOfReturn(tx, organizationId, orderId, input.lentRecordId)
+        : null;
+      const toLocationId = store
+        ? await holderPlace(tx, organizationId, store.partnerId)
+        : input.toLocationId;
+      // Neither: the validator refuses it first (review 4), so this only
+      // keeps the place a string without a non-null assertion (2-13).
+      if (!toLocationId) throw new BadRequestException(ONE_PLACE());
 
       const ids = input.lines.map((line) => line.lineId);
 
@@ -215,7 +244,7 @@ export class ReturnsService {
         .values({
           organizationId,
           orderId,
-          toLocationId: input.toLocationId,
+          toLocationId,
           returnAuthorizationId: authorization?.rma.id ?? null,
           reason: input.reason,
           note: input.note,
@@ -268,7 +297,8 @@ export class ReturnsService {
               // With no lot, as it left: into the start lot after, where
               // the code tracks lots now (ADR-094, Q3a).
               fromBefore: part.lotId === null,
-              toLocationId: input.toLocationId,
+              toLocationId,
+              byRecord: store !== null,
               quantity: part.quantity,
               reason: 'return',
               reasonDetail: input.reason,
@@ -330,6 +360,8 @@ export class ReturnsService {
         ...(authorization
           ? { returnAuthorization: authorization.rma.number }
           : {}),
+        // Back with the store, as a reported sale's void names its record.
+        ...(store ? { lentRecordId: store.id } : {}),
       });
 
       this.logger.log(

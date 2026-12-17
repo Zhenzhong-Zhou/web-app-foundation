@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  index,
   numeric,
   pgTable,
   text,
@@ -59,6 +60,13 @@ export const lentRecordLines = pgTable(
     // An item is on a record once (R2).
     uniqueIndex('lent_record_lines_record_variant_key').on(
       t.lentRecordId,
+      t.variantId,
+    ),
+
+    // An item's lines, every record's: a save's last statement reads
+    // what its codes have on consignment (onConsignmentByItem; #874).
+    index('lent_record_lines_org_variant_idx').on(
+      t.organizationId,
       t.variantId,
     ),
   ],

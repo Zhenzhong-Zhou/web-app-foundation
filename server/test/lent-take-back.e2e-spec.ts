@@ -476,7 +476,10 @@ describe('Lent records taken back (e2e)', () => {
       [
         [good({ lineId: randomUUID(), lotId: lotOf('B-1') })],
         400,
-        said('en', 'loans.takeBack.notOnRecord', { number: record.number }),
+        said('en', 'loans.takeBack.notOnRecord', {
+          kind: 'loan',
+          number: record.number,
+        }),
       ],
       [
         [good({ lotId: lotOf('B-1'), condition: 'damaged' })],
@@ -487,6 +490,7 @@ describe('Lent records taken back (e2e)', () => {
         [good({})],
         400,
         said('en', 'loans.takeBack.lotOfLine', {
+          kind: 'loan',
           sku: 'BOTTLE',
           number: record.number,
           tracked: 'yes',
@@ -496,6 +500,7 @@ describe('Lent records taken back (e2e)', () => {
         [good({ lotId: b3 })],
         400,
         said('en', 'loans.takeBack.lotOfLine', {
+          kind: 'loan',
           sku: 'BOTTLE',
           number: record.number,
           tracked: 'yes',
@@ -505,6 +510,7 @@ describe('Lent records taken back (e2e)', () => {
         [good({ lineId: stand.id, lotId: lotOf('B-1') })],
         400,
         said('en', 'loans.takeBack.lotOfLine', {
+          kind: 'loan',
           sku: 'STAND',
           number: record.number,
           tracked: 'no',
@@ -675,7 +681,10 @@ describe('Lent records taken back (e2e)', () => {
     const notLast = await undo(w.org, record.id, first, 'Counted wrong');
     expect(notLast.status).toBe(409);
     expect(message(notLast)).toBe(
-      said('en', 'loans.undoTakeBack.notLast', { number: record.number }),
+      said('en', 'loans.undoTakeBack.notLast', {
+        kind: 'loan',
+        number: record.number,
+      }),
     );
 
     await undo(w.org, record.id, second, 'Counted wrong').expect(204);
@@ -915,6 +924,7 @@ describe('Lent records taken back (e2e)', () => {
     ]).expect(400);
     expect(message(noLot)).toBe(
       said('en', 'loans.takeBack.lotOfLine', {
+        kind: 'loan',
         sku: 'STAND',
         number: whole.number,
         tracked: 'yes',

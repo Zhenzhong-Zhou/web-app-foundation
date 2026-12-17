@@ -107,6 +107,7 @@ const DETAIL: ReorderPointDetail = {
   expired: '6.0000',
   issued: '0.0000',
   lent: '0.0000',
+  consignment: '0.0000',
   lentFirstDueBack: null,
   lentLate: false,
   coming: [],
@@ -508,6 +509,31 @@ describe('Reorder', () => {
         '12 left out as lent, late back since Dec 14, 2026',
       ),
     ).toBeVisible();
+  });
+
+  // ADR-099, amended, CS6a: goods on consignment on a line of their own,
+  // never in the lent quantity, with no day back.
+  it('names stock on consignment left out on a line of its own, never in the lent quantity and with no day back', async () => {
+    open(['stock.view']);
+    server.use(
+      http.get('/api/v1/stock/reorder-points/:variantId', () =>
+        HttpResponse.json({
+          ...DETAIL,
+          lent: '0.0000',
+          consignment: '18.0000',
+        } satisfies ReorderPointDetail),
+      ),
+    );
+
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Who waits · no orders for D3-1000',
+      }),
+    );
+    expect(
+      await screen.findByText('18 on consignment, left out'),
+    ).toBeVisible();
+    expect(screen.queryByText(/left out as lent/)).not.toBeInTheDocument();
   });
 
   it('gives whoever may set a point Add and a menu on each row', async () => {

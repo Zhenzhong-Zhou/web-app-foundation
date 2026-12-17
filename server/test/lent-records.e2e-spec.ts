@@ -649,7 +649,17 @@ describe('Lent records (e2e)', () => {
     const missing = await beta.agent
       .get(`/v1/lent-records/${lent.id}`)
       .expect(404);
-    expect(body<Refusal>(missing).message).toBe('No such lent record');
+    // Words that name no kind, since nobody knows the record's (second
+    // review 2-15; words Ⓗ).
+    expect(body<Refusal>(missing).message).toBe('No such record');
+    expect(
+      body<Refusal>(
+        await beta.agent
+          .get(`/v1/lent-records/${lent.id}`)
+          .set('Accept-Language', 'zh-Hans')
+          .expect(404),
+      ).message,
+    ).toBe('没有这张单据');
     await beta.agent
       .patch(`/v1/lent-records/${lent.id}`)
       .send({ note: 'Later.' })

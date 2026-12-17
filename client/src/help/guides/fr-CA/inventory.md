@@ -8,7 +8,7 @@ Dans **Stock**, chaque ligne est un code, celui de l’étiquette d’une varian
 
 - Le nom d’abord, son code en gris dessous, et son type. Appuyez sur le nom, ou sur la ligne, pour ouvrir la page de l’article.
 - **Où** : le nombre d’emplacements qui en contiennent, comme « 2 emplacements ». Appuyez dessus pour ouvrir les emplacements, puis sur les lots d’un emplacement pour les ouvrir : les lots qui expirent en premier en haut, les périmés au-dessus, un lot sans date d’expiration en dernier. Le code d’un lot ouvre son suivi.
-- **En stock** : chaque unité à chaque emplacement, utilisable ou non. Ce qui n’est pas utilisable est indiqué dessous, comme « Inutilisable : 12 » : périmé, remis à un ordre de fabrication, à un emplacement non disponible, ou prêté. Les marchandises prêtées sont à un emplacement lu « Chez » celui qui les détient, chaque bon de prêt un lien dessous, et leur ligne n’a aucune action, seulement une ligne qui nomme le bon sur lequel les reprendre, un lien vers lui. Voir [Prêts et emprunts](/lent-records#lend).
+- **En stock** : chaque unité à chaque emplacement, utilisable ou non. Ce qui n’est pas utilisable est indiqué dessous, comme « Inutilisable : 12 » : périmé, remis à un ordre de fabrication, à un emplacement non disponible, prêté ou en consignation. Les marchandises prêtées ou en consignation sont à un emplacement lu « Chez » celui qui les détient, chaque bon un lien dessous, et leur ligne n’a aucune action, seulement une ligne qui nomme le bon sur lequel les reprendre, un lien vers lui. Voir [Prêts et emprunts](/lent-records#lend).
 - **Libre** : ce que vous pouvez encore promettre, le stock utilisable moins ce qui est réservé, jamais sous 0. Ce que les commandes confirmées demandent au-delà est indiqué dessous, comme « 20 manquants »; appuyez dessus pour voir les commandes en attente.
 - **Réservé** : gardé pour les ventes confirmées, la plus ancienne d’abord.
 - **À venir** : ce que les achats confirmés et les ordres lancés doivent encore apporter, avec le premier jour prévu.
@@ -88,7 +88,7 @@ Un point de commande est le niveau sous lequel un article commence à manquer :
 3. Saisissez le **Point de commande**, dans l’unité de l’article, et choisissez combien commander.
 4. **Aujourd’hui** montre où en est l’article maintenant et après la commande suggérée. Appuyez sur **Ajouter un point de commande**, ou sur **Enregistrer** pour une modification.
 
-Des marchandises prêtées sont en stock mais inutilisables, donc un article peut devenir bas pendant qu’elles sont dehors : sa ligne dit combien elle a laissé de côté comme prêté, et quand le premier retour est prévu.
+Des marchandises prêtées ou en consignation sont en stock mais inutilisables, donc un article peut devenir bas pendant qu’elles sont dehors : sa ligne dit combien elle a laissé de côté comme prêté, et quand le premier retour est prévu, et combien comme en consignation.
 
 Les actions de chaque ligne proposent **Modifier le point de commande**, **Stock de l’article** et **Retirer le point de commande**. Retirer un point de commande ne change ni le stock ni les commandes de l’article. Un article abandonné garde son point de commande, mais n’est jamais considéré comme ayant un stock bas.
 
@@ -133,7 +133,7 @@ Rien n’est enregistré tant que vous ne le créez pas, et ce que vous créez s
 - Le stock réservé pour une vente confirmée ne peut pas servir à autre chose. Expédiez-le sur cette vente, ou prenez seulement ce qui est libre.
 - Du stock périmé, ou remis à un ordre de fabrication, est sur la tablette mais ne réserve rien pour personne. En prendre quand une autre commande a besoin du stock utilisable est refusé, avec le nombre d’unités périmées ou remises, et un lien vers la page de l’article, où ses emplacements montrent lesquelles.
 - Un code de lot imprimé sur les boîtes ne peut pas être renommé. Déplacez plutôt le stock vers le bon lot.
-- Des marchandises prêtées sont à un emplacement fait pour leur détenteur et ne bougent que sur leur bon de prêt : Déplacer, Sortie de stock et les autres refusent cet emplacement, et un déplacement vers un autre lot y dit de les reprendre d’abord.
+- Des marchandises prêtées ou en consignation sont à un emplacement fait pour leur détenteur et ne bougent que sur leur bon : Déplacer, Sortie de stock et les autres refusent cet emplacement, et un déplacement vers un autre lot y dit de les reprendre d’abord.
 - Un déplacement vers un autre lot demande une note, et un lot du même article autre que celui qu’il quitte. Le refus dit lequel.
 - Un article a un seul point de commande. Modifiez celui qu’il a : le refus y mène.
 - Un point de commande et ses quantités sont supérieurs à zéro, et un maximum est supérieur au point.

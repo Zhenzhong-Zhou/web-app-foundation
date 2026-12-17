@@ -103,8 +103,9 @@ export async function readBackStock(
   );
 
   // Every code's figures add up, by the one read Stock's rows take: usable
-  // and not usable to on hand, and not usable's four parts, lent one of
-  // its own (ADR-099, D3a), to not usable.
+  // and not usable to on hand, and not usable's five parts, lent and on
+  // consignment each one of its own (ADR-099, D3a; amended, CS6a), to
+  // not usable.
   const { rows: unsummed } = await db.execute<{ sku: string }>(sql`
     select pv.sku
     from (${codeFigures(
@@ -117,7 +118,8 @@ export async function readBackStock(
       on pv.id = f.variant_id
       and pv.organization_id = ${organizationId}::uuid
     where f.on_hand <> f.usable + f.not_usable
-      or f.not_usable <> f.expired + f.issued + f.unavailable + f.lent
+      or f.not_usable <>
+        f.expired + f.issued + f.unavailable + f.lent + f.consignment
   `);
 
   // Every lent record walked: the stock at each holder's place is what

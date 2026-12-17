@@ -47,6 +47,8 @@ const PAGES: Record<AuditLinkKind, Page | null> = {
   partner: { path: RECENT_PATHS.partner, may: 'partners.view' },
   product: { path: RECENT_PATHS.product, may: 'products.view' },
   lot: { path: RECENT_PATHS.lot, may: 'stock.view' },
+  // The record a sale was reported from (ADR-099, amended, CS9a).
+  lent_record: { path: RECENT_PATHS.lentRecord, may: 'stock.view' },
   price_list: { path: RECENT_PATHS.priceList, may: 'price_lists.view' },
   // Its page (ADR-080), which every member may read.
   role: { path: (id) => `/settings/roles/${id}`, may: 'roles.view' },

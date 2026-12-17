@@ -16,7 +16,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { holderPlace, refuseHolderPlaces } from '../locations/holder-places';
+import { holderPlace } from '../locations/holder-places';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { placeNamed, shelfShort } from '../stock/shelves-taken';
@@ -28,6 +28,7 @@ import type {
   UndoTakeBackDto,
 } from './dto/take-back.dto';
 import { assertOwnPlaces, type Locked, lockRecord } from './hand-over.service';
+import { kindOnRow } from './loans-only';
 import {
   linesOf,
   lotNotLent,
@@ -66,8 +67,8 @@ export class TakeBackService {
    * them is read, so two take-backs sent at once, or a take-back and Start
    * tracking lots, never count the same unit twice nor miss a lot.
    *
-   * Refused before anything moves: a shelf that is a holder's place, first
-   * (R1); a record not lent (409); a line not on it, a lot not one it lent
+   * Refused before anything moves: a shelf that is a holder's place, first,
+   * at the request's edge (R1); a record not lent (409); a line not on it, a lot not one it lent
    * of the line's item, or Damaged with nothing said of what is wrong
    * (400); more than is still with them of a lot or an item, saying how
    * many are (409).
@@ -83,8 +84,6 @@ export class TakeBackService {
   ): Promise<void> {
     const places = input.piles.map((pile) => pile.toLocationId);
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
-      // Places sent in a body are checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, places);
       const row = await lockRecord(tx, organizationId, lentRecordId);
       if (row.status !== 'lent') throw notLent(row);
       await assertOwnPlaces(tx, organizationId, places);
@@ -154,6 +153,7 @@ export class TakeBackService {
       );
     const damaged = done.piles.filter((pile) => pile.condition === 'damaged');
     recordContext({
+      ...kindOnRow(done.row),
       items: said(done.piles),
       ...(damaged.length ? { damaged: said(damaged) } : {}),
       ...(done.closed ? { closed: true } : {}),
@@ -271,6 +271,7 @@ export class TakeBackService {
     // What went to the holder again, for History; the reason stays on the
     // take-back, never in the audit payload (ADR-018).
     recordContext({
+      ...kindOnRow(undone.row),
       items: undone.moved.map(
         (movement) => `${movement.sku} ${readableQuantity(movement.quantity)}`,
       ),
@@ -313,9 +314,9 @@ function notLast(row: Locked) {
       {
         id: 'loans.undoTakeBack.notLast',
         defaultMessage:
-          'That take-back is no longer the last on {number}, so it was not undone. Open the record again to see the last one.',
+          '{kind, select, consignment {That take-back is no longer the last on {number}, so it was not undone. Open the record again to see the last one.} other {That take-back is no longer the last on {number}, so it was not undone. Open the record again to see the last one.}}',
       },
-      { number: row.number },
+      { kind: row.kind, number: row.number },
     ),
   );
 }
@@ -336,9 +337,9 @@ function heldToLine(
         {
           id: 'loans.takeBack.notOnRecord',
           defaultMessage:
-            'A line taken back is not on {number}. Open the record again and take back from its lines.',
+            '{kind, select, consignment {A line taken back is not on {number}. Open the record again and take back from its lines.} other {A line taken back is not on {number}. Open the record again and take back from its lines.}}',
         },
-        { number: row.number },
+        { kind: row.kind, number: row.number },
       ),
     );
   }
@@ -379,9 +380,10 @@ async function assertLotsLent(
           {
             id: 'loans.takeBack.lotOfLine',
             defaultMessage:
-              '{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} lent.} other {{sku} has no lots, so take it back without one.}}',
+              '{kind, select, consignment {{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} handed over.} other {{sku} has no lots, so take it back without one.}}} other {{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} lent.} other {{sku} has no lots, so take it back without one.}}}}',
           },
           {
+            kind: row.kind,
             sku: pile.line.sku,
             number: row.number,
             tracked: pile.line.tracksLots ? 'yes' : 'no',

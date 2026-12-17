@@ -16,6 +16,10 @@ What invoicing allows, refuses and works out is in
 [`docs/rules/invoices.md`](../../docs/rules/invoices.md), for people; a
 commit that changes one of those rules updates it (ADR-087).
 
+- **A draft is made by `draftWithin`,** inside the caller's
+  transaction: `createDraft` wraps it with the tax code's check and the
+  second-invoice refusal, and Report sold calls it in its own save
+  (ADR-046, amended; ADR-099, CE11).
 - **Only a draft changes.** An edit or an issue goes through `lockDraft`
   (`lock-draft.ts`), which locks the row and refuses anything past draft;
   after issue, a credit note and a new invoice (ADR-046).

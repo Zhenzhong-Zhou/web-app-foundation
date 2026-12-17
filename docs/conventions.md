@@ -317,6 +317,13 @@ Use these rather than writing the thing again. The client's are under
   return moved), `return-authorizations/lines-with-progress.ts`,
   `invoices/issued-invoice.ts` (`partiesOf`, `stored`) and
   `invoices/credit-amounts.ts` (`computeCredit`).
+- **A route that writes more than one audit row** writes them all
+  itself, each awaited, in the order they happened, and is listed in
+  `NOT_AUDITED` with its reason (`server/test/audit-coverage.e2e-spec.ts`),
+  as Void shipment and Move role are; never one row by the interceptor
+  beside one by hand, whose order then rests on timing: the
+  interceptor writes after the handler, so a row the handler wrote reads
+  as older (ADR-099, amended, CS15a; #914).
 - **Services split by job:** orders → `OrdersService` (reads),
   `OrderLifecycleService`, `OrderLinesService`, `OrderReceiptsService`;
   invoices → `InvoicesService` (reads), `InvoiceDraftsService`,

@@ -354,6 +354,45 @@ describe('OrdersPage', () => {
     expect(screen.queryByText(/days? late$/)).toBeNull();
   });
 
+  // Review 18, words ㉙: a reported sale shipped whole had nothing sent,
+  // so its chip says sold there, by the record's kind.
+  it('says a reported sale shipped whole was sold at the store, or by the holder, never All shipped', async () => {
+    server.use(
+      http.get('/api/v1/orders', () =>
+        HttpResponse.json({
+          entries: [
+            {
+              ...toShip('SO-1', dayFromToday(3)),
+              fulfillment: 'all',
+              reportedKind: 'consignment',
+            },
+            {
+              ...toShip('SO-2', dayFromToday(3)),
+              fulfillment: 'all',
+              reportedKind: 'loan',
+            },
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+
+    renderWithAuth(
+      <MemoryRouter initialEntries={['/orders']}>
+        <OrdersPage />
+      </MemoryRouter>,
+      { permissions: ['orders.view'] },
+    );
+
+    expect(
+      (await screen.findByText('Sold at the store')).closest('tr'),
+    ).toHaveTextContent('SO-1');
+    expect(
+      screen.getByText('Sold by the holder').closest('tr'),
+    ).toHaveTextContent('SO-2');
+    expect(screen.queryByText('All shipped')).not.toBeInTheDocument();
+  });
+
   /**
    * How much has come or gone (#605; ADR-093's R25): beside Status on a
    * confirmed row, in its direction's words, never in place of the status

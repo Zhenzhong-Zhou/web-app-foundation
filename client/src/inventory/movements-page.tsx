@@ -43,6 +43,7 @@ import { SortHeader } from '../components/sort-header';
 import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import { withQuery } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import { withInstants } from '../lib/date-range';
 import { formatDay, itemName } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
@@ -284,18 +285,20 @@ export function MovementsPage() {
         : null,
     ).data?.supplierReturn.number ?? null;
   const returnNumber = listedReturn ?? readReturn;
-  const listedRecord =
-    rows?.find(
-      (row) =>
-        row.document?.kind === 'lentRecord' && row.document.id === lentRecordId,
-    )?.document?.number ?? null;
+  // A record's own move names it, and so does a sale reported from it,
+  // whose rows' document is the sale (CS28a): a period with only those
+  // still names the record by its kind (review 6). Read when no row does.
+  const listedRecord = listedRecordOf(rows, lentRecordId);
   const readRecord =
     useResource<LentRecordEnvelope>(
-      lentRecordId && rows?.length === 0
+      lentRecordId && rows && !listedRecord
         ? `/lent-records/${lentRecordId}`
         : null,
-    ).data?.lentRecord.number ?? null;
-  const recordNumber = listedRecord ?? readRecord;
+    ).data?.lentRecord ?? null;
+  const recordNumber = listedRecord?.number ?? readRecord?.number ?? null;
+  // The chip names a consignment record by its kind (ADR-099, amended).
+  const recordConsigned =
+    (listedRecord?.kind ?? readRecord?.kind) === 'consignment';
   // A code the picker does not list, an archived one opened from Where
   // it stands, named from its rows (review 32), and kept while a filter
   // added after leaves none to name it.
@@ -634,13 +637,21 @@ export function MovementsPage() {
           },
           lentRecordId !== '' && {
             id: 'lentRecord',
-            label: intl.formatMessage(
-              {
-                id: 'inventory.movements.lentRecordChip',
-                defaultMessage: 'Lent record: {number}',
-              },
-              { number: recordNumber ?? '…' },
-            ),
+            label: recordConsigned
+              ? intl.formatMessage(
+                  {
+                    id: 'inventory.movements.consignmentRecordChip',
+                    defaultMessage: 'Consignment record: {number}',
+                  },
+                  { number: recordNumber ?? '…' },
+                )
+              : intl.formatMessage(
+                  {
+                    id: 'inventory.movements.lentRecordChip',
+                    defaultMessage: 'Lent record: {number}',
+                  },
+                  { number: recordNumber ?? '…' },
+                ),
             onRemove: () => setFilters({ lentRecordId: '' }),
           },
           reason !== '' && {
@@ -964,4 +975,21 @@ function Period({
       ))}
     </Stack>
   );
+}
+
+/** The record's number and kind, as a listed row names it (review 6). */
+function listedRecordOf(
+  rows: readonly Movement[] | null | undefined,
+  lentRecordId: string,
+): { number: string | null; kind: LentRecordKind | null } | null {
+  if (!rows || !lentRecordId) return null;
+  for (const { document } of rows) {
+    if (document?.kind === 'lentRecord' && document.id === lentRecordId) {
+      return { number: document.number, kind: document.lentKind };
+    }
+    if (document?.reportedFrom?.lentRecordId === lentRecordId) {
+      return document.reportedFrom;
+    }
+  }
+  return null;
 }

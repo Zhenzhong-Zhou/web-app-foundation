@@ -236,16 +236,20 @@ leave how it matches to this file. How this file is kept is in the
   FOC-2609-01 do, are a row each, each saying its kind. The
   server looks for close matches only while the whole search has found
   fewer than five records, so a search that fills the lookup asks for
-  none. A close match is looked
-  for in an order's number, reference and partner's name, an item's SKU
-  and its product's own name, a partner's name, and the other kinds'
-  number, reference or code; not in a translation, a variant's name, a
-  pinyin, a lot's supplier's lot, or a partner's code or tax ID. A list or
-  a picker never adds close matches.
+  none, and none when it has found any numbered record by its whole
+  number, its case aside, such as an order's, a lot's or a lent
+  record's of either kind: a number typed whole is what was meant
+  (#884). A close match is looked for in an order's number, reference
+  and partner's name, an item's SKU and its product's own name, a
+  partner's name, and the other kinds' number, reference or code; not in
+  a translation, a variant's name, a pinyin, a lot's supplier's lot, or
+  a partner's code or tax ID. A list or a picker never adds close
+  matches.
   [ADR-056](../adr/0056-search.md#decision--matching) ·
   [ADR-056, amended again](../adr/0056-search.md#amendment-november-2026--the-top-bars-close-matches-only-when-nothing-matches-and-a-lots-former-code-adr-094s-amendment-654-665) ·
   [test](../../server/test/lookup.e2e-spec.ts) "forgives a typo with a close match, after any exact one" ·
   [test](../../server/test/lookup.e2e-spec.ts) "adds no close match once five records match as typed (#308’s 12)" ·
+  [test](../../server/test/lookup.e2e-spec.ts) "sends no close pass when a record of a series is found by its whole number, its case aside, an order, a lot, a loan or a consignment record; a near miss still finds its close match (#884)" ·
   [test](../../client/src/search/lookup-box.test.tsx) "shows only what matches as typed when anything does" ·
   [test](../../client/src/search/lookup-box.test.tsx) "shows the close matches under one heading only when nothing matches as typed, each saying its kind, with no Show all" ·
   [test](../../client/src/search/lookup-box.test.tsx) "shows a lot and a production run with one code under Close matches, each saying its kind, keyed apart" ·
@@ -288,10 +292,14 @@ leave how it matches to this file. How this file is kept is in the
   the same search:** Orders, Invoices, Credit notes, Inventory for lots,
   Items for items, Partners, Production and Returns, and Lent and
   borrowed for a lent record, on its Borrowed tab for a borrowed one.
+  Lent records found of both kinds end with a Show all each: a loan's
+  opens the Lent tab, a consignment record's On consignment.
   Close matches offer none, since the list finds only what matches as
   typed.
   [ADR-056](../adr/0056-search.md#decision--order-of-results) ·
   [test](../../client/src/search/lookup-kinds.test.ts) "opens its own page, and Show all in Lent and borrowed, Lent, with the search (ADR-099, R8)" ·
+  [test](../../client/src/search/lookup-kinds.test.ts) "opens Show all in On consignment for a consignment record, by its kind (ADR-099, amended, R9)" ·
+  [test](../../client/src/search/lookup-box.test.tsx) "words a consignment record by its kind, On consignment, a Show all for each kind found, each opening its own tab (ADR-099, amended, R9)" ·
   [test](../../client/src/search/lookup-kinds.test.ts) "opens its own page, and Show all in Lent and borrowed, Borrowed, with the search (ADR-099, R7, R8)" ·
   [test](../../client/src/products/products-page.test.tsx) "follows the address while open, and writes what is typed there without adding to the history" ·
   [test](../../client/src/products/products-page.test.tsx) "asks with the address’s search, and lists the answer in its order" ·
@@ -490,9 +498,10 @@ leave how it matches to this file. How this file is kept is in the
   found by their number or the supplier's own, the supplier and where it
   stands on their second line, "Pacific Extracts · Waiting for the
   supplier"; lent records with See what is on hand and where, found by
-  their number or the holder's own, such as a repair shop's ticket, the
-  holder and where it stands on their second line, "Acme Retail · Lent",
-  a partner or our own people's words; and borrowed records with See
+  their number, LN- or CSG-, or the holder's own, such as a repair
+  shop's ticket, the holder and where it stands on their second line,
+  "Acme Retail · Lent", a partner or our own people's words, and a
+  consignment record "Kerrisdale Natural Health · On consignment"; and borrowed records with See
   what is on hand and where, found by their number or the owner's own,
   the owner and where it stands on their second line, a status this
   build does not know saying nothing. A

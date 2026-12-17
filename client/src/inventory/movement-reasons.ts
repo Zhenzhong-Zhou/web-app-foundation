@@ -129,6 +129,12 @@ const DETAILS = defineMessages({
   // A lent record's moves (ADR-099, R10): "Moved: lent", "Moved: taken
   // back", and each undo, the record named beside them.
   lent: { id: 'inventory.detail.lent', defaultMessage: 'Lent' },
+  // A hand-over to a store, worded by its record's kind on the server
+  // (ADR-099, amended, CS4a): "Moved: on consignment".
+  on_consignment: {
+    id: 'inventory.detail.onConsignment',
+    defaultMessage: 'On consignment',
+  },
   taken_back: {
     id: 'inventory.detail.takenBack',
     defaultMessage: 'Taken back',

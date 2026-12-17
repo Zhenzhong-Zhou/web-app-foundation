@@ -26,6 +26,7 @@ import type {
   ReturnAuthorizationLine,
   ReturnAuthorizationPage,
   ReturnAuthorizationSummary,
+  ReturnToStore,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { ExpiryChip } from '../components/expiry-chip';
@@ -59,6 +60,13 @@ function isNothing(quantity: string | undefined): boolean {
  * apart from nothing chosen yet, which several open ones leave (#671's 2).
  */
 const NO_RMA = 'none';
+
+/**
+ * Put it in's choice for the store's place (ADR-099, amended, CE6): never
+ * a place's id, since the return names the record and the server finds
+ * the place from it.
+ */
+const TO_STORE = 'store';
 
 /**
  * A line's part of the return: an untracked line's quantity (ADR-043); a
@@ -97,11 +105,17 @@ type ReturnLinePayload = {
  * After the box that brings the last of an RMA's goods back, the message
  * says so and links to it, where crediting or closing waits (#671's 7),
  * with no link where the RMA's own page is already open (`onRmaPage`).
+ *
+ * A sale a store reported from a consignment record still open offers the
+ * store as Put it in's last choice (ADR-099, amended, CE6, CE13): chosen,
+ * the return names the record, never the store's place, and the record's
+ * Sold falls as Still with them rises.
  */
 export function ReturnOrderDialog({
   open,
   orderId,
   locations,
+  returnToStore = null,
   canSeeRmas,
   rmaId: chosenFirst,
   onRmaPage = false,
@@ -112,6 +126,8 @@ export function ReturnOrderDialog({
   orderId: string;
   /** All leaves, unavailable ones included: that is where returns belong. */
   locations: Location[];
+  /** The store, on its record still open, as the sale's read has it (CE6). */
+  returnToStore?: ReturnToStore | null;
   /** return_authorizations.view: whether to offer the RMA picker at all. */
   canSeeRmas: boolean;
   /** The RMA chosen from the start, its own page's (#671's 5). */
@@ -331,7 +347,9 @@ export function ReturnOrderDialog({
       await api(`/orders/${orderId}/returns`, {
         method: 'POST',
         body: JSON.stringify({
-          toLocationId,
+          ...(toLocationId === TO_STORE && returnToStore
+            ? { lentRecordId: returnToStore.lentRecordId }
+            : { toLocationId }),
           returnAuthorizationId: against,
           reason,
           note: note.trim() || undefined,
@@ -413,6 +431,21 @@ export function ReturnOrderDialog({
                         )}
                   </MenuItem>
                 ))}
+                {returnToStore && (
+                  <MenuItem value={TO_STORE}>
+                    {intl.formatMessage(
+                      {
+                        id: 'orders.return.withStore',
+                        defaultMessage:
+                          'With {store} (consignment record {number})',
+                      },
+                      {
+                        store: returnToStore.storeName,
+                        number: returnToStore.number,
+                      },
+                    )}
+                  </MenuItem>
+                )}
               </TextField>
 
               <TextField

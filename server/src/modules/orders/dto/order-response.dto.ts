@@ -2,12 +2,14 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import {
   type InvoiceStatus,
+  type LentRecordKind,
   LOT_EXPIRIES,
   type LotExpiry,
   type OrderDirection,
   type OrderStatus,
   type ProductType,
 } from '../../../database/schema';
+import type { ReturnToStore } from '../../loans/dto/report-sold-response.dto';
 import type { ChosenSite } from '../../locations/dto/location-response.dto';
 import type { OrderFulfillment } from '../order-fulfillment';
 import type { PickList } from './pick-list-response.dto';
@@ -42,6 +44,12 @@ export class OrderSummary {
    * status. Beside Status, never instead of it (ADR-027).
    */
   fulfillment!: OrderFulfillment | null;
+  /**
+   * The kind of record a report made this sale from (ADR-099, amended,
+   * R9, CQ6a), so its chip reads sold at the store or by the holder in
+   * place of All shipped (review 18); null for any other order.
+   */
+  reportedKind!: LentRecordKind | null;
 }
 
 /** GET /orders: one page, newest first or sorted (ADR-057). */
@@ -177,6 +185,16 @@ export class OrderDocuments {
   creditNotes!: OrderCreditRow[];
 }
 
+/**
+ * The record a sale was reported from (ADR-099, amended): a consignment
+ * record, or a loan a partner holds (CQ6a), which its line words by kind.
+ */
+export class OrderReportedFrom {
+  lentRecordId!: string;
+  number!: string;
+  kind!: LentRecordKind;
+}
+
 export class OrderDetail {
   id!: string;
   /** Ours, SO- or PO- (ADR-071); `reference` is theirs. */
@@ -191,6 +209,18 @@ export class OrderDetail {
   fulfillment!: OrderFulfillment | null;
   /** Set when this order was raised by duplicating another (ADR-031). */
   duplicatedFromId!: string | null;
+  /**
+   * The record a report made this sale from, a consignment record's or a
+   * loan's, its line on the sale's page (ADR-099, amended, R9, CQ6a); null
+   * for any other order.
+   */
+  reportedFrom!: OrderReportedFrom | null;
+  /**
+   * Where Take a return may put the goods back: the store, on the record
+   * above while it is open (ADR-099, amended, CE6, CE13); null for any
+   * other sale, and once that record is closed.
+   */
+  returnToStore!: ReturnToStore | null;
   status!: OrderStatus;
   reference!: string | null;
   expectedAt!: string | null;

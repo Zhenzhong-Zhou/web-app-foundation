@@ -37,6 +37,15 @@ describe('where a lent record opens', () => {
       '/lent-records?search=LN-000001',
     );
   });
+
+  it('opens Show all in On consignment for a consignment record, by its kind (ADR-099, amended, R9)', () => {
+    expect(listOf('lentRecord', 'CSG-000003', 'consignment')).toBe(
+      '/lent-records?tab=consignment&search=CSG-000003',
+    );
+    expect(listOf('lentRecord', 'LN-000001', 'loan')).toBe(
+      '/lent-records?search=LN-000001',
+    );
+  });
 });
 
 describe('where a borrowed record opens', () => {

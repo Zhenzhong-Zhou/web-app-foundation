@@ -141,12 +141,13 @@ export function MovementFinder({
         .join(SEPARATOR);
     }
     // Its number, its holder and where it stands, "LN-000012 · Acme
-    // Retail · Lent", as the top bar's search names it.
+    // Retail · Lent", by its kind, "CSG-000003 · Harbour Health · On
+    // consignment", as the top bar's search names it (second review 2-14).
     if (kind === 'lentRecord') {
       return [
         result.title,
         result.detail,
-        recordStatusWord('lentRecord', result.status),
+        recordStatusWord('lentRecord', result.status, result.lentKind),
       ]
         .filter(Boolean)
         .join(SEPARATOR);

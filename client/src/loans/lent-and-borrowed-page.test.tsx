@@ -2,7 +2,13 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { type ReactNode, useRef } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -22,6 +28,7 @@ import { LentAndBorrowedPage } from './lent-and-borrowed-page';
 const LATE: LentRecordSummary = {
   id: 'ln-12',
   number: 'LN-000012',
+  kind: 'loan',
   status: 'lent',
   partlyBack: true,
   partnerId: 'acme',
@@ -29,10 +36,18 @@ const LATE: LentRecordSummary = {
   whoAndWhere: null,
   purpose: 'show',
   expectedBack: '2026-12-06',
+  sentOn: null,
   daysLate: 3,
   dayMoves: 2,
   quantities: [
-    { unitOfMeasure: 'each', quantity: '13.0000', stillWithThem: '5.0000' },
+    {
+      unitOfMeasure: 'each',
+      quantity: '13.0000',
+      handedOver: '5.0000',
+      sold: '0.0000',
+      back: '0.0000',
+      stillWithThem: '5.0000',
+    },
   ],
   lineCount: 2,
   raisedOn: '2026-11-28',
@@ -54,9 +69,42 @@ const TO_HAND_OVER: LentRecordSummary = {
   daysLate: null,
   dayMoves: 0,
   quantities: [
-    { unitOfMeasure: 'each', quantity: '8.0000', stillWithThem: '0.0000' },
+    {
+      unitOfMeasure: 'each',
+      quantity: '8.0000',
+      handedOver: '0.0000',
+      sold: '0.0000',
+      back: '0.0000',
+      stillWithThem: '0.0000',
+    },
   ],
   lineCount: 1,
+};
+
+/** On consignment's first row (board 2's ①): partly sold, 14 days late. */
+const CONSIGNED: LentRecordSummary = {
+  ...LATE,
+  id: 'csg-3',
+  number: 'CSG-000003',
+  kind: 'consignment',
+  partlyBack: false,
+  partnerName: 'Harbour Health',
+  purpose: null,
+  expectedBack: '2026-12-01',
+  sentOn: '2026-11-02',
+  daysLate: 14,
+  dayMoves: 0,
+  quantities: [
+    {
+      unitOfMeasure: 'each',
+      quantity: '48.0000',
+      handedOver: '48.0000',
+      sold: '30.0000',
+      back: '0.0000',
+      stillWithThem: '18.0000',
+    },
+  ],
+  lineCount: 3,
 };
 
 const COUNTS: LentRecordCounts = {
@@ -120,6 +168,12 @@ function answer(
   return asked;
 }
 
+/** A record's page in the tests: only its way back. */
+function BackButton() {
+  const navigate = useNavigate();
+  return <button onClick={() => void navigate(-1)}>Back</button>;
+}
+
 /** The address as the page last wrote it. */
 function Address() {
   const { search } = useLocation();
@@ -142,6 +196,8 @@ function renderAt(address: string, permissions = ['stock.view'], help = false) {
   return renderWithAuth(
     <MemoryRouter initialEntries={[address]}>
       <Routes>
+        {/* A record's page, left by Back, to come back to the list. */}
+        <Route path="/lent-records/:id" element={<BackButton />} />
         <Route
           path="/lent-records"
           element={
@@ -246,7 +302,9 @@ describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
       screen.getByRole('button', { name: 'Late · 1 record' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Lent · 1 record' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Out now · 1 record' }),
+    );
     await waitFor(() =>
       expect(asked.at(-1)!.searchParams.get('status')).toBe('lent'),
     );
@@ -299,7 +357,7 @@ describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
     expect(asked.at(-1)!.searchParams.get('partnerId')).toBe(partnerId);
     expect(asked.at(-1)!.searchParams.get('status')).toBe('lent');
     expect(
-      screen.getByRole('button', { name: 'Lent · 1 record' }),
+      screen.getByRole('button', { name: 'Out now · 1 record' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(chip);
@@ -367,7 +425,7 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
       'no',
     );
     const row = number.closest('tr')!;
-    expect(screen.getByRole('tab', { name: 'Borrowed' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: /^Borrowed/ })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -409,7 +467,7 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
     renderAt('/lent-records?status=lent&from=2026-11-01');
 
     await screen.findByRole('link', { name: 'LN-000012' });
-    await user.click(screen.getByRole('tab', { name: 'Borrowed' }));
+    await user.click(screen.getByRole('tab', { name: /^Borrowed/ }));
 
     expect(
       await screen.findByRole('link', { name: 'BW-000003' }),
@@ -505,6 +563,205 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
   });
 });
 
+describe('Lent and borrowed, On consignment (ADR-099, amended, R9)', () => {
+  beforeEach(() => setOrganizationTimeZone('America/Vancouver'));
+
+  // Review 50, words ㊲ and ㊳: the quick filter says what it counts,
+  // the goods out now, so its count is not read as the tab's open
+  // records; the record's status keeps its word.
+  it('names the quick filter for goods out With a store now on On consignment, Out now on Lent, the status still On consignment', async () => {
+    answer([CONSIGNED], { ...COUNTS, lent: 2 });
+    const { unmount } = renderAt('/lent-records?tab=consignment');
+    expect(
+      await screen.findByRole('button', {
+        name: 'With a store now · 2 records',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /^On consignment · / }),
+    ).toBeNull();
+    const table = screen.getByRole('table', { name: 'Consignment records' });
+    expect(within(table).getByText('On consignment')).toBeVisible();
+    unmount();
+
+    answer();
+    renderAt('/lent-records');
+    expect(
+      await screen.findByRole('button', { name: /^Out now · / }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Lent · / })).toBeNull();
+  });
+
+  // Review 23: the tab's total in its own words.
+  it('shows the tab’s total as Value on consignment, at cost, of what is still with the stores', async () => {
+    server.use(
+      http.get('/api/v1/lent-records', () =>
+        HttpResponse.json({
+          entries: [CONSIGNED],
+          nextCursor: null,
+          counts: COUNTS,
+          valueLent: { currency: 'CAD', amount: '412.00', provisional: false },
+        }),
+      ),
+    );
+    renderAt('/lent-records?tab=consignment', ['stock.view', 'costs.view']);
+    expect(
+      await screen.findByText(
+        'Value on consignment, at cost, of what is still with the stores on every record listed:',
+        { exact: false },
+      ),
+    ).toHaveTextContent('CA$412.00');
+    expect(screen.queryByText(/Value lent, at cost/)).not.toBeInTheDocument();
+  });
+
+  it('lists its kind alone, each with Sent on, Sent, Sold, Back, Still with them, the next report due and On consignment, its export by its kind', async () => {
+    const asked = answer([CONSIGNED]);
+    renderAt('/lent-records?tab=consignment', ['stock.view', 'stock.move']);
+
+    const number = await screen.findByRole('link', { name: 'CSG-000003' });
+    expect(asked.at(-1)!.searchParams.get('kind')).toBe('consignment');
+    const table = screen.getByRole('table', { name: 'Consignment records' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Number',
+      'Held by',
+      'Sent on',
+      'Sent',
+      'Sold',
+      'Back',
+      'Still with them',
+      'Next report due',
+      'Status',
+    ]);
+    const row = number.closest('tr')!;
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'CSG-000003',
+      'Harbour Health',
+      'Nov 2, 2026',
+      '48 each, 3 items',
+      '30 each',
+      '0 each',
+      '18 each',
+      'Dec 1, 202614 days late',
+      'On consignment',
+    ]);
+    expect(
+      screen.getByRole('button', { name: 'Due within 7 days · 0 records' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Consign…' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Lend…' })).toBeNull();
+    expect(
+      screen.getByRole('tab', { name: /^On consignment/ }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('sorts by the day sent, the longest at the store first, then the latest, and keeps it in the address (CE12)', async () => {
+    const user = userEvent.setup();
+    const asked = answer([CONSIGNED]);
+    renderAt('/lent-records?tab=consignment');
+
+    await screen.findByRole('link', { name: 'CSG-000003' });
+    expect(asked.at(-1)!.searchParams.get('sort')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Sent on' }));
+    await waitFor(() =>
+      expect(asked.at(-1)!.searchParams.get('sort')).toBe('sentOn'),
+    );
+    expect(screen.getByTestId('address').textContent).toBe(
+      '?tab=consignment&sort=sentOn&order=asc',
+    );
+    await user.click(screen.getByRole('button', { name: 'Sent on' }));
+    await waitFor(() =>
+      expect(asked.at(-1)!.searchParams.get('sort')).toBe('-sentOn'),
+    );
+  });
+
+  it('opens Help at goods on consignment from the tab with none (R12)', async () => {
+    const user = userEvent.setup();
+    answer([], { ...COUNTS, late: 0, toHandOver: 0, lent: 0, all: 0 });
+    renderAt('/lent-records?tab=consignment', ['stock.view'], true);
+
+    const empty = (
+      await screen.findByText(/^Goods at a store stay yours until the store/)
+    ).closest('div');
+    expect(empty).not.toBeNull();
+    await user.click(
+      within(empty!).getByRole('button', { name: 'Learn more' }),
+    );
+
+    const help = screen.getByRole('complementary', { name: 'Help' });
+    expect(
+      await within(help).findByRole('heading', {
+        level: 3,
+        name: 'Goods on consignment',
+      }),
+    ).toBeVisible();
+  });
+
+  it('says what consignment is while there is none, and offers Consign…, which opens with Held by and no why', async () => {
+    const user = userEvent.setup();
+    answer([], { ...COUNTS, late: 0, toHandOver: 0, lent: 0, all: 0 });
+    renderAt('/lent-records?tab=consignment', ['stock.view', 'stock.move']);
+
+    const empty = (
+      await screen.findByText(
+        'Goods at a store stay yours until the store reports them sold. Start with Consign….',
+      )
+    ).closest('div')!;
+    await user.click(within(empty).getByRole('button', { name: 'Consign…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Consign' });
+    expect(
+      within(dialog).getByRole('combobox', { name: /Held by/ }),
+    ).toHaveFocus();
+    expect(within(dialog).queryByRole('combobox', { name: /Why/ })).toBeNull();
+  });
+
+  it('names each tab with its open records, read aloud as what it counts (CS11a; words.md’s ⑧)', async () => {
+    answer();
+    server.use(
+      http.get('/api/v1/lent-records/tab-counts', () =>
+        HttpResponse.json({ lent: 12, consignment: 1, borrowed: 3 }),
+      ),
+    );
+    renderAt('/lent-records');
+
+    expect(
+      await screen.findByRole('tab', { name: 'Lent, 12 open' }),
+    ).toHaveTextContent('Lent 12');
+    expect(screen.getByRole('tab', { name: 'Borrowed, 3 open' })).toBeVisible();
+    expect(
+      screen.getByRole('tab', { name: 'On consignment, 1 open' }),
+    ).toHaveTextContent('On consignment 1');
+  });
+
+  it('reads the counts again on the way back from a record, so a save there shows with no reload (CS11a)', async () => {
+    const user = userEvent.setup();
+    answer([CONSIGNED]);
+    let open = 1;
+    server.use(
+      http.get('/api/v1/lent-records/tab-counts', () =>
+        HttpResponse.json({ lent: 0, consignment: open, borrowed: 0 }),
+      ),
+    );
+    renderAt('/lent-records?tab=consignment');
+
+    await screen.findByRole('tab', { name: 'On consignment, 1 open' });
+    await user.click(screen.getByRole('link', { name: 'CSG-000003' }));
+    // Its record closed by a report on its page.
+    open = 0;
+    await user.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(
+      await screen.findByRole('tab', { name: 'On consignment, 0 open' }),
+    ).toBeVisible();
+  });
+});
+
 describe('Lent and borrowed on a phone (ADR-099, R8)', () => {
   beforeEach(() => {
     setOrganizationTimeZone('America/Vancouver');
@@ -534,5 +791,19 @@ describe('Lent and borrowed on a phone (ADR-099, R8)', () => {
     expect(within(card).getByText('5 each, 2 items')).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Filters' })).toBeVisible();
+  });
+  it('draws a consignment record as a card: its number, holder, Sent on, Still with them and the next report due', async () => {
+    answer([CONSIGNED]);
+    renderAt('/lent-records?tab=consignment');
+
+    const card = (
+      await screen.findByRole('link', { name: 'CSG-000003' })
+    ).closest('li')!;
+    expect(card).toHaveTextContent('Harbour Health');
+    expect(within(card).getByText('Sent on')).toBeVisible();
+    expect(within(card).getByText('Nov 2, 2026')).toBeVisible();
+    expect(within(card).getByText('Next report due')).toBeVisible();
+    expect(within(card).getByText('14 days late')).toBeVisible();
+    expect(within(card).queryByText('Why')).toBeNull();
   });
 });

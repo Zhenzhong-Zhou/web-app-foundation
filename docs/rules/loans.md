@@ -7,7 +7,8 @@ come back is written off, its day expected back moved, its late and
 Lent and borrowed's list with its filters, count and export, the paper
 that travels with the goods, a borrowed record kept outside stock with
 its give-backs, its corrections and its own paper, and a partner's page
-listing its records, as ADR-099's branch built them.
+listing its records, as ADR-099's branch built them; and a consignment
+record, a lent record's second kind, as its second amendment builds it.
 The place that stands for whoever holds the goods, and how Stock,
 Movements and a lot's trace read goods lent, stay in
 [Stock's file](stock.md#a-place-that-stands-for-whoever-holds-goods).
@@ -89,10 +90,14 @@ kept is in the [README](README.md).
   "You can’t see customers and suppliers. Someone who can see them can
   raise this, or choose Our own people." in place of "No matching
   partners", Our own people still there to choose; Record borrowed's
-  ends after "raise this", having no Our own people.
+  ends after "raise this", having no Our own people, and Consign…'s Held
+  by says "You can’t see customers and suppliers, so you can’t choose a
+  store. Someone who can see them can raise this.", a store being a
+  partner.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "refuses a missing holder, a day already past and an item twice at their fields, nothing sent (R2)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "says who can raise it where the partners are refused, Our own people still there to choose (review 36)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says on Consign…’s Held by, where the partners are refused, that no store can be chosen and who can raise it, never Our own people" ·
   [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "says who can record it where the partners are refused (review 36)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "raises items and quantities with the holder, why and the day, more than is free one amber line that does not stop it, and opens the record (R2)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "offers none of them to a role without stock.move, and says whom to ask (#851)"
@@ -144,6 +149,467 @@ kept is in the [README](README.md).
   one, stock.move.** No permission of its own.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)"
+
+## A consignment record, raised and handed over
+
+- **A consignment record is a second kind of lent record, given at the
+  raise and never changed:** goods at a store that stay the
+  organization's until the store reports them sold. It is held by a
+  partner, the store, never by our own people, and asks no why; its
+  day is the store's next report. It takes the next number of a series
+  of its own, CSG- and six digits by default, never starting again, and
+  a loan raised beside it keeps LN-. It moves nothing, and is changed
+  and cancelled as a lent record is, while it is to hand over. Every
+  message it shows, its screens' and the server's refusals, takes its
+  word from its kind: 寄售单 and 交出 in 中文, never 借出单 or 借出, and
+  never "lend" in English; a loan keeps its words. Outside a record's
+  own screens, where a message may name records of either kind, such
+  as Inventory's lots button, a lot's trace, Start tracking lots, Move
+  to another lot and Report sold's same-number line, a record is named
+  by its number alone, CSG-000002 or LN-000012, never 寄售单 or 借出单
+  before it, and 单据 where no number is shown; a record that does not
+  exist is "No such record", 没有这张单据 (second review 2-4 and 2-15).
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-december-2026--a-series-for-consignment-records-adr-099) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "raises a consignment record numbered CSG-, held by a store, with no why, nothing moved; changes and cancels it; a loan keeps LN- (R2)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "words its refusals in 中文 by its kind, never 借出: an item twice, a hand-over and a change of a cancelled record, and Move to another lot at the store’s place by the record’s number alone; a loan keeps 借出单 (the board’s part ⑨; second review 2-15)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "never says 借出 in 中文 on a consignment record’s page, its Hand over or its Cancel" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "names a consignment record’s lots by its number alone in 中文, never 借出" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names a consignment record’s holder and contact in Chinese by its number alone, never 借出" ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
+  MC-4701
+- **Refused, each saying what to do:** a consignment record held by our
+  own people, at the raise or by a change; a retired partner, "nothing
+  new can go to them on consignment"; an item twice; a day already
+  past; a why sent for it. A loan sent with no why is refused, "Choose
+  why the goods go." Nothing is saved, and no number is taken.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "refuses a consignment record with no store, a retired one, an item twice, a day already past or a why, each saying what to do, and takes no number (R2)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "asks a loan its why, and keeps Raise and hand over now a loan’s (R2, G3)"
+- **Raise and hand over now stays a loan's.** A consignment record is
+  raised, then handed over from its page; one sent to Raise and hand
+  over now is refused before anything is read, saying so.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "asks a loan its why, and keeps Raise and hand over now a loan’s (R2, G3)"
+- **Hand over is the lent record's, its lots held to the store's
+  minimum days left, never to the record's day.** For a consignment
+  record the proposal and Take from's places leave out a lot with fewer
+  days left than the store asks, the test a sale's Ship applies to the
+  same customer, and an expired lot always; where the store asks none,
+  only the expired. Such a lot goes by hand only; a line it leaves short
+  is refused, "{sku}: only {count} of {quantity} have the {days} days
+  left the store needs. Choose the other {rest} by hand if the store
+  agrees." Hand over names each lot left out for the store above the
+  proposal, "Not proposed: {lot} has {left} days left, fewer than the
+  {days} the store needs.", marks it in the table by hand as soon as it
+  is listed, and once one is chosen says "… Check with the store, or
+  with whoever deals with it, before you hand it over. History and the
+  paper will say so." A loan to the same store is held to its own day. On hand and
+  Stock value stay to the cent, Usable falls by what left, and Undo
+  hand-over puts it back, as for a loan.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--lots-by-the-stores-minimum-days-left-ce9) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "hands a consignment record over by the store’s minimum days left, not by its day: a lot with fewer is by hand only, an expired lot always left out; a loan to the same store by its day (R3, CE9)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "leaves out only the expired lot where the store asks no minimum (R3, CE9)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under Take from what the store needs, never “due back”, the line short in its days, and above the proposal the lot left out with its days (words ⑤ and ㉞)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "marks a lot with too few days left for the store as soon as it is listed by hand, and once chosen says to check with the store first (words ㉟; review 48)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "keeps goods handed over to a store the organization’s: On hand and Stock value unchanged to the cent, Usable lower by what left; Undo hand-over puts them back (R1, R3)" ·
+  [test](../../server/test/lent-hand-over-places-generated.e2e-spec.ts) "gives at each place what the proposal there hands over, what it lists by hand and whether any of it is within reach, and lists every place of our own that holds some, over generated places, lots, holds and lines asked for (R3)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment)
+- **A hand-over under the store's minimum is kept by the application,
+  nothing typed.** A consignment record's hand-over keeps the store's
+  minimum days left in force that day, none where it asks none; the
+  lots under it follow from their expiry and the hand-over's day. Its
+  History line names them, "D3-C07 under the store's 120 days", the
+  paper prints "Under your 120 days" under such a lot's expiry, so the
+  store's signature under Received by covers it, and the audit row
+  carries the lots and the days, never a sentence. A later change of the
+  store's minimum changes none of it; Undo hand-over takes it away with
+  the hand-over.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--lots-by-the-stores-minimum-days-left-ce9) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "keeps the store’s minimum days left in force at the hand-over, and which lots left under it, for History, the paper and the audit row: a lot under it and one above; the minimum changed after, nothing changes; a store with none keeps none; Undo hand-over takes it away (CS29a)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints the days beside that lot alone, in each language" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "names in History the lots handed over under the store’s days, by the days kept with the hand-over; none where no lot was under them (CS29a; words.md’s ⑪)" ·
+  MC-4727
+- **Every read of Lent keeps to loans,** by one condition: the Lent
+  tab, its counts, its quick filters and its export, a partner's Lent
+  to them, Home's Lent tile and its late, the bell's late notice and
+  Reorder's first day back. A consignment record in any state, late
+  too, changes none of them. The walk of every record and the refusal
+  to retire a partner that holds goods count both kinds.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "keeps every read of Lent to loans: a consignment record in each state, late too, beside a late loan, changes none of them (CS2a)"
+
+## A consignment record, reported sold
+
+- **Report sold is a consignment record's, and a loan's a partner
+  holds,** while it is on consignment or lent: what the store says it
+  sold, or what the partner kept and pays for, line by line, with a
+  report number and the day the report sold through. One save makes a
+  confirmed sale to the partner at the prices given, its one shipment,
+  whole, out of the partner's place, its draft invoice, and the record's
+  Sold; at none still with the partner the record closes itself. No pick
+  list is asked for, whatever the organization's choice. A loan our own
+  people hold, a record to hand over, a closed and a cancelled one are
+  refused, saying why.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [ADR-097, amended](../adr/0097-expired-lots-and-the-pick-list.md#amendment-december-2026--a-sale-reported-from-a-store-asks-for-no-pick-list-adr-099) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
+- **On a loan a partner holds, Report sold is under More,** for whoever
+  may report sold, with no line saying whom to ask; the same dialog
+  without Next report due: a report never moves the day a loan
+  is expected back, and one that sends it is refused, "A loan’s day back
+  is not moved by a report. Leave Next report due out, and use Move the
+  day… instead.", nothing written. Its lines read Sold once any is, its
+  sales are listed under Sales reported, its paper prints Sold beside
+  Back, and the sale's page names the lent record. Its audit rows carry
+  no kind, as a loan's never do. A customer's return on such a sale
+  comes back to a shelf of ours: the partner's place is offered only on
+  a consignment record.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r15-cd1a-cd2a) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the same sale, shipment and draft invoice as a store’s report, from the partner’s place: Sold rises and Still with them falls on the loan, the books to the cent, the walk agreeing; the sale names the loan by its kind; its void puts the goods back and opens a loan it closed, Lent" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses a next report due sent for a loan, whose day a report never moves, nothing written" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, Sold beside them once the partner buys some (CQ6a), and a cancelled one as cancelled (R9, E5)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers Report sold… under More, after Close, never as a button; its dialog has no Next report due, the save sends no day, and the page lands at its title" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers no Report sold… on a loan our own people hold, nor to a role that may not make and ship a sale, and no line about it" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "reads Sold beside Lent once the partner bought some, and lists the sale under Sales reported; a loan with none sold has no Sold" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
+- **Still with them is what left less what is back, closed and sold,**
+  worked out by the server in one place; a sale whose shipment is
+  voided counts as none sold. Each line's price is proposed from the
+  store's list, as New order proposes it, an item not on it left blank;
+  the read says whether a list applies to the store, its own or the
+  organization's default, so the dialog says prices come from "the
+  price list that applies to this store" (to "this holder" on a loan)
+  or "No price list applies to {store}, so type each price.", and the
+  record's lots at the
+  store are taken earliest expiry first, or as chosen by hand; a lot
+  that has expired is taken all the same, and the answer names it.
+  Start tracking lots writes its start lot onto what was sold with no
+  lot, as onto what left, so the figures still add up.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the start lot onto what a store reported sold when an item’s lot tracking starts, so the walk still agrees, and a void after it comes back into the lot (S2a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes the record’s lots at the store earliest expiry first, an expired one all the same, and says so; lots chosen by hand are taken as chosen (R4, CE4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "proposes each line’s price from the store’s list, as New order does, in its currency (R4, CQ3a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a price list applies when the store has its own, even one with none of the record’s items (review 51; second review 2-8)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a price list applies when only the organization’s default list does (second review 2-8)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says no price list applies when the store has none and the organization no default (review 51; second review 2-8)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says that no price list applies to the store, so each price is typed"
+- **Refused at its line, nothing written:** a line sent twice; a line
+  with no price, "Give {sku} a price: a sale is priced before it is
+  confirmed. Zero is a price."; a price with no currency; lots by hand
+  that do not add up to the line, or are not the record's at the store;
+  and more than is with the store, of a line or a lot, "Only {count}
+  of {sku} are with {store}." A line not on the record is refused
+  above the lines. A record with nothing to report, to hand over,
+  closed or cancelled, is refused, "{number} has not been handed over
+  yet, so the store has nothing of it to sell. Hand it over first.",
+  where a loan's says the holder. Sales up to later than today is
+  refused, "Choose the last day the store's report covers: today or an
+  earlier day.", on a loan "the holder's report", and so are the field's
+  label, Holder's report no., and its hint there (second review 2-9).
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a loan our own people hold, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses lots by hand that do not add up to the line, or that are more of a lot than is with the store, at its line (R4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says “the holder”, never “the store”, when a loan has nothing to report sold: one to hand over, one closed (review 19)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says “the holder” when a loan’s Sales up to is later than today, and the Activity log names the report number Report no. on either kind (second review 2-9; words Ⓔ, Ⓕ)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says “the holder” on a loan: the report number’s label, the hint under Sales up to, and its two refusals"
+- **The draft invoice is made only for a member who may create
+  invoices,** of exactly what was reported, at the prices given, with no
+  tax code; nothing is issued. Anyone else who may report sold gets the
+  sale and its shipment alone: Report sold's read and its answer name
+  up to three members who may, those who joined first first, and Sales
+  reported reads Still to make where the invoice is. Whatever the draft
+  refuses refuses the whole report, in the invoice's words, and nothing
+  of it is kept.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "says Still to make for a reported sale with no invoice yet, and — for a voided one"
+- **A report number recorded before for the store is said, never
+  refused:** Report sold's read names the day it was recorded, its sale
+  and its record, on any of the store's records, while that sale's
+  shipment stands; one voided is not said. Numbers match whatever their
+  case and outer spaces, and each is kept as typed. Up to three earlier
+  sales are named, this record's own first however many of the store's
+  other records came before, then how many more; one on another record
+  says that is expected, since one report may cover several records
+  (CS25a). An
+  earlier sale on this same record, whatever else has the number, is
+  said alone, with this record's sales: "{reference} was already
+  recorded on this record: {sales}. Check that this is not the same
+  report typed twice."; "expected" only when every one is on another
+  record.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a report number already recorded for this store, with its day and its sale, never refusing it; a voided one is not said (CE10)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, this record’s own first, then how many more; a voided one not counted (CE10, CS25a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "names this record’s own earlier sale of a number first, however many of the store’s other records came before it, so the dialog warns of the same report typed twice (second review 2-3)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says a report number recorded before on this record in one amber line, to check it is not the same report typed twice, asked of the read as it is typed, and still saves (CE10; the table’s row 10; review 52)" ·
+  [test](../../client/e2e/consignment.spec.ts) "Report sold, a report number already recorded on this record: one amber line naming the day and the sale, saying to check it is not the same report typed twice, and Report sold still works (row 10; review 52)"
+- **A wrong report is undone by voiding its shipment,** on the sale:
+  the goods are at the store's place again at the value that left, the
+  record's Sold falls, and a record the report had closed reads On
+  consignment again. Its draft invoice is deleted first, since a void
+  is refused while an invoice stands, as every void is. Undo hand-over
+  is refused while anything is reported sold, on a loan whose partner
+  bought some too (CQ6a), and Edit keeps a line a voided sale names.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the cost, then the report, then its void" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then the cost, then its void" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then its void, then the cost" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over on a loan once its partner bought some, as on a consignment record, though the partner holds the item on a consignment record too; allows it once that sale is voided (CQ6a, review 2)" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
+- **A customer's return on a reported sale may go back to the store**
+  while its record is open: Take a return's Put it in offers the store
+  last, "With {store} (consignment record {number})", on the sale's page
+  and its RMA's. The return names the record, never the store's place,
+  which every route that takes a place still refuses; the goods land
+  there, the record's Sold falls and Still with them rises, and the
+  credit note is made as usual. Once the record is closed the store is
+  not offered and is refused, "{number} is closed, so goods sent back on
+  this sale come back to us. Choose a place of ours to put them in.":
+  the record is not opened again. A record the sale was not reported
+  from, or a place and the record both, is refused too, nothing written.
+  The sale's page never says "To send replacements, raise a new sale."
+  once something comes back: a new sale would ship from our shelves.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--returned-after-a-sale-cq5a-ce6-ce13) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes a customer’s return on a reported sale back to the store’s place, sent as the record: the record’s Sold falls and Still with them rises, the books as the ADR’s example has them, the walk agreeing; the return names the record in its row" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "offers no store once the record is closed, and refuses one sent then, nothing written; the goods then land on a shelf of ours (CE13)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a place and the record both, a record the sale was not reported from, a sale reported from none, and the store’s place by its id" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes a lot back to the store by its lot, the record’s lot rising, and keeps the walk agreeing when an item returned with no lot starts tracking lots (S2a)" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "offers the store on its record as the last place to put it in, and sends the record, never a place" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "offers no store for any other sale, nor once its record is closed" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says nothing of replacements on a reported sale whose goods came back to the store" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold) ·
+  MC-4722
+- **The shipment is the one way a sale leaves a holder's place,** from
+  the record's own place and lots alone. Ship, Ship's preview, Ship
+  out, a sample and a Move from such a place are still refused, and a
+  void of any other shipment goes back to its own shelf. A report and
+  a take-back sent at once wait for each other, the second held to
+  what is left.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [ADR-042, amended](../adr/0042-samples-and-stock-that-is-not-for-sending.md#amendment-december-2026--a-second-exception-for-a-place-not-available-a-sale-reported-from-a-store-adr-099) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves the figures right when a report and a take-back are sent at once: one waits for the other, and the second is held to what is left (R7, E7)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes the same report sent twice at once one after the other: two sales while the goods allow, the second refused once they do not, Sold never past what was handed over, the walk agreeing (review 21)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "sends one report for a double click on Report sold, its buttons waiting while it saves (review 21)"
+- **Report sold needs stock.move with orders.create and orders.ship,**
+  since it raises and ships a sale; its read needs the same, and a role
+  without them sees no Report sold…, the nearest line saying whom to
+  ask. Its
+  Activity log row says the record's kind and names the sale and its
+  draft invoice, and the report number as typed, named Report no. for
+  a store's and a loan holder's alike, as an order's reference is
+  kept; an Edit of the sale's Reference keeps it before and after, as
+  any order's row does. A consignment
+  record's raise, change, cancel, Hand over, Take back, Close, their
+  undos and Move the day say its kind too; a loan's rows say none. So
+  the Activity log names a consignment record's raise, change, cancel,
+  hand-over and day by its kind, "Consignment record raised", "Next
+  report due moved", its kind of record Consignment record, where a
+  loan's read Lent record. The
+  draft's own row, as the invoice route writes it, starts the invoice's
+  History. The organization's export's README says what
+  lent_record_sales.csv and lent_record_sale_lots.csv hold.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers no Report sold… where the role lacks a right it needs, the nearest line saying whom to ask (A2)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale and the store’s report number, as an order’s reference is kept (ADR-018; CS37b)" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "names the report number Report no., one name for a store’s and a loan holder’s, in each language, as typed (CS37b; second review 2-9)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)" ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "carries the kind on the audit rows of Hand over, Take back, Close, their undos and Move the day, as a raise and Report sold do; a loan’s carry none (step 7’s leftovers)" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "names a consignment record’s raise, change, cancel, hand-over and day by its kind, a loan’s as Lent record" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "names it in each language" ·
+  [test](../../server/test/organization-deletion.e2e-spec.ts) "writes its README in the language the app shows, with a glossary (ADR-071)" ·
+  MC-4716
+- **Sales up to is today or an earlier day,** in the organization's
+  days: a later one is refused, "Choose the last day the store's report
+  covers: today or an earlier day.", nothing written. The field and
+  Sales reported's column read Sales up to, "The last day the store’s
+  report covers." under the field, where they read Sold through, which
+  was taken for a quantity. The hint under Next report due once moved
+  is brought into view, never left under the buttons at Larger text. A line sent at
+  the price the read proposed, the store's list's in its currency, is
+  saved as the list's, as New order saves one; any other price as
+  typed. The store's report number is the sale's reference too, so the
+  invoice prints it as it prints a customer's order reference, and
+  Report sold's audit row keeps it. An Edit of the sale's Reference changes
+  the report's number in the same save, so Sales reported and the
+  same-number line read what the sale prints; cleared, the report has
+  none. Edit says so under Reference: "The store’s report number.
+  Changing it here changes it on {record} too.", "The holder’s…" on a
+  loan.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sales up to after today, nothing written (step 7’s leftovers; CS37b)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)" ·
+  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale reported from a consignment record keeps its Reference on the record too" ·
+  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale a loan’s holder bought keeps its Reference on the record too, naming the holder" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "names its day Sales up to, the last day the store’s report covers" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "brings the hint under Next report due into view once the day is moved"
+- **The sale's History starts as a sale made by hand starts:** Order
+  created, its confirmation as Order updated, and Shipped, each as its
+  route writes it and each naming the record, Reported from; then the
+  draft's Invoice created, then the record's own row. Every row of one
+  report carries the request's actor, IP and user agent, and is written
+  only once the save commits, so a refused report writes none. Void
+  shipment on a reported sale names the record in its row.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "reads a reported sale’s History oldest first as created, confirmed and shipped, and its draft invoice’s as created (CS15a)"
+
+## A consignment record, taken back, closed and late
+
+- **Take back and Close what will not come back are the lent
+  record's,** held to what is still with the store, what it reported
+  sold counted: of 10 handed over and 6 sold, 5 taken back is refused,
+  "Only 4 of SOAP are still with them". The record closes itself when
+  handed over equals sold, back and closed together.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "closes itself at 10 handed over, 6 sold, 3 back and 1 lost; a take-back or a close of more than is still with the store is refused, saying how many, what it sold counted (R7)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment)
+- **Close says that goods the store pays for are reported sold
+  instead:** goods a store pays for are goods sold to it, so Close
+  what will not come back… on a consignment record reads "If the store
+  pays for goods lost in its care, use Report sold instead."; a loan's
+  says nothing of it.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--how-it-behaves) ·
+  [test](../../client/src/loans/close-dialog.test.tsx) "tells a consignment record’s Close that goods the store pays for are reported sold instead, and a loan’s nothing of it" ·
+  MC-4712
+- **Its day is the next report due,** required at the raise, and late
+  the day after it, never on it, by the lent record's rule; one to hand
+  over is never late. Move the report day… moves it with why, kept in
+  History as "Next report due moved from … to …", and its dialog and
+  refusals name the next report due; a loan's keep Move the day… and
+  Expected back. Its preview warns of no
+  lot, where a loan's warns of a lot that expires before the new day:
+  the day is a report's, not the goods' return, and its lots are held
+  to the store's minimum days left at Hand over.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "is late the day after its next report due, never on it, nor while to hand over; Move the day moves it with why and clears it, warning of no lot that expires before the new day, where a loan’s warns; its refusals say the next report (R8, CE2, CS3a)" ·
+  [test](../../client/src/loans/move-day-dialog.test.tsx) "words a consignment record’s day as its next report’s: the title, the field, its help, each refusal and the message after the save" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers Move the report day… on a consignment record, and words a day moved by hand there as its next report’s in History"
+- **Report sold may carry the next report due,** moved in the same
+  save and kept in History as a move at that report, its sale in place
+  of why, a link for a reader who may view orders, worded in the
+  reader's language. The day is held to Move
+  the day's own check: a day before today is refused, "Choose today or a
+  later day.", nothing written. The day the record already has moves
+  nothing and is no error while it has not passed; a report that closes
+  the record moves no day; the report's void leaves the day where it is,
+  History keeping the move.
+  A move at a report is not counted as moved, on the list, its export or
+  the record's page, and Report sold's audit row carries the day's from
+  and to.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, once past, refused for want of the next (CS31a), and a report that closes it moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "words a day moved at a report in History with its sale a link, and counts it not as moved (CS8a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "names a day moved at a report’s sale without a link for a reader who may not view orders"
+- **Once the next report due has passed, Report sold asks for the next
+  one,** unless the report sells all that is with the store, which
+  closes the record. The read before the dialog says the day has passed;
+  the field starts empty, under it "{day} has passed. Choose the next
+  report's day."; saved empty, the report is refused at that field,
+  nothing written, the server refusing it in the same words. Saved with
+  a day, held to Move the day's check, the record is late no more on the
+  list, Home and the bell. A day not yet passed may stay as it is.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "asks for the next report’s day once its day has passed: refused without one, nothing written; saved with one, late no more on the list, Home and the bell; a report that closes the record asks for none; a day not yet passed may stay (CS31a)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "asks for the next report’s day once the day has passed, the field empty and saying so; saved empty, it stops there, nothing sent; a report of all that is with the store asks for none (CS31a; words.md’s ⑮)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "sends the next report’s day chosen once the day has passed (CS31a)" ·
+  MC-4728
+
+## A consignment record, read
+
+- **On consignment lists consignment records alone,** as Lent lists
+  loans, by the kind it asks for; a list that asks for none keeps to
+  loans. Each row says the day it was sent, in the organization's days,
+  and by unit what was sent, sold, back and is still with the store;
+  its quick filters, Late and Due within 7 days, and their counts are
+  its own. Its export has its own columns: no why, the day sent, the
+  next report due, sent, sold and back, the status On consignment where
+  a loan's reads Lent.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "lists On consignment by its kind, with what was sent, sold and back and the day sent, its counts and quick filters its own, and Lent unchanged (R9, CS2a, CS8a)"
+- **The list sorts by the day sent,** the longest at the store first or
+  the latest, those not yet handed over after, a page at a time; a
+  cursor of another order is refused.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "sorts by the day sent either way, a page at a time, those not handed over after, and refuses another order’s cursor (CE12)"
+- **Each tab says how many open records it holds,** in one read: Lent's
+  and On consignment's to hand over or out, Borrowed's still here;
+  closed and cancelled ones are left out.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "counts the open records each tab holds in one read, closed and cancelled left out (#873’s 17)" ·
+  [Help](../../client/src/help/guides/en/loans.md#read-the-list-list) ·
+  MC-4721
+- **The record says each line's and lot's Sold, and the sales
+  reported,** the last first: each with its sale, the store's report
+  number, the day sold through, how many and its invoice still
+  standing. A report whose shipment was voided stays, with who voided
+  it, when and why, its quantity no longer sold. A lot is flagged by the
+  store's minimum days left, where a loan's is flagged by its day
+  expected back; none where the store asks no minimum. The sale's own
+  page names the record it was reported from.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "reads each line’s Sold and the sales reported with their invoices, a voided one kept with who, when and why; a lot flagged by the store’s minimum days left, a loan’s by its day (R9, CS3a, CS9a)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)"
+- **Home's tile Lent and borrowed · On consignment** counts the
+  consignment records On consignment lists with On consignment chosen,
+  and their late by that tab's own Late, by the one condition the list
+  counts by, in the same read as Lent's, whose figures are unchanged
+  beside it. It waits hidden beside Lent, seen with the stock and
+  leading for whoever moves it; its late records are a line of their
+  own in Home's panel, hidden or not, which opens On consignment with
+  Late chosen. A Home saved before the tile came keeps its tiles, their
+  order and what was hidden, the new tile hidden after Lent.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/home.e2e-spec.ts) "opens, from each tile, as many rows as it counts, the late among them" ·
+  [test](../../server/test/home.e2e-spec.ts) "keeps a Home saved before On consignment as it was, the new tile hidden after Lent (CS10a)" ·
+  [test](../../client/src/home/home-cards.test.ts) "opens each tab with its status chosen, and its late line with Late chosen" ·
+  MC-4706
+- **Movements, the stock card and the stock export word a hand-over
+  to a store Moved: on consignment,** from the record's kind, where a
+  loan's reads Moved: lent; nothing new is stored. A shipment Report
+  sold made names its record beside its sale, For SO-… · CSG-…, each a
+  link on the screen.
+  [ADR-099](../adr/0099-goods-with-another-party.md#amendment-december-2026--consignment-out-its-second-branch) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "words a hand-over to a store On consignment in Movements and its export, from the record’s kind, a loan’s Lent; a reported sale’s shipment names its record beside the sale (CS4a, R11)" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "names a reported sale’s consignment record beside the sale, each a link" ·
+  MC-4709
+
+## A consignment record's paper, Goods on consignment
+
+- **A consignment record prints Goods on consignment,** a lent record's
+  paper in its own words: From, the organization sending the goods; no
+  why; Next report due where a loan's says Expected back; Sent where it
+  says Lent; and the line that the goods remain the organization's
+  property until sold. To hand over, it lists each item and how many;
+  once handed over, each lot that left. Once anything is sold, back or
+  closed it is the store's statement: Sold, Back and Still with you
+  beside each lot, as of the day printed in the organization's days,
+  and a third block under Handed over by and Received by, Confirmed by
+  the store, a name in print, a signature and a date. Cancelled, it
+  prints CANCELLED, nothing on consignment, with neither the line nor
+  the blocks.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-paper-is-also-the-statement-ce3) ·
+  [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--an-eleventh-document-goods-on-consignment-adr-099) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: no why and the next report due, items before hand-over, their lots Sent after, and once anything is sold or back the store’s statement as of today, Sold beside Back, with a third block for the store; a cancelled one as cancelled (R10, CE3)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
+  MC-4702
+- **It has no price and prints as a loan's does:** for whoever may see
+  the record, in the store's document languages, a label in each and
+  its value once, an item missing a required name refused. A refused
+  link answers with a page whose way back is the record.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-paper-is-also-the-statement-ce3) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the store’s two languages, and answers a refused link with the readable page back to the record (R10, ADR-054)" ·
+  MC-4702
 
 ## A lent record, handed over
 
@@ -289,12 +755,18 @@ kept is in the [README](README.md).
   refusal: the proposal says so of each lot, and once handed over the
   record's line says so, worked out from the lot's expiry and the day
   expected back each time it is read, never kept, so a new day changes
-  it. An expired lot with a figure typed on it is one amber line too,
-  that it has expired and goes only if that is intended (K25).
+  it; only while some of the lot is still with the holder, a lot back,
+  closed or sold whole needing no warning, as a consignment record's
+  Fewer than {days} days left (#873's 28). An expired lot with a figure
+  typed on it is one amber line too, that it has expired and goes only
+  if that is intended (K25).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says in one amber line that an expired lot chosen by hand has expired, once a figure is typed on it (review 28, K25)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets an expired lot leave a place not available when chosen by hand, a broken unit out for repair (R3)" ·
-  [test](../../server/test/lent-hand-over.e2e-spec.ts) "leaves no lot out but the expired once the day expected back has passed, and works the line’s warning out again from the day (S11a)"
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "leaves no lot out but the expired once the day expected back has passed, and works the line’s warning out again from the day (S11a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "flags a loan’s lot that expires before the day back only while the holder still has some of it" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "flags a consignment record’s lot short of the store’s days only while the store still holds some of it" ·
+  MC-4731
 - **Hand over is once and whole.** Each lot moves from its shelf to the
   place that stands for the holder, made the first time goods go to
   them, as a move that names the record; On hand and Stock value stay to
@@ -322,12 +794,20 @@ kept is in the [README](README.md).
   one of the items you are lending. Remove its lots, or add a line for
   it." Choose the lots by hand says under each line "{sum} of
   {quantity} chosen" as figures are typed, and Hand over stays off until
-  every line adds up, so these refusals are rarely met.
+  every line adds up, so these refusals are rarely met. A line that does
+  not add up says by how many, "{sum} of {quantity} chosen: {over} too
+  many" or "…: {under} more to choose", in the error colour with its
+  mark, the words carrying it, and Hand over is described by those lines,
+  so a screen reader hears why it is off; for a loan and a consignment
+  record alike. Report sold's lots chosen by hand say the same under
+  each line, by Sold.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses at the line, nothing moved: stock held for a confirmed sale, naming it and how many can go; less than the record lends; a shelf holding less; lots chosen by hand that are not the item’s or do not add up (R3)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now, in words that name no record, lots chosen by hand that do not add up and a lot of another item, saving nothing (2nd 4)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now lots chosen for an item not among the lines, naming the item and no record (S61a)" ·
-  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up, a line that does not saying by how many, too many or more to choose, in the error colour, the button described by it (2nd 4, CS32a)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says by how many the lots chosen by hand are too many or too few, as Hand over does" ·
+  MC-4730 ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal at the dialog’s top where the line it names is not one shown, never nowhere (2nd 20)" ·
@@ -349,8 +829,9 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)" ·
   [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
 - **What each holder's place holds is what its records say is still with
-  that holder,** what left less what is back less what is closed, walked over every record
-  by a test and by the demo's read-back. What such a place is, and how
+  that holder,** what left less what is back, closed and sold, walked
+  over every record of both kinds by a test and by the demo's
+  read-back. What such a place is, and how
   Stock reads it, are
   [Stock's rules](stock.md#a-place-that-stands-for-whoever-holds-goods).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
@@ -490,7 +971,9 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-close.e2e-spec.ts) "names our own people and their words as whoever received goods they handed out, in the reader’s language, so a recall reaches them (2nd 26)" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "names our own people by their words where goods they held were handed out, as text, never as no recipient (2nd 26)"
 - **Still with them is what left less what is back less what is
-  closed;** the record closes itself when nothing is still with them.
+  closed,** less what a store reported sold on a consignment record, or
+  a partner bought of a loan;
+  the record closes itself when nothing is still with them.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
   [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
 - **Refused at its line, nothing moved:** more of a lot, or of an item
@@ -559,10 +1042,13 @@ kept is in the [README](README.md).
   soonest due first, then those to hand over, by their day, then the
   closed and cancelled, the latest raised first. Each quick filter, Late,
   Due back within 7 days and each status, counts with why, the day
-  raised and the search kept. Partly back is a lent record with
+  raised and the search kept. The one for goods out reads Out now, With
+  a store now on On consignment, so its count is not read as the tab's
+  open records; a record's status keeps its word. Partly back is a lent record with
   something back, worked out, never kept.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "names the quick filter for goods out With a store now on On consignment, Out now on Lent, the status still On consignment"
 - **The list keeps one partner who holds the goods,** a partner's
   page's See all, in its rows, its counts and its export; its chip,
   Held by: and the partner, sits under the filters and its × removes
@@ -573,11 +1059,13 @@ kept is in the [README](README.md).
   [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "keeps the partner a partner’s page’s See all sets: its chip names who holds the goods, the read and Export take it, and its × removes it (S22a)" ·
   [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "names the partner that emptied it, by its own read, and Clear filters clears it (S22a)" ·
   MC-4635
-- **The search finds a record** by its number, its holder, a partner by
+- **The search finds a record** by its number or the holder's reference
+  for it, as the top bar's lookup finds it, its holder, a partner by
   name or our own people by their words, an item on it, and a lot that
-  left on it.
+  left on it; each tab finds only its own kind.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a record by its number, its holder, an item on it and a lot that left on it (R8, ADR-056)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a record by its number, its holder, an item on it and a lot that left on it (R8, ADR-056)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "finds a record by the holder’s reference, for both kinds, each on its own tab (#873’s 16)"
 - **The export is the list's records,** a line for each unit its lines
   lend in, since quantities in two units are not added.
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md) ·
@@ -614,22 +1102,41 @@ kept is in the [README](README.md).
   [test](../../client/src/home/home-cards.test.ts) "opens each tab with its status chosen, and its late line with Late chosen" ·
   MC-4610
 - **Movements words a record's moves by what they did,** Moved: lent,
-  Moved: taken back, and each undo's, and filters by the record. A lot's
+  Moved: taken back, and each undo's, and filters by the record: opened
+  from a record, it lists every move of the record's own, its hand-over,
+  take-backs, closes and each undo, each sale reported from it, that
+  sale's void, and a return on it back to the holder's place, so each
+  lot's rows at the holder's place add up to Still with them; its
+  export carries the same rows; the record's page opens it by All
+  movements of its number, under its items, for a reader who may see
+  stock, as an order's page does. A lot's
   Where it is now names, at the holder's place, each record its goods
   are on, with the holder, the contact, the day expected back and how
   many.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "lists every move of the record in its Movements and their export, and no other record’s: the hand-over, each reported sale’s moves out of the store’s place, a void’s back, a return back to the store and a take-back; for each lot, the rows at the store’s place add up to Still with them (CS28a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "links All movements of the record to Movements filtered to it, for a reader who may see stock" ·
+  [Help](../../client/src/help/guides/en/movements.md) ·
+  MC-4726
 - **Movements names a record's move For the record,** a link to its
   page, for every reader of Movements; the top bar's search finds a
   record by its number or the holder's own, and Recently opened
-  remembers one, named by its holder.
+  remembers one, named by its holder. Recently opened says a
+  consignment record's kind, "CSG-000003 · Consignment record", and
+  Movements' chip for one reads "Consignment record: CSG-000003", where
+  a loan's say Lent record (ADR-099, amended), also over days that list
+  only its reported sales' rows.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "names the lent record as the document of each of its moves, and its export’s For, for a reader of Movements with stock.view alone" ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "remembers a lent record opened, named by its number and its holder, for whoever may still see it (A3)" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "reads a lent record’s move For the record, a link to its page (ADR-099)" ·
   [test](../../client/src/home/recent-card.test.tsx) "holds a lent record opened, its holder first, its number and kind after" ·
-  MC-4606
+  [test](../../client/src/home/recent-card.test.tsx) "names a consignment record opened by its kind, a loan’s as Lent record" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "names a consignment record’s chip by its kind" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "names a consignment record’s chip by its kind from a reported sale’s rows alone" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "says a record’s kind in Recently opened, a consignment record’s and a loan’s; other kinds none (R11)" ·
+  MC-4606 · MC-4717
 - **The list, its search in the top bar and Recently opened are
   stock.view; Move the day is stock.move.**
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
@@ -657,12 +1164,24 @@ kept is in the [README](README.md).
   [test](../../server/test/late-notices.e2e-spec.ts) "groups several turned late in one check into one notice a kind, naming the first numbers, opening the tab (R14)" ·
   [test](../../client/src/layout/notification-bell.test.tsx) "opens each late notice where it leads: one record its page, several their tab with Late chosen (ADR-099, R14)" ·
   MC-4641
+- **A consignment record past its Next report due is told in a notice
+  of its own,** one for each record, never grouped and never as late
+  back: by its number and the store, opening its page, the longest late
+  at the top. It is told by the same check and claim as a loan, the day
+  after its day and only once handed over, and again once a moved day
+  passes; a loan's notice keeps to loans.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r15-cd1a-cd2a) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells a consignment record the day after its next report is due, never on it nor while still to hand over, once, and again once its moved day passes too (R15, R8)" ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells each consignment record past its day in a notice of its own, never grouped nor as late back, the longest late at the top, in the reader’s language (R15)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
+  MC-4725
 - **It goes to whoever may take back, give back or move the day,**
   stock.move, never to one who only sees stock, nor to another
-  organization; the role editor says so beside that permission.
+  organization; the role editor says so beside that permission, the
+  consignment record's notice included.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/late-notices.e2e-spec.ts) "tells whoever may take back or move the day, never one who only sees stock, nor another organization (R14, A3)" ·
-  MC-4641
+  MC-4641 · MC-4725
 
 ## The value lent, at cost
 
@@ -672,11 +1191,15 @@ kept is in the [README](README.md).
   once to the base currency's places. A record to hand over, closed or cancelled has nothing with a
   holder, so has none; nor has an organization with no base currency.
   It is Provisional while any of those pools waits for a cost, by the
-  one rule Stock value reads.
+  one rule Stock value reads. A consignment record names it Value on
+  consignment, at cost, and On consignment's total says "of what is
+  still with the stores".
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../server/test/lent-value.e2e-spec.ts) "is what is still with the holder at its pool’s cost, 4 of 20 at 5.50 to the cent, falling as goods come back and nothing before hand-over or once closed (R14, E9)" ·
   [test](../../server/test/lent-value.e2e-spec.ts) "counts equipment lent at its cost too, which Stock value leaves out (R14, E9; ADR-092)" ·
   [test](../../server/test/lent-value.e2e-spec.ts) "says it is provisional while the lent stock waits for a cost, and is absent without a base currency (R14, ADR-048)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "names a consignment record’s value Value on consignment, at cost, for whoever may see costs" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "shows the tab’s total as Value on consignment, at cost, of what is still with the stores" ·
   [Help](../../client/src/help/guides/en/loans.md#read-the-list-list) ·
   MC-4640
 - **Lent's total is the value lent of every record the filters keep,**
@@ -709,12 +1232,13 @@ kept is in the [README](README.md).
   left, its expiry and how many, From the site Take from is in, and no
   warning of a lot that expires before the day expected back; once
   anything is back or closed, Back and Still with you beside each lot,
-  a lot closed being neither. Cancelled, it prints CANCELLED, with
+  a lot closed being neither, and Sold before them once the partner
+  bought any (CQ6a). Cancelled, it prints CANCELLED, with
   neither the line nor the signing block.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--a-ninth-document-goods-on-loan-adr-099) ·
-  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, Sold beside them once the partner buys some (CQ6a), and a cancelled one as cancelled (R9, E5)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
   [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over) ·
   MC-4608
 - **It has no price, so whoever may see the record may print it,** with
@@ -905,7 +1429,7 @@ kept is in the [README](README.md).
   signing block, and its page offers no Print.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, Given back and Still with us once anything is given back or lost, and a cancelled one as cancelled (R14)" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
   [test](../../client/e2e/lent-and-borrowed.spec.ts) "a borrowed record’s Print opens its paper in a new tab (review 14, K12)" ·
   [test](../../client/src/loans/borrowed-record-page.test.tsx) "cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)" ·
   [Help](../../client/src/help/guides/en/loans.md#borrowed-goods-borrowed) ·
@@ -938,8 +1462,11 @@ kept is in the [README](README.md).
   to the page. With records To hand over, See all opens the partner's
   records whatever their status. A read that fails is said where its
   records would be, with Try again, those To hand over's under the
-  records lent.
+  records lent. Consigned to them, beside Lent to them, lists its
+  consignment records the same way, by On consignment's own read, its
+  See all opening that tab (ADR-099, amended).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the consignment records held by this partner as Consigned to them, beside Lent to them, by the tab’s own read of its kind (R11)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "says a failed read of the records still To hand over, with Try again, under those lent (2nd 8)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the first five of seven lent to them in the list’s order, late first, the heading counting all seven, each row the list’s own card, and See all opening that tab filtered (S22a)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows a group only with a record, and no section with neither (S22a)" ·
@@ -949,4 +1476,4 @@ kept is in the [README](README.md).
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section, and asks for none, without stock.view (S22a)" ·
   [test](../../client/e2e/lent-and-borrowed.spec.ts) "a partner’s page, Lent and borrowed: a record’s page from its row and Back; See all, the tab filtered to that partner and status, and Back (S22a)" ·
   [Help](../../client/src/help/guides/en/loans.md#what-other-screens-say-elsewhere) ·
-  MC-4634
+  MC-4634 · MC-4714

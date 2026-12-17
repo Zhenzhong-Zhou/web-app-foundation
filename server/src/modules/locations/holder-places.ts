@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm';
 
 import {
   type LocationHolder,
@@ -21,7 +21,7 @@ import type { Tx } from '../stock/stock.service';
  */
 
 /** A holder's place as its refusals name it. */
-interface HolderRow {
+export interface HolderRow {
   holder: LocationHolder | null;
   partnerName: string | null;
 }
@@ -107,6 +107,37 @@ export async function holderPlace(
 }
 
 /**
+ * Whether `place`, a query's alias for `locations`, is the place that
+ * stands for the holder `partnerId` names: that partner's, or our own
+ * people's when it is null, as `holderPlace` makes it. The one join from
+ * a lent record to its holder's place (#874's 48), so the walk of every
+ * record, a pile's records and a lot's trace find the same place; the
+ * partial unique indexes give each holder one.
+ */
+export function isHolderPlaceOf(place: SQL, partnerId: SQL): SQL {
+  return sql`(${place}.holder = case when ${partnerId} is null
+      then 'own_people' else 'partner' end
+    and ${place}.partner_id is not distinct from ${partnerId})`;
+}
+
+/** What a holder's place is read with: whom it stands for. */
+export const HOLDER_COLUMNS = {
+  holder: locations.holder,
+  partnerName: partners.name,
+};
+
+/** The partner a holder's place stands for, of the place's organization. */
+export const PARTNER_OF_PLACE = and(
+  eq(partners.id, locations.partnerId),
+  eq(partners.organizationId, locations.organizationId),
+)!;
+
+/** Which of `ids` stands for a holder, as the guard and the checks read it. */
+export function heldAmong(ids: string[]): SQL {
+  return and(inArray(locations.id, ids), isNotNull(locations.holder))!;
+}
+
+/**
  * The first of `locationIds` that stands for a holder, as its refusals
  * name it; null when none does. Ids not of this organization's are not
  * read, so another tenant's id is left to the caller's own check.
@@ -122,22 +153,10 @@ async function holderAmong(
   if (ids.length === 0) return null;
 
   const [held] = await tx
-    .select({ holder: locations.holder, partnerName: partners.name })
+    .select(HOLDER_COLUMNS)
     .from(locations)
-    .leftJoin(
-      partners,
-      and(
-        eq(partners.id, locations.partnerId),
-        eq(partners.organizationId, organizationId),
-      ),
-    )
-    .where(
-      and(
-        eq(locations.organizationId, organizationId),
-        inArray(locations.id, ids),
-        isNotNull(locations.holder),
-      ),
-    )
+    .leftJoin(partners, PARTNER_OF_PLACE)
+    .where(and(eq(locations.organizationId, organizationId), heldAmong(ids)))
     .limit(1);
   return held ?? null;
 }
@@ -150,11 +169,30 @@ function holderOf(row: HolderRow): string | Translatable {
 }
 
 /**
- * Refuses a place sent in a body that stands for a holder (ADR-099, R1):
- * only a lent record moves stock into or out of it, so every route that
- * takes a place refuses it, before any other rule about the place is read
- * (F55): Ship's "Move it to an available location first" would send the
- * person to a Move that refuses it too.
+ * The refusal of a place that stands for a holder (ADR-099, R1): only a
+ * lent record moves stock into or out of it, so every route that takes a
+ * place refuses it, at the request's edge (`HolderPlacesInterceptor`),
+ * before any other rule about the place is read (F55): Ship's "Move it to
+ * an available location first" would send the person to a Move that
+ * refuses it too.
+ */
+export function movesByRecord(held: HolderRow): ConflictException {
+  return new ConflictException(
+    t(
+      {
+        id: 'locations.holder.movesByRecord',
+        defaultMessage:
+          'That place stands for goods with {holder}, which move only on their record, in Lent and borrowed. Choose another place.',
+      },
+      { holder: holderOf(held) },
+    ),
+  );
+}
+
+/**
+ * Refuses a holder's place among `locationIds`, in R1's words: the stock
+ * module's backstop under every move (`assertUsableLeaf`), for a move no
+ * request named the place of.
  */
 export async function refuseHolderPlaces(
   tx: Tx,
@@ -162,17 +200,7 @@ export async function refuseHolderPlaces(
   locationIds: readonly (string | null | undefined)[],
 ): Promise<void> {
   const held = await holderAmong(tx, organizationId, locationIds);
-  if (!held) return;
-  throw new ConflictException(
-    t(
-      {
-        id: 'locations.holder.movesByRecord',
-        defaultMessage:
-          'That place stands for goods with {holder}, which move only on their lent record, in Lent and borrowed. Choose another place.',
-      },
-      { holder: holderOf(held) },
-    ),
-  );
+  if (held) throw movesByRecord(held);
 }
 
 /**
@@ -214,7 +242,7 @@ export async function refuseLotChangeAtHolder(
       {
         id: 'locations.holder.changeLot',
         defaultMessage:
-          'Goods with {holder} change lot only once they are taken back on their lent record.',
+          'Goods with {holder} change lot only once they are taken back on their record.',
       },
       { holder: holderOf(held) },
     ),
@@ -238,7 +266,7 @@ export async function refuseHolderPlaceChange(
       {
         id: 'locations.holder.keptByRecords',
         defaultMessage:
-          'This place stands for goods with {holder} and is kept by their lent records: it cannot be edited, retired or given an address, nor hold other places.',
+          'This place stands for goods with {holder} and is kept by their lent and consignment records: it cannot be edited, retired or given an address, nor hold other places.',
       },
       { holder: holderOf(held) },
     ),

@@ -5,7 +5,8 @@ import { LateNoticesService } from './late-notices.service';
 
 /**
  * Tells who may take back, give back or move the day when a lent or
- * borrowed record turns late (ADR-099, R14), by ADR-085's timer. The
+ * borrowed record turns late (ADR-099, R14), or a consignment record
+ * passes its next report's day (amended, R15), by ADR-085's timer. The
  * claim on each record keeps two instances from telling it twice.
  */
 @Injectable()

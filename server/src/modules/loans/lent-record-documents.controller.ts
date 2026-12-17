@@ -1,5 +1,12 @@
-import { Controller, Get, Param, ParseUUIDPipe, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Req,
+  Res,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
 
 import { PERMISSIONS } from '../../core/authorization/permissions';
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
@@ -8,10 +15,14 @@ import {
   DownloadAsked,
   PdfResponse,
 } from '../../core/documents/pdf-response.decorator';
+import { noteDocumentKind } from '../../core/documents/refusal-page.filter';
 import { printableLentRecord } from './lent-record-document';
 import { LentRecordPrintService } from './lent-record-print.service';
 
-/** A lent record's paper, Goods on loan, to travel with the goods (R9). */
+/**
+ * A lent record's paper, Goods on loan, or Goods on consignment for a
+ * consignment record, to travel with the goods (ADR-099, R9; amended, R10).
+ */
 @Controller({ path: 'lent-records/:id/pdf', version: '1' })
 export class LentRecordDocumentsController {
   constructor(
@@ -30,12 +41,17 @@ export class LentRecordDocumentsController {
   async pdf(
     @Param('id', ParseUUIDPipe) id: string,
     @DownloadAsked() download: boolean,
+    @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
     await this.documents.send(
       res,
       download,
-      this.records.read(id).then(printableLentRecord),
+      this.records.read(id).then((record) => {
+        // Known from here, so a refusal after it says which (CS47a).
+        noteDocumentKind(req, record.kind);
+        return printableLentRecord(record);
+      }),
     );
   }
 }

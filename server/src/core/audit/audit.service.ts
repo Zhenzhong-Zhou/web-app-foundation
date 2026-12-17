@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, gte, lt, or, SQL, sql } from 'drizzle-orm';
 
+import { reportFault } from '../../common/faults/tracker';
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
 import { auditLog, orders, users } from '../../database/schema';
@@ -9,8 +10,12 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { timeZoneOf } from '../organizations/time-zone';
 import type { AuditAction } from './audit-actions';
 import type { FieldValues } from './audit-context';
-import { resolveLabel } from './audit-labels';
-import { nameReferences } from './audit-references';
+import {
+  type Namer,
+  namer,
+  nameReferences,
+  namerOnce,
+} from './audit-references';
 import { actionNameOf, wordEntry } from './audit-words';
 import type { AuditActionName, AuditDetail } from './dto/audit-response.dto';
 import type { ListAuditDto } from './dto/list-audit.dto';
@@ -57,6 +62,21 @@ export interface AuditPage {
 
 const DEFAULT_LIMIT = 50;
 
+/** An entry as its row is written, each name as it is now (ADR-038). */
+async function rowOf(entry: AuditEntry, names: Namer) {
+  return {
+    actorId: entry.actorId,
+    action: entry.action,
+    resourceType: entry.resourceType,
+    resourceId: entry.resourceId,
+    resourceLabel: await names.label(entry.resourceType, entry.resourceId),
+    // Each reference with the name it has now (ADR-076).
+    payload: await nameReferences(names, entry.payload),
+    ip: entry.ip,
+    userAgent: entry.userAgent,
+  };
+}
+
 /**
  * Writes audit rows through TenantDb, so organization_id is stamped from
  * tenant context rather than passed in — an audit row attributed to the wrong
@@ -68,24 +88,55 @@ const DEFAULT_LIMIT = 50;
  */
 @Injectable()
 export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
   constructor(private readonly tenantDb: TenantDb) {}
 
   async record(entry: AuditEntry): Promise<void> {
-    await this.tenantDb.insert(auditLog, {
-      actorId: entry.actorId,
-      action: entry.action,
-      resourceType: entry.resourceType,
-      resourceId: entry.resourceId,
-      resourceLabel: await resolveLabel(
-        this.tenantDb,
-        entry.resourceType,
-        entry.resourceId,
-      ),
-      // Each reference with the name it has now (ADR-076).
-      payload: await nameReferences(this.tenantDb, entry.payload),
-      ip: entry.ip,
-      userAgent: entry.userAgent,
-    });
+    await this.tenantDb.insert(
+      auditLog,
+      await rowOf(entry, namer(this.tenantDb)),
+    );
+  }
+
+  /**
+   * Several rows of one request, in order, in one statement, each name
+   * read once however many rows name it: Report sold's sale and a void's
+   * cancel (review 25). Their order is their ids', uuidv7 rising in one
+   * statement, as the log and History read it.
+   */
+  async recordAll(entries: AuditEntry[]): Promise<void> {
+    if (!entries.length) return;
+    const names = namerOnce(this.tenantDb);
+    const rows: Awaited<ReturnType<typeof rowOf>>[] = [];
+    for (const entry of entries) rows.push(await rowOf(entry, names));
+    await this.tenantDb.insertAll(auditLog, rows);
+  }
+
+  /**
+   * recordAll for the rows a controller writes once its save has
+   * committed, each with the request's IP and user agent (ADR-012). As
+   * the interceptor does for an @Audited route, a failed write is logged
+   * and reported as a fault, never as a failed request, since the save it
+   * records stands: Report sold's sale and a void's cancel (second
+   * review 2-7).
+   */
+  async recordAllAfter(
+    entries: AuditEntry[],
+    context: { ip?: string; userAgent?: string },
+  ): Promise<void> {
+    try {
+      await this.recordAll(
+        entries.map((entry) => ({
+          ...entry,
+          ip: context.ip,
+          userAgent: context.userAgent,
+        })),
+      );
+    } catch (error) {
+      this.logger.error(`Audit write failed: ${String(error)}`);
+      reportFault(error, { failed: 'an audit write' });
+    }
   }
 
   /**

@@ -3,6 +3,7 @@ import {
   check,
   date,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -40,6 +41,15 @@ export const LENT_PURPOSES = ['try_or_use', 'show', 'repair', 'other'] as const;
 export type LentPurpose = (typeof LENT_PURPOSES)[number];
 
 /**
+ * A lent record's two kinds (ADR-099, amended, CQ1a): a loan, owed back;
+ * or a consignment record, goods at a store that stay the organization's
+ * until the store reports them sold. Given at the raise, never changed.
+ */
+export const LENT_RECORD_KINDS = ['loan', 'consignment'] as const;
+
+export type LentRecordKind = (typeof LENT_RECORD_KINDS)[number];
+
+/**
  * Goods lent for a while and owed back (ADR-099): raised first, naming
  * items and quantities, when nothing moves; then handed over, when each lot
  * moves to the place that stands for whoever holds it.
@@ -60,7 +70,17 @@ export const lentRecords = pgTable(
     /** From the lent_record series: LN-000001. Given when raised. */
     number: text('number').notNull(),
 
-    /** The partner who holds the goods; null for our own people. */
+    /**
+     * A loan, or a consignment record (ADR-099, amended): LN- or CSG-,
+     * given at the raise and never changed. Every read of Lent keeps to
+     * loans (CS2a, `LOANS_ONLY`).
+     */
+    kind: text('kind').$type<LentRecordKind>().notNull().default('loan'),
+
+    /**
+     * The partner who holds the goods; null for our own people. Always
+     * set on a consignment record: a store is a partner.
+     */
     partnerId: uuid('partner_id').references(() => partners.id, {
       onDelete: 'restrict',
     }),
@@ -71,7 +91,8 @@ export const lentRecords = pgTable(
      */
     whoAndWhere: text('who_and_where'),
 
-    purpose: text('purpose').$type<LentPurpose>().notNull(),
+    /** Why the goods go: a loan's alone, null on a consignment record. */
+    purpose: text('purpose').$type<LentPurpose>(),
 
     /** Whom to call about the goods: a name and a number, as typed. */
     contact: text('contact'),
@@ -122,6 +143,16 @@ export const lentRecords = pgTable(
     receivedBy: text('received_by'),
 
     /**
+     * A consignment record's store's minimum days left in force at its
+     * hand-over (ADR-099, amended, CS29a), kept so a later change of the
+     * store's rule changes nothing said of it; null for a loan, and where
+     * the store asked none. The lots under it follow from their expiry and
+     * the hand-over's day, never kept. Set at Hand over, cleared by its
+     * undo with the rest of the hand-over.
+     */
+    handOverMinDaysLeft: integer('hand_over_min_days_left'),
+
+    /**
      * The place asked for (ADR-099, S30a): where Lend… was opened from, a
      * place's row in Inventory or a lot's row under one, which Hand over
      * chooses where it can hand over every line in full. One of the
@@ -150,6 +181,16 @@ export const lentRecords = pgTable(
     check(
       'lent_records_purpose_check',
       sql`${t.purpose} in ('try_or_use', 'show', 'repair', 'other')`,
+    ),
+
+    check('lent_records_kind_check', sql`${t.kind} in ('loan', 'consignment')`),
+
+    // Why is asked of a loan alone; a consignment record is held by a
+    // partner, the store, never by our own people (ADR-099, amended, R2).
+    check(
+      'lent_records_kind_shape_check',
+      sql`(${t.kind} = 'loan') = (${t.purpose} is not null)
+          and (${t.kind} = 'loan' or ${t.partnerId} is not null)`,
     ),
 
     // A partner holds the goods, or our own people, named in words.

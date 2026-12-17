@@ -106,6 +106,15 @@ export class UpdateNumberingDto {
   @Type(() => NumberingSeriesDto)
   borrowedRecord?: NumberingSeriesDto;
 
+  /**
+   * Consignment records (ADR-099, amended). Optional, as lent records are:
+   * a tab opened before they were numbered sends none.
+   */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NumberingSeriesDto)
+  consignmentRecord?: NumberingSeriesDto;
+
   /** France's rule: no invoice or credit note dated before the latest. */
   @IsBoolean()
   documentsInDateOrder!: boolean;

@@ -71,8 +71,8 @@ import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { wholeOnFocus } from '../lib/whole-on-focus';
-import { withHolder } from '../loans/lent-on';
 import { LentOnLine, TakeItBackFirst } from '../loans/lent-on-line';
+import { holderPlaceName } from '../locations/holders';
 import { leavesOf } from '../locations/tree';
 import { fillState } from '../orders/order-fill';
 import { CreateRunDialog } from '../production/create-run-dialog';
@@ -992,7 +992,7 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
   const where = (place: (typeof rows)[number]['place'], pile: StockPile) =>
     pile.lentOn.length > 0 ? (
       <>
-        <span>{withHolder(pile.lentOn, intl)}</span>
+        <span>{holderPlaceName(pile.lentOn, intl)}</span>
         <LentOnLine records={pile.lentOn} />
       </>
     ) : (

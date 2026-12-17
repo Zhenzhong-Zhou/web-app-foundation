@@ -17,6 +17,8 @@ export const NOTIFICATION_TYPES = {
   LENT_RECORD_LATE: 'lent_record.late',
   /** A borrowed record, or several, turned late to give back (ADR-099, R14). */
   BORROWED_RECORD_LATE: 'borrowed_record.late',
+  /** A consignment record went past its next report's day (ADR-099, amended, R15). */
+  CONSIGNMENT_RECORD_LATE: 'consignment_record.late',
   /** Somebody signed in. The strongest takeover signal there is. */
   SESSION_CREATED: 'account.session_created',
   PASSWORD_CHANGED: 'account.password_changed',

@@ -14,6 +14,7 @@ import {
 import type { Response } from 'express';
 
 import { csvFile, everyRow, exportFilters } from '../../common/export';
+import { type AuditEntry, AuditService } from '../../core/audit/audit.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
@@ -42,10 +43,16 @@ import type {
   LentRecordHandOverEnvelope,
   LentRecordMoveDayEnvelope,
   LentRecordPage,
+  LentRecordTabCounts,
 } from './dto/lent-record-response.dto';
 import { ListLentRecordsDto } from './dto/list-lent-records.dto';
 import { MoveDayDto, MoveDayPreviewQueryDto } from './dto/move-day.dto';
 import { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
+import { ReportSoldDto, ReportSoldQueryDto } from './dto/report-sold.dto';
+import type {
+  ReportedSaleEnvelope,
+  ReportSoldPlanEnvelope,
+} from './dto/report-sold-response.dto';
 import { TakeBackDto, UndoTakeBackDto } from './dto/take-back.dto';
 import { UpdateLentRecordDto } from './dto/update-lent-record.dto';
 import { HandOverService } from './hand-over.service';
@@ -53,6 +60,7 @@ import { lentRecordColumns, lentRecordLines } from './lent-record-exports';
 import { LentRecordListService } from './lent-record-list.service';
 import { LentRecordsService } from './lent-records.service';
 import { MoveDayService } from './move-day.service';
+import { type ReportSoldDone, ReportSoldService } from './report-sold.service';
 import { TakeBackService } from './take-back.service';
 
 /**
@@ -74,11 +82,14 @@ export class LentRecordsController {
     private readonly handOvers: HandOverService,
     private readonly takeBacks: TakeBackService,
     private readonly closes: CloseService,
+    private readonly reports: ReportSoldService,
     private readonly permissions: PermissionsService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
-   * Lent and borrowed, Lent (R6, R8): a page, the longest late first,
+   * Lent and borrowed, Lent, or On consignment by its kind (R6, R8;
+   * amended, R9): a page, the longest late first or by the day sent,
    * with the quick filters' counts beside the first, and for a reader
    * with costs.view the value lent of every record kept (R14, E9). Its
    * query in the address, so a filtered list is a link and Back restores
@@ -95,6 +106,16 @@ export class LentRecordsController {
   }
 
   /**
+   * How many open records each tab of Lent and borrowed holds, in one
+   * read (ADR-099, amended, R9; #873's 17).
+   */
+  @Get('tab-counts')
+  @RequirePermissions(PERMISSIONS.STOCK_VIEW)
+  tabCounts(): Promise<LentRecordTabCounts> {
+    return this.list.tabCounts();
+  }
+
+  /**
    * What is on hand of each item at places of our own, read once for
    * Lend's item list (ADR-099, S33a). Under stock.move, as Lend's raise.
    */
@@ -106,7 +127,8 @@ export class LentRecordsController {
 
   /**
    * Every record the filters keep, as CSV (ADR-057): the list's own
-   * query, every page, a line for each unit a record lends in.
+   * query, every page, a line for each unit a record lends in; On
+   * consignment's with its own columns and file name (ADR-099, amended).
    */
   @Get('export')
   @RequirePermissions(PERMISSIONS.STOCK_VIEW)
@@ -130,8 +152,8 @@ export class LentRecordsController {
     });
     return csvFile(
       res,
-      'lent-records',
-      lentRecordColumns(),
+      query.kind === 'consignment' ? 'consignment-records' : 'lent-records',
+      lentRecordColumns(query.kind),
       lentRecordLines(rows),
       localeOf(acceptLanguage),
     );
@@ -476,6 +498,122 @@ export class LentRecordsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.closes.undo(id, dto, user.userId);
+  }
+
+  /**
+   * Report sold's read (ADR-099, amended, R4, CE10): each line with what
+   * is still with the store, its lots there and its price proposed, and
+   * whether the report number asked of was recorded before for the store,
+   * and who may make the draft invoice where the reader may not (CE11).
+   * Nothing is written. A sale is made, so whoever may make and ship one.
+   */
+  @Get(':id/report-sold')
+  @RequirePermissions(
+    PERMISSIONS.STOCK_MOVE,
+    PERMISSIONS.ORDERS_CREATE,
+    PERMISSIONS.ORDERS_SHIP,
+  )
+  async reportSoldPlan(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ReportSoldQueryDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<ReportSoldPlanEnvelope> {
+    return {
+      reportSold: await this.reports.plan(
+        id,
+        query.reportNumber,
+        user.membershipId,
+      ),
+    };
+  }
+
+  /**
+   * Report sold (R4, A2): a confirmed sale to the store at the prices
+   * given, its shipment out of the store's place, its draft invoice for
+   * a member who may create invoices (CE11), and the record's figures;
+   * the record closes itself at none still with the store. What it made,
+   * for the message; the page reads the record again. The store's report
+   * number is in the payload, as an order's reference is (CS37b).
+   */
+  @Post(':id/report-sold')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermissions(
+    PERMISSIONS.STOCK_MOVE,
+    PERMISSIONS.ORDERS_CREATE,
+    PERMISSIONS.ORDERS_SHIP,
+  )
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_SOLD_REPORTED,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['soldThrough', 'reportNumber'],
+  })
+  async reportSold(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReportSoldDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<ReportedSaleEnvelope> {
+    const done = await this.reports.report(
+      id,
+      dto,
+      user.userId,
+      user.membershipId,
+    );
+    await this.saleRows(user, id, done);
+    return { reportedSale: done.reportedSale };
+  }
+
+  /**
+   * The sale's own rows, as a sale made by hand has them (CS9a): Order
+   * created, its confirmation as Order updated, and Shipped, each as its
+   * route writes it and naming the record; then the draft's Invoice
+   * created, as POST /invoices writes it (CE11). The decorator writes the
+   * record's row alone. Each carries the request's actor, IP and user
+   * agent (ADR-012), and all are written once the save has committed, so a
+   * refused report writes none. As the interceptor does, a failed write is
+   * logged rather than reported as a failed report, which has happened.
+   */
+  private async saleRows(
+    user: RequestContext,
+    lentRecordId: string,
+    done: ReportSoldDone,
+  ): Promise<void> {
+    const { orderId, shipmentId, invoiceId } = done.reportedSale;
+    const rows: AuditEntry[] = [
+      {
+        actorId: user.userId,
+        action: AUDIT_ACTIONS.ORDER_CREATED,
+        resourceType: 'order',
+        resourceId: orderId,
+        payload: { lentRecordId },
+      },
+      {
+        actorId: user.userId,
+        action: AUDIT_ACTIONS.ORDER_UPDATED,
+        resourceType: 'order',
+        resourceId: orderId,
+        payload: { status: 'confirmed', lentRecordId },
+      },
+      {
+        actorId: user.userId,
+        action: AUDIT_ACTIONS.ORDER_SHIPPED,
+        resourceType: 'order',
+        resourceId: orderId,
+        payload: { ...done.shipped, lentRecordId },
+      },
+      ...(invoiceId
+        ? [
+            {
+              actorId: user.userId,
+              action: AUDIT_ACTIONS.INVOICE_CREATED,
+              resourceType: 'invoice',
+              resourceId: invoiceId,
+              payload: { shipmentId },
+            },
+          ]
+        : []),
+    ];
+    await this.audit.recordAllAfter(rows, user);
   }
 
   /**

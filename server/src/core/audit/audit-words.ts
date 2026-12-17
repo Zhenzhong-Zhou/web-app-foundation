@@ -12,7 +12,12 @@ import {
   quotedLine,
 } from '../authorization/permissions';
 import { fieldOf, KIND_WORDS, ROLE_NAMES, WORDS } from './audit-fields';
-import { ACTION_NAMES, RESOURCE_TYPE_NAMES } from './audit-names';
+import {
+  ACTION_NAMES,
+  CONSIGNMENT_ACTION_NAMES,
+  CONSIGNMENT_RECORD_TYPE,
+  RESOURCE_TYPE_NAMES,
+} from './audit-names';
 import {
   isChange,
   REFERENCE_KINDS,
@@ -73,12 +78,24 @@ export function wordEntry(
   const { locale } = reading;
   const say = (message: Translatable) => translate(message, locale);
 
-  const type = entry.resourceType
-    ? (RESOURCE_TYPE_NAMES[entry.resourceType] ?? WORDS.typeRecord)
-    : null;
+  // A consignment record reads as one, where a loan reads Lent record
+  // (ADR-099, amended, R11): its rows carry its kind.
+  const consignment =
+    entry.resourceType === 'lent_record' &&
+    entry.payload?.recordKind === 'consignment';
+  const type = consignment
+    ? CONSIGNMENT_RECORD_TYPE
+    : entry.resourceType
+      ? (RESOURCE_TYPE_NAMES[entry.resourceType] ?? WORDS.typeRecord)
+      : null;
+  const consignmentAction = consignment
+    ? CONSIGNMENT_ACTION_NAMES[entry.action as keyof typeof ACTION_NAMES]
+    : undefined;
 
   return {
-    actionName: actionNameOf(entry.action, locale),
+    actionName: consignmentAction
+      ? say(consignmentAction)
+      : actionNameOf(entry.action, locale),
     resourceTypeName: type ? say(type) : null,
     details: detailsOf(entry.payload, reading),
   };

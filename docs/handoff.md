@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 13 December 2026
+# web-app-foundation — handoff, 15 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 13 December 2026:
+On 17 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -24,6 +24,51 @@ On 13 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **Consignment out, ADR-099's second branch,** with
+  [ADR-099's amendment and its as-built](adr/0099-goods-with-another-party.md):
+  planned on 15 December and built from 15 to 17 December on
+  `adr-099-consignment`, from `main` at 4842c1c4, December's branch 4,
+  pull request [#918], 124 commits and its as-built. A consignment
+  record is a second kind of lent record, CSG- from a series of its
+  own, in a third tab of Lent and borrowed, so the rail gains no link.
+  Report sold makes a confirmed sale, its shipment out of the store's
+  place and a draft invoice in one save, and is undone by voiding that
+  shipment, which also cancels the sale; what is unsold is taken back.
+  It adds no rule for money, and its paper is also the store's
+  statement. Six migrations, 0117 to 0122, and the API's revision 10.
+  Closed with it: [#872] and [#881]. In part: [#264], [#873], [#874],
+  [#878] and [#884], whose cure is built and read 41 ms on the Mac
+  against 237. Five reviews found 60 and the second review 16; three
+  were bugs, the worst a return to the store lost by every list. Left
+  whole: a store's report over several records ([#915]) and Locations'
+  With others rows ([#873]). Filed: [#914], [#916], [#919] for what the
+  reviews left, and [#920], below. **Left:** its merge, then
+  `npm run migrate:all` on the Mac; manual checks MC-4701 to MC-4732
+  walked once in full, in English and in 中文, of which the
+  maintainer's look of 16 December walked a part; and a French reader
+  for its French. **Next:** [#920], then the count sheet, branch 5.
+- **The lent records' list at its budget at large** ([#920],
+  `fix-now`): 295 to 300 ms at p95 against 300, three times the day
+  before, since a return to the store counts again. Merged by choice,
+  the right figure first; its day is under Dates.
+- **An upload fault on the live site,** found on 16 December
+  ([#917], `fix-now`): two item images sent at once took the API
+  down for about a minute, on the free instance. One at a time works.
+  Its fix is two small pull requests, the gallery first, then the
+  server.
+- **The fix runs of 14 and 15 December,** on the API credit, one at a
+  time and each squashed: [#901] ([#730]), core importing no module;
+  [#902] ([#887]) and [#903] ([#893]), two flaky tests; [#905] ([#900]),
+  Take from no longer taking the focus from Received by, a fault a
+  person could meet; [#907], a helper that catches a lost click at the
+  choice, with [#870] open again since its cause was not found; [#909]
+  ([#904]), a reset or a change refusing the current password, ADR-096
+  amended; [#910] ([#908]), a test computing a day once; and [#912]
+  ([#560]), Customise Home's test waiting for the panel's heading.
+  Dependabot's [#898] and [#897] merged on 14 December, and the lock
+  files' indirect packages were refreshed again as [#911], 136 moved and
+  none back. The credit month from 9 December stands at 11.73 of its 100
+  US dollars on 15 December, over eleven runs.
 - **The prompt audit's flags, and a commit refused until a verify
   passes,** with
   [ADR-089's amendment and its as-built](adr/0089-a-briefs-steps-in-a-row.md):
@@ -45,13 +90,13 @@ On 13 December 2026:
   refused ([#891]). No API change, no migration, and nothing a person
   sees. The reviews found 12 and eight commits mended them; what they
   left is [#894]. The full verify passed on 13 December in 38 minutes.
-  **Left:** its merge, and after it the planning skill packed from
-  `main` and uploaded. **Next:** the fix runs ([#730], [#870], [#887],
-  then [#893]), then branch 4.
+  Merged on 13 December (951f866d), the planning skill packed from
+  `main` and uploaded on 14 December. **Next:** the fix runs above.
 - **The first restore by hand** ([#869]), with
   [ADR-053's amendment](adr/0053-backups.md) and
   [the restore runbook](runbooks/restore.md#3-practise-a-restore-on-your-mac):
-  docs only, on `docs-869-restore-by-hand`, from `main` at 336dcb14. On
+  docs only, on `docs-869-restore-by-hand`, from `main` at 336dcb14,
+  pull request [#913]. On
   15 December a restore on a Mac passed, about a minute from the download
   to the last count. It found the key file kept since setup was not the
   backups' key; one pair is now in the file, both secrets and the password
@@ -60,8 +105,9 @@ On 13 December 2026:
   post-quantum ones, which the workflows' `age` cannot use), takes the
   Postgres tools from `postgresql@18`, makes a one-day read-only token for
   a restore by hand, logs each one, and changes a key in a proved order.
-  **Left:** its merge; [#869]'s parts, now with the restore script, the
-  version check and the post-quantum key.
+  Merged on 15 December as a merge commit (4842c1c4). **Left:**
+  [#869]'s parts, now with the restore script, the version check and
+  the post-quantum key.
 - **The backups' bucket rules, read by command** ([#869]), with
   [ADR-053's amendment](adr/0053-backups.md) and
   [the restore runbook](runbooks/restore.md#7-reading-the-buckets-rules):
@@ -409,7 +455,12 @@ On 13 December 2026:
   its own on `main`, between branches; its text's Trigger line still
   says a branch's dependency step, a one-line edit for the next
   triage.
-- **Drawn on the canvas and not built:** the rows "Lent and borrowed
+- **Drawn on the canvas and not built:** on the third board of the
+  row "Lent and borrowed v13", Report sold for a store over several
+  records waits for [#915], and Locations' With others rows for
+  [#873]. The rest of that row, three boards, and the rows "Lent and
+  borrowed v14", what the maintainer's look found, and "v15", the
+  words after the reviews, are built by [#918]. The rows "Lent and borrowed
   v1", five boards and a note, and "Lent and borrowed v2", one board
   that corrects v1's second, confirmed on 9 December, are built by
   ADR-099's branch ([#883]), whose as-built names the rows that draw
@@ -1240,12 +1291,28 @@ On 13 December 2026:
   it to Dependabot's ignore list. From this day, a week after [#850],
   the lock files' indirect packages are refreshed again, before branch
   4's build ([conventions.md, Dependencies](conventions.md#dependencies)).
+- **15 December, done:** the first restore by hand on a Mac passed at
+  9:31 am, about a minute from the download to the last count, the
+  backups' key then one pair in the file, both secrets and the password
+  manager ([#913], Where things stand); and branch 4 was planned, its
+  last planned day 18 December.
 - **17 December:** Playwright 1.66.0 is seven days old, with a Linux
   Firefox build other than the one that crashes, so [#521]'s trigger
   fires: it is tried in a pull request of its own.
 - **19 December:** [#553] is decided. The rename starts only if its
   second deploy can land by 23 December; otherwise it is left out, its
   reason in the handover guide.
+- **21 December:** the weekly Performance run, the first on `main`
+  after [#918]. If the lookup by a record's number reads within its
+  budget, [#884] is closed by hand. If Stock by code sorted by expiry
+  reads over its budget again, as on 14 December, an issue is filed
+  for it.
+- **22 December:** the lent records' list ([#920]) is back well
+  inside its budget at large, before the release's first tag. The
+  weekly Performance run seeds the small volume and cannot raise it.
+- **About 23 December:** the release at the freeze. Its number is
+  still to choose, 0.8.0 or 1.0.0, and a release runbook is written
+  while it is cut, each step done once.
 - **24 December:** the freeze. After it only the docs, the handover
   guide and the database change.
 - **The last days of December:** a new free database, so the
@@ -1710,8 +1777,8 @@ to three days; the days are a guess, corrected as branches finish.
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
 | 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): merged, [#885] | [#882] | 9 to 12 December |
-| 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
-| 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
+| 4 | Consignment out, ADR-099's second branch: goods at a retail store, the organization's own until sold: built, [#918] (Where things stand); then the lent records' list at large ([#920]) | [#872], [#881] | 15 to 17 December |
+| 5 | The count sheet: a place's stock counted and submitted once | none filed | 18 to 21 December |
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
 | 7 | The later lint rules, if days are left | [#724] | 20 to 23 December |
 
@@ -1739,6 +1806,11 @@ to three days; the days are a guess, corrected as branches finish.
   reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
   rebuilt to the design language, the audit log ([#133], [#168]) and
   TypeScript 7 ([#336]).
+- **Reports:** there is no Reports page. Every main list downloads as
+  CSV, the papers print as PDF and an organization exports whole; a
+  report over a period, sell-through by store among them, waits for its
+  trigger ([Open decisions, "Reports"](adr/open-decisions.md#reports)),
+  after the handover.
 
 The order as it stood before (27 October 2026, revised 1 November),
 kept for what December leaves out, each item a pull request or a set of
@@ -2433,9 +2505,14 @@ Not repeated here; each list has one home:
 [#869]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/869
 [#870]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/870
 [#871]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/871
+[#872]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/872
+[#873]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/873
+[#874]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/874
 [#875]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/875
 [#877]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/877
+[#878]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/878
 [#880]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/880
+[#881]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/881
 [#882]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/882
 [#883]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/883
 [#884]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/884
@@ -2449,3 +2526,25 @@ Not repeated here; each list has one home:
 [#893]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/893
 [#894]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/894
 [#895]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/895
+[#897]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/897
+[#898]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/898
+[#900]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/900
+[#901]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/901
+[#902]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/902
+[#903]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/903
+[#904]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/904
+[#905]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/905
+[#907]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/907
+[#908]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/908
+[#909]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/909
+[#910]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/910
+[#911]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/911
+[#912]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/912
+[#913]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/913
+[#914]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/914
+[#915]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/915
+[#916]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/916
+[#917]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/917
+[#918]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/918
+[#919]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/919
+[#920]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/920

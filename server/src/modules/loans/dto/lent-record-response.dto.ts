@@ -3,7 +3,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   CLOSE_OUTCOMES,
   type CloseOutcome,
+  type InvoiceStatus,
   type LentPurpose,
+  type LentRecordKind,
   type LentRecordStatus,
   LOT_EXPIRIES,
   type LotExpiry,
@@ -33,20 +35,36 @@ export class LentRecordLot {
   /** How many of it are closed, by the closes still standing (R5). */
   closed!: string;
   /**
-   * Lent less back less closed, worked out by the server (R4, R5): what
-   * Take back and Close offer.
+   * How many of it a store reported sold, a voided sale's left out
+   * (ADR-099, amended, R4, R5); on a loan, what the partner holding it
+   * bought (CQ6a).
+   */
+  sold!: string;
+  /**
+   * Lent less back, closed and sold, worked out by the server (R4, R5):
+   * what Take back and Close offer.
    */
   stillWithThem!: string;
   /** Expired by the organization's today (ADR-097, R1). */
   expired!: boolean;
   /**
-   * Not expired, and expires before the day expected back (S6a, S11a), by
-   * the one test a customer's minimum shelf life uses (shortDated), with
-   * the days from today to that day: worked out each read, never kept, so
-   * Move the day changes it. A lot whose day is the day expected back
-   * does not; the paper never prints it.
+   * Not expired, and short of what the record holds its lots to, by the
+   * one test a customer's minimum shelf life uses (shortDated): a loan's,
+   * expires before the day expected back (S6a, S11a), with the days from
+   * today to that day; a consignment record's, fewer days left than its
+   * store's minimum (ADR-099, amended, CS3a), as Hand over leaves such a
+   * lot out, and never where the store asks none. Worked out each read,
+   * never kept, so Move the day changes a loan's. A lot whose day is the
+   * day expected back does not; the paper never prints it.
    */
   expiresBeforeDue!: boolean;
+  /**
+   * Handed over under the store's minimum days left kept with the
+   * hand-over (ADR-099, amended, CS29a), by its expiry and the
+   * hand-over's day: History names it and the paper prints it, so a later
+   * change of the store's rule changes neither. False on a loan.
+   */
+  underStoreMinimum!: boolean;
 }
 
 /** One item lent, and what is free of it now. */
@@ -79,9 +97,15 @@ export class LentRecordLine {
   /** How many of it are closed, its lots' together (R5); "0" before. */
   closed!: string;
   /**
+   * How many of it a store reported sold, its lots' together (ADR-099,
+   * amended, R4), or the partner holding a loan bought (CQ6a); "0"
+   * before.
+   */
+  sold!: string;
+  /**
    * How many of it are still with the holder, its lots' together: lent
-   * less back less closed (R4, R5). The record closes itself when every
-   * line's is none.
+   * less back, closed and sold (R4, R5). The record closes itself when
+   * every line's is none.
    */
   stillWithThem!: string;
 }
@@ -175,13 +199,62 @@ export class LentRecordUndoneHandOver {
 }
 
 /** One Move the day… (R6, E8): from which day to which, why, who, when. */
+/** The reported sale a day moved at (CS8a), by its number, a link. */
+export class LentRecordDayMoveSale {
+  orderId!: string;
+  orderNumber!: string;
+}
+
 export class LentRecordDayMove {
   /** YYYY-MM-DD (ADR-052). */
   fromDay!: string;
   toDay!: string;
-  reason!: string;
+  /** Why, as typed; null for a move made at a report. */
+  reason!: string | null;
+  /** The reported sale it moved at (CS8a); null for Move the day…. */
+  sale!: LentRecordDayMoveSale | null;
   movedByName!: string;
   movedAt!: Date;
+}
+
+/** A sale's quantity in one unit (R8): quantities in two are not added. */
+export class LentRecordSaleQuantity {
+  unitOfMeasure!: string;
+  quantity!: string;
+}
+
+/** The standing invoice of a reported sale's shipment (ADR-046). */
+export class LentRecordSaleInvoice {
+  id!: string;
+  /** Null while a draft (ADR-073). */
+  number!: string | null;
+  status!: InvoiceStatus;
+}
+
+/**
+ * A sale a store reported on a consignment record (ADR-099, amended, R4,
+ * R9): its sale, the store's report number, the day sold through, how
+ * many, and its invoice. One whose shipment was voided stays, with who
+ * voided it, when and why, as an undone take-back stays (S29a, CS9a);
+ * its quantity no longer counts as sold.
+ */
+export class LentRecordSale {
+  orderId!: string;
+  orderNumber!: string;
+  /** The store's report number; null where none was given. */
+  reportNumber!: string | null;
+  /** YYYY-MM-DD (ADR-052). */
+  soldThrough!: string;
+  /** What it sold, a unit each, the most first. */
+  quantities!: LentRecordSaleQuantity[];
+  /** Its shipment's invoice still standing; null for none. */
+  invoice!: LentRecordSaleInvoice | null;
+  reportedByName!: string;
+  reportedAt!: Date;
+  /** Set together once its shipment is voided; null while it stands. */
+  voidedAt!: Date | null;
+  voidedByName!: string | null;
+  voidReason!: string | null;
 }
 
 /**
@@ -199,13 +272,16 @@ export class LentRecordValue {
 export class LentRecordDetail {
   id!: string;
   number!: string;
+  /** A loan, or a consignment record (ADR-099, amended), never changed. */
+  kind!: LentRecordKind;
   status!: LentRecordStatus;
   /** The partner who holds the goods; null for our own people. */
   partnerId!: string | null;
   partnerName!: string | null;
   /** Who of our own people holds them, and where; null for a partner. */
   whoAndWhere!: string | null;
-  purpose!: LentPurpose;
+  /** Why the goods go: a loan's; null on a consignment record. */
+  purpose!: LentPurpose | null;
   contact!: string | null;
   /** YYYY-MM-DD (ADR-052). */
   expectedBack!: string;
@@ -257,6 +333,25 @@ export class LentRecordDetail {
   undoneCloses!: LentRecordUndoneClose[];
   /** Each Move the day…, the last first (E8): History, with why. */
   dayMoves!: LentRecordDayMove[];
+  /**
+   * The store's minimum days left, a consignment record's lots are held
+   * to (ADR-099, amended, CS3a): its lot's flag says "Fewer than {days}
+   * days left". Null for a loan, and where the store asks none.
+   */
+  minDaysLeft!: number | null;
+  /**
+   * The store's minimum days left in force at the hand-over, kept with it
+   * (ADR-099, amended, CS29a), which the lots marked `underStoreMinimum`
+   * are under; null for a loan, where the store asked none, and while
+   * nothing is handed over.
+   */
+  handOverMinDaysLeft!: number | null;
+  /**
+   * The sales its store reported, or a loan's partner bought (CQ6a), the
+   * last first, a voided one among them (ADR-099, amended, R9); none on a
+   * loan our own people hold.
+   */
+  sales!: LentRecordSale[];
   /**
    * The value lent, at cost (R14, E9): what is still with the holder, at
    * its pool's cost now. Only with costs.view (ADR-048); null unless the
@@ -536,6 +631,15 @@ export class LentRecordQuantity {
   unitOfMeasure!: string;
   /** How many its lines lend. */
   quantity!: string;
+  /** How many left at Hand over: none before (ADR-099, amended, R9). */
+  handedOver!: string;
+  /**
+   * How many a store reported sold, a voided sale's left out; on a loan,
+   * what the partner holding it bought (CQ6a).
+   */
+  sold!: string;
+  /** How many are back, by the take-backs still standing. */
+  back!: string;
   /** How many are still with the holder: none before Hand over. */
   stillWithThem!: string;
 }
@@ -544,6 +648,8 @@ export class LentRecordQuantity {
 export class LentRecordSummary {
   id!: string;
   number!: string;
+  /** A loan, or a consignment record (ADR-099, amended). */
+  kind!: LentRecordKind;
   status!: LentRecordStatus;
   /** Lent with something back, worked out (ADR-099): never stored. */
   partlyBack!: boolean;
@@ -552,12 +658,18 @@ export class LentRecordSummary {
   partnerName!: string | null;
   /** Who of our own people holds them, and where; null for a partner. */
   whoAndWhere!: string | null;
-  purpose!: LentPurpose;
+  /** Why the goods go: a loan's; null on a consignment record. */
+  purpose!: LentPurpose | null;
   /** YYYY-MM-DD (ADR-052). */
   expectedBack!: string;
+  /**
+   * YYYY-MM-DD, the day handed over in the organization's days (ADR-072;
+   * ADR-099, amended, CE12); null before.
+   */
+  sentOn!: string | null;
   /** As the record's page says it: null when not late. */
   daysLate!: number | null;
-  /** How often its day was moved (E8). */
+  /** How often its day was moved by hand (E8), never at a report (CS8a). */
   dayMoves!: number;
   /** Its lines' quantities, a unit each, the most first. */
   quantities!: LentRecordQuantity[];
@@ -580,7 +692,20 @@ export class LentRecordCounts {
   all!: number;
 }
 
-/** GET /lent-records: a page of Lent and borrowed, Lent. */
+/**
+ * GET /lent-records/tab-counts: how many open records each tab of Lent
+ * and borrowed holds (ADR-099, amended, R9; #873's 17).
+ */
+export class LentRecordTabCounts {
+  /** Loans to hand over or lent. */
+  lent!: number;
+  /** Consignment records to hand over or on consignment. */
+  consignment!: number;
+  /** Borrowed records with something still here. */
+  borrowed!: number;
+}
+
+/** GET /lent-records: a page of Lent and borrowed, Lent or On consignment. */
 export class LentRecordPage {
   entries!: LentRecordSummary[];
   /** Pass as `cursor` for the next page. Null when there is no more. */

@@ -10,12 +10,15 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Locale } from '../../common/locales';
 import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext, recordPrevious } from '../../core/audit/audit-context';
-import { todayOf } from '../../core/organizations/time-zone';
+import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { assertOwnIds } from '../../database/own-ids';
 import {
   type CloseOutcome,
+  type DocumentType,
+  type InvoiceStatus,
   type LentPurpose,
+  type LentRecordKind,
   lentRecordLines,
   lentRecords,
   type LentRecordStatus,
@@ -27,12 +30,11 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { codeFigures, quantity } from '../stock/code-figures';
 import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
-import { onHandByUse } from '../stock/usable-stock';
+import { onHandByItem, usableByLocation } from '../stock/usable-stock';
 import type {
   LentItemsOnHand,
   LentRecordClose,
@@ -40,6 +42,8 @@ import type {
   LentRecordDetail,
   LentRecordLine,
   LentRecordLot,
+  LentRecordSale,
+  LentRecordSaleQuantity,
   LentRecordTakeBack,
   LentRecordUndoneClose,
   LentRecordUndoneHandOver,
@@ -48,14 +52,23 @@ import type {
 import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
-import { daysLateOf, daysToDue, expiresBeforeDue } from './due-back';
+import {
+  daysHeldTo,
+  daysLateOf,
+  expiresBeforeDue,
+  type HandOverMinimum,
+  handOverMinimum,
+  type HeldTo,
+  underStoreMinimum,
+} from './due-back';
 import { refuseLinesWithParts } from './line-parts';
+import { kindOnRow, ofKind } from './loans-only';
 import { recordLots } from './record-lots';
 import { valueLent } from './value-lent';
 
 /** A lent record that does not exist, or is another organization's. */
 export const NO_SUCH_RECORD = () =>
-  t({ id: 'loans.suchLentRecord', defaultMessage: 'No such lent record' });
+  t({ id: 'loans.suchLentRecord', defaultMessage: 'No such record' });
 
 const PARTNER_OR_OWN_PEOPLE = () =>
   t({
@@ -69,6 +82,13 @@ const WHO_AND_WHERE_NEEDED = () =>
     id: 'loans.whoAndWhereNeeded',
     defaultMessage:
       'Say who of our own people has the goods, and where, such as “Maria, sales car”.',
+  });
+
+const CONSIGNMENT_NEEDS_PARTNER = () =>
+  t({
+    id: 'loans.consignmentNeedsPartner',
+    defaultMessage:
+      'Goods on consignment are held by a store, one of your partners. Choose it in Held by.',
   });
 
 const OTHER_NEEDS_NOTE = () =>
@@ -105,10 +125,13 @@ export class LentRecordsService {
   /**
    * What is on hand of each item at places of our own, for Lend's item
    * list (ADR-099, S33a): every unit at a place whose holder is empty,
-   * usable or not, and what of it is not usable, by the one rule
-   * (onHandByUse), lent left out. One read for the whole list: the items
-   * with stock anywhere, as the stock levels keep it (ADR-023), its parts
-   * summed by Postgres (ADR-025).
+   * usable or not, and what of it is not usable, by the one rule's two
+   * halves, onHandByItem and usableByLocation, as onHandByUse unions
+   * them. What every holder's place has goes, by the place, so the records'
+   * lots are never walked: their part on consignment would only be taken
+   * off lent and put back (review 38). One read for the whole list: the
+   * items with stock anywhere, as the stock levels keep it (ADR-023), its
+   * parts summed by Postgres (ADR-025).
    */
   itemsOnHand(): Promise<LentItemsOnHand> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
@@ -123,13 +146,21 @@ export class LentRecordsService {
         on_hand: string;
         not_usable: string;
       }>(sql`
-        select u.variant_id,
-          (u.on_hand - u.lent)::numeric(18, 4)::text as on_hand,
-          (u.expired + u.issued + u.unavailable)::numeric(18, 4)::text
+        select h.variant_id,
+          sum(h.on_hand - h.lent)::numeric(18, 4)::text as on_hand,
+          sum(h.expired + h.issued + h.unavailable)::numeric(18, 4)::text
             as not_usable
-        from (${onHandByUse(organizationId, today, stocked)}) u
-        where u.on_hand - u.lent > 0
-        order by u.variant_id
+        from (
+          select oh.variant_id, oh.on_hand, oh.lent, oh.unavailable,
+            0::numeric as expired, 0::numeric as issued
+          from (${onHandByItem(organizationId, stocked)}) oh
+          union all
+          select a.variant_id, 0, 0, 0, a.expired, a.issued
+          from (${usableByLocation(organizationId, today, stocked)}) a
+        ) h
+        group by h.variant_id
+        having sum(h.on_hand - h.lent) > 0
+        order by h.variant_id
       `);
       return {
         items: rows.map((row) => ({
@@ -157,11 +188,12 @@ export class LentRecordsService {
       const { rows } = await tx.execute<{
         id: string;
         number: string;
+        kind: LentRecordKind;
         status: LentRecordStatus;
         partner_id: string | null;
         partner_name: string | null;
         who_and_where: string | null;
-        purpose: LentPurpose;
+        purpose: LentPurpose | null;
         contact: string | null;
         expected_back: string;
         their_reference: string | null;
@@ -175,14 +207,21 @@ export class LentRecordsService {
         handed_over_at: Date | null;
         handed_over_by_name: string | null;
         received_by: string | null;
+        min_days_left: number | null;
+        hand_over_min_days_left: number | null;
       }>(sql`
-        select r.id, r.number, r.status, r.partner_id,
+        select r.id, r.number, r.kind, r.status, r.partner_id,
+          -- The store's minimum days left, a consignment record's lots
+          -- are held to (CS3a); a loan's are held to its day.
+          case when ${ofKind('consignment')} then p.min_days_left end
+            as min_days_left,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
           u.name as raised_by_name, r.created_at, r.cancelled_at,
           cu.name as cancelled_by_name, r.from_location_id,
           r.asked_location_id, r.handed_over_at,
-          hu.name as handed_over_by_name, r.received_by
+          hu.name as handed_over_by_name, r.received_by,
+          r.hand_over_min_days_left
         from lent_records r
         left join partners p
           on p.id = r.partner_id and p.organization_id = r.organization_id
@@ -203,10 +242,16 @@ export class LentRecordsService {
         organizationId,
         row.id,
       );
+      // The store's minimum kept with the hand-over (CS29a).
+      const handOver = handOverMinimum(await timeZoneOf(tx, organizationId), {
+        handedOverAt: row.handed_over_at,
+        days: row.hand_over_min_days_left,
+      });
 
       return {
         id: row.id,
         number: row.number,
+        kind: row.kind,
         status: row.status,
         partnerId: row.partner_id,
         partnerName: row.partner_name,
@@ -231,8 +276,13 @@ export class LentRecordsService {
           organizationId,
           row.id,
           row.status === 'to_hand_over',
-          row.expected_back,
+          {
+            kind: row.kind,
+            expectedBack: row.expected_back,
+            minDaysLeft: row.min_days_left,
+          },
           locale,
+          handOver,
         ),
         takeBacks: takeBacks.standing,
         closes: closes.standing,
@@ -240,6 +290,11 @@ export class LentRecordsService {
         undoneTakeBacks: takeBacks.undone,
         undoneCloses: closes.undone,
         dayMoves: await dayMovesOf(tx, organizationId, row.id),
+        minDaysLeft: row.min_days_left,
+        handOverMinDaysLeft: handOver?.days ?? null,
+        // A partner's alone: a store's reports, or what a partner holding
+        // a loan bought (CQ6a); our own people buy nothing.
+        sales: row.partner_id ? await salesOf(tx, organizationId, row.id) : [],
         ...(seesCosts
           ? {
               valueLent:
@@ -274,6 +329,9 @@ export class LentRecordsService {
       raiseWithin(tx, organizationId, input, actorId),
     );
 
+    // A consignment record's audit rows carry its kind: a series' prefix
+    // may change, so its number alone does not say it (ADR-099, amended).
+    recordContext(kindOnRow({ kind: input.kind ?? 'loan' }));
     this.logger.log(`Lent record ${raised.number} raised`);
     return { id: raised.id };
   }
@@ -305,12 +363,20 @@ export class LentRecordsService {
         const before = await sentLinesOf(tx, organizationId, row.id);
 
         const holder = changedHolder(row, input);
-        const purpose = input.purpose ?? row.purpose;
+        // The kind stays as raised (ADR-099, amended): a store holds a
+        // consignment record, and it asks no why.
+        if (row.kind === 'consignment' && !holder.partnerId) {
+          throw new BadRequestException(CONSIGNMENT_NEEDS_PARTNER());
+        }
+        const purpose =
+          row.kind === 'consignment'
+            ? purposeOf(row.kind, input.purpose)
+            : (input.purpose ?? row.purpose);
         const note = input.note !== undefined ? input.note || null : row.note;
-        assertNoted(purpose, note);
+        if (purpose) assertNoted(purpose, note);
 
         const lines = input.lines
-          ? await checkedLines(tx, organizationId, input.lines)
+          ? await checkedLines(tx, organizationId, input.lines, row.kind)
           : null;
 
         if (
@@ -320,7 +386,7 @@ export class LentRecordsService {
           assertNotPast(input.expectedBack, await todayOf(tx, organizationId));
         }
         if (holder.partnerId && holder.partnerId !== row.partnerId) {
-          await assertLendable(tx, organizationId, holder.partnerId);
+          await assertLendable(tx, organizationId, holder.partnerId, row.kind);
         }
 
         await tx
@@ -380,12 +446,13 @@ export class LentRecordsService {
         lines: { from: previous.lines.before, to: previous.lines.after },
       });
     }
+    recordContext(kindOnRow(previous.row));
     this.logger.log(`Lent record ${previous.row.number} changed`);
   }
 
   /** Cancelled while to hand over: nothing has left, so nothing comes back. */
   async cancel(lentRecordId: string, actorId: string): Promise<void> {
-    await this.tenantDb.transaction(async (tx, organizationId) => {
+    const kind = await this.tenantDb.transaction(async (tx, organizationId) => {
       const row = await lockToHandOver(
         tx,
         organizationId,
@@ -405,7 +472,9 @@ export class LentRecordsService {
             eq(lentRecords.id, row.id),
           ),
         );
+      return row.kind;
     });
+    recordContext(kindOnRow({ kind }));
   }
 }
 
@@ -457,6 +526,43 @@ function assertNoted(
   }
 }
 
+/** Each kind's series (ADR-099, amended; ADR-073, amended). */
+const SERIES_OF = {
+  loan: 'lent_record',
+  consignment: 'consignment_record',
+} as const satisfies Record<LentRecordKind, DocumentType>;
+
+/**
+ * Why, as the kind asks it (ADR-099, amended, R2): a loan's is required,
+ * and a consignment record has none, the kind being why. Refused before
+ * anything is read, each saying what to do.
+ */
+function purposeOf(
+  kind: LentRecordKind,
+  purpose: LentPurpose | null | undefined,
+): LentPurpose | null {
+  // Sent as null is left out: `@IsOptional` lets null through.
+  if (kind === 'consignment') {
+    if (purpose == null) return null;
+    throw new BadRequestException(
+      t({
+        id: 'loans.consignmentNoPurpose',
+        defaultMessage:
+          'Goods on consignment go to be sold, so they ask no reason. Leave Why out.',
+      }),
+    );
+  }
+  if (purpose == null) {
+    throw new BadRequestException(
+      t({
+        id: 'loans.purposeNeeded',
+        defaultMessage: 'Choose why the goods go.',
+      }),
+    );
+  }
+  return purpose;
+}
+
 /** A day expected back before the organization's today (R2). */
 function assertNotPast(expectedBack: string, today: string): void {
   if (expectedBack < today) {
@@ -482,28 +588,36 @@ export async function raiseWithin(
   actorId: string,
 ): Promise<{ id: string; number: string }> {
   await assertAskedPlace(tx, organizationId, input.askedLocationId);
+  const kind = input.kind ?? 'loan';
+  if (kind === 'consignment' && !input.partnerId) {
+    throw new BadRequestException(CONSIGNMENT_NEEDS_PARTNER());
+  }
   const holder = holderOf(input.partnerId ?? null, input.whoAndWhere);
-  assertNoted(input.purpose, input.note);
-  const lines = await checkedLines(tx, organizationId, input.lines);
+  const purpose = purposeOf(kind, input.purpose);
+  if (purpose) assertNoted(purpose, input.note);
+  const lines = await checkedLines(tx, organizationId, input.lines, kind);
   const today = await todayOf(tx, organizationId);
   assertNotPast(input.expectedBack, today);
   if (holder.partnerId) {
-    await assertLendable(tx, organizationId, holder.partnerId);
+    await assertLendable(tx, organizationId, holder.partnerId, kind);
   }
 
   // After every refusal, so a refused record leaves no gap in the series;
   // opened first for an organization registered while the deploy went on,
-  // which has no row for it yet.
-  await openSeries(tx, organizationId, 'lent_record');
-  const number = await takeNumber(tx, organizationId, 'lent_record', today);
+  // which has no row for it yet. Each kind its own series (ADR-099,
+  // amended): LN- for a loan, CSG- for a consignment record.
+  const series = SERIES_OF[kind];
+  await openSeries(tx, organizationId, series);
+  const number = await takeNumber(tx, organizationId, series, today);
 
   const [row] = await tx
     .insert(lentRecords)
     .values({
       organizationId,
       number,
+      kind,
       ...holder,
-      purpose: input.purpose,
+      purpose,
       contact: input.contact || null,
       expectedBack: input.expectedBack,
       theirReference: input.theirReference || null,
@@ -518,9 +632,10 @@ export async function raiseWithin(
 }
 
 /**
- * The place asked for (S30a), when one is sent: never a holder's place
- * (409), in R1's own words, nor another organization's (400). A place not
- * available may be asked for: a broken unit leaves from Quarantine.
+ * The place asked for (S30a), when one is sent: never another
+ * organization's (400), and never a holder's place, refused at the
+ * request's edge in R1's own words (409). A place not available may be
+ * asked for: a broken unit leaves from Quarantine.
  */
 async function assertAskedPlace(
   tx: Transaction,
@@ -528,7 +643,6 @@ async function assertAskedPlace(
   askedLocationId: string | null | undefined,
 ): Promise<void> {
   if (!askedLocationId) return;
-  await refuseHolderPlaces(tx, organizationId, [askedLocationId]);
   await assertOwnIds(
     tx,
     locations,
@@ -554,6 +668,7 @@ async function assertLendable(
   tx: Transaction,
   organizationId: string,
   partnerId: string,
+  kind: LentRecordKind,
 ): Promise<void> {
   const [partner] = await tx
     .select({ name: partners.name, isActive: partners.isActive })
@@ -575,14 +690,23 @@ async function assertLendable(
   }
   if (!partner.isActive) {
     throw new ConflictException(
-      t(
-        {
-          id: 'loans.partnerRetired',
-          defaultMessage:
-            '{name} is retired, so nothing new can be lent to them. Choose another holder.',
-        },
-        { name: partner.name },
-      ),
+      kind === 'consignment'
+        ? t(
+            {
+              id: 'loans.partnerRetiredConsignment',
+              defaultMessage:
+                '{name} is retired, so nothing new can go to them on consignment. Choose another store.',
+            },
+            { name: partner.name },
+          )
+        : t(
+            {
+              id: 'loans.partnerRetired',
+              defaultMessage:
+                '{name} is retired, so nothing new can be lent to them. Choose another holder.',
+            },
+            { name: partner.name },
+          ),
     );
   }
 }
@@ -596,6 +720,8 @@ export async function checkedLines(
   tx: Transaction,
   organizationId: string,
   lines: LentRecordLineDto[],
+  /** The record's kind, whose words a refusal takes (the board's ⑨). */
+  kind: LentRecordKind = 'loan',
 ): Promise<CheckedLine[]> {
   const found = await tx
     .select({ id: productVariants.id, sku: productVariants.sku })
@@ -628,9 +754,9 @@ export async function checkedLines(
           {
             id: 'loans.itemTwice',
             defaultMessage:
-              '{sku} is on this record twice. Put all of it on one line.',
+              '{kind, select, consignment {{sku} is on this record twice. Put all of it on one line.} other {{sku} is on this record twice. Put all of it on one line.}}',
           },
-          { sku },
+          { sku, kind },
         ),
       );
     }
@@ -776,6 +902,9 @@ async function replaceLines(
         union all
         select cl.lent_record_line_id from lent_record_close_lots cl
         where cl.organization_id = ${organizationId}::uuid
+        union all
+        select sl.lent_record_line_id from lent_record_sale_lots sl
+        where sl.organization_id = ${organizationId}::uuid
       )`,
     );
     await tx.delete(lentRecordLines).where(
@@ -892,9 +1021,9 @@ async function lockToHandOver(
           {
             id: 'loans.notToHandOver.change',
             defaultMessage:
-              '{status, select, lent {{number} has been handed over, so it can no longer be changed. Move the day… changes when it is expected back, and Take back… records what comes back.} closed {{number} is closed, so it can no longer be changed. Lend… raises a new record.} other {{number} is cancelled, so it can no longer be changed. Lend… raises a new record.}}',
+              '{kind, select, consignment {{status, select, lent {{number} has been handed over, so it can no longer be changed. Move the report day… changes when the next report is due, and Take back… records what comes back.} closed {{number} is closed, so it can no longer be changed. Consign… raises a new record.} other {{number} is cancelled, so it can no longer be changed. Consign… raises a new record.}}} other {{status, select, lent {{number} has been handed over, so it can no longer be changed. Move the day… changes when it is expected back, and Take back… records what comes back.} closed {{number} is closed, so it can no longer be changed. Lend… raises a new record.} other {{number} is cancelled, so it can no longer be changed. Lend… raises a new record.}}}}',
           },
-          { number: row.number, status: row.status },
+          { kind: row.kind, number: row.number, status: row.status },
         ),
   );
 }
@@ -909,8 +1038,10 @@ async function linesOf(
   organizationId: string,
   lentRecordId: string,
   withFree: boolean,
-  expectedBack: string,
+  heldTo: HeldTo,
   locale: Locale,
+  /** The store's minimum kept with the hand-over (CS29a); null for none. */
+  handOver: HandOverMinimum | null,
 ): Promise<LentRecordLine[]> {
   const org = sql`${organizationId}::uuid`;
   const names = namesIn(locale, organizationId);
@@ -926,6 +1057,7 @@ async function linesOf(
     asked_lot_code: string | null;
     back: string;
     closed: string;
+    sold: string;
     still_with_them: string;
   }>(sql`
     select lrl.id, lrl.variant_id, product_variants.product_id, lrl.sku,
@@ -935,6 +1067,7 @@ async function linesOf(
       lrl.asked_lot_id, asked.code as asked_lot_code,
       coalesce(g.back, 0)::numeric(18, 4)::text as back,
       coalesce(g.closed, 0)::numeric(18, 4)::text as closed,
+      coalesce(g.sold, 0)::numeric(18, 4)::text as sold,
       coalesce(g.still, 0)::numeric(18, 4)::text as still_with_them
     from lent_record_lines lrl
     join product_variants
@@ -948,7 +1081,7 @@ async function linesOf(
       and asked.organization_id = lrl.organization_id
     left join (
       select f.line_id, sum(f.back) as back, sum(f.closed) as closed,
-        sum(f.still) as still
+        sum(f.sold) as sold, sum(f.still) as still
       from (${recordLots(organizationId, lentRecordId)}) f
       group by f.line_id
     ) g on g.line_id = lrl.id
@@ -960,7 +1093,7 @@ async function linesOf(
   const free = withFree
     ? await freeNowOf(tx, organizationId, lentRecordId)
     : new Map<string, string>();
-  const lots = await lotsOf(tx, organizationId, lentRecordId, expectedBack);
+  const lots = await lotsOf(tx, organizationId, lentRecordId, heldTo, handOver);
 
   return rows.map((row) => ({
     id: row.id,
@@ -975,6 +1108,7 @@ async function linesOf(
     lots: lots.get(row.id) ?? [],
     back: row.back,
     closed: row.closed,
+    sold: row.sold,
     stillWithThem: row.still_with_them,
   }));
 }
@@ -982,19 +1116,22 @@ async function linesOf(
 /**
  * What left on each line at Hand over, by lot, earliest expiry first
  * (R3): each lot once, whatever shelves it left from, with how many of it
- * are back and still with them (R4), whether it has expired and whether
- * it expires before the day expected back, worked out now from its
- * expiry and that day, never kept (S6a, S11a).
+ * are back, closed, sold and still with them (R4, R5), whether it has
+ * expired and whether it is short of what the record holds it to,
+ * worked out now from its expiry, never kept (S6a, S11a; CS3a); and
+ * whether it left under the store's minimum kept with the hand-over,
+ * worked out from its expiry and the hand-over's day (CS29a).
  */
 async function lotsOf(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
-  expectedBack: string,
+  heldTo: HeldTo,
+  handOver: HandOverMinimum | null,
 ): Promise<Map<string, LentRecordLot[]>> {
   const org = sql`${organizationId}::uuid`;
   const today = await todayOf(tx, organizationId);
-  const days = await daysToDue(tx, today, expectedBack);
+  const days = await daysHeldTo(tx, today, heldTo);
   const { rows } = await tx.execute<{
     line_id: string;
     lot_id: string | null;
@@ -1003,18 +1140,22 @@ async function lotsOf(
     quantity: string;
     back: string;
     closed: string;
+    sold: string;
     still_with_them: string;
     expired: boolean;
     expires_before_due: boolean;
+    under_store_minimum: boolean;
   }>(sql`
     select f.line_id, f.lot_id,
       lt.code as lot_code, lt.expires_at::text as expires_at,
       f.lent::numeric(18, 4)::text as quantity,
       f.back::numeric(18, 4)::text as back,
       f.closed::numeric(18, 4)::text as closed,
+      f.sold::numeric(18, 4)::text as sold,
       f.still::numeric(18, 4)::text as still_with_them,
       not ${notExpired(today)} as expired,
-      ${expiresBeforeDue(today, days)} as expires_before_due
+      ${expiresBeforeDue(today, days)} as expires_before_due,
+      ${underStoreMinimum(handOver)} as under_store_minimum
     from (${recordLots(organizationId, lentRecordId)}) f
     left join lots lt
       on lt.id = f.lot_id
@@ -1032,9 +1173,11 @@ async function lotsOf(
       quantity: row.quantity,
       back: row.back,
       closed: row.closed,
+      sold: row.sold,
       stillWithThem: row.still_with_them,
       expired: row.expired,
       expiresBeforeDue: row.expires_before_due,
+      underStoreMinimum: row.under_store_minimum,
     });
     lots.set(row.line_id, line);
   }
@@ -1262,7 +1405,8 @@ async function undoneHandOversOf(
 
 /**
  * Each Move the day… on the record, the last first (R6, E8): its History,
- * with why, which the audit payload never carries (ADR-018).
+ * with why, which the audit payload never carries (ADR-018); a move made
+ * at a report with its sale in place of why (CS8a).
  */
 async function dayMovesOf(
   tx: Transaction,
@@ -1273,14 +1417,23 @@ async function dayMovesOf(
   const { rows } = await tx.execute<{
     from_day: string;
     to_day: string;
-    reason: string;
+    reason: string | null;
+    order_id: string | null;
+    order_number: string | null;
     moved_by_name: string;
     created_at: Date;
   }>(sql`
     select dm.from_day::text as from_day, dm.to_day::text as to_day,
-      dm.reason, u.name as moved_by_name, dm.created_at
+      dm.reason, s.order_id, o.number as order_number,
+      u.name as moved_by_name, dm.created_at
     from lent_record_day_moves dm
     join users u on u.id = dm.moved_by
+    left join lent_record_sales s
+      on s.id = dm.sale_id
+      and s.organization_id = ${org}
+    left join orders o
+      on o.id = s.order_id
+      and o.organization_id = ${org}
     where dm.organization_id = ${org}
       and dm.lent_record_id = ${lentRecordId}::uuid
     order by dm.id desc
@@ -1289,8 +1442,104 @@ async function dayMovesOf(
     fromDay: row.from_day,
     toDay: row.to_day,
     reason: row.reason,
+    sale:
+      row.order_id && row.order_number
+        ? { orderId: row.order_id, orderNumber: row.order_number }
+        : null,
     movedByName: row.moved_by_name,
     movedAt: new Date(row.created_at),
+  }));
+}
+
+/**
+ * The sales a consignment record's store reported, or a loan's partner
+ * bought (ADR-099, amended, R4, R9, CQ6a), the last first, in one statement: each with its order's number,
+ * the report number, the day sold through, what it sold by unit, its
+ * shipment's invoice still standing (by its one standing index), and once
+ * its shipment is voided who voided it, when and why (CS9a).
+ */
+async function salesOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<LentRecordSale[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    order_id: string;
+    order_number: string;
+    report_number: string | null;
+    sold_through: string;
+    quantities: LentRecordSaleQuantity[];
+    invoice_id: string | null;
+    invoice_number: string | null;
+    invoice_status: InvoiceStatus | null;
+    reported_by_name: string;
+    created_at: Date;
+    voided_at: Date | null;
+    voided_by_name: string | null;
+    void_reason: string | null;
+  }>(sql`
+    select s.order_id, o.number as order_number, s.report_number,
+      s.sold_through::text as sold_through,
+      (
+        select coalesce(json_agg(json_build_object(
+          'unitOfMeasure', q.unit_of_measure,
+          'quantity', q.quantity::numeric(18, 4)::text
+        ) order by q.quantity desc, q.unit_of_measure), '[]'::json)
+        from (
+          select pv.unit_of_measure, sum(sl.quantity) as quantity
+          from lent_record_sale_lots sl
+          join lent_record_lines l
+            on l.id = sl.lent_record_line_id
+            and l.organization_id = ${org}
+          join product_variants pv
+            on pv.id = l.variant_id
+            and pv.organization_id = ${org}
+          where sl.organization_id = ${org}
+            and sl.sale_id = s.id
+          group by pv.unit_of_measure
+        ) q
+      ) as quantities,
+      i.id as invoice_id, i.number as invoice_number,
+      i.status as invoice_status,
+      u.name as reported_by_name, s.created_at,
+      sh.voided_at, vu.name as voided_by_name, sh.void_reason
+    from lent_record_sales s
+    join orders o
+      on o.id = s.order_id
+      and o.organization_id = ${org}
+    join shipments sh
+      on sh.id = s.shipment_id
+      and sh.organization_id = ${org}
+    join users u on u.id = s.reported_by
+    left join users vu on vu.id = sh.voided_by
+    left join invoices i
+      on i.shipment_id = s.shipment_id
+      and i.organization_id = ${org}
+      and i.status <> 'voided'
+    where s.organization_id = ${org}
+      and s.lent_record_id = ${lentRecordId}::uuid
+    order by s.created_at desc, s.id desc
+  `);
+  return rows.map((row) => ({
+    orderId: row.order_id,
+    orderNumber: row.order_number,
+    reportNumber: row.report_number,
+    soldThrough: row.sold_through,
+    quantities: row.quantities,
+    invoice:
+      row.invoice_id && row.invoice_status
+        ? {
+            id: row.invoice_id,
+            number: row.invoice_number,
+            status: row.invoice_status,
+          }
+        : null,
+    reportedByName: row.reported_by_name,
+    reportedAt: new Date(row.created_at),
+    voidedAt: row.voided_at && new Date(row.voided_at),
+    voidedByName: row.voided_by_name,
+    voidReason: row.void_reason,
   }));
 }
 

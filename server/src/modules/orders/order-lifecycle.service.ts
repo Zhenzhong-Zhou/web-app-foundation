@@ -9,10 +9,15 @@ import { and, asc, eq, gt, type SQL } from 'drizzle-orm';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import { isUniqueViolation } from '../../database/errors';
-import { addresses, orderLines, orders, partners } from '../../database/schema';
+import {
+  addresses,
+  lentRecordSales,
+  orderLines,
+  orders,
+  partners,
+} from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
 import { assertSite, onlySite, siteStillInUse } from '../locations/sites';
 import { orderSeries, takeNumber } from '../numbering/document-numbers';
 import { keepCodeFacts } from '../stock/code-facts';
@@ -39,6 +44,59 @@ const ALLOWED_FROM: Record<string, readonly string[]> = {
   fulfilled: ['confirmed'],
   cancelled: ['draft', 'confirmed'],
 };
+
+/**
+ * Refused unless ALLOWED_FROM lets an order go from one status to another:
+ * the one check, read by `update` and by a reported sale's void (ADR-099,
+ * amended, CS12a).
+ */
+export function assertMayGo(from: string, to: string): void {
+  if (!(ALLOWED_FROM[to] ?? []).includes(from)) {
+    throw new ConflictException(
+      t(
+        {
+          id: 'orders.orderGoStatusStatus',
+          defaultMessage: 'An order cannot go from {from} to {to}',
+        },
+        { from, to },
+      ),
+    );
+  }
+}
+
+/**
+ * Cancelling says the order never happened. Once goods have moved
+ * against it, that is untrue — close it short instead, which keeps what
+ * shipped or arrived on the record (ADR-023). Read inside the order's
+ * lock, by `update` and by a reported sale's void (CS12a).
+ */
+export async function assertNothingMoved(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+): Promise<void> {
+  const [moved] = await tx
+    .select({ id: orderLines.id })
+    .from(orderLines)
+    .where(
+      and(
+        eq(orderLines.organizationId, organizationId),
+        eq(orderLines.orderId, orderId),
+        gt(orderLines.quantityFulfilled, '0'),
+      ),
+    )
+    .limit(1);
+
+  if (moved) {
+    throw new ConflictException(
+      t({
+        id: 'orders.goodsMovedAgainstOrder',
+        defaultMessage:
+          'Goods have already moved against this order, so it cannot be cancelled — close it instead',
+      }),
+    );
+  }
+}
 
 /** Refused on a sale's create or update (ADR-071, amended). */
 const DELIVER_TO_PURCHASE = () =>
@@ -86,8 +144,6 @@ export class OrderLifecycleService {
   async create(input: CreateOrderDto, actorId: string) {
     try {
       return await this.tenantDb.transaction(async (tx, organizationId) => {
-        // A place sent in a body is checked first (ADR-099, R1).
-        await refuseHolderPlaces(tx, organizationId, [input.deliverToId]);
         const [partner] = await tx
           .select()
           .from(partners)
@@ -366,8 +422,6 @@ export class OrderLifecycleService {
      */
     const existing = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        // A place sent in a body is checked first (ADR-099, R1).
-        await refuseHolderPlaces(tx, organizationId, [input.deliverToId]);
         const order = await loadOrder(tx, organizationId, orderId);
         // A status changed moves every line's code (ADR-095, 11a); a header
         // field alone none.
@@ -435,19 +489,7 @@ export class OrderLifecycleService {
         }
 
         if (input.status && input.status !== order.status) {
-          const from = ALLOWED_FROM[input.status] ?? [];
-
-          if (!from.includes(order.status)) {
-            throw new ConflictException(
-              t(
-                {
-                  id: 'orders.orderGoStatusStatus',
-                  defaultMessage: 'An order cannot go from {from} to {to}',
-                },
-                { from: order.status, to: input.status },
-              ),
-            );
-          }
+          assertMayGo(order.status, input.status);
         }
 
         /** This order's lines, read inside the lock. */
@@ -478,23 +520,8 @@ export class OrderLifecycleService {
           this.assertSaleIsInvoiceable(await lines());
         }
 
-        /**
-         * Cancelling says the order never happened. Once goods have moved
-         * against it, that is untrue — close it short instead, which keeps
-         * what shipped or arrived on the record (ADR-023).
-         */
         if (input.status === 'cancelled') {
-          const [moved] = await lines(gt(orderLines.quantityFulfilled, '0'));
-
-          if (moved) {
-            throw new ConflictException(
-              t({
-                id: 'orders.goodsMovedAgainstOrder',
-                defaultMessage:
-                  'Goods have already moved against this order, so it cannot be cancelled — close it instead',
-              }),
-            );
-          }
+          await assertNothingMoved(tx, organizationId, orderId);
         }
 
         /**
@@ -527,6 +554,21 @@ export class OrderLifecycleService {
               eq(orders.organizationId, organizationId),
             ),
           );
+        // A sale reported from a lent record keeps the store's report
+        // number as its reference and with the report (ADR-099, amended,
+        // CE10): an Edit writes both in this save, so Sales reported and
+        // the same-number line read what the sale and its invoice print.
+        if (input.reference !== undefined) {
+          await tx
+            .update(lentRecordSales)
+            .set({ reportNumber: input.reference || null })
+            .where(
+              and(
+                eq(lentRecordSales.organizationId, organizationId),
+                eq(lentRecordSales.orderId, orderId),
+              ),
+            );
+        }
         await keepCodeFacts(tx, organizationId, codes);
 
         return order;

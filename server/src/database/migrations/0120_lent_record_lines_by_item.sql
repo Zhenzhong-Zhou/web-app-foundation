@@ -1,0 +1,1 @@
+CREATE INDEX "lent_record_lines_org_variant_idx" ON "lent_record_lines" USING btree ("organization_id","variant_id");

@@ -29,10 +29,7 @@ export function placesListed(
 }
 
 /** Whether a place hands over every line of the record in full. */
-export function givesEveryLine(
-  read: HandOverPlaces,
-  place: HandOverPlace,
-): boolean {
+function givesEveryLine(read: HandOverPlaces, place: HandOverPlace): boolean {
   return read.lines.every(
     (line) => canHandOverAt(place, line.lineId) === line.quantity,
   );

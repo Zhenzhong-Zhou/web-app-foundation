@@ -19,7 +19,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import type { LookupGroup, LookupResult } from '../api/types.gen';
@@ -31,12 +31,16 @@ import { supplierLotPart } from '../inventory/supplier-lot-part';
 import { wasCode } from '../inventory/was-code';
 import { BarButton } from '../layout/bar-button';
 import { api } from '../lib/api';
-import type { LookupKind, SupplierReturnStatus } from '../lib/api-names';
+import type {
+  LentRecordKind,
+  LookupKind,
+  SupplierReturnStatus,
+} from '../lib/api-names';
 import { SEPARATOR } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
 import { isKnownRecent, RECENT_PATHS, type RecentEntry } from '../lib/recent';
-import { RECENT_KIND_LABELS, recentTitle } from '../lib/recent-labels';
+import { recentKindWord, recentTitle } from '../lib/recent-labels';
 import { useExpiryStatus } from '../lib/use-expiry-status';
 import { recordStatusWord } from '../loans/words';
 import { productTypeIcon, typeAfter } from '../products/product-types';
@@ -58,7 +62,13 @@ import { useLookup } from './use-lookup';
  * opened, offered before anything is typed (ADR-058). */
 type Option =
   | { type: 'result'; kind: LookupKind; result: LookupResult }
-  | { type: 'all'; kind: LookupKind; to: string }
+  | {
+      type: 'all';
+      kind: LookupKind;
+      to: string;
+      /** A lent record's Show all names its tab (ADR-099, amended, R9). */
+      lentKind?: LentRecordKind;
+    }
   | { type: 'recent'; entry: RecentEntry };
 
 /** The search's recently opened, before typing (ADR-058). */
@@ -338,7 +348,21 @@ function LookupField({
                   id: 'search.showAll',
                   defaultMessage: 'Show all in {list}',
                 },
-                { list: intl.formatMessage(LIST_LABELS[option.kind]) },
+                {
+                  list:
+                    option.lentKind === 'consignment'
+                      ? intl.formatMessage(
+                          {
+                            id: 'search.listTab',
+                            defaultMessage: '{list} · {tab}',
+                          },
+                          {
+                            list: intl.formatMessage(LIST_LABELS[option.kind]),
+                            tab: intl.formatMessage(CONSIGNMENT_TAB),
+                          },
+                        )
+                      : intl.formatMessage(LIST_LABELS[option.kind]),
+                },
               )}
             </Typography>
           ) : (
@@ -401,12 +425,17 @@ function LookupField({
                           says nothing. */}
                       {(option.kind === 'lentRecord' ||
                         option.kind === 'borrowedRecord') &&
-                        recordStatusWord(option.kind, option.result.status) && (
+                        recordStatusWord(
+                          option.kind,
+                          option.result.status,
+                          option.result.lentKind,
+                        ) && (
                           <>
                             {SEPARATOR}
                             {recordStatusWord(
                               option.kind,
                               option.result.status,
+                              option.result.lentKind,
                             )}
                           </>
                         )}
@@ -452,6 +481,18 @@ function LookupField({
   );
 }
 
+/** A consignment record, beside a close match, and its tab (R9). */
+const { CONSIGNMENT_ONE, CONSIGNMENT_TAB } = defineMessages({
+  CONSIGNMENT_ONE: {
+    id: 'search.kindOne.consignmentRecord',
+    defaultMessage: 'Consignment record',
+  },
+  CONSIGNMENT_TAB: {
+    id: 'loans.tab.consignment',
+    defaultMessage: 'On consignment',
+  },
+});
+
 /**
  * The answer as rows (ADR-056, amended for #654): what matches as typed,
  * alone, when anything does, each kind under its name and ending with its
@@ -467,13 +508,26 @@ function optionsOf(answer: LookupGroup[], query: string): Option[] {
     results.some((result) => !result.close),
   );
   return groups.flatMap(({ kind, results }) => {
-    const rows: Option[] = results
-      .filter((result) => !exact || !result.close)
-      .map((result) => ({ type: 'result', kind, result }));
-    const to = listOf(kind, query);
-    return to && exact && rows.length > 0
-      ? [...rows, { type: 'all', kind, to }]
-      : rows;
+    const shown = results.filter((result) => !exact || !result.close);
+    const rows: Option[] = shown.map((result) => ({
+      type: 'result',
+      kind,
+      result,
+    }));
+    if (!exact || rows.length === 0) return rows;
+    // Lent records end with a Show all for each kind found, each opening
+    // its own tab (ADR-099, amended, R9): Lent keeps to loans.
+    const lentKinds =
+      kind === 'lentRecord'
+        ? [...new Set(shown.map((result) => result.lentKind ?? 'loan'))]
+        : [null];
+    const all: Option[] = lentKinds.flatMap((lentKind) => {
+      const to = listOf(kind, query, lentKind);
+      return to
+        ? [{ type: 'all', kind, to, ...(lentKind && { lentKind }) }]
+        : [];
+    });
+    return [...rows, ...all];
   });
 }
 
@@ -486,7 +540,10 @@ function optionsOf(answer: LookupGroup[], query: string): Option[] {
 function Beside({ kind, result }: { kind: LookupKind; result: LookupResult }) {
   const intl = useIntl();
   const words = [
-    result.close && intl.formatMessage(KIND_ONE[kind]),
+    result.close &&
+      (kind === 'lentRecord' && result.lentKind === 'consignment'
+        ? intl.formatMessage(CONSIGNMENT_ONE)
+        : intl.formatMessage(KIND_ONE[kind])),
     result.formerCode && wasCode(result.formerCode, intl),
   ].filter(Boolean);
   if (words.length === 0) return null;
@@ -578,7 +635,7 @@ function RecentOption({ entry }: { entry: RecentEntry }) {
         )}
       </Typography>
       <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
-        {intl.formatMessage(RECENT_KIND_LABELS[entry.kind])}
+        {recentKindWord(intl, entry)}
       </Typography>
     </Stack>
   );

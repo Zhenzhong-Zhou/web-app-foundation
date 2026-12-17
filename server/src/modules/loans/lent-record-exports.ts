@@ -2,7 +2,7 @@ import { asQuantity, type ExportColumn, inWords } from '../../common/export';
 import { HEADERS } from '../../common/export-headers';
 import { LENT_PURPOSE_WORDS } from '../../common/lent-record-words';
 import { UNIT_WORDS } from '../../common/units';
-import type { LentRecordStatus } from '../../database/schema';
+import type { LentRecordKind, LentRecordStatus } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
 import type {
   LentRecordQuantity,
@@ -31,26 +31,122 @@ export const LENT_RECORD_STATUS_WORDS: Record<
   cancelled: t({ id: 'loans.status.cancelled', defaultMessage: 'Cancelled' }),
 };
 
+/**
+ * A consignment record's status in its tab's words (ADR-099, amended):
+ * the lent record's, Lent read as On consignment.
+ */
+const CONSIGNMENT_STATUS_WORDS: Record<
+  LentRecordStatus | 'partly_back',
+  Translatable
+> = {
+  ...LENT_RECORD_STATUS_WORDS,
+  lent: t({
+    id: 'loans.status.onConsignment',
+    defaultMessage: 'On consignment',
+  }),
+};
+
 /** A row a unit: a record lending in two is two rows' worth. */
 type ExportRow = LentRecordSummary & {
   unit: LentRecordQuantity | null;
+};
+
+// The columns both kinds' exports share, each defined once (review 26).
+const NUMBER: ExportColumn<ExportRow> = {
+  header: HEADERS.number,
+  value: (row) => row.number,
+};
+const statusIn = (words: Record<string, Translatable>) =>
+  inWords(HEADERS.status, words, (row: ExportRow) =>
+    row.partlyBack ? 'partly_back' : row.status,
+  );
+const HELD_BY: ExportColumn<ExportRow> = {
+  header: t({ id: 'exports.column.heldBy', defaultMessage: 'Held by' }),
+  value: (row) => row.partnerName ?? row.whoAndWhere,
+};
+const DAYS_LATE: ExportColumn<ExportRow> = {
+  header: t({ id: 'exports.column.daysLate', defaultMessage: 'Days late' }),
+  value: (row) => row.daysLate,
+};
+const TIMES_MOVED: ExportColumn<ExportRow> = {
+  header: t({ id: 'exports.column.timesMoved', defaultMessage: 'Times moved' }),
+  value: (row) => row.dayMoves,
+};
+const QUANTITY = asQuantity(
+  HEADERS.quantity,
+  (row: ExportRow) => row.unit?.quantity,
+);
+const STILL_WITH_THEM = asQuantity(
+  t({ id: 'exports.column.stillWithThem', defaultMessage: 'Still with them' }),
+  (row: ExportRow) => row.unit?.stillWithThem,
+);
+// In the reader's words, "each", « unité », 个 (#473's 29).
+const UNIT = inWords(
+  HEADERS.unit,
+  UNIT_WORDS,
+  (row: ExportRow) => row.unit?.unitOfMeasure ?? null,
+);
+const LINES: ExportColumn<ExportRow> = {
+  header: t({ id: 'exports.column.lines', defaultMessage: 'Lines' }),
+  value: (row) => row.lineCount,
+};
+const RAISED: ExportColumn<ExportRow> = {
+  header: t({ id: 'exports.column.raised', defaultMessage: 'Raised' }),
+  value: (row) => row.raisedOn,
 };
 
 /**
  * Lent and borrowed, Lent's export (ADR-057, ADR-099, R8): every record
  * its filters keep, a line for each unit its lines lend in, so no
  * quantities are added across units; no prices, as the list has none.
+ * On consignment's, its list's columns (ADR-099, amended, R9, CE12): no
+ * why, the day sent, the day the next report is due, and what was sent,
+ * sold, back and is still with the store.
  */
-export function lentRecordColumns(): ExportColumn<ExportRow>[] {
+export function lentRecordColumns(
+  kind: LentRecordKind = 'loan',
+): ExportColumn<ExportRow>[] {
+  if (kind === 'consignment') {
+    return [
+      NUMBER,
+      statusIn(CONSIGNMENT_STATUS_WORDS),
+      HELD_BY,
+      {
+        header: t({ id: 'exports.column.sentOn', defaultMessage: 'Sent on' }),
+        value: (row) => row.sentOn,
+      },
+      {
+        header: t({
+          id: 'exports.column.nextReportDue',
+          defaultMessage: 'Next report due',
+        }),
+        value: (row) => row.expectedBack,
+      },
+      DAYS_LATE,
+      TIMES_MOVED,
+      QUANTITY,
+      asQuantity(
+        t({ id: 'exports.column.sent', defaultMessage: 'Sent' }),
+        (row) => row.unit?.handedOver,
+      ),
+      asQuantity(
+        t({ id: 'exports.column.sold', defaultMessage: 'Sold' }),
+        (row) => row.unit?.sold,
+      ),
+      asQuantity(
+        t({ id: 'exports.column.back', defaultMessage: 'Back' }),
+        (row) => row.unit?.back,
+      ),
+      STILL_WITH_THEM,
+      UNIT,
+      LINES,
+      RAISED,
+    ];
+  }
   return [
-    { header: HEADERS.number, value: (row) => row.number },
-    inWords(HEADERS.status, LENT_RECORD_STATUS_WORDS, (row) =>
-      row.partlyBack ? 'partly_back' : row.status,
-    ),
-    {
-      header: t({ id: 'exports.column.heldBy', defaultMessage: 'Held by' }),
-      value: (row) => row.partnerName ?? row.whoAndWhere,
-    },
+    NUMBER,
+    statusIn(LENT_RECORD_STATUS_WORDS),
+    HELD_BY,
     inWords(
       t({ id: 'exports.column.why', defaultMessage: 'Why' }),
       LENT_PURPOSE_WORDS,
@@ -63,35 +159,13 @@ export function lentRecordColumns(): ExportColumn<ExportRow>[] {
       }),
       value: (row) => row.expectedBack,
     },
-    {
-      header: t({ id: 'exports.column.daysLate', defaultMessage: 'Days late' }),
-      value: (row) => row.daysLate,
-    },
-    {
-      header: t({
-        id: 'exports.column.timesMoved',
-        defaultMessage: 'Times moved',
-      }),
-      value: (row) => row.dayMoves,
-    },
-    asQuantity(HEADERS.quantity, (row) => row.unit?.quantity),
-    asQuantity(
-      t({
-        id: 'exports.column.stillWithThem',
-        defaultMessage: 'Still with them',
-      }),
-      (row) => row.unit?.stillWithThem,
-    ),
-    // In the reader's words, "each", « unité », 个 (#473's 29).
-    inWords(HEADERS.unit, UNIT_WORDS, (row) => row.unit?.unitOfMeasure ?? null),
-    {
-      header: t({ id: 'exports.column.lines', defaultMessage: 'Lines' }),
-      value: (row) => row.lineCount,
-    },
-    {
-      header: t({ id: 'exports.column.raised', defaultMessage: 'Raised' }),
-      value: (row) => row.raisedOn,
-    },
+    DAYS_LATE,
+    TIMES_MOVED,
+    QUANTITY,
+    STILL_WITH_THEM,
+    UNIT,
+    LINES,
+    RAISED,
   ];
 }
 

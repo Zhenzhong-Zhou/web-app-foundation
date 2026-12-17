@@ -327,6 +327,17 @@ export function CloseDialog({
                 { number: <Reference>{record.number}</Reference> },
               )}
             </Typography>
+            {/* Goods a store pays for are goods sold to it (ADR-099,
+                amended, CE5): reported sold, never closed. */}
+            {record.kind === 'consignment' && (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {intl.formatMessage({
+                  id: 'loans.close.storePays',
+                  defaultMessage:
+                    'If the store pays for goods lost in its care, use Report sold instead.',
+                })}
+              </Typography>
+            )}
           </Stack>
         </DialogContent>
         <DialogFooter

@@ -17,12 +17,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import type {
   InvoicePage,
   InvoiceSummary,
+  OrderReportedFrom,
   Shipment,
   ShipmentDifference,
   ShipmentPickList,
@@ -30,6 +31,7 @@ import type {
 import { usePdfLinks } from '../components/pdf-links';
 import { Reference } from '../components/reference';
 import { api, ApiError, messageFor } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import {
   displayQuantity,
   formatDate,
@@ -44,6 +46,21 @@ import { EditShipmentDialog } from './edit-shipment-dialog';
 import { LotItemsTable } from './lot-items-table';
 import { type Arrived, useArrivedShipment } from './use-arrived-shipment';
 import { VoidShipmentDialog } from './void-shipment-dialog';
+
+/**
+ * A reported sale's shipment, where nothing was sent (CS30a): sold at the
+ * store from a consignment record, by the holder from a loan (review 19).
+ */
+const SOLD_THERE = defineMessages<LentRecordKind>({
+  consignment: {
+    id: 'orders.shipments.soldAtStore',
+    defaultMessage: '{date} · Sold at the store, nothing sent',
+  },
+  loan: {
+    id: 'orders.shipments.soldByHolder',
+    defaultMessage: '{date} · Sold by the holder, nothing sent',
+  },
+});
 
 /**
  * What has left against this order, newest first, lot by lot (ADR-041).
@@ -69,7 +86,9 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * A shipment that stands takes its carrier and tracking number after Ship,
  * by Edit shipment details, for whoever may ship (ADR-097, S15a): a
  * number often comes once the goods are packed. A voided one keeps them as
- * they were.
+ * they were. A sale reported from a record was never sent: its card reads
+ * "Sold at the store, nothing sent" where the carrier would stand, with no
+ * Edit shipment details and no packing slip (ADR-099, amended, CS30a).
  *
  * A shipment that followed a pick list says who shipped it and "As Print
  * 1" or "Differs from Print 1", a link to the stored list's PDF in a new
@@ -84,7 +103,9 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * Each standing shipment is where its invoice starts (ADR-046): an invoice
  * bills exactly what one shipment carried. Once one stands, the shipment
  * links to it instead, and offers no Void — the server refuses a void while
- * an invoice stands, so the invoice is voided first.
+ * an invoice stands, so the invoice is voided first, or a draft deleted;
+ * to a person who may void, the card says so in the server's own words
+ * (ADR-099, amended, CS34a).
  */
 export function ShipmentsList({
   orderId,
@@ -94,6 +115,8 @@ export function ShipmentsList({
   canVoid,
   canEditDetails,
   orderClosed,
+  reportedFrom = null,
+  storeName = '',
   canViewInvoices,
   canInvoice,
   onVoided,
@@ -110,6 +133,10 @@ export function ShipmentsList({
   canEditDetails: boolean;
   /** Voiding a closed order's shipment reopens it, and the dialog says so. */
   orderClosed: boolean;
+  /** A sale a store's report made: its void is worded for that (CS14a). */
+  reportedFrom?: OrderReportedFrom | null;
+  /** The store a reported sale's void names, its goods still with it (㉜). */
+  storeName?: string;
   /** invoices.view: whether to look up which shipments are billed. */
   canViewInvoices: boolean;
   /** invoices.create, on a sale that is not a sample — samples are never invoiced. */
@@ -266,15 +293,25 @@ export function ShipmentsList({
                 }}
                 sx={{ flexGrow: 1 }}
               >
-                {[
-                  // The organization's day, as its packing slip prints it
-                  // (ADR-072), not the day it already is where the reader is.
-                  formatDay(organizationDayOf(shipment.createdAt)),
-                  shipment.carrier,
-                  shipment.trackingNumber,
-                ]
-                  .filter(Boolean)
-                  .join(SEPARATOR)}
+                {shipment.reportedSale
+                  ? // A report: nothing was sent (CS30a), in the words of
+                    // the record's kind (review 19; words ㉛).
+                    intl.formatMessage(
+                      SOLD_THERE[reportedFrom?.kind ?? 'consignment'],
+                      {
+                        date: formatDay(organizationDayOf(shipment.createdAt)),
+                      },
+                    )
+                  : [
+                      // The organization's day, as its packing slip prints
+                      // it (ADR-072), not the day it already is where the
+                      // reader is.
+                      formatDay(organizationDayOf(shipment.createdAt)),
+                      shipment.carrier,
+                      shipment.trackingNumber,
+                    ]
+                      .filter(Boolean)
+                      .join(SEPARATOR)}
               </Typography>
 
               {/* Beside the heading, not inside it: a chip is a div, and a
@@ -289,7 +326,7 @@ export function ShipmentsList({
                 />
               )}
 
-              {canEditDetails && !voided && (
+              {canEditDetails && !voided && !shipment.reportedSale && (
                 <Button
                   variant="text"
                   size="small"
@@ -360,25 +397,51 @@ export function ShipmentsList({
 
               {/* The slip as a PDF (ADR-071), opened in a new tab to print:
                   printing is a detour from the order, not a step away from
-                  it. Download PDF saves the same file. */}
-              <Link
-                href={slip.print}
-                target="_blank"
-                rel="noopener"
-                variant="body2"
-              >
-                {intl.formatMessage({
-                  id: 'orders.shipments.packingSlip',
-                  defaultMessage: 'Packing slip',
-                })}
-              </Link>
-              <Link href={slip.download} variant="body2">
-                {intl.formatMessage({
-                  id: 'documents.downloadPdf',
-                  defaultMessage: 'Download PDF',
-                })}
-              </Link>
+                  it. Download PDF saves the same file. A reported sale's
+                  shipment has none: nothing was sent (CS30a). */}
+              {!shipment.reportedSale && (
+                <>
+                  <Link
+                    href={slip.print}
+                    target="_blank"
+                    rel="noopener"
+                    variant="body2"
+                  >
+                    {intl.formatMessage({
+                      id: 'orders.shipments.packingSlip',
+                      defaultMessage: 'Packing slip',
+                    })}
+                  </Link>
+                  <Link href={slip.download} variant="body2">
+                    {intl.formatMessage({
+                      id: 'documents.downloadPdf',
+                      defaultMessage: 'Download PDF',
+                    })}
+                  </Link>
+                </>
+              )}
             </Stack>
+
+            {/* Why it offers no Void, in the server's own refusal, to a
+                person who may void (CS34a): the invoice first. */}
+            {canVoid && !voided && invoice && (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {invoice.number
+                  ? intl.formatMessage(
+                      {
+                        id: 'orders.shipments.voidBilled',
+                        defaultMessage:
+                          'This shipment is billed on {number}. Void the invoice first to void the shipment.',
+                      },
+                      { number: invoice.number },
+                    )
+                  : intl.formatMessage({
+                      id: 'orders.shipments.voidDraftInvoice',
+                      defaultMessage:
+                        'This shipment has a draft invoice. Delete it first to void the shipment.',
+                    })}
+              </Typography>
+            )}
 
             {shipment.pickList && (
               <ListFollowed
@@ -463,6 +526,8 @@ export function ShipmentsList({
         orderId={orderId}
         shipment={voiding}
         orderClosed={orderClosed}
+        reportedFrom={reportedFrom}
+        storeName={storeName}
         onClose={() => setVoiding(null)}
         onVoided={onVoided}
       />

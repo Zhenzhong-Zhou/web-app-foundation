@@ -646,6 +646,7 @@ describe('Lent records read (e2e)', () => {
       {
         lentRecordId: record.id,
         number: record.number,
+        kind: 'loan',
         partnerId: w.acme,
         holderName: 'Acme Retail',
         contact: 'Li Wei · 604-555-0142',
@@ -840,7 +841,13 @@ describe('Lent records read (e2e)', () => {
             .expect(200),
         ).entries;
         expect(moves.map((move) => move.document)).toEqual([
-          { kind: 'lentRecord', id: record.id, number: record.number },
+          {
+            kind: 'lentRecord',
+            id: record.id,
+            number: record.number,
+            lentKind: 'loan',
+            reportedFrom: null,
+          },
         ]);
       }
       // The export's For says the same.

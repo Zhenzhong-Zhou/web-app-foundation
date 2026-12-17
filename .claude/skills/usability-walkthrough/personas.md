@@ -48,9 +48,8 @@ lead.
 - **Set up:** the account is the seed's Warehouse member, Tom Becker,
   whose email `seed:demo` prints, in the demo Owner's organization, since
   a worker at the dock signs in as Warehouse: on an Owner's account the
-  worker sees prices and buttons a Warehouse role does not (5 December
-  2026, ADR-098's review). A task its role may not do, it says so and
-  names who would.
+  worker sees prices and buttons a Warehouse role does not. A task its
+  role may not do, it says so and names who would.
 
 ## The owner
 

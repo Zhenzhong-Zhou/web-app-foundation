@@ -47,8 +47,9 @@ import { whereItStands } from '../lib/item-path';
 import { OFFER_BACK } from '../lib/offer-back';
 import type { SortOrder } from '../lib/use-list-sort';
 import { useOpenRows } from '../lib/use-open-rows';
-import { isLent, recordsOf, withHolder } from '../loans/lent-on';
+import { isLent, recordsOf } from '../loans/lent-on';
 import { LentOnLine, TakeItBackFirst } from '../loans/lent-on-line';
+import { holderPlaceName, holderWords } from '../locations/holders';
 import { NameAndCode } from '../products/name-and-code';
 import { displayWithUnit } from '../products/units';
 import { WIDE_ONLY } from '../theme/media';
@@ -1314,7 +1315,7 @@ function PlaceOrHolder({
   if (records.length > 0) {
     return (
       <Stack sx={{ minWidth: 0 }}>
-        <span>{withHolder(records, intl)}</span>
+        <span>{holderPlaceName(records, intl)}</span>
         <LentOnLine records={records} />
       </Stack>
     );
@@ -1333,7 +1334,8 @@ function PlaceOrHolder({
 
 /**
  * The lots' button at a holder's place, named its own way (F61): "2 lots:
- * show the lots with Acme Retail, lent on LN-000012", never "at With …".
+ * show the lots with Acme Retail on LN-000012", never "at With …"; each
+ * record by its number alone, of either kind (second review 2-15).
  */
 function lotsWithHolder(
   words: string,
@@ -1342,8 +1344,7 @@ function lotsWithHolder(
 ): { show: string; hide: string } {
   const values = {
     words,
-    holder: records[0].partnerId ? 'partner' : 'own_people',
-    name: records[0].holderName,
+    ...holderWords(records),
     record: intl.formatList(
       records.map((on) => on.number),
       { type: 'conjunction' },
@@ -1354,7 +1355,7 @@ function lotsWithHolder(
       {
         id: 'inventory.stock.showLotsLent',
         defaultMessage:
-          '{holder, select, own_people {{words}: show the lots with our own people, lent on {record}} other {{words}: show the lots with {name}, lent on {record}}}',
+          '{holder, select, own_people {{words}: show the lots with our own people on {record}} other {{words}: show the lots with {name} on {record}}}',
       },
       values,
     ),
@@ -1362,7 +1363,7 @@ function lotsWithHolder(
       {
         id: 'inventory.stock.hideLotsLent',
         defaultMessage:
-          '{holder, select, own_people {{words}: hide the lots with our own people, lent on {record}} other {{words}: hide the lots with {name}, lent on {record}}}',
+          '{holder, select, own_people {{words}: hide the lots with our own people on {record}} other {{words}: hide the lots with {name} on {record}}}',
       },
       values,
     ),
@@ -1424,8 +1425,7 @@ function PlaceMovements({
               },
               {
                 item,
-                holder: records[0].partnerId ? 'partner' : 'own_people',
-                name: records[0].holderName,
+                ...holderWords(records),
               },
             )
           : intl.formatMessage(
@@ -1709,7 +1709,7 @@ function OpenedCard({
               {isLent(each.lots) ? (
                 <Stack sx={{ minWidth: 0 }}>
                   <Typography component="div" sx={{ fontWeight: 600 }}>
-                    {withHolder(recordsOf(each.lots), intl)}
+                    {holderPlaceName(recordsOf(each.lots), intl)}
                   </Typography>
                   <LentOnLine records={recordsOf(each.lots)} />
                 </Stack>

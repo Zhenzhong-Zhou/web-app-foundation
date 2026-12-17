@@ -12,9 +12,9 @@ import { expiredByItem, onHandByItem, onHandByUse } from './usable-stock';
  *
  * - `on_hand`: every unit at every place, usable or not;
  * - `usable`, and `not_usable` beside it by why, `expired`, `issued`,
- *   `unavailable` and `lent`, the one rule for usable stock
- *   (usable-stock.ts; ADR-099, D3a); the four add up to `not_usable`,
- *   and it and `usable` to `on_hand`;
+ *   `unavailable`, `lent` and `consignment`, the one rule for usable
+ *   stock (usable-stock.ts; ADR-099, D3a; amended, CS6a); the five add
+ *   up to `not_usable`, and it and `usable` to `on_hand`;
  * - `held`: what confirmed sales hold of the usable, the holds' total,
  *   the least of the usable and what they still need (heldOf; ADR-045,
  *   availability.ts's holds, line by line);
@@ -69,6 +69,7 @@ export function codeFigures(
         sum(p.issued) as issued,
         sum(p.unavailable) as unavailable,
         sum(p.lent) as lent,
+        sum(p.consignment) as consignment,
         sum(p.still_needed) as still_needed,
         sum(p.coming) as coming,
         min(p.coming_on) as coming_on,
@@ -86,6 +87,7 @@ export function codeFigures(
           0::numeric as issued,
           0::numeric as unavailable,
           0::numeric as lent,
+          0::numeric as consignment,
           0::numeric as still_needed,
           0::numeric as coming,
           null::date as coming_on,
@@ -106,23 +108,24 @@ export function codeFigures(
         union all
         select
           st.variant_id, st.on_hand, st.usable, st.expired, st.issued,
-          st.unavailable, st.lent, 0, 0, null, null, 0, null, null, null
+          st.unavailable, st.lent, st.consignment, 0, 0, null, null, 0,
+          null, null, null
         from (${onHandByUse(organizationId, today, variants)}) st
         union all
-        select nd.variant_id, 0, 0, 0, 0, 0, 0, nd.still_needed, 0, null, null, 0, null, null, null
+        select nd.variant_id, 0, 0, 0, 0, 0, 0, 0, nd.still_needed, 0, null, null, 0, null, null, null
         from (${stillNeededOf(organizationId, variants)}) nd
         union all
         select
-          c.variant_id, 0, 0, 0, 0, 0, 0, 0, c.quantity,
+          c.variant_id, 0, 0, 0, 0, 0, 0, 0, 0, c.quantity,
           c.expected_at, null, 0, null, null, null
         from (${comingOf(organizationId, variants)}) c
         ${
           expiresFirst
             ? sql`union all
-        select ex.variant_id, 0, 0, 0, 0, 0, 0, 0, 0, null, ex.expires_first, 0, null, null, null
+        select ex.variant_id, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, ex.expires_first, 0, null, null, null
         from (${expiresFirstOf(organizationId, today, variants)}) ex
         union all
-        select ea.variant_id, 0, 0, 0, 0, 0, 0, 0, 0, null, null, ea.expired, null, null, null
+        select ea.variant_id, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, ea.expired, null, null, null
         from (${expiredByItem(organizationId, today, variants)}) ea`
             : sql``
         }
@@ -150,6 +153,7 @@ export function codeFigures(
       f.issued,
       f.unavailable,
       f.lent,
+      f.consignment,
       f.held,
       ${freeOf(sql`f.usable`, sql`f.held`)} as free,
       f.still_needed,
@@ -296,6 +300,7 @@ export function figureColumns(): SQL {
     ${quantity(sql`f.issued`)} as issued,
     ${quantity(sql`f.unavailable`)} as unavailable,
     ${quantity(sql`f.lent`)} as lent,
+    ${quantity(sql`f.consignment`)} as consignment,
     ${quantity(sql`f.held`)} as held,
     ${quantity(sql`f.free`)} as free,
     ${quantity(sql`f.still_needed`)} as still_needed,
@@ -319,6 +324,7 @@ export type FigureRow = {
   issued: string;
   unavailable: string;
   lent: string;
+  consignment: string;
   held: string;
   free: string;
   still_needed: string;
@@ -342,6 +348,7 @@ export function figuresOf(row: FigureRow) {
     issued: row.issued,
     unavailable: row.unavailable,
     lent: row.lent,
+    consignment: row.consignment,
     held: row.held,
     free: row.free,
     short: row.short,

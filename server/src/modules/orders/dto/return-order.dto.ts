@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -56,10 +57,24 @@ class ReturnLineDto {
 export class ReturnOrderDto {
   /**
    * Where it lands. Usually a location marked unavailable, so returned stock
-   * cannot go out again before someone has looked at it.
+   * cannot go out again before someone has looked at it. Required unless
+   * `lentRecordId` is sent; never both.
    */
+  // A record sent as null is none, as one left out (review 4).
+  @ValidateIf((dto: ReturnOrderDto) => dto.lentRecordId == null)
   @IsUUID()
-  toLocationId!: string;
+  toLocationId?: string;
+
+  /**
+   * For a sale reported from a consignment record still open: the goods go
+   * back to that store's place, on the record (ADR-099, amended, CE6), its
+   * Sold falling and Still with them rising. The record, never the place,
+   * which every route that takes a place refuses. Instead of
+   * `toLocationId`.
+   */
+  @IsOptional()
+  @IsUUID()
+  lentRecordId?: string;
 
   /**
    * The RMA this return is received against, if any (ADR-047). The return

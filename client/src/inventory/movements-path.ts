@@ -4,7 +4,8 @@ import { withQuery } from '../lib/api';
 
 /**
  * What a way into Movements filters it to (ADR-093, R11, R12 and R24):
- * a code, at a place or of one of its lots, or an order's movements; and
+ * a code, at a place or of one of its lots, an order's or a lent record's
+ * movements (review 14); and
  * the days, both included, as a code's "All movements of…" opens on this
  * month (review 1). A lot's way in names no days, so it reads the lot's
  * whole life, the receipt it starts from too (132b).
@@ -14,6 +15,7 @@ export interface MovementsOf {
   locationId?: string | null;
   lotId?: string | null;
   orderId?: string;
+  lentRecordId?: string;
   from?: string;
   until?: string;
 }
@@ -29,6 +31,7 @@ export function movementsPath(of: MovementsOf): string {
     locationId: of.locationId ?? undefined,
     lotId: of.lotId ?? undefined,
     orderId: of.orderId,
+    lentRecordId: of.lentRecordId,
     from: of.from,
     until: of.until,
   });

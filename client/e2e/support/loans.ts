@@ -30,6 +30,8 @@ export interface LentRecord {
     quantity: string;
     back: string;
     closed: string;
+    /** Reported sold by a store, a voided report's left out; 0 on a loan. */
+    sold: string;
     stillWithThem: string;
     lots: {
       lotId: string | null;
@@ -211,4 +213,133 @@ export async function lateInDatabase(
   if (rows.length !== 1) {
     throw new Error(`No ${kind} record ${record.id} to make late`);
   }
+}
+
+/**
+ * A store for goods on consignment (ADR-099, amended): Harbour Health,
+ * and, when given, the days a lot must have left to go to it (CE9).
+ */
+export async function consignStore(
+  api: APIRequestContext,
+  minDaysLeft?: number,
+): Promise<SeededPartner> {
+  const store = await createPartner(api, { name: 'Harbour Health' });
+  if (minDaysLeft !== undefined) {
+    const response = await api.patch(`/v1/partners/${store.id}`, {
+      data: { minDaysLeft },
+    });
+    if (!response.ok()) {
+      throw new Error(`Store: ${response.status()} ${await response.text()}`);
+    }
+  }
+  return store;
+}
+
+/** The store's sale price list, one item's price on it (R4, CQ3a). */
+export async function priceAtStore(
+  api: APIRequestContext,
+  store: SeededPartner,
+  product: SeededProduct,
+  unitPrice: string,
+): Promise<void> {
+  const { priceList } = await created<{ priceList: { id: string } }>(
+    await api.post('/v1/price-lists', {
+      data: { name: 'Stores', direction: 'sale', currency: 'CAD' },
+    }),
+  );
+  const set = await api.put(
+    `/v1/price-lists/${priceList.id}/items/${product.variantId}`,
+    { data: { unitPrice } },
+  );
+  if (!set.ok()) {
+    throw new Error(`Price: ${set.status()} ${await set.text()}`);
+  }
+  const linked = await api.patch(`/v1/partners/${store.id}`, {
+    data: { salePriceListId: priceList.id },
+  });
+  if (!linked.ok()) {
+    throw new Error(`Price list: ${linked.status()} ${await linked.text()}`);
+  }
+}
+
+/** A consignment record raised to a store, nothing moved (R2). */
+export async function consign(
+  api: APIRequestContext,
+  store: SeededPartner,
+  lines: { product: SeededProduct; quantity: string }[],
+  nextReportDue = daysFromNow(30),
+): Promise<LentRecord> {
+  const { lentRecord } = await created<{ lentRecord: LentRecord }>(
+    await api.post('/v1/lent-records', {
+      data: {
+        kind: 'consignment',
+        partnerId: store.id,
+        expectedBack: nextReportDue,
+        lines: lines.map(({ product, quantity }) => ({
+          variantId: product.variantId,
+          quantity,
+        })),
+      },
+    }),
+  );
+  return lentRecord;
+}
+
+/** What Report sold made (R4). */
+export interface ReportedSale {
+  orderId: string;
+  orderNumber: string;
+  shipmentId: string;
+  invoiceId: string | null;
+  recordClosed: boolean;
+}
+
+/**
+ * A store's report through the API, each line's quantity at a price, its
+ * lots earliest expiry first, sold through yesterday, so the
+ * organization's today is never passed whatever its zone (R4).
+ */
+export async function reportSold(
+  api: APIRequestContext,
+  record: LentRecord,
+  sold: { quantity: string; unitPrice: string }[],
+  reportNumber?: string,
+): Promise<ReportedSale> {
+  const { reportedSale } = await created<{ reportedSale: ReportedSale }>(
+    await api.post(`/v1/lent-records/${record.id}/report-sold`, {
+      data: {
+        ...(reportNumber && { reportNumber }),
+        soldThrough: daysFromNow(-1),
+        lines: sold.map(({ quantity, unitPrice }, at) => ({
+          lineId: record.lines[at]!.id,
+          quantity,
+          unitPrice,
+          currency: 'CAD',
+        })),
+      },
+    }),
+  );
+  return reportedSale;
+}
+
+/**
+ * A lot's expiry set `days` before today in the e2e database, for goods
+ * that expired at the store after they were handed over (CE4): no route
+ * moves a lot's expiry into the past.
+ */
+export async function expiredInDatabase(
+  lotId: string,
+  days: number,
+): Promise<string> {
+  const day = daysFromNow(-days);
+  const { rows } = await onDatabase(
+    process.env.DATABASE_URL_E2E as string,
+    (connection) =>
+      connection.query(
+        'update lots set expires_at = $1 where id = $2 returning id',
+        [day, lotId],
+      ),
+  );
+  if (rows.length !== 1) throw new Error(`No lot ${lotId} to expire`);
+  return day;
 }

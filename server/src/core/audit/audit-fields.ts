@@ -1,6 +1,7 @@
 import {
   BORROWED_PURPOSE_WORDS,
   LENT_PURPOSE_WORDS,
+  LENT_RECORD_KIND_WORDS,
 } from '../../common/lent-record-words';
 import {
   LOT_CHANGE_WORDS,
@@ -345,6 +346,7 @@ export const KIND_WORDS: Record<ReferenceKind, Translatable> = {
     defaultMessage: 'a category',
   }),
   lot: t({ id: 'audit.kind.lot', defaultMessage: 'a lot' }),
+  lent_record: t({ id: 'audit.kind.lentRecord', defaultMessage: 'a record' }),
   person: t({ id: 'audit.kind.person', defaultMessage: 'one person' }),
   record: t({ id: 'audit.kind.record', defaultMessage: 'a record' }),
 };
@@ -618,6 +620,29 @@ export const AUDIT_FIELDS = {
   purpose: {
     name: t({ id: 'audit.field.purpose', defaultMessage: 'Why' }),
     read: { set: { ...LENT_PURPOSE_WORDS, ...BORROWED_PURPOSE_WORDS } },
+  },
+  // A lent record's kind, a loan or a consignment record (ADR-099,
+  // amended): a consignment record's raise, change, cancel and Report sold
+  // carry it, since a series' prefix may change.
+  recordKind: {
+    name: t({ id: 'audit.field.recordKind', defaultMessage: 'Kind' }),
+    read: { set: LENT_RECORD_KIND_WORDS },
+  },
+  // The partner's own number for its report, on Report sold, as typed:
+  // kept as an order's reference is (CS37b), one name for a store's and
+  // a loan holder's, Report no. (second review 2-9; words Ⓕ).
+  reportNumber: {
+    name: t({
+      id: 'audit.field.reportNumber',
+      defaultMessage: 'Report no.',
+    }),
+    read: 'text',
+  },
+  // The last day a store's report covers, on Report sold (ADR-099,
+  // amended, CE1).
+  soldThrough: {
+    name: t({ id: 'audit.field.soldThrough', defaultMessage: 'Sales up to' }),
+    read: 'day',
   },
   // The holder's own number for a lent record, a repair shop's ticket.
   theirReference: {
@@ -1120,6 +1145,14 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // The consignment series' settings (ADR-099, amended).
+  consignmentRecord: {
+    name: t({
+      id: 'audit.field.consignmentRecord',
+      defaultMessage: 'Consignment records',
+    }),
+    read: 'text',
+  },
   // The supplier's own number for a return to them (ADR-098).
   supplierReturnNumber: {
     name: t({
@@ -1198,6 +1231,15 @@ export const AUDIT_FIELDS = {
   },
   invoiceId: {
     name: t({ id: 'audit.field.invoiceId', defaultMessage: 'Invoice' }),
+    read: 'reference',
+  },
+  // The consignment record a sale was reported from (ADR-099, amended,
+  // CS9a): on the sale's rows Report sold writes, and its void's.
+  lentRecordId: {
+    name: t({
+      id: 'audit.field.lentRecordId',
+      defaultMessage: 'Reported from',
+    }),
     read: 'reference',
   },
   taxCodeId: {
@@ -1283,6 +1325,15 @@ export const AUDIT_FIELDS = {
   // S18a).
   askedLotId: {
     name: t({ id: 'audit.field.askedLotId', defaultMessage: 'Lot asked for' }),
+    read: 'reference',
+  },
+  // The lots a consignment record handed over under its store's minimum
+  // days left, beside the days kept (ADR-099, amended, CS29a).
+  lotsUnderMinimum: {
+    name: t({
+      id: 'audit.field.lotsUnderMinimum',
+      defaultMessage: 'Lots under the store’s days left',
+    }),
     read: 'reference',
   },
   // The place a lent record asks its goods to leave from, where Lend…

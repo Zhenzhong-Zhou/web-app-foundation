@@ -820,6 +820,48 @@
       "when": 1796954414873,
       "tag": "0116_lent_undone_in_one_place",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1797363592497,
+      "tag": "0117_consignment_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797369622089,
+      "tag": "0118_consignment_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797375744264,
+      "tag": "0119_day_moved_at_report",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797439699542,
+      "tag": "0120_lent_record_lines_by_item",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1797467832693,
+      "tag": "0121_hand_over_min_days_kept",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797483369563,
+      "tag": "0122_drop_report_number_index",
+      "breakpoints": true
     }
   ]
 }

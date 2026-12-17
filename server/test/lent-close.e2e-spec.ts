@@ -786,6 +786,7 @@ describe('Lent records closed (e2e)', () => {
       ),
     ).toBe(
       said('en', 'loans.close.lotOfLine', {
+        kind: 'loan',
         sku: 'STAND',
         number: record.number,
         tracked: 'no',
@@ -842,7 +843,12 @@ describe('Lent records closed (e2e)', () => {
       message(
         await undo(w.org, record.id, whole.closes[0].id, 'Again').expect(409),
       ),
-    ).toBe(said('en', 'loans.undoClose.none', { number: record.number }));
+    ).toBe(
+      said('en', 'loans.undoClose.none', {
+        kind: 'loan',
+        number: record.number,
+      }),
+    );
     expect(await apart(w.org)).toEqual([]);
   });
 

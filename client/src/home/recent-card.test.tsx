@@ -18,6 +18,7 @@ const ENTRIES: RecentEntry[] = [
     id: 'o1',
     title: 'SO-DEMO-1',
     detail: 'Northside Pharmacy',
+    lentKind: null,
     openedAt: minutesAgo(10),
   },
   {
@@ -25,6 +26,7 @@ const ENTRIES: RecentEntry[] = [
     id: 'i1',
     title: null,
     detail: '明德药房',
+    lentKind: null,
     openedAt: minutesAgo(90),
   },
 ];
@@ -69,6 +71,7 @@ describe('RecentCard', () => {
               id: 'sr-7',
               title: 'SR-000007',
               detail: 'Pacific Extracts',
+              lentKind: null,
               openedAt: minutesAgo(5),
             },
           ] satisfies RecentEntry[],
@@ -98,6 +101,7 @@ describe('RecentCard', () => {
               id: 'lr-1',
               title: 'LN-000001',
               detail: 'Acme Retail',
+              lentKind: null,
               openedAt: minutesAgo(5),
             },
           ] satisfies RecentEntry[],
@@ -109,6 +113,45 @@ describe('RecentCard', () => {
     const opened = await screen.findByRole('link', { name: /^Acme Retail/ });
     expect(opened.getAttribute('href')).toBe('/lent-records/lr-1');
     expect(within(opened).getByText('LN-000001 · Lent record')).toBeTruthy();
+  });
+
+  // ADR-099, amended, R11: a consignment record by its own kind.
+  it('names a consignment record opened by its kind, a loan’s as Lent record', async () => {
+    server.use(
+      http.get('/api/v1/recent', () =>
+        HttpResponse.json({
+          recent: [
+            {
+              kind: 'lentRecord',
+              id: 'csg-3',
+              title: 'CSG-000003',
+              detail: 'Harbour Health',
+              lentKind: 'consignment',
+              openedAt: minutesAgo(5),
+            },
+            {
+              kind: 'lentRecord',
+              id: 'lr-1',
+              title: 'LN-000001',
+              detail: 'Acme Retail',
+              lentKind: 'loan',
+              openedAt: minutesAgo(6),
+            },
+          ] satisfies RecentEntry[],
+        }),
+      ),
+    );
+    renderCard();
+
+    const consigned = await screen.findByRole('link', {
+      name: /^Harbour Health/,
+    });
+    expect(consigned.getAttribute('href')).toBe('/lent-records/csg-3');
+    expect(
+      within(consigned).getByText('CSG-000003 · Consignment record'),
+    ).toBeTruthy();
+    const loan = screen.getByRole('link', { name: /^Acme Retail/ });
+    expect(within(loan).getByText('LN-000001 · Lent record')).toBeTruthy();
   });
 
   // ADR-099, R7: a borrowed record opened reads the same way, its owner
@@ -123,6 +166,7 @@ describe('RecentCard', () => {
               id: 'bw-1',
               title: 'BW-000001',
               detail: 'Pacific Labs',
+              lentKind: null,
               openedAt: minutesAgo(5),
             },
           ] satisfies RecentEntry[],
@@ -150,6 +194,7 @@ describe('RecentCard', () => {
               id: 'cs-1',
               title: 'CS-000001',
               detail: 'Acme Retail',
+              lentKind: null,
               openedAt: minutesAgo(1),
             },
             ...ENTRIES,
