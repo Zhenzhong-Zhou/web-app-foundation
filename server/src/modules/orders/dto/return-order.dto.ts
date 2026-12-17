@@ -60,7 +60,8 @@ export class ReturnOrderDto {
    * cannot go out again before someone has looked at it. Required unless
    * `lentRecordId` is sent; never both.
    */
-  @ValidateIf((dto: ReturnOrderDto) => dto.lentRecordId === undefined)
+  // A record sent as null is none, as one left out (review 4).
+  @ValidateIf((dto: ReturnOrderDto) => dto.lentRecordId == null)
   @IsUUID()
   toLocationId?: string;
 

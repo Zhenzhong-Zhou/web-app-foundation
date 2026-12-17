@@ -2085,6 +2085,27 @@ describe('Consignment records: Report sold (e2e)', () => {
       expect(await apart(w)).toEqual([]);
     });
 
+    it('reads a record or a place sent as null as left out: no record and no place is refused with a 400, nothing written; a null place beside the record goes to the store (review 4)', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+      const sale = await reported(w, record, '4');
+      const line = await saleLineOf(sale.orderId);
+      const lines = [{ lineId: line.id, quantity: '1' }];
+
+      await takeReturn(w, sale.orderId, { lentRecordId: null, lines }).expect(
+        400,
+      );
+      expect((await saleLineOf(sale.orderId)).returned).toBe('0.0000');
+
+      await takeReturn(w, sale.orderId, {
+        toLocationId: null,
+        lentRecordId: record.id,
+        lines,
+      }).expect(201);
+      expect(await atStore(w, w.soap)).toBe('5.0000');
+      expect(await apart(w)).toEqual([]);
+    });
+
     it('offers no store once the record is closed, and refuses one sent then, nothing written; the goods then land on a shelf of ours (CE13)', async () => {
       const w = await world();
       const record = await consigned(w, [{ variantId: w.soap, quantity: '6' }]);

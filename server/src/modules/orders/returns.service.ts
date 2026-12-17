@@ -187,10 +187,7 @@ export class ReturnsService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       await this.loadReturnable(tx, organizationId, orderId);
 
-      if (
-        input.toLocationId !== undefined &&
-        input.lentRecordId !== undefined
-      ) {
+      if (input.toLocationId != null && input.lentRecordId != null) {
         throw new BadRequestException(
           t({
             id: 'orders.return.onePlace',
