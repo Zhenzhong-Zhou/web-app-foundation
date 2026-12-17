@@ -123,7 +123,7 @@ describe('VoidShipmentDialog', () => {
   /**
    * The warning says what this void does (ADR-099, amended, R5; CS14a): an
    * ordinary shipment's order can ship again, a reported sale's is cancelled
-   * and its goods go back to the store on its record.
+   * and its report undone on its record, no goods moving (㉜).
    */
   it("warns that an ordinary shipment's order can ship again", () => {
     render(

@@ -22,7 +22,6 @@ import type {
   Movement,
   MovementPage,
   OrderDetail,
-  OrderReportedFrom,
   StockVariant,
   SupplierReturnEnvelope,
   VariantOption,
@@ -44,6 +43,7 @@ import { SortHeader } from '../components/sort-header';
 import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import { withQuery } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import { withInstants } from '../lib/date-range';
 import { formatDay, itemName } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
@@ -981,7 +981,7 @@ function Period({
 function listedRecordOf(
   rows: readonly Movement[] | null | undefined,
   lentRecordId: string,
-): { number: string | null; kind: OrderReportedFrom['kind'] | null } | null {
+): { number: string | null; kind: LentRecordKind | null } | null {
   if (!rows || !lentRecordId) return null;
   for (const { document } of rows) {
     if (document?.kind === 'lentRecord' && document.id === lentRecordId) {

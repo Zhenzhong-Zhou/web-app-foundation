@@ -135,7 +135,7 @@ export function ShipmentsList({
   orderClosed: boolean;
   /** A sale a store's report made: its void is worded for that (CS14a). */
   reportedFrom?: OrderReportedFrom | null;
-  /** The store, which a reported sale's void says the goods go back to. */
+  /** The store a reported sale's void names, its goods still with it (㉜). */
   storeName?: string;
   /** invoices.view: whether to look up which shipments are billed. */
   canViewInvoices: boolean;
