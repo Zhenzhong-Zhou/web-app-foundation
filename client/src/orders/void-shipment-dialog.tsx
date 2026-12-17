@@ -14,6 +14,7 @@ import type { OrderReportedFrom, Shipment } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import { formatDay, SEPARATOR } from '../lib/format';
 import { organizationDayOf } from '../lib/time-zone';
 import { useSubmit } from '../lib/use-submit';
@@ -22,7 +23,7 @@ import { useSubmit } from '../lib/use-submit';
  * The warning for a reported sale (CS14a, words ⑨): a store's report on a
  * consignment record, or what a loan's partner bought (CQ6a).
  */
-const REPORTED_WARNING = defineMessages<OrderReportedFrom['kind']>({
+const REPORTED_WARNING = defineMessages<LentRecordKind>({
   consignment: {
     id: 'orders.void.warningReported',
     defaultMessage:

@@ -9,15 +9,11 @@ import {
 import { type SubmitEvent, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 
-import type {
-  Location,
-  OrderDetail,
-  OrderReportedFrom,
-} from '../api/types.gen';
+import type { Location, OrderDetail } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
-import type { OrderDirection } from '../lib/api-names';
+import type { LentRecordKind, OrderDirection } from '../lib/api-names';
 import { useSubmit } from '../lib/use-submit';
 import { SiteSelect } from '../locations/site-select';
 import { PickingNoteField } from './pick-list';
@@ -46,7 +42,7 @@ const REFERENCE_HELP = defineMessages<OrderDirection>({
  * changes the record's copy too (review 8; words ㊹), in the word for the
  * record's kind: a store's on a consignment record, the holder's on a loan.
  */
-const REPORTED_REFERENCE_HELP = defineMessages<OrderReportedFrom['kind']>({
+const REPORTED_REFERENCE_HELP = defineMessages<LentRecordKind>({
   consignment: {
     id: 'orders.edit.reference.help.reported',
     defaultMessage:

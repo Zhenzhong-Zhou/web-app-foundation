@@ -31,6 +31,7 @@ import type {
 import { usePdfLinks } from '../components/pdf-links';
 import { Reference } from '../components/reference';
 import { api, ApiError, messageFor } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import {
   displayQuantity,
   formatDate,
@@ -50,7 +51,7 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * A reported sale's shipment, where nothing was sent (CS30a): sold at the
  * store from a consignment record, by the holder from a loan (review 19).
  */
-const SOLD_THERE = defineMessages<OrderReportedFrom['kind']>({
+const SOLD_THERE = defineMessages<LentRecordKind>({
   consignment: {
     id: 'orders.shipments.soldAtStore',
     defaultMessage: '{date} · Sold at the store, nothing sent',

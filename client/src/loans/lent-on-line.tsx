@@ -6,6 +6,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import type { PileLentOn } from '../api/types.gen';
 import { Reference } from '../components/reference';
 import { listNameParts } from '../i18n/list-names';
+import type { LentRecordKind } from '../lib/api-names';
 import { SEPARATOR } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 
@@ -36,7 +37,7 @@ function OnLine({
   kind,
 }: {
   records: PileLentOn[];
-  kind: PileLentOn['kind'];
+  kind: LentRecordKind;
 }) {
   const intl = useIntl();
   const values = {

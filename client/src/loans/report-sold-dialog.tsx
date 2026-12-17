@@ -38,6 +38,7 @@ import type {
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
+import { ListError } from '../components/list-error';
 import { Reference } from '../components/reference';
 import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
@@ -63,6 +64,7 @@ import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { rem } from '../theme/rem';
 import { ChosenCount } from './chosen-count';
 import { lineRefused } from './line-refused';
+import { quantitiesOf } from './words';
 
 const FIELD = {
   number: 'report-sold-number',
@@ -427,16 +429,12 @@ export function ReportSoldDialog({
     }
     if (!fields.check(found)) return;
 
-    const what = intl.formatList(
-      lines.map((line) =>
-        intl.formatMessage(
-          { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
-          {
-            quantity: displayQuantity(line.quantity),
-            what: rows.find((row) => row.line.lineId === line.lineId)!.line.sku,
-          },
-        ),
-      ),
+    const what = quantitiesOf(
+      lines.map((line) => ({
+        quantity: line.quantity,
+        what: rows.find((row) => row.line.lineId === line.lineId)!.line.sku,
+      })),
+      intl,
     );
     void submit(async () => {
       try {
@@ -502,21 +500,7 @@ export function ReportSoldDialog({
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {refusal && !atLine && <FormError message={refusal} />}
-            {readError && (
-              <Alert
-                severity="error"
-                action={
-                  <Button color="inherit" onClick={() => void reload()}>
-                    {intl.formatMessage({
-                      id: 'common.tryAgain',
-                      defaultMessage: 'Try again',
-                    })}
-                  </Button>
-                }
-              >
-                {readError}
-              </Alert>
-            )}
+            <ListError error={readError} onRetry={() => void reload()} />
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
@@ -950,7 +934,6 @@ function ChosenOf({
   return <ChosenCount sum={sum} quantity={readQuantity(sold).value ?? '0'} />;
 }
 
-/** The message after saving: the sale, and the draft invoice or whom to ask. */
 /**
  * The amber line for a report number recorded before for this store
  * (CE10, CS25a): one earlier sale on this record as the line has always
@@ -1057,6 +1040,7 @@ function sameReportWords(
   );
 }
 
+/** The message after saving: the sale, and the draft invoice or whom to ask. */
 function doneWords(
   number: string,
   reported: ReportedSale,

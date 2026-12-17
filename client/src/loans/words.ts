@@ -9,7 +9,7 @@ import type {
   LentRecordKind,
   LentRecordStatus,
 } from '../lib/api-names';
-import { SEPARATOR } from '../lib/format';
+import { displayQuantity, SEPARATOR } from '../lib/format';
 
 /**
  * A lent record's statuses in one set of words everywhere (ADR-099, D6):
@@ -159,4 +159,23 @@ export function holderName(
     defaultMessage: 'Our own people',
   });
   return record.whoAndWhere ? `${own}${SEPARATOR}${record.whoAndWhere}` : own;
+}
+
+/**
+ * What moved, or was reported, a quantity of each: "3 of VC-0402 and 1 of
+ * STAND-01", as an undo, History and Report sold's message name it
+ * (review 36).
+ */
+export function quantitiesOf(
+  items: { quantity: string; what: string }[],
+  intl: IntlShape,
+): string {
+  return intl.formatList(
+    items.map(({ quantity, what }) =>
+      intl.formatMessage(
+        { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
+        { quantity: displayQuantity(quantity), what },
+      ),
+    ),
+  );
 }

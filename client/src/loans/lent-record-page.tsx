@@ -75,7 +75,12 @@ import { MoveDayDialog } from './move-day-dialog';
 import { ReportSoldDialog } from './report-sold-dialog';
 import { TakeBackDialog } from './take-back-dialog';
 import { ValueLentAmount } from './value-lent';
-import { holderName, lentPurposeWord, lentStatusWord } from './words';
+import {
+  holderName,
+  lentPurposeWord,
+  lentStatusWord,
+  quantitiesOf,
+} from './words';
 
 /** The items' figures, heads in the table and labels on a phone's card. */
 const LINE_WORDS = defineMessages({
@@ -706,16 +711,12 @@ function pilesWhat(
   done: LentRecordTakeBack | LentRecordClose,
   intl: IntlShape,
 ): string {
-  return intl.formatList(
-    done.piles.map((pile) =>
-      intl.formatMessage(
-        { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
-        {
-          quantity: displayQuantity(pile.quantity),
-          what: pile.lotCode ?? pile.sku,
-        },
-      ),
-    ),
+  return quantitiesOf(
+    done.piles.map((pile) => ({
+      quantity: pile.quantity,
+      what: pile.lotCode ?? pile.sku,
+    })),
+    intl,
   );
 }
 
@@ -1148,33 +1149,29 @@ function LotCell({
         expiresAt={lot.expiresAt}
         expiry={lot.expiresAt ? 'date' : null}
       />
-      {/* An expired lot's own chip says so; a consignment record's is
-          flagged only by the store's minimum (CS3a). */}
-      {lot.expiresBeforeDue &&
-        !isZero(lot.stillWithThem) &&
-        !(
-          record.kind === 'consignment' &&
-          (lot.expired || minDays === null)
-        ) && (
-          <StatusChip
-            tone="warning"
-            label={
-              record.kind === 'consignment'
-                ? intl.formatMessage(
-                    {
-                      id: 'orders.ship.fewerDaysLeft',
-                      defaultMessage:
-                        'Fewer than {days, plural, one {# day} other {# days}} left',
-                    },
-                    { days: minDays ?? 0 },
-                  )
-                : intl.formatMessage({
-                    id: 'loans.expiresBeforeDue',
-                    defaultMessage: 'Expires before it is due back',
-                  })
-            }
-          />
-        )}
+      {/* As the server works it out: never an expired lot, whose own
+          chip says so, and on a consignment record only by the store's
+          minimum, none without one (CS3a; review 36). */}
+      {lot.expiresBeforeDue && !isZero(lot.stillWithThem) && (
+        <StatusChip
+          tone="warning"
+          label={
+            record.kind === 'consignment'
+              ? intl.formatMessage(
+                  {
+                    id: 'orders.ship.fewerDaysLeft',
+                    defaultMessage:
+                      'Fewer than {days, plural, one {# day} other {# days}} left',
+                  },
+                  { days: minDays ?? 0 },
+                )
+              : intl.formatMessage({
+                  id: 'loans.expiresBeforeDue',
+                  defaultMessage: 'Expires before it is due back',
+                })
+          }
+        />
+      )}
     </Stack>
   ) : (
     intl.formatMessage({

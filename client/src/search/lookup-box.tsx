@@ -481,15 +481,6 @@ function LookupField({
   );
 }
 
-/**
- * The answer as rows (ADR-056, amended for #654): what matches as typed,
- * alone, when anything does, each kind under its name and ending with its
- * "Show all"; otherwise the close ones, a typo's, which the box heads
- * Close matches as one group, with no "Show all", since close matches are
- * the lookup's alone and a list opened for them would find nothing
- * (#311). The rule Movements' find box has (`movement-finder.tsx`). A
- * kind this build does not know is left out (isKnownKind).
- */
 /** A consignment record, beside a close match, and its tab (R9). */
 const { CONSIGNMENT_ONE, CONSIGNMENT_TAB } = defineMessages({
   CONSIGNMENT_ONE: {
@@ -502,6 +493,15 @@ const { CONSIGNMENT_ONE, CONSIGNMENT_TAB } = defineMessages({
   },
 });
 
+/**
+ * The answer as rows (ADR-056, amended for #654): what matches as typed,
+ * alone, when anything does, each kind under its name and ending with its
+ * "Show all"; otherwise the close ones, a typo's, which the box heads
+ * Close matches as one group, with no "Show all", since close matches are
+ * the lookup's alone and a list opened for them would find nothing
+ * (#311). The rule Movements' find box has (`movement-finder.tsx`). A
+ * kind this build does not know is left out (isKnownKind).
+ */
 function optionsOf(answer: LookupGroup[], query: string): Option[] {
   const groups = answer.filter(({ kind }) => isKnownKind(kind));
   const exact = groups.some(({ results }) =>
