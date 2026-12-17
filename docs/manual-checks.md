@@ -7974,7 +7974,8 @@ sold, numbered by a series of their own.
   sold from lent record LN-…", a link back; Take a return's Put it in
   offers no "With Northside Pharmacy" (cancel it); Void shipment's
   warning says "If Northside Pharmacy sent goods back", not "the
-  store". Delete the draft invoice and void the shipment: the loan
+  store"; its Shipments tab reads "{date} · Sold by the holder, nothing
+  sent". Delete the draft invoice and void the shipment: the loan
   reads as before, Sold gone, the sale greyed and undone. Open the loan
   with Priya, our own people: More has no Report sold…. Help's Lent and
   borrowed guide says the same: Report sold… is for a record On
@@ -11643,3 +11644,6 @@ first.
 - 2026-12-17: ADR-099 amended, a reported sale shipped whole reads Sold
   at the store, or Sold by the holder, never All shipped, and offers to
   close in those words (review 18): MC-4711 changed.
+- 2026-12-17: ADR-099 amended, a sale a loan's holder bought reads Sold
+  by the holder, nothing sent, and Report sold's refusal on a loan names
+  the holder (review 19): MC-4724 changed.

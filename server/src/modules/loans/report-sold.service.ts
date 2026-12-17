@@ -580,17 +580,31 @@ function notPartner(row: Locked) {
   );
 }
 
-/** Why a record in this status has nothing to report sold. */
+/**
+ * Why a record in this status has nothing to report sold: a store's on a
+ * consignment record, the holder's on a loan a partner holds (CQ6a;
+ * review 19), each one whole message.
+ */
 function notOnConsignment(row: Locked) {
+  const values = { number: row.number, status: row.status };
   return new ConflictException(
-    t(
-      {
-        id: 'loans.reportSold.notOnConsignment',
-        defaultMessage:
-          '{status, select, to_hand_over {{number} has not been handed over yet, so the store has nothing of it to sell. Hand it over first.} closed {Nothing on {number} is still with the store, so there is nothing to report sold.} other {{number} is cancelled, so nothing on it was handed over.}}',
-      },
-      { number: row.number, status: row.status },
-    ),
+    row.kind === 'loan'
+      ? t(
+          {
+            id: 'loans.reportSold.notLentToHolder',
+            defaultMessage:
+              '{status, select, to_hand_over {{number} has not been handed over yet, so the holder has nothing of it to sell. Hand it over first.} closed {Nothing on {number} is still with the holder, so there is nothing to report sold.} other {{number} is cancelled, so nothing on it was handed over.}}',
+          },
+          values,
+        )
+      : t(
+          {
+            id: 'loans.reportSold.notOnConsignment',
+            defaultMessage:
+              '{status, select, to_hand_over {{number} has not been handed over yet, so the store has nothing of it to sell. Hand it over first.} closed {Nothing on {number} is still with the store, so there is nothing to report sold.} other {{number} is cancelled, so nothing on it was handed over.}}',
+          },
+          values,
+        ),
   );
 }
 

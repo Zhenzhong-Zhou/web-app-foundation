@@ -2214,6 +2214,7 @@
   "orders.shipments.shippedBy": "Expédiée par {name}",
   "orders.shipments.shippedFrom": "Expédiée. {lines, plural, one {# ligne} other {# lignes}} depuis {shelves, plural, one {# tablette} other {# tablettes}}.",
   "orders.shipments.soldAtStore": "{date} · Vendu chez le magasin, rien n’a été expédié",
+  "orders.shipments.soldByHolder": "{date} · Vendu par le détenteur, rien n’a été expédié",
   "orders.shipments.title": "Expéditions",
   "orders.shipments.void": "Annuler",
   "orders.shipments.voidBilled": "Cette expédition figure sur la facture {number}. Annulez d’abord la facture pour annuler l’expédition.",

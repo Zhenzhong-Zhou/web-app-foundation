@@ -323,6 +323,29 @@ describe('ShipmentsList', () => {
     ).toBeInTheDocument();
   });
 
+  // Review 19, words ㉛: a sale a loan's holder bought was sold by the
+  // holder, never "at the store".
+  it('reads a sale a loan’s holder bought as sold by the holder, nothing sent', async () => {
+    serve([{ ...shipment('shipment-1', null), reportedSale: true }]);
+    renderList(
+      null,
+      {
+        storeName: 'Acme Retail',
+        reportedFrom: {
+          lentRecordId: 'record-4',
+          number: 'LN-000004',
+          kind: 'loan',
+        },
+      },
+      false,
+      true,
+    );
+
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent(
+      /^\w{3} \d+, 2026 · Sold by the holder, nothing sent$/,
+    );
+  });
+
   // ADR-099, amended, CS30a: nothing was sent for a sale a report made.
   it('reads a reported sale’s shipment as sold at the store, nothing sent, with no carrier, no Edit shipment details and no packing slip', async () => {
     const reported = {

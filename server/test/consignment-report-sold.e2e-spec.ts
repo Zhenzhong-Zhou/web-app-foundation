@@ -2607,6 +2607,58 @@ describe('Consignment records: Report sold (e2e)', () => {
       return read(w, raised.id);
     }
 
+    it('says “the holder”, never “the store”, when a loan has nothing to report sold: one to hand over, one closed (review 19)', async () => {
+      const w = await world();
+      const raised = body<{ lentRecord: Record }>(
+        await w.org.agent
+          .post('/v1/lent-records')
+          .send({
+            partnerId: w.acme,
+            purpose: 'show',
+            expectedBack: dayFrom(w.today, 10),
+            lines: [{ variantId: w.soap, quantity: '2' }],
+          })
+          .expect(201),
+      ).lentRecord;
+      const toHandOver = await report(w, raised.id, {
+        lines: [
+          {
+            lineId: raised.lines[0].id,
+            quantity: '1',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          },
+        ],
+      }).expect(409);
+      expect(message(toHandOver)).toBe(
+        said('en', 'loans.reportSold.notLentToHolder', {
+          number: raised.number,
+          status: 'to_hand_over',
+        }),
+      );
+      expect(message(toHandOver)).toContain('the holder has nothing');
+
+      const loan = await lent(w, '2');
+      await reported(w, loan, '2');
+      const closed = await report(w, loan.id, {
+        lines: [
+          {
+            lineId: loan.lines[0].id,
+            quantity: '1',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          },
+        ],
+      }).expect(409);
+      expect(message(closed)).toBe(
+        said('en', 'loans.reportSold.notLentToHolder', {
+          number: loan.number,
+          status: 'closed',
+        }),
+      );
+      expect(message(closed)).not.toContain('store');
+    });
+
     it('refuses Undo hand-over on a loan once its partner bought some, as on a consignment record, though the partner holds the item on a consignment record too; allows it once that sale is voided (CQ6a, review 2)', async () => {
       const w = await world();
       // The same item at the same partner's place on a consignment record,

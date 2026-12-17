@@ -975,6 +975,7 @@
   "loans.reportSold.lotOfLine": "{tracked, select, yes {Choisissez des lots de {sku} que {number} a au magasin.} other {{sku} n’a pas de lots : déclarez-le vendu sans lot.}}",
   "loans.reportSold.lotsAddUp": "Les lots choisis pour {sku} totalisent {chosen}, et non les {quantity} vendus. Faites-les correspondre, ou laissez les lots se prendre par date d’expiration la plus proche.",
   "loans.reportSold.moreThanWithStore": "Seulement {count} de {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, 1 {est chez {store}} other {sont chez {store}}}. N’en déclarez pas davantage comme vendu.",
+  "loans.reportSold.notLentToHolder": "{status, select, to_hand_over {{number} n’est pas encore remis : le détenteur n’en a rien à vendre. Remettez-le d’abord.} closed {Plus rien de {number} n’est chez le détenteur : il n’y a rien à déclarer vendu.} other {{number} est annulé : rien n’y a été remis.}}",
   "loans.reportSold.notOnConsignment": "{status, select, to_hand_over {{number} n’est pas encore remis : le magasin n’en a rien à vendre. Remettez-le d’abord.} closed {Plus rien de {number} n’est chez le magasin : il n’y a rien à déclarer vendu.} other {{number} est annulé : rien n’y a été remis.}}",
   "loans.reportSold.notOnRecord": "Une ligne déclarée vendue n’est pas sur {number}. Rouvrez le bon et déclarez à partir de ses lignes.",
   "loans.reportSold.notPartner": "{number} est détenu par notre personnel, et seules les marchandises qu’un partenaire détient se déclarent vendues. Reprenez les marchandises, ou clôturez ce qui ne reviendra pas.",

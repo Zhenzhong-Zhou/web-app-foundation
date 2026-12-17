@@ -845,12 +845,14 @@ follows is what the order itself allows.
   carrier, tracking number or packing slip.", a lent record's naming the
   lent record. The shipment's read says it is one, and its card reads
   "Sold at the store, nothing sent" where the carrier would stand,
+  "Sold by the holder, nothing sent" where a loan's holder bought it,
   voided or not. Void shipment, Take a return and the draft invoice are
   as for any shipment; an ordinary shipment is unchanged.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Edit shipment details and the packing slip, its read and its PDF, for a reported sale’s shipment, saying nothing was sent, voided too; its read says it is one; an ordinary sale’s shipment is unchanged (CS30a)" ·
   [test](../../client/src/orders/shipments-list.test.tsx) "reads a reported sale’s shipment as sold at the store, nothing sent, with no carrier, no Edit shipment details and no packing slip" ·
   [test](../../client/src/orders/shipments-list.test.tsx) "reads a voided reported sale’s shipment the same, struck through" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "reads a sale a loan’s holder bought as sold by the holder, nothing sent" ·
   [test](../../client/src/orders/shipments-list.test.tsx) "keeps an ordinary shipment’s carrier, Edit shipment details and packing slip" ·
   MC-4729
 - **A reported sale's void also cancels the sale,** in the same save and

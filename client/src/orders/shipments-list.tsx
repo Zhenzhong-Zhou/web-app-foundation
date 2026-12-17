@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import type {
@@ -45,6 +45,21 @@ import { EditShipmentDialog } from './edit-shipment-dialog';
 import { LotItemsTable } from './lot-items-table';
 import { type Arrived, useArrivedShipment } from './use-arrived-shipment';
 import { VoidShipmentDialog } from './void-shipment-dialog';
+
+/**
+ * A reported sale's shipment, where nothing was sent (CS30a): sold at the
+ * store from a consignment record, by the holder from a loan (review 19).
+ */
+const SOLD_THERE = defineMessages<OrderReportedFrom['kind']>({
+  consignment: {
+    id: 'orders.shipments.soldAtStore',
+    defaultMessage: '{date} · Sold at the store, nothing sent',
+  },
+  loan: {
+    id: 'orders.shipments.soldByHolder',
+    defaultMessage: '{date} · Sold by the holder, nothing sent',
+  },
+});
 
 /**
  * What has left against this order, newest first, lot by lot (ADR-041).
@@ -278,13 +293,10 @@ export function ShipmentsList({
                 sx={{ flexGrow: 1 }}
               >
                 {shipment.reportedSale
-                  ? // A store's report: nothing was sent (CS30a).
+                  ? // A report: nothing was sent (CS30a), in the words of
+                    // the record's kind (review 19; words ㉛).
                     intl.formatMessage(
-                      {
-                        id: 'orders.shipments.soldAtStore',
-                        defaultMessage:
-                          '{date} · Sold at the store, nothing sent',
-                      },
+                      SOLD_THERE[reportedFrom?.kind ?? 'consignment'],
                       {
                         date: formatDay(organizationDayOf(shipment.createdAt)),
                       },

@@ -269,10 +269,14 @@ kept is in the [README](README.md).
   that do not add up to the line, or are not the record's at the store;
   and more than is with the store, of a line or a lot, "Only {count}
   of {sku} are with {store}." A line not on the record is refused
-  above the lines.
+  above the lines. A record with nothing to report, to hand over,
+  closed or cancelled, is refused, "{number} has not been handed over
+  yet, so the store has nothing of it to sell. Hand it over first.",
+  where a loan's says the holder.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a loan our own people hold, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses lots by hand that do not add up to the line, or that are more of a lot than is with the store, at its line (R4)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses lots by hand that do not add up to the line, or that are more of a lot than is with the store, at its line (R4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says “the holder”, never “the store”, when a loan has nothing to report sold: one to hand over, one closed (review 19)"
 - **The draft invoice is made only for a member who may create
   invoices,** of exactly what was reported, at the prices given, with no
   tax code; nothing is issued. Anyone else who may report sold gets the

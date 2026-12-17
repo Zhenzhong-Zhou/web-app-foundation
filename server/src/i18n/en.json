@@ -975,6 +975,7 @@
   "loans.reportSold.lotOfLine": "{tracked, select, yes {Choose lots of {sku} that {number} has at the store.} other {{sku} has no lots, so report it sold without one.}}",
   "loans.reportSold.lotsAddUp": "The lots chosen for {sku} add up to {chosen}, not the {quantity} sold. Make them add up, or leave the lots to be taken earliest expiry first.",
   "loans.reportSold.moreThanWithStore": "Only {count} of {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, 1 {is} other {are}} with {store}. Report no more than that sold.",
+  "loans.reportSold.notLentToHolder": "{status, select, to_hand_over {{number} has not been handed over yet, so the holder has nothing of it to sell. Hand it over first.} closed {Nothing on {number} is still with the holder, so there is nothing to report sold.} other {{number} is cancelled, so nothing on it was handed over.}}",
   "loans.reportSold.notOnConsignment": "{status, select, to_hand_over {{number} has not been handed over yet, so the store has nothing of it to sell. Hand it over first.} closed {Nothing on {number} is still with the store, so there is nothing to report sold.} other {{number} is cancelled, so nothing on it was handed over.}}",
   "loans.reportSold.notOnRecord": "A line reported sold is not on {number}. Open the record again and report from its lines.",
   "loans.reportSold.notPartner": "{number} is held by our own people, and only goods a partner holds are reported sold. Take the goods back, or close what will not come back.",

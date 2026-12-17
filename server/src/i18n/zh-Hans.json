@@ -975,6 +975,7 @@
   "loans.reportSold.lotOfLine": "{tracked, select, yes {请选 {number} 放在对方店里的 {sku} 批次。} other {{sku} 不按批次跟踪，登记售出时不要选批次。}}",
   "loans.reportSold.lotsAddUp": "为 {sku} 选的批次合计 {chosen}，不是售出的 {quantity}。请让两者一致，或者不选批次，按有效期最早的先算。",
   "loans.reportSold.moreThanWithStore": "{tracked, select, yes {批次 {lot}} other {{sku}}} 在 {store} 处只有 {count, select, other {{count}}}。登记售出的数量不能超过这个数。",
+  "loans.reportSold.notLentToHolder": "{status, select, to_hand_over {{number} 还没有交出，对方那里没有可卖的货。请先交出。} closed {{number} 已没有仍在对方处的货，没有可登记售出的。} other {{number} 已取消，上面的货没有交出过。}}",
   "loans.reportSold.notOnConsignment": "{status, select, to_hand_over {{number} 还没有交出，对方店里没有可卖的货。请先交出。} closed {{number} 已没有仍在对方处的货，没有可登记售出的。} other {{number} 已取消，上面的货没有交出过。}}",
   "loans.reportSold.notOnRecord": "登记售出的行不在 {number} 上。请重新打开寄售单，从它的行登记。",
   "loans.reportSold.notPartner": "{number} 由本公司人员持有，只有合作方持有的货才能登记售出。请把货取回，或结清不会回来的货。",
