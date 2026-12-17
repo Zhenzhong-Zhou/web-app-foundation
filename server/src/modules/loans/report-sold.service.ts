@@ -529,8 +529,9 @@ export class ReportSoldService {
     });
 
     // A consignment record's kind, since a series' prefix may change
-    // (step 7), and the sale and its draft by reference; the report number
-    // stays on the sale, out of the payload (ADR-018).
+    // (step 7), and the sale and its draft by reference. The report number
+    // is in the payload too, as a field the route names, kept as an
+    // order's reference is (ADR-018's amendment for #801; CS37b).
     recordContext({
       ...kindOnRow(done.row),
       orderId: done.reported.orderId,
