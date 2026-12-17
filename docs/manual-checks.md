@@ -7918,7 +7918,8 @@ sold, numbered by a series of their own.
   CSG-000001)". Choose it, return 1 of a line, and Receive return: back
   on CSG-000001, that line's Sold is 1 lower and Still with them 1
   higher, and the store's place on Stock holds 1 more on consignment;
-  the order's History row names the record. Report the rest of the
+  the order's History row names the record, and its Lines tab has no
+  line "To send replacements, raise a new sale.". Report the rest of the
   record sold, so it closes, then open Take a return on that sale
   again: the store is not offered, and the goods go to a place of ours.
   In Français: "Chez Kerrisdale Natural Health (bon de consignation
@@ -11604,3 +11605,5 @@ first.
 - 2026-12-16: ADR-099 amended, Movements' chip names a consignment
   record by its kind over days that list only its reported sales (review
   6): MC-4726 changed.
+- 2026-12-16: ADR-099 amended, a reported sale with a return no longer
+  says to raise a new sale for replacements (review 7): MC-4722 changed.

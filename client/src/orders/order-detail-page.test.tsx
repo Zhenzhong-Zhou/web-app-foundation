@@ -2176,4 +2176,34 @@ describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
       ),
     ).toBeVisible();
   });
+
+  // Review 7: a reported sale's goods are with the store, or the loan's
+  // holder; a new sale would ship from our shelves, so no such note.
+  it('says nothing of replacements on a reported sale whose goods came back to the store', async () => {
+    serve(
+      order({
+        number: 'SO-000013',
+        direction: 'sale',
+        status: 'fulfilled',
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityReturned: '2.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/reported sold from consignment record/),
+    ).toBeVisible();
+    expect(screen.queryByText(/To send replacements/)).not.toBeInTheDocument();
+  });
 });

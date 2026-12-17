@@ -320,6 +320,8 @@ kept is in the [README](README.md).
   this sale come back to us. Choose a place of ours to put them in.":
   the record is not opened again. A record the sale was not reported
   from, or a place and the record both, is refused too, nothing written.
+  The sale's page never says "To send replacements, raise a new sale."
+  once something comes back: a new sale would ship from our shelves.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--returned-after-a-sale-cq5a-ce6-ce13) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes a customer’s return on a reported sale back to the store’s place, sent as the record: the record’s Sold falls and Still with them rises, the books as the ADR’s example has them, the walk agreeing; the return names the record in its row" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "offers no store once the record is closed, and refuses one sent then, nothing written; the goods then land on a shelf of ours (CE13)" ·
@@ -327,6 +329,7 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes a lot back to the store by its lot, the record’s lot rising, and keeps the walk agreeing when an item returned with no lot starts tracking lots (S2a)" ·
   [test](../../client/src/orders/return-order-dialog.test.tsx) "offers the store on its record as the last place to put it in, and sends the record, never a place" ·
   [test](../../client/src/orders/return-order-dialog.test.tsx) "offers no store for any other sale, nor once its record is closed" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says nothing of replacements on a reported sale whose goods came back to the store" ·
   [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold) ·
   MC-4722
 - **The shipment is the one way a sale leaves a holder's place,** from
