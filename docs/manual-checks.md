@@ -7925,7 +7925,10 @@ sold, numbered by a series of their own.
   several records."; report 1 sold with it, and the save works. Press
   Report sold… again and type KNH-0388: one line naming both sales, "…
   on CSG-000003 and on {day} as SO-… on this record.", then the same
-  sentence. Delete the new sale's draft invoice and void its shipment:
+  sentence. Open the new sale, Edit its Reference to KNH-0389 and save:
+  the record's Sales reported reads KNH-0389, and Report sold… with
+  KNH-0389 names that sale. Edit it back to KNH-0388. Delete the new
+  sale's draft invoice and void its shipment:
   KNH-0388 names CSG-000003 alone again. In 中文: "这家的 KNH-0388 已在 … 登记过（SO-…，寄售单
   CSG-000003）。一份清单包含几张寄售单时，这是正常的。"; in Français:
   "… sous SO-…, sur CSG-000003. C’est normal quand un même relevé
@@ -11571,3 +11574,5 @@ first.
   paragraph as a div (#873's 28): MC-4731 added.
 - 2026-12-16: ADR-099 amended, a shipment's card says why it offers no
   Void while an invoice stands (CS34a): MC-4732 added.
+- 2026-12-16: ADR-099 amended, an Edit of a reported sale's Reference
+  changes the report's number too (review 8): MC-4723 changed.

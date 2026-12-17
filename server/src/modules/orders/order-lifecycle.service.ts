@@ -9,7 +9,13 @@ import { and, asc, eq, gt, type SQL } from 'drizzle-orm';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import { isUniqueViolation } from '../../database/errors';
-import { addresses, orderLines, orders, partners } from '../../database/schema';
+import {
+  addresses,
+  lentRecordSales,
+  orderLines,
+  orders,
+  partners,
+} from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { assertSite, onlySite, siteStillInUse } from '../locations/sites';
@@ -548,6 +554,21 @@ export class OrderLifecycleService {
               eq(orders.organizationId, organizationId),
             ),
           );
+        // A sale reported from a lent record keeps the store's report
+        // number as its reference and with the report (ADR-099, amended,
+        // CE10): an Edit writes both in this save, so Sales reported and
+        // the same-number line read what the sale and its invoice print.
+        if (input.reference !== undefined) {
+          await tx
+            .update(lentRecordSales)
+            .set({ reportNumber: input.reference || null })
+            .where(
+              and(
+                eq(lentRecordSales.organizationId, organizationId),
+                eq(lentRecordSales.orderId, orderId),
+              ),
+            );
+        }
         await keepCodeFacts(tx, organizationId, codes);
 
         return order;

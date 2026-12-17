@@ -1150,6 +1150,41 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(JSON.stringify(reportRow.payload)).not.toContain('ACME-SECRET-7');
   });
 
+  it('keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const sale = await reported(w, record, '2', '5.50', {
+      reportNumber: 'KNH-0412',
+    });
+    const reportNumbers = async () =>
+      body<{ lentRecord: { sales: { reportNumber: string | null }[] } }>(
+        await w.org.agent.get(`/v1/lent-records/${record.id}`).expect(200),
+      ).lentRecord.sales.map((one) => one.reportNumber);
+    const sameAs = async (number: string) =>
+      (await plan(w, record.id, number)).sameReports?.sales.map(
+        (one) => one.orderId,
+      ) ?? [];
+
+    await w.org.agent
+      .patch(`/v1/orders/${sale.orderId}`)
+      .send({ reference: 'KNH-0413' })
+      .expect(204);
+    expect(await reportNumbers()).toEqual(['KNH-0413']);
+    expect(
+      body<{ invoice: { orderReference: string | null } }>(
+        await w.org.agent.get(`/v1/invoices/${sale.invoiceId}`).expect(200),
+      ).invoice.orderReference,
+    ).toBe('KNH-0413');
+    expect(await sameAs('KNH-0413')).toEqual([sale.orderId]);
+    expect(await sameAs('KNH-0412')).toEqual([]);
+
+    await w.org.agent
+      .patch(`/v1/orders/${sale.orderId}`)
+      .send({ reference: '' })
+      .expect(204);
+    expect(await reportNumbers()).toEqual([null]);
+  });
+
   it('saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, in no audit row; refuses a Sold through after today, nothing written (step 7’s leftovers)', async () => {
     const w = await world();
     const sponge = await item(w.org.agent, 'SPONGE');

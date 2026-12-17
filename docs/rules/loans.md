@@ -370,9 +370,13 @@ kept is in the [README](README.md).
   saved as the list's, as New order saves one; any other price as
   typed. The store's report number is the sale's reference too, so the
   invoice prints it as it prints a customer's order reference, and it
-  stays out of every audit row.
+  stays out of every audit row. An Edit of the sale's Reference changes
+  the report's number in the same save, so Sales reported and the
+  same-number line read what the sale prints; cleared, the report has
+  none.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, in no audit row; refuses a Sold through after today, nothing written (step 7’s leftovers)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, in no audit row; refuses a Sold through after today, nothing written (step 7’s leftovers)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)"
 - **The sale's History starts as a sale made by hand starts:** Order
   created, its confirmation as Order updated, and Shipped, each as its
   route writes it and each naming the record, Reported from; then the
