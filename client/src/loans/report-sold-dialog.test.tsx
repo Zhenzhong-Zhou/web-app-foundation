@@ -325,6 +325,18 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(sent[0]).not.toHaveProperty('expectedBack');
   });
 
+  it('sends one report for a double click on Report sold, its buttons waiting while it saves (review 21)', async () => {
+    const user = userEvent.setup();
+    const { sent, onReported } = renderDialog();
+    const dialog = await opened();
+    await user.type(field(dialog, 'Sold of FOCUS-60CT'), '4');
+    await user.dblClick(
+      within(dialog).getByRole('button', { name: 'Report sold' }),
+    );
+    await vi.waitFor(() => expect(onReported).toHaveBeenCalled());
+    expect(sent).toHaveLength(1);
+  });
+
   it('sends the next report’s day chosen once the day has passed (CS31a)', async () => {
     const user = userEvent.setup();
     const { sent } = renderDialog({ record: { ...RECORD, daysLate: 2 } });

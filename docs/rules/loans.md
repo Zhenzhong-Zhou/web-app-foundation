@@ -338,7 +338,9 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [ADR-042, amended](../adr/0042-samples-and-stock-that-is-not-for-sending.md#amendment-december-2026--a-second-exception-for-a-place-not-available-a-sale-reported-from-a-store-adr-099) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves the figures right when a report and a take-back are sent at once: one waits for the other, and the second is held to what is left (R7, E7)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves the figures right when a report and a take-back are sent at once: one waits for the other, and the second is held to what is left (R7, E7)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes the same report sent twice at once one after the other: two sales while the goods allow, the second refused once they do not, Sold never past what was handed over, the walk agreeing (review 21)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "sends one report for a double click on Report sold, its buttons waiting while it saves (review 21)"
 - **Report sold needs stock.move with orders.create and orders.ship,**
   since it raises and ships a sale; its read needs the same, and a role
   without them sees no Report sold…, the nearest line saying whom to

@@ -865,6 +865,39 @@ describe('Consignment records: Report sold (e2e)', () => {
     );
   });
 
+  it('takes the same report sent twice at once one after the other: two sales while the goods allow, the second refused once they do not, Sold never past what was handed over, the walk agreeing (review 21)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const twice = (quantity: string) =>
+      Promise.all(
+        [1, 2].map(() =>
+          report(w, record.id, {
+            lines: [
+              {
+                lineId: record.lines[0].id,
+                quantity,
+                unitPrice: '5.50',
+                currency: 'CAD',
+              },
+            ],
+          }),
+        ),
+      );
+
+    // 3 and 3 of 8: both are sales, as CE10 lets a number come twice.
+    expect((await twice('3')).map((res) => res.status)).toEqual([201, 201]);
+    expect(await atStore(w, w.soap)).toBe('2.0000');
+    expect(await apart(w)).toEqual([]);
+
+    // 2 and 2 of the 2 left: the one that waits is held to what is left.
+    expect((await twice('2')).map((res) => res.status).sort()).toEqual([
+      201, 409,
+    ]);
+    expect(await atStore(w, w.soap)).toBe('0.0000');
+    expect((await read(w, record.id)).lines[0].sold).toBe('8.0000');
+    expect(await apart(w)).toEqual([]);
+  });
+
   it('keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
