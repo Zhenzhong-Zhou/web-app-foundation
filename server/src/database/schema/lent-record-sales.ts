@@ -84,13 +84,11 @@ export const lentRecordSales = pgTable(
     uniqueIndex('lent_record_sales_order_key').on(t.orderId),
     uniqueIndex('lent_record_sales_shipment_key').on(t.shipmentId),
 
-    // A record's sales: its figures and its page.
+    // A record's sales: its figures and its page. A report number recorded
+    // before for the store (CE10) is found from the store's records, by
+    // its case and outer spaces aside, which no index on the number serves
+    // (review 33).
     index('lent_record_sales_record_idx').on(t.lentRecordId),
-
-    // A report number recorded before for the store (CE10).
-    index('lent_record_sales_org_report_number_idx')
-      .on(t.organizationId, t.reportNumber)
-      .where(sql`${t.reportNumber} is not null`),
   ],
 );
 

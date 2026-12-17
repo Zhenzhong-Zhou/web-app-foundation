@@ -855,6 +855,13 @@
       "when": 1797467832693,
       "tag": "0121_hand_over_min_days_kept",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797483369563,
+      "tag": "0122_drop_report_number_index",
+      "breakpoints": true
     }
   ]
 }

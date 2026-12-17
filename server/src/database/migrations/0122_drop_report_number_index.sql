@@ -1,0 +1,1 @@
+DROP INDEX "lent_record_sales_org_report_number_idx";
