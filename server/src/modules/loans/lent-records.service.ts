@@ -34,7 +34,7 @@ import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { codeFigures, quantity } from '../stock/code-figures';
 import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
-import { onHandByUse } from '../stock/usable-stock';
+import { onHandByItem, usableByLocation } from '../stock/usable-stock';
 import type {
   LentItemsOnHand,
   LentRecordClose,
@@ -125,10 +125,13 @@ export class LentRecordsService {
   /**
    * What is on hand of each item at places of our own, for Lend's item
    * list (ADR-099, S33a): every unit at a place whose holder is empty,
-   * usable or not, and what of it is not usable, by the one rule
-   * (onHandByUse), lent and on consignment left out. One read for the whole list: the items
-   * with stock anywhere, as the stock levels keep it (ADR-023), its parts
-   * summed by Postgres (ADR-025).
+   * usable or not, and what of it is not usable, by the one rule's two
+   * halves, onHandByItem and usableByLocation, as onHandByUse unions
+   * them. What every holder's place has goes, by the place, so the records'
+   * lots are never walked: their part on consignment would only be taken
+   * off lent and put back (review 38). One read for the whole list: the
+   * items with stock anywhere, as the stock levels keep it (ADR-023), its
+   * parts summed by Postgres (ADR-025).
    */
   itemsOnHand(): Promise<LentItemsOnHand> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
@@ -143,14 +146,21 @@ export class LentRecordsService {
         on_hand: string;
         not_usable: string;
       }>(sql`
-        select u.variant_id,
-          (u.on_hand - u.lent - u.consignment)::numeric(18, 4)::text
-            as on_hand,
-          (u.expired + u.issued + u.unavailable)::numeric(18, 4)::text
+        select h.variant_id,
+          sum(h.on_hand - h.lent)::numeric(18, 4)::text as on_hand,
+          sum(h.expired + h.issued + h.unavailable)::numeric(18, 4)::text
             as not_usable
-        from (${onHandByUse(organizationId, today, stocked)}) u
-        where u.on_hand - u.lent - u.consignment > 0
-        order by u.variant_id
+        from (
+          select oh.variant_id, oh.on_hand, oh.lent, oh.unavailable,
+            0::numeric as expired, 0::numeric as issued
+          from (${onHandByItem(organizationId, stocked)}) oh
+          union all
+          select a.variant_id, 0, 0, 0, a.expired, a.issued
+          from (${usableByLocation(organizationId, today, stocked)}) a
+        ) h
+        group by h.variant_id
+        having sum(h.on_hand - h.lent) > 0
+        order by h.variant_id
       `);
       return {
         items: rows.map((row) => ({
