@@ -865,6 +865,32 @@ describe('Consignment records: Report sold (e2e)', () => {
     );
   });
 
+  it('finds no record of another organization for Report sold’s read or its save, nothing written (ADR-003; review 22)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const beta = await registerOrganization(app, 'beta');
+
+    await beta.agent
+      .get(`/v1/lent-records/${record.id}/report-sold`)
+      .expect(404);
+    await beta.agent
+      .post(`/v1/lent-records/${record.id}/report-sold`)
+      .send({
+        soldThrough: w.today,
+        lines: [
+          {
+            lineId: record.lines[0].id,
+            quantity: '1',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          },
+        ],
+      })
+      .expect(404);
+    expect((await read(w, record.id)).lines[0].sold).toBe('0.0000');
+    expect(await atStore(w, w.soap)).toBe('8.0000');
+  });
+
   it('takes the same report sent twice at once one after the other: two sales while the goods allow, the second refused once they do not, Sold never past what was handed over, the walk agreeing (review 21)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
