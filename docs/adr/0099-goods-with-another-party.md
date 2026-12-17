@@ -1568,7 +1568,7 @@ this as-built, pull request #918. Six migrations, 0117 to 0122; the
 API's revision rises from 9 to 10; words in three languages; the
 canvas rows "Lent and borrowed" v13, v14 and v15. Every decision of
 the amendment above stands except where this one says otherwise. A
-choice made while building is CS1a to CS53a. A finding of its reviews
+choice made while building is CS1a to CS54a. A finding of its reviews
 is "review N", of its second review "second review N".
 
 ### The requirements
@@ -1657,6 +1657,14 @@ is "review N", of its second review "second review N".
   match the cure no longer sends; what a person sees did not change.
 - **CS53a:** the lists' speed at large is merged as it is, with #920
   (below).
+- **CS54a, after the pull request opened:** CI's server job failed
+  twice on one test this branch did not change, the stock counts read
+  with each filter, about 160 requests under the runner's default of
+  5 seconds. It took 4.9 seconds on `main`'s CI the same day and 4.0
+  on the Mac on this branch, so the full verify passed it. The likely
+  cause is the little more each stock read and save now does for goods
+  on consignment. The test has a limit of its own, 20 seconds, its
+  reason beside it.
 - **Not this branch's:** CS17 and CS18a are the release's, in the
   handoff. An upload fault met on the live site on 16 December is
   #917.
@@ -1794,10 +1802,10 @@ and #914.
 
 ### Checked
 
-- **The full verify passed** on 03e2b7f5, the last code commit, in 42
-  minutes, on its first run: 730 unit and 2,121 end-to-end tests on
-  the server, 2,490 unit tests and 1,191 browser tests on the client,
-  296 each in Firefox and Linux WebKit.
+- **The full verify passed** on 03e2b7f5, the last commit to change
+  the application, in 42 minutes, on its first run: 730 unit and 2,121
+  end-to-end tests on the server, 2,490 unit tests and 1,191 browser
+  tests on the client, 296 each in Firefox and Linux WebKit.
 - **Timed at large,** on the volume seeded on 16 December, 800 lent
   and 800 consignment records an organization, the Mac quiet, three
   rounds at ten connections, median p95:
