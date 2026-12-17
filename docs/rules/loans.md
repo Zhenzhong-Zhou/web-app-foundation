@@ -744,12 +744,14 @@ kept is in the [README](README.md).
   many" or "…: {under} more to choose", in the error colour with its
   mark, the words carrying it, and Hand over is described by those lines,
   so a screen reader hears why it is off; for a loan and a consignment
-  record alike.
+  record alike. Report sold's lots chosen by hand say the same under
+  each line, by Sold.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses at the line, nothing moved: stock held for a confirmed sale, naming it and how many can go; less than the record lends; a shelf holding less; lots chosen by hand that are not the item’s or do not add up (R3)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now, in words that name no record, lots chosen by hand that do not add up and a lot of another item, saving nothing (2nd 4)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now lots chosen for an item not among the lines, naming the item and no record (S61a)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up, a line that does not saying by how many, too many or more to choose, in the error colour, the button described by it (2nd 4, CS32a)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says by how many the lots chosen by hand are too many or too few, as Hand over does" ·
   MC-4730 ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)" ·

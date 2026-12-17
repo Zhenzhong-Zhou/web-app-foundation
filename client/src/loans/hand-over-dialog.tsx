@@ -1,4 +1,3 @@
-import ErrorOutlined from '@mui/icons-material/ErrorOutlined';
 import {
   Alert,
   Button,
@@ -42,7 +41,7 @@ import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { placeName, placePaths } from '../inventory/stock-places';
 import { api, messageFor, withQuery } from '../lib/api';
-import { fromScaled, isZero, sumDecimals, toScaled } from '../lib/decimal';
+import { isZero, sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
   fieldQuantity,
@@ -59,6 +58,7 @@ import { placesAbove } from '../locations/places-shown';
 import { leavesOf } from '../locations/tree';
 import { rem } from '../theme/rem';
 import { SelectHeading } from '../theme/select-heading';
+import { ChosenCount } from './chosen-count';
 import { lineRefused } from './line-refused';
 import {
   byHandAt,
@@ -934,7 +934,7 @@ export function HandOverDialog({
                         <Proposed line={line} />
                       )}
                       {picking && line.piles.length > 0 && (
-                        <ChosenOf line={line} picking={picking} />
+                        <ChosenOfLine line={line} picking={picking} />
                       )}
                       <LineNotes
                         line={line}
@@ -1104,74 +1104,22 @@ function chosenOf(
   );
 }
 
-/**
- * How many of a line are chosen by hand, under its table, as figures are
- * typed (2nd 4): Hand over stays off until each line adds up, and
- * describes itself by these lines. One that does not add up says by how
- * many, too many or more to choose, in the error colour with its mark, the
- * words carrying it (ADR-099, amended, CS32a); one that does reads grey.
- */
-function ChosenOf({
+/** A line's count under its piles chosen by hand (review 29). */
+function ChosenOfLine({
   line,
   picking,
 }: {
   line: HandOverPlanLine;
   picking: Record<string, string>;
 }) {
-  const intl = useIntl();
   const sum = chosenOf(line, picking);
   if (sum === null) return null;
-  const off = sum - (toScaled(line.quantity) ?? 0n);
-  const figures = {
-    sum: displayQuantity(fromScaled(sum)),
-    quantity: displayQuantity(line.quantity),
-  };
-  if (off === 0n) {
-    return (
-      <Typography
-        id={chosenLineId(line.lineId)}
-        variant="body2"
-        sx={{ color: 'text.secondary' }}
-      >
-        {intl.formatMessage(
-          {
-            id: 'loans.handOver.chosenOf',
-            defaultMessage: '{sum} of {quantity} chosen',
-          },
-          figures,
-        )}
-      </Typography>
-    );
-  }
   return (
-    <Typography
+    <ChosenCount
       id={chosenLineId(line.lineId)}
-      variant="body2"
-      sx={{
-        color: 'error.main',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-      }}
-    >
-      <ErrorOutlined fontSize="inherit" aria-hidden />
-      {off > 0n
-        ? intl.formatMessage(
-            {
-              id: 'loans.handOver.chosenOver',
-              defaultMessage: '{sum} of {quantity} chosen: {over} too many',
-            },
-            { ...figures, over: displayQuantity(fromScaled(off)) },
-          )
-        : intl.formatMessage(
-            {
-              id: 'loans.handOver.chosenUnder',
-              defaultMessage:
-                '{sum} of {quantity} chosen: {under} more to choose',
-            },
-            { ...figures, under: displayQuantity(fromScaled(-off)) },
-          )}
-    </Typography>
+      sum={sum}
+      quantity={line.quantity}
+    />
   );
 }
 

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -1277,8 +1277,13 @@ describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)',
         'The store needs 60 days left: a lot with fewer is not taken unless you choose it.',
       ),
     ).toBeVisible();
-    expect(dialog).toHaveTextContent(
-      'Only 5 of 12 have the 60 days left the store needs. Choose the other 7 by hand.',
+    // The short line and the proposal's rule come with the proposal, read
+    // once Take from has chosen its place, after the line above: waited
+    // for, so a slow read under load cannot fail it (CS45a).
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        'Only 5 of 12 have the 60 days left the store needs. Choose the other 7 by hand.',
+      ),
     );
     expect(dialog).toHaveTextContent(
       'Earliest expiry first. An expired lot is never proposed.',

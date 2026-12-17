@@ -8059,7 +8059,10 @@ sold, numbered by a series of their own.
   type less: "…: {under} more to choose"; Hand over is off. With a
   screen reader on Hand over, it reads those lines as its description.
   Make each line add up: the line reads grey, "{quantity} of {quantity}
-  chosen", and Hand over is on. The same on a loan's Hand over. In 中文:
+  chosen", and Hand over is on. The same on a loan's Hand over, and in
+  Report sold… on CSG-000001: type 3 Sold on a line, Choose the lots by
+  hand, and make its lots 6, then 1: "6 of 3 chosen: 3 too many", "1 of
+  3 chosen: 2 more to choose". In 中文:
   "已选 70，应为 50：多了 20", "已选 0，应为 20：还差 20"; in Français:
   « 70 sur 50 choisis : 20 de trop », « 0 sur 20 choisis : encore 20 à
   choisir ».
@@ -11657,3 +11660,6 @@ first.
 - 2026-12-17: ADR-099 amended, a consignment record's value, a sale
   still to invoice and Edit's saved message each checked (review 23):
   MC-4703 and MC-4704 changed.
+- 2026-12-17: ADR-099 amended, Report sold's lots chosen by hand say by
+  how many they are too many or too few, as Hand over's do (review 29):
+  MC-4730 changed.

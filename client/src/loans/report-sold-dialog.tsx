@@ -58,6 +58,7 @@ import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { rem } from '../theme/rem';
+import { ChosenCount } from './chosen-count';
 import { lineRefused } from './line-refused';
 
 const FIELD = {
@@ -928,7 +929,11 @@ function ExpiredLine({ lot }: { lot: ReportSoldLot }) {
   );
 }
 
-/** How many of a line's Sold the lots chosen by hand hold, as typed. */
+/**
+ * How many of a line's Sold the lots chosen by hand hold, as typed: Hand
+ * over's count line, too many or more to choose said (review 29; words ⑯
+ * and ⑰).
+ */
 function ChosenOf({
   row,
   picking,
@@ -938,28 +943,13 @@ function ChosenOf({
   picking: Record<string, string>;
   sold: string;
 }) {
-  const intl = useIntl();
   const sum = sumDecimals(
     row.line.lots.map(
       (lot) => toApiDecimal(picking[lotKey(row.line.lineId, lot)] ?? '') ?? '-',
     ),
   );
-  const quantity = readQuantity(sold).value;
   if (sum === null) return null;
-  return (
-    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-      {intl.formatMessage(
-        {
-          id: 'loans.handOver.chosenOf',
-          defaultMessage: '{sum} of {quantity} chosen',
-        },
-        {
-          sum: displayQuantity(fromScaled(sum)),
-          quantity: displayQuantity(quantity ?? '0'),
-        },
-      )}
-    </Typography>
-  );
+  return <ChosenCount sum={sum} quantity={readQuantity(sold).value ?? '0'} />;
 }
 
 /** The message after saving: the sale, and the draft invoice or whom to ask. */

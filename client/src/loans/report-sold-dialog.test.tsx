@@ -528,6 +528,27 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     });
   });
 
+  // Review 29, words ⑯ and ⑰: Hand over's count line, by how many.
+  it('says by how many the lots chosen by hand are too many or too few, as Hand over does', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await opened();
+
+    await user.type(field(dialog, 'Sold of SLEEP-60CT'), '3');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Choose the lots by hand' }),
+    );
+    expect(dialog).toHaveTextContent('3 of 3 chosen');
+
+    await user.type(field(dialog, 'Sold of lot L-0918'), '{Backspace}4');
+    expect(dialog).toHaveTextContent('6 of 3 chosen: 3 too many');
+
+    await user.clear(field(dialog, 'Sold of lot L-0601'));
+    await user.clear(field(dialog, 'Sold of lot L-0918'));
+    await user.type(field(dialog, 'Sold of lot L-0918'), '1');
+    expect(dialog).toHaveTextContent('1 of 3 chosen: 2 more to choose');
+  });
+
   it('tells a role that may not create invoices whom to ask, before it saves and in the message after (CE11; the table’s row 12)', async () => {
     const user = userEvent.setup();
     const { toast } = renderDialog({
