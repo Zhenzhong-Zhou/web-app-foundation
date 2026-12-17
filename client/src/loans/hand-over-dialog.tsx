@@ -42,6 +42,7 @@ import { LotPickTable } from '../inventory/lot-pick-table';
 import { placeName, placePaths } from '../inventory/stock-places';
 import { api, messageFor, withQuery } from '../lib/api';
 import { isZero, sumDecimals, toScaled } from '../lib/decimal';
+import { daysUntil } from '../lib/expiry';
 import {
   displayQuantity,
   fieldQuantity,
@@ -888,7 +889,11 @@ export function HandOverDialog({
                           lots={line.piles.map((pile) => ({
                             ...pile,
                             code: pile.lotCode,
+                            // Short of the store's minimum, said as soon
+                            // as listed, in Ship's words (review 48).
+                            shortDated: !!minDays && pile.expiresBeforeDue,
                           }))}
+                          minDaysLeft={minDays?.days ?? null}
                           keyOf={(pile) => pileKey(line.lineId, pile)}
                           idOf={(pile) =>
                             pileFieldId(pileKey(line.lineId, pile))
@@ -931,7 +936,12 @@ export function HandOverDialog({
                           )}
                         />
                       ) : (
-                        <Proposed line={line} />
+                        <>
+                          {minDays?.days != null && (
+                            <LeftForStore line={line} days={minDays.days} />
+                          )}
+                          <Proposed line={line} />
+                        </>
                       )}
                       {picking && line.piles.length > 0 && (
                         <ChosenOfLine line={line} picking={picking} />
@@ -1375,8 +1385,8 @@ function LineNotes({
   chosen: Record<string, string> | null;
   /**
    * A consignment record's, the store's minimum days left: a lot chosen
-   * with fewer says so in Ship's words (words.md's ④), and one left out
-   * for it is said once under Take from (⑤), not lot by lot.
+   * with fewer says so (words ㉟), and one left out for it is said under
+   * Take from (⑤) and above the proposal, lot by lot (㉞).
    */
   minDays: { days: number | null } | null;
 }) {
@@ -1421,10 +1431,10 @@ function LineNotes({
                   {
                     id: 'loans.handOver.fewerDaysByHand',
                     defaultMessage:
-                      '{lot} has fewer than {days, plural, one {# day} other {# days}} left, which the store needs. Hand it over only if the store agrees.',
+                      '{lots} has fewer than {days, plural, one {# day} other {# days}} left, which the store needs. Check with the store, or with whoever deals with it, before you hand it over. History and the paper will say so.',
                   },
                   {
-                    lot: <Reference>{pile.lotCode}</Reference>,
+                    lots: <Reference>{pile.lotCode}</Reference>,
                     days: minDays.days ?? 0,
                   },
                 )
@@ -1462,6 +1472,50 @@ function LineNotes({
                         due: formatDay(due),
                       },
                     )}
+        </Alert>
+      ))}
+    </Stack>
+  );
+}
+
+/**
+ * Each lot a consignment record's proposal leaves out for the store's
+ * minimum days left, once, above the proposal, with the days it has
+ * (review 48; words ㉞), so nobody guesses why less is proposed. An
+ * expired lot has its own line below.
+ */
+function LeftForStore({
+  line,
+  days,
+}: {
+  line: HandOverPlanLine;
+  days: number;
+}) {
+  const intl = useIntl();
+  const seen = new Set<string>();
+  const left = line.piles.filter((pile) => {
+    if (!pile.lotId || seen.has(pile.lotId)) return false;
+    if (!pile.expiresBeforeDue || pile.expired || pile.asked) return false;
+    seen.add(pile.lotId);
+    return true;
+  });
+  if (!left.length) return null;
+  return (
+    <Stack spacing={1}>
+      {left.map((pile) => (
+        <Alert key={pile.lotId} severity="info">
+          {intl.formatMessage(
+            {
+              id: 'loans.handOver.notProposedForStore',
+              defaultMessage:
+                'Not proposed: {lot} has {left, plural, one {# day} other {# days}} left, fewer than the {days} the store needs.',
+            },
+            {
+              lot: <Reference>{pile.lotCode}</Reference>,
+              left: daysUntil(pile.expiresAt ?? ''),
+              days,
+            },
+          )}
         </Alert>
       ))}
     </Stack>

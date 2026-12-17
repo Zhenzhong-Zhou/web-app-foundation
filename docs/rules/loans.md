@@ -182,12 +182,19 @@ kept is in the [README](README.md).
   only the expired. Such a lot goes by hand only; a line it leaves short
   is refused, "{sku}: only {count} of {quantity} have the {days} days
   left the store needs. Choose the other {rest} by hand if the store
-  agrees." A loan to the same store is held to its own day. On hand and
+  agrees." Hand over names each lot left out for the store above the
+  proposal, "Not proposed: {lot} has {left} days left, fewer than the
+  {days} the store needs.", marks it in the table by hand as soon as it
+  is listed, and once one is chosen says "… Check with the store, or
+  with whoever deals with it, before you hand it over. History and the
+  paper will say so." A loan to the same store is held to its own day. On hand and
   Stock value stay to the cent, Usable falls by what left, and Undo
   hand-over puts it back, as for a loan.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--lots-by-the-stores-minimum-days-left-ce9) ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "hands a consignment record over by the store’s minimum days left, not by its day: a lot with fewer is by hand only, an expired lot always left out; a loan to the same store by its day (R3, CE9)" ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "leaves out only the expired lot where the store asks no minimum (R3, CE9)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under Take from what the store needs, never “due back”, the line short in its days, and above the proposal the lot left out with its days (words ⑤ and ㉞)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "marks a lot with too few days left for the store as soon as it is listed by hand, and once chosen says to check with the store first (words ㉟; review 48)" ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "keeps goods handed over to a store the organization’s: On hand and Stock value unchanged to the cent, Usable lower by what left; Undo hand-over puts them back (R1, R3)" ·
   [test](../../server/test/lent-hand-over-places-generated.e2e-spec.ts) "gives at each place what the proposal there hands over, what it lists by hand and whether any of it is within reach, and lists every place of our own that holds some, over generated places, lots, holds and lines asked for (R3)" ·
   [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment)

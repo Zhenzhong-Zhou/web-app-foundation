@@ -7700,10 +7700,16 @@ sold, numbered by a series of their own.
   them; AG-2609, which has fewer days left than the store asks, reads
   "Fewer than 120 days left", never "Expires before it is due back".
   Hand over… on CSG-000002: under Take from, "The store needs 120 days
-  left: a lot with fewer is not taken unless you choose it."; Choose
-  the lots by hand and type a figure on AG-2609: "… has fewer than 120
-  days left, which the store needs. Hand it over only if the store
-  agrees.". After a report, Sales reported lists it, the newest first:
+  left: a lot with fewer is not taken unless you choose it."; above the
+  proposal, once for AG-2609, "Not proposed: AG-2609 has {n} days left,
+  fewer than the 120 the store needs.". Choose the lots by hand:
+  AG-2609 reads "Fewer than 120 days left" under its expiry before
+  anything is typed; type a figure on it: "AG-2609 has fewer than 120
+  days left, which the store needs. Check with the store, or with
+  whoever deals with it, before you hand it over. History and the paper
+  will say so.". In 中文: "未建议：AG-2609 剩余 … 天，不足对方要求的 120
+  天。", "… 交出前请先向对方或负责对接的同事确认。历史和寄售单上会注明。".
+  After a report, Sales reported lists it, the newest first:
   its sale a link, the store's report number, Sold through, the
   quantity with its unit and the invoice, Draft a link; History reads
   "Reported sold 3 each, SO-… · name". Void that sale's shipment and come back: the report is
@@ -11675,3 +11681,6 @@ first.
 - 2026-12-17: ADR-099 amended, Void on a reported sale says the report
   is undone on its record and no goods move, with a wrong report's
   causes under Why (review 46): MC-4720 changed.
+- 2026-12-17: ADR-099 amended, Hand over names each lot left out for the
+  store's minimum, marks it by hand at once, and says to check with the
+  store before handing one over (review 48): MC-4704 changed.

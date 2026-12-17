@@ -12,6 +12,7 @@ import type {
   LentRecordHandOver,
   Location,
 } from '../api/types.gen';
+import { organizationToday } from '../lib/time-zone';
 import { apiError, LOCATIONS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -87,6 +88,25 @@ const SHORT: LentRecordHandOver = {
     },
   ],
 };
+
+/**
+ * SHORT for a store that needs 60 days left: VC-0301 has 20, so the
+ * proposal leaves it out (review 48).
+ */
+const SHORT_FOR_STORE: LentRecordHandOver = (() => {
+  const day = new Date(`${organizationToday()}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + 20);
+  const in20 = day.toISOString().slice(0, 10);
+  return {
+    ...SHORT,
+    lines: SHORT.lines.map((line) => ({
+      ...line,
+      piles: line.piles.map((each) =>
+        each.lotId === 'lot-301' ? { ...each, expiresAt: in20 } : each,
+      ),
+    })),
+  };
+})();
 
 /** A place Take from lists, holding `count` of the record's 12. */
 const place = (
@@ -1267,9 +1287,9 @@ describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)',
     minDaysLeft: 60,
   } as LentRecordDetail;
 
-  it('says under Take from what the store needs, never “due back”, and the line short in its days (words.md’s ⑤)', async () => {
+  it('says under Take from what the store needs, never “due back”, the line short in its days, and above the proposal the lot left out with its days (words ⑤ and ㉞)', async () => {
     const sent: unknown[] = [];
-    renderDialog(SHORT, sent, AT_MAIN, CONSIGNED);
+    renderDialog(SHORT_FOR_STORE, sent, AT_MAIN, CONSIGNED);
 
     const dialog = await screen.findByRole('dialog');
     expect(
@@ -1289,13 +1309,21 @@ describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)',
       'Earliest expiry first. An expired lot is never proposed.',
     );
     expect(dialog).not.toHaveTextContent(/due back/);
-    expect(within(dialog).queryByText(/^Not proposed: /)).toBeNull();
+    // Review 48, words ㉞: the lot left out, named once above the proposal.
+    expect(within(dialog).getAllByText(/^Not proposed: /)).toHaveLength(1);
+    expect(
+      within(dialog)
+        .getByText(/^Not proposed: /)
+        .closest('[role="alert"]'),
+    ).toHaveTextContent(
+      'Not proposed: VC-0301 has 20 days left, fewer than the 60 the store needs.',
+    );
   });
 
-  it('says a lot chosen by hand with too few days left in Ship’s words for the store (words.md’s ④)', async () => {
+  it('marks a lot with too few days left for the store as soon as it is listed by hand, and once chosen says to check with the store first (words ㉟; review 48)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
-    renderDialog(SHORT, sent, AT_MAIN, CONSIGNED);
+    renderDialog(SHORT_FOR_STORE, sent, AT_MAIN, CONSIGNED);
 
     const dialog = await screen.findByRole('dialog');
     await user.click(
@@ -1303,6 +1331,12 @@ describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)',
         name: 'Choose the lots by hand',
       }),
     );
+    // Marked short as soon as listed, before a figure is typed (review 48).
+    expect(
+      within(within(dialog).getByRole('table')).getByText(
+        'Fewer than 60 days left',
+      ),
+    ).toBeVisible();
     await user.type(
       within(dialog).getByRole('textbox', {
         name: 'Take VC-0301 from Main Site › Shelf 1-A',
@@ -1312,7 +1346,7 @@ describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)',
     expect(
       within(dialog).getByText(/has fewer than 60 days left/),
     ).toHaveTextContent(
-      'VC-0301 has fewer than 60 days left, which the store needs. Hand it over only if the store agrees.',
+      'VC-0301 has fewer than 60 days left, which the store needs. Check with the store, or with whoever deals with it, before you hand it over. History and the paper will say so.',
     );
   });
 });
