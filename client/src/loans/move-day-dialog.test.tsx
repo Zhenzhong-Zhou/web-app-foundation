@@ -170,6 +170,11 @@ describe('MoveDayDialog', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Move the report day · CSG-000003',
     });
+    // The number kept whole: in French at 390 px the title broke it at
+    // its hyphen, CSG- above 000001 (CS46a's pictures; review 54).
+    expect(
+      within(within(dialog).getByRole('heading')).getByText('CSG-000003'),
+    ).toHaveStyle({ whiteSpace: 'nowrap' });
     const day = within(dialog).getByLabelText(/New day the next report is due/);
     expect(day).toHaveAccessibleDescription(
       'Next report due on Dec 6, 2099 until now.',

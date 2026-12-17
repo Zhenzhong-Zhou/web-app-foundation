@@ -7747,7 +7747,8 @@ sold, numbered by a series of their own.
   Expected back. A loan's More keeps Move the day…. In 中文:
   登记过的销售, 对方销售清单编号, 销售截至日, 已撤回登记售出, 改对账日…,
   新的下次对账日, 下次对账日由 … 改为 …; in Français: Ventes déclarées, No
-  de relevé du magasin, Ventes jusqu’au, Déplacer la date du relevé….
+  de relevé du magasin, Ventes jusqu’au, Déplacer la date du relevé…, its
+  title at 390 px keeping CSG-000001 whole, never CSG- above 000001.
 - **MC-4705** *(ADR-099 amended, R9)* The top bar's search finds a
   consignment record. Type a CSG- number: its row reads the store and
   On consignment, and Show all in Lent and borrowed · On consignment
@@ -11782,3 +11783,6 @@ first.
   either kind, reads "This record doesn't exist" on its page and its
   PDF's refusal page, whose way back names the record's kind only once
   it is known (CS47a): MC-4608 and MC-4612 changed.
+- 2026-12-17: ADR-099 amended, Move the report day's title keeps the
+  record's number whole, which French broke at its hyphen at 390 px
+  (CS46a's pictures): MC-4704 changed.

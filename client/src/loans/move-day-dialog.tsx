@@ -222,7 +222,10 @@ export function MoveDayDialog({
     >
       <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
-          {intl.formatMessage(words.title, { number: record.number })}
+          {intl.formatMessage(words.title, {
+            // Kept whole, never CSG- above 000001 (review 54; CS46a).
+            number: <Reference>{record.number}</Reference>,
+          })}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
