@@ -991,7 +991,7 @@
   "loans.suchAskedLot": "Le lot demandé n’est pas un lot de {sku} dans cette organisation. Retirez-le, ou recommencez « Prêter… » depuis la page du lot.",
   "loans.suchBorrowedRecord": "Bon d’emprunt introuvable",
   "loans.suchItem": "Cet article ne fait pas partie de cette organisation. Choisissez-en un dans la liste.",
-  "loans.suchLentRecord": "Bon de prêt introuvable",
+  "loans.suchLentRecord": "Bon introuvable",
   "loans.suchPartner": "Ce partenaire ne fait pas partie de cette organisation. Choisissez-en un dans la liste.",
   "loans.takeBack.damagedNeedsNote": "Indiquez ce qui ne va pas pour {sku} endommagé.",
   "loans.takeBack.lotOfLine": "{kind, select, consignment {{tracked, select, yes {Indiquez quel lot de {sku} est repris : un de ceux que {number} a remis.} other {{sku} n’a pas de lots : reprenez-le sans lot.}}} other {{tracked, select, yes {Indiquez quel lot de {sku} est repris : un de ceux que {number} a prêtés.} other {{sku} n’a pas de lots : reprenez-le sans lot.}}}}",

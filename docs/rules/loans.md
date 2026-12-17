@@ -162,12 +162,21 @@ kept is in the [README](README.md).
   and cancelled as a lent record is, while it is to hand over. Every
   message it shows, its screens' and the server's refusals, takes its
   word from its kind: 寄售单 and 交出 in 中文, never 借出单 or 借出, and
-  never "lend" in English; a loan keeps its words.
+  never "lend" in English; a loan keeps its words. Outside a record's
+  own screens, where a message may name records of either kind, such
+  as Inventory's lots button, a lot's trace, Start tracking lots, Move
+  to another lot and Report sold's same-number line, a record is named
+  by its number alone, CSG-000002 or LN-000012, never 寄售单 or 借出单
+  before it, and 单据 where no number is shown; a record that does not
+  exist is "No such record", 没有这张单据 (second review 2-4 and 2-15).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
   [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-december-2026--a-series-for-consignment-records-adr-099) ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "raises a consignment record numbered CSG-, held by a store, with no why, nothing moved; changes and cancels it; a loan keeps LN- (R2)" ·
-  [test](../../server/test/consignment-records.e2e-spec.ts) "words its refusals in 中文 by its kind, never 借出: an item twice, a hand-over and a change of a cancelled record; a loan keeps 借出单 (the board’s part ⑨)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "words its refusals in 中文 by its kind, never 借出: an item twice, a hand-over and a change of a cancelled record, and Move to another lot at the store’s place by the record’s number alone; a loan keeps 借出单 (the board’s part ⑨; second review 2-15)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "never says 借出 in 中文 on a consignment record’s page, its Hand over or its Cancel" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "names a consignment record’s lots by its number alone in 中文, never 借出" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names a consignment record’s holder and contact in Chinese by its number alone, never 借出" ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)" ·
   [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
   MC-4701
 - **Refused, each saying what to do:** a consignment record held by our

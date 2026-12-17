@@ -9,6 +9,7 @@ import {
   auditLog,
   documentSequences,
   lentRecords,
+  lots,
   valuationPools,
 } from '../src/database/schema';
 import { runInTenantContext } from '../src/database/tenant-context';
@@ -22,6 +23,7 @@ import {
   createPartner,
   registerOrganization,
 } from './utils/fixtures';
+import { holderPlaceOf } from './utils/holders';
 import { item, point, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { buy, cad } from './utils/valuation';
@@ -286,7 +288,7 @@ describe('Consignment records (e2e)', () => {
     );
   });
 
-  it('words its refusals in 中文 by its kind, never 借出: an item twice, a hand-over and a change of a cancelled record; a loan keeps 借出单 (the board’s part ⑨)', async () => {
+  it('words its refusals in 中文 by its kind, never 借出: an item twice, a hand-over and a change of a cancelled record, and Move to another lot at the store’s place by the record’s number alone; a loan keeps 借出单 (the board’s part ⑨; second review 2-15)', async () => {
     const w = await world();
     const inChinese = (res: { body: unknown }) =>
       (res.body as { message: string }).message;
@@ -322,7 +324,50 @@ describe('Consignment records (e2e)', () => {
       .send({ note: 'Later' })
       .expect(409);
     expect(inChinese(change)).toContain('寄售单');
-    for (const refused of [twice, handOver, change]) {
+
+    // Move to another lot at the store's place names the record by its
+    // number alone (second review 2-15; words Ⓖ, Ⓑ).
+    const serum = await item(w.org.agent, 'SERUM', true);
+    for (const [code, days] of [
+      ['SR-1', 200],
+      ['SR-2', 300],
+    ] as const) {
+      await receive(w.org.agent, serum, w.main, '2', {
+        code,
+        expiry: 'date',
+        expiresAt: dayFrom(w.today, days),
+      });
+    }
+    const lotIds = new Map(
+      (
+        await db
+          .select({ id: lots.id, code: lots.code })
+          .from(lots)
+          .where(eq(lots.organizationId, w.org.organizationId))
+      ).map((lot) => [lot.code, lot.id]),
+    );
+    const consigned = body<{ lentRecord: Record }>(
+      await raise(w, {
+        lines: [{ variantId: serum, quantity: '2' }],
+      }).expect(201),
+    ).lentRecord;
+    await w.org.agent
+      .post(`/v1/lent-records/${consigned.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    const lotChange = await w.org.agent
+      .post(`/v1/stock/lots/${lotIds.get('SR-1')}/lot-changes`)
+      .set('Accept-Language', 'zh-Hans')
+      .send({
+        locationId: await holderPlaceOf(app, w.org, w.acme),
+        quantity: '1',
+        toLotId: lotIds.get('SR-2'),
+        note: 'Labelled wrong',
+      })
+      .expect(409);
+    expect(inChinese(lotChange)).toContain(`要在 ${consigned.number} 上取回`);
+
+    for (const refused of [twice, handOver, change, lotChange]) {
       expect(inChinese(refused)).not.toMatch(/借出/);
     }
 

@@ -1073,6 +1073,59 @@ describe('LotTracePage, a lot’s former codes (ADR-094 amended)', () => {
     expect(after).not.toHaveTextContent('Through lot');
   });
 
+  // In 中文 a consignment record is never 借出单: a recall names it by
+  // its number alone (second review 2-15; words Ⓖ, Ⓑ).
+  it('names a consignment record’s holder and contact in Chinese by its number alone, never 借出', async () => {
+    widthIs(1280);
+    server.use(
+      http.get('/api/v1/stock/lots/lot-1/trace', () =>
+        HttpResponse.json({
+          ...TRACE,
+          balances: [
+            TRACE.balances[0]!,
+            {
+              locationId: 'held-harbour',
+              locationName: 'Harbour Health',
+              locationCode: null,
+              locationPath: [],
+              isAvailable: false,
+              quantity: '4.0000',
+              lentOn: [
+                {
+                  lentRecordId: 'record-3',
+                  number: 'CSG-000003',
+                  kind: 'consignment',
+                  partnerId: 'partner-harbour',
+                  holderName: 'Harbour Health',
+                  contact: 'Li Wei · 604-555-0142',
+                  expectedBack: '2026-12-14',
+                  quantity: '4.0000',
+                },
+              ],
+            },
+          ],
+        } satisfies LotTrace),
+      ),
+    );
+    renderWithAuth(
+      <IntlProvider locale="zh-Hans" messages={zh} defaultLocale="en">
+        <MemoryRouter initialEntries={['/lots/lot-1']}>
+          <Routes>
+            <Route path="/lots/:id" element={<LotTracePage />} />
+          </Routes>
+        </MemoryRouter>
+      </IntlProvider>,
+      { permissions: ['stock.view', 'locations.view'] },
+    );
+
+    const contact = await screen.findByText(/的联系人：/);
+    expect(contact).toHaveTextContent(
+      'CSG-000003 的联系人：Li Wei · 604-555-0142',
+    );
+    const cell = contact.closest('td') as HTMLElement;
+    expect(cell).not.toHaveTextContent(/借出/);
+  });
+
   it('says it in Chinese: 原编码, 发货时为', async () => {
     widthIs(1280);
     server.use(

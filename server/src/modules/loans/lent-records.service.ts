@@ -68,7 +68,7 @@ import { valueLent } from './value-lent';
 
 /** A lent record that does not exist, or is another organization's. */
 export const NO_SUCH_RECORD = () =>
-  t({ id: 'loans.suchLentRecord', defaultMessage: 'No such lent record' });
+  t({ id: 'loans.suchLentRecord', defaultMessage: 'No such record' });
 
 const PARTNER_OR_OWN_PEOPLE = () =>
   t({

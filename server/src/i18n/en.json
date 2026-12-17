@@ -991,7 +991,7 @@
   "loans.suchAskedLot": "The lot asked for is not a lot of {sku} in this organization. Remove it, or start Lend… again from the lot’s page.",
   "loans.suchBorrowedRecord": "No such borrowed record",
   "loans.suchItem": "That item is not in this organization. Choose one from the list.",
-  "loans.suchLentRecord": "No such lent record",
+  "loans.suchLentRecord": "No such record",
   "loans.suchPartner": "That partner is not in this organization. Choose one from the list.",
   "loans.takeBack.damagedNeedsNote": "Say what is wrong with the damaged {sku}.",
   "loans.takeBack.lotOfLine": "{kind, select, consignment {{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} handed over.} other {{sku} has no lots, so take it back without one.}}} other {{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} lent.} other {{sku} has no lots, so take it back without one.}}}}",

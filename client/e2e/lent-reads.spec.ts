@@ -116,7 +116,7 @@ test('Stock, a lot expired while lent: with the holder, its row with no actions 
   await page
     .getByRole('button', {
       name: new RegExp(
-        `: show the lots with Pacific Labs, lent on ${record.number}$`,
+        `: show the lots with Pacific Labs on ${record.number}$`,
       ),
     })
     .click();

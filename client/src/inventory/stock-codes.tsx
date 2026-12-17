@@ -1334,7 +1334,8 @@ function PlaceOrHolder({
 
 /**
  * The lots' button at a holder's place, named its own way (F61): "2 lots:
- * show the lots with Acme Retail, lent on LN-000012", never "at With …".
+ * show the lots with Acme Retail on LN-000012", never "at With …"; each
+ * record by its number alone, of either kind (second review 2-15).
  */
 function lotsWithHolder(
   words: string,
@@ -1354,7 +1355,7 @@ function lotsWithHolder(
       {
         id: 'inventory.stock.showLotsLent',
         defaultMessage:
-          '{holder, select, own_people {{words}: show the lots with our own people, lent on {record}} other {{words}: show the lots with {name}, lent on {record}}}',
+          '{holder, select, own_people {{words}: show the lots with our own people on {record}} other {{words}: show the lots with {name} on {record}}}',
       },
       values,
     ),
@@ -1362,7 +1363,7 @@ function lotsWithHolder(
       {
         id: 'inventory.stock.hideLotsLent',
         defaultMessage:
-          '{holder, select, own_people {{words}: hide the lots with our own people, lent on {record}} other {{words}: hide the lots with {name}, lent on {record}}}',
+          '{holder, select, own_people {{words}: hide the lots with our own people on {record}} other {{words}: hide the lots with {name} on {record}}}',
       },
       values,
     ),

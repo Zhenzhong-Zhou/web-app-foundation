@@ -1776,8 +1776,9 @@ follow.
   place that stands for their holder, and each lent record names the lot
   from then on, with a line in its History where some are still with
   the holder. The question says so before it starts: each such place
-  "4 each with Acme Retail, lent on LN-000012", and "The goods lent on
-  LN-000012 go into it too, and each record will name the lot."
+  "4 each with Acme Retail, lent on LN-000012", and "The goods on
+  LN-000012 go into it too, and each record will name the lot.", each
+  record by its number alone, of either kind (second review 2-15).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "lists in Start tracking lots the records whose lent goods go into the lot too, at the holder’s place (S2a, F61)" ·

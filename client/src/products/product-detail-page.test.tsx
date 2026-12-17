@@ -808,7 +808,7 @@ describe('Start tracking lots', () => {
       '8 each with our own people, lent on LN-000014',
     ]);
     expect(dialog).toHaveTextContent(
-      'The goods lent on LN-000012 and LN-000014 go into it too, and each record will name the lot.',
+      'The goods on LN-000012 and LN-000014 go into it too, and each record will name the lot.',
     );
   });
 

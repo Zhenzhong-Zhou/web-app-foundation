@@ -7072,7 +7072,7 @@ them: one for each of five partners, and one for our own people.
   quantity. Open its places: the holder's reads "With {partner}", "Lent
   on LN-…" beneath it as a link to the record, never "Not usable: a
   place not available"; its lots' button reads "… show the lots with
-  {partner}, lent on LN-…", and each lot's row has no Actions but "Take
+  {partner} on LN-…", and each lot's row has no Actions but "Take
   it back on LN-… first", the number a link to the record unless the
   row's own "Lent on LN-…" links it already: one link to a record a row.
   The Lot view and the item's By place and lot read the
@@ -7099,8 +7099,8 @@ them: one for each of five partners, and one for our own people.
 - **MC-4625** *(S2a, F61)* Start tracking lots names goods lent. On an
   item not tracked by lot with some lent, open Start tracking lots…:
   each place "… at {place}", the holder's "… with {partner}, lent on
-  LN-…", and "The goods lent on LN-… go into it too, and each record
-  will name the lot." Cancel. In 中文: 借出单 LN-… 上的货也放进这个批次，单上记为该批次。
+  LN-…", and "The goods on LN-… go into it too, and each record will
+  name the lot." Cancel. In 中文: LN-… 上的货也放进这个批次，单上记为该批次。
 - **MC-4626** *(R10)* Movements and the top bar find a lent record. In
   Movements' Find an item, lot or order, type a lent record's number:
   under Lent records, "LN-… · {holder} · Lent"; choose it: the chip
@@ -7840,10 +7840,14 @@ sold, numbered by a series of their own.
   consignment record, then its row: the store's place reads "With
   {store}", then "Lent on LN-…" and, on a line of its own, "On
   consignment on CSG-…", each number a link. The Lot view and the lot's
-  page say the same; on Stock, the lots' button and Start tracking lots
-  read "… with {store}, lent on LN-… and on consignment on CSG-…". In
-  中文: 寄售单 CSG-…, … 在 {store} 处，借出单 LN-…，寄售单 CSG-…; in
-  Français: En consignation sur CSG-….
+  page say the same; on Stock, Start tracking lots reads "… with
+  {store}, lent on LN-… and on consignment on CSG-…", and the lots'
+  button "… show the lots with {store} on LN-… and CSG-…", each record
+  by its number alone. In 中文: 寄售单 CSG-…, … 在 {store} 处，借出单
+  LN-…，寄售单 CSG-…, and the lots' button "…显示在 {store} 处的批次，
+  LN-… 和 CSG-…", never 借出单 before CSG-…; in Français: En
+  consignation sur CSG-…, « … afficher les lots chez {store} sur LN-… et
+  CSG-… », never « prêtés ».
 - **MC-4711** *(ADR-099 amended, R9, R11)* The sale a report made. As
   the demo Owner, on a consignment record's page, open a sale under
   Sales reported: the sale's page says, under its title, "reported sold
@@ -7866,8 +7870,9 @@ sold, numbered by a series of their own.
 - **MC-4713** *(ADR-099 amended, R11, R14; #881)* A lot at a store,
   then sold to it. As the demo Owner, open the page of a lot a
   consignment record handed over: its places list the store's place,
-  "On consignment on CSG-…", and above Who received it, "Nothing from
-  this lot has left the business." Report some of it sold: the store's
+  "On consignment on CSG-…", with the record's contact, if it has one,
+  "Contact on CSG-…: …" (中文 "CSG-… 的联系人：…", never 借出单), and
+  above Who received it, "Nothing from this lot has left the business." Report some of it sold: the store's
   place holds the rest, and Who received it names the store with the
   sale, "Received by 1 partner". On a lot only our own people received,
   as in MC-4670, two of them under different words: "Received by 2 of
@@ -11763,3 +11768,7 @@ first.
 - 2026-12-17: ADR-099 amended, Movements' find box says a consignment
   record is On consignment, never Lent (second review 2-14): MC-4717
   changed.
+- 2026-12-17: ADR-099 amended, outside a record's own screens a record
+  is named by its number alone, never 借出单 in 中文 nor "lent on" in
+  English, and a record that does not exist is No such record (second
+  review 2-15): MC-4621, MC-4625, MC-4710 and MC-4713 changed.
