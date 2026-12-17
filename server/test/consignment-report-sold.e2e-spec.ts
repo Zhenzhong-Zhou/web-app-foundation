@@ -1467,19 +1467,25 @@ describe('Consignment records: Report sold (e2e)', () => {
     ]);
   });
 
-  it('writes the sale’s own rows in one statement, each name read once, after the record’s own row; the void’s rows in one too (review 25)', async () => {
+  it('writes the sale’s own rows in one statement, then the record’s own row; the void’s rows in one too (review 25; second review 2-10)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    // Each audit insert, by how many rows it writes.
     const auditWrites = (statements: { text: string }[]) =>
-      statements.filter((one) => /^insert into "audit_log"/i.test(one.text))
-        .length;
+      statements
+        .filter((one) => /^insert into "audit_log"/i.test(one.text))
+        .map((one) => one.text.split(/\)\s*,\s*\(/).length);
 
     const reportedNow = await captureStatements(() => reported(w, record, '3'));
-    // The record's row, by the decorator, then the sale's four.
-    expect(auditWrites(reportedNow.statements)).toBe(2);
+    // The sale's four rows, the handler's, in one statement; then the
+    // record's own row, which the interceptor writes once the handler has
+    // returned (concatMap).
+    expect(auditWrites(reportedNow.statements)).toEqual([4, 1]);
 
     const voided = await captureStatements(() => undo(w, reportedNow.result));
-    expect(auditWrites(voided.statements)).toBeLessThanOrEqual(2);
+    // The draft's delete, its own route's row; then the void and the
+    // sale's cancel in one statement.
+    expect(auditWrites(voided.statements)).toEqual([1, 2]);
   });
 
   it('writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)', async () => {
