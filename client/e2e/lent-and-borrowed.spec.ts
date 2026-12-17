@@ -452,7 +452,7 @@ test('a partner’s page, Lent and borrowed: a record’s page from its row and 
       name: 'Remove filter: Held by: Pacific Labs',
     }),
   ).toBeVisible();
-  await expect(quick(page, 'Lent')).toHaveAttribute('aria-pressed', 'true');
+  await expect(quick(page, 'Out now')).toHaveAttribute('aria-pressed', 'true');
   await expect(recordLinks(page)).toHaveText([late.number, onTime.number]);
   await expect(page.getByRole('link', { name: elsewhere.number })).toHaveCount(
     0,
