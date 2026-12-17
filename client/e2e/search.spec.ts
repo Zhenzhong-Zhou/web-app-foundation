@@ -166,8 +166,9 @@ test('The top bar, a whole code that matches: only what matches, no close match'
 }) => {
   const product = await createProduct(freshOrg.api, { tracksLots: true });
   const location = await createLocation(freshOrg.api);
-  // BF-2609 is a close match for BF-2609-B, which the lookup finds as
-  // typed: the box shows the second alone.
+  // BF-2609 is a close match for BF-2609-B, which the lookup finds whole
+  // as typed: the server looks for no close match then (#884), and the
+  // box shows the second alone.
   for (const code of ['BF-2609', 'BF-2609-B']) {
     await created(
       await freshOrg.api.post('/v1/stock/movements', {
@@ -193,13 +194,13 @@ test('The top bar, a whole code that matches: only what matches, no close match'
     ),
     box.fill('BF-2609-B'),
   ]);
-  // The server's answer holds the close one; the box leaves it out.
+  // The server's answer holds no close match, and the box shows none.
   const { groups } = (await answer.json()) as {
     groups: { results: { title: string; close: boolean }[] }[];
   };
-  expect(groups.flatMap((group) => group.results)).toContainEqual(
-    expect.objectContaining({ title: 'BF-2609', close: true }),
-  );
+  expect(
+    groups.flatMap((group) => group.results).filter((result) => result.close),
+  ).toEqual([]);
   const listbox = page.getByRole('listbox');
   await expect(
     listbox.getByRole('option', { name: /^BF-2609-B/ }),
