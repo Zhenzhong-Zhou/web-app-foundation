@@ -416,8 +416,11 @@ working. Rolled back past goods with another party (ADR-099), the older
 release reads a place that stands for whoever holds goods lent as a site
 of ours that is not available, and would let stock be moved out of it:
 no one moves stock from a place named for a partner or our own people
-until the deploy goes forward again. The next push to `main` that passes
-CI deploys both forward again.
+until the deploy goes forward again. Rolled back past consignment
+records (ADR-099, amended), the older release, which knows no kind of
+lent record, lists each consignment record on Lent as a loan with no
+why: no one acts on one there until the deploy goes forward again. The
+next push to `main` that passes CI deploys both forward again.
 
 ## Old files after a deploy (ADR-081)
 
