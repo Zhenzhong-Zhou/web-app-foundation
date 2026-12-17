@@ -7906,7 +7906,8 @@ sold, numbered by a series of their own.
   on consignment in the not-usable line, Reorder's line and a holder's
   place; in Home's, the Lent and borrowed · On consignment tile and its
   late line; in Returns', the store offered last under Put it in. The
-  same in Français and 中文.
+  same in Français and 中文, where the guides say 显示为 for a word the
+  screen shows and 算作 for how goods count, never 读作.
 - **MC-4722** *(ADR-099 amended, CE6, CE13)* A return after a reported
   sale, back with the store. As the demo Owner, open CSG-000001 and
   note its Sold and Still with them; open the sale a report made on it
@@ -11591,3 +11592,5 @@ first.
   loan is never sold (review 11): MC-4724 changed.
 - 2026-12-16: ADR-099 amended, Help's Inventory, Home and Returns guides
   name goods on consignment (review 12): MC-4721 changed.
+- 2026-12-16: ADR-099 amended, Help in 中文 says 显示为 and 算作 where it
+  said 读作 (review 13): MC-4721 changed.
