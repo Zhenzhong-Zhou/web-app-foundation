@@ -93,17 +93,20 @@ interface Typed {
   price: string | null;
 }
 
-/** Where Report sold's prices come from, by the record's kind (㊵). */
+/**
+ * Where Report sold's prices come from, by the record's kind: the list
+ * that applies, the store's own or the organization's default (Ⓒ).
+ */
 const FROM_PRICE_LIST = defineMessages<LentRecordKind>({
   consignment: {
     id: 'loans.reportSold.fromPriceList',
     defaultMessage:
-      'Prices come from this store’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
+      'Prices come from the price list that applies to this store and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
   },
   loan: {
     id: 'loans.reportSold.fromPriceListLoan',
     defaultMessage:
-      'Prices come from {store}’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
+      'Prices come from the price list that applies to this holder and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
   },
 });
 
@@ -695,17 +698,16 @@ export function ReportSoldDialog({
                 ))}
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   {/* Where prices come from, or that each is typed,
-                      by whether a list prices the store (review 51;
-                      words ㊴ and ㊵). */}
+                      by whether a list applies to the store, its own or
+                      the organization's default (review 51; second
+                      review 2-8; words Ⓒ and Ⓓ). */}
                   {plan.hasPriceList
-                    ? intl.formatMessage(FROM_PRICE_LIST[record.kind], {
-                        store: record.partnerName,
-                      })
+                    ? intl.formatMessage(FROM_PRICE_LIST[record.kind])
                     : intl.formatMessage(
                         {
                           id: 'loans.reportSold.noPriceList',
                           defaultMessage:
-                            '{store} has no price list, so type each price. Lots are taken earliest expiry first.',
+                            'No price list applies to {store}, so type each price. Lots are taken earliest expiry first.',
                         },
                         { store: record.partnerName },
                       )}

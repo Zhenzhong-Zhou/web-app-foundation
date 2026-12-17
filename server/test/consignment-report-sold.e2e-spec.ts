@@ -574,23 +574,42 @@ describe('Consignment records: Report sold (e2e)', () => {
     });
   });
 
-  it('says whether a price list prices the store’s sales, so the dialog says where prices come from or that each is typed (review 51)', async () => {
+  // Where prices come from (review 51; second review 2-8, words Ⓒ and
+  // Ⓓ): a list applies when the store has its own or the organization
+  // has a default; the dialog says which words by hasPriceList alone.
+  async function saleList(w: World, name: string) {
+    return body<{ priceList: { id: string } }>(
+      await w.org.agent
+        .post('/v1/price-lists')
+        .send({ name, direction: 'sale', currency: 'CAD' })
+        .expect(201),
+    ).priceList.id;
+  }
+
+  it('says a price list applies when the store has its own, even one with none of the record’s items (review 51; second review 2-8)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ salePriceListId: await saleList(w, 'Stores CAD') })
+      .expect(204);
+    expect(await plan(w, record.id)).toMatchObject({ hasPriceList: true });
+  });
+
+  it('says a price list applies when only the organization’s default list does (second review 2-8)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    await w.org.agent
+      .patch('/v1/organization')
+      .send({ defaultSalePriceListId: await saleList(w, 'Retail CAD') })
+      .expect(204);
+    expect(await plan(w, record.id)).toMatchObject({ hasPriceList: true });
+  });
+
+  it('says no price list applies when the store has none and the organization no default (review 51; second review 2-8)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
     expect(await plan(w, record.id)).toMatchObject({ hasPriceList: false });
-
-    const listId = body<{ priceList: { id: string } }>(
-      await w.org.agent
-        .post('/v1/price-lists')
-        .send({ name: 'Stores CAD', direction: 'sale', currency: 'CAD' })
-        .expect(201),
-    ).priceList.id;
-    await w.org.agent
-      .patch(`/v1/partners/${w.acme}`)
-      .send({ salePriceListId: listId })
-      .expect(204);
-    // A list that has none of the record's items still prices the store.
-    expect(await plan(w, record.id)).toMatchObject({ hasPriceList: true });
   });
 
   it('says a report number already recorded for this store, with its day and its sale, never refusing it; a voided one is not said (CE10)', async () => {

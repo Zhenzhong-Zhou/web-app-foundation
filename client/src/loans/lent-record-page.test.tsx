@@ -1450,11 +1450,11 @@ describe('LentRecordPage, a loan a partner holds, part of it bought (CQ6a)', () 
     const dialog = await screen.findByRole('dialog', {
       name: 'Report sold · LN-000012 · Acme Retail',
     });
-    // Where a loan's prices come from names its holder (㊵; second
-    // review 2-5).
+    // Where a loan's prices come from, said of its holder (Ⓒ; second
+    // review 2-5 and 2-8).
     expect(
       await within(dialog).findByText(
-        'Prices come from Acme Retail’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
+        'Prices come from the price list that applies to this holder and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
       ),
     ).toBeVisible();
     await user.type(

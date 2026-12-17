@@ -7775,10 +7775,11 @@ sold, numbered by a series of their own.
   sold · CSG-… · the store opens on Store's report no.; Sales up to is
   today, "The last day the store’s report covers." under it; each line, in the record's order, reads Still with them, an
   empty Sold and its Unit price from the store's list; under them,
-  "Prices come from this store's price list and can be changed; an
-  item not on it is left blank. Lots are taken earliest expiry first."
-  and Choose the lots by hand (for a store with no price list, "… has
-  no price list, so type each price. …"); Next
+  "Prices come from the price list that applies to this store and can
+  be changed; an item not on it is left blank. Lots are taken earliest
+  expiry first." and Choose the lots by hand (the same when only the
+  organization's Default sale price list applies; where none applies,
+  "No price list applies to … so type each price. …"); Next
   report due is the record's day; above the buttons, "Saving makes a
   confirmed sale, ships it from {the store}, and makes a draft
   invoice.". Type KNH-0412, already reported on this record: one amber
@@ -11746,3 +11747,6 @@ first.
 - 2026-12-17: ADR-099 amended, Report sold's same-number lines name a
   record by its number alone, this one as 本单, since a loan reports
   sales too (second review 2-4): MC-4723 changed.
+- 2026-12-17: ADR-099 amended, Report sold says its prices come from the
+  price list that applies to the store, its own or the organization's
+  default, or that none applies (second review 2-8): MC-4707 changed.

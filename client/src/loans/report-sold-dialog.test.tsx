@@ -258,7 +258,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(field(dialog, 'Unit price of SLEEP-60CT')).toHaveValue('16.5');
     expect(field(dialog, 'Unit price of STAND-01')).toHaveValue('');
     expect(dialog).toHaveTextContent(
-      'Prices come from this store’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
+      'Prices come from the price list that applies to this store and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
     );
     expect(dialog).toHaveTextContent(
       'Saving makes a confirmed sale, ships it from Harbour Health, and makes a draft invoice.',
@@ -303,8 +303,9 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(dialog).not.toHaveTextContent(/Sold through/);
   });
 
-  // Review 51, words ㊴: a store no list prices types each price.
-  it('says a store with no price list has each price typed', async () => {
+  // Review 51, words ㊴, then Ⓓ (second review 2-8): no list applies, the
+  // store's own or the organization's default, so each price is typed.
+  it('says that no price list applies to the store, so each price is typed', async () => {
     renderDialog({
       plan: {
         ...PLAN,
@@ -319,7 +320,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     const dialog = await opened();
 
     expect(dialog).toHaveTextContent(
-      'Harbour Health has no price list, so type each price. Lots are taken earliest expiry first.',
+      'No price list applies to Harbour Health, so type each price. Lots are taken earliest expiry first.',
     );
     expect(dialog).not.toHaveTextContent(/Prices come from/);
   });

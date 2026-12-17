@@ -271,9 +271,11 @@ kept is in the [README](README.md).
   worked out by the server in one place; a sale whose shipment is
   voided counts as none sold. Each line's price is proposed from the
   store's list, as New order proposes it, an item not on it left blank;
-  the read says whether a list prices the store, so the dialog says
-  where prices come from or "{store} has no price list, so type each
-  price.", and the record's lots at the
+  the read says whether a list applies to the store, its own or the
+  organization's default, so the dialog says prices come from "the
+  price list that applies to this store" (to "this holder" on a loan)
+  or "No price list applies to {store}, so type each price.", and the
+  record's lots at the
   store are taken earliest expiry first, or as chosen by hand; a lot
   that has expired is taken all the same, and the answer names it.
   Start tracking lots writes its start lot onto what was sold with no
@@ -282,8 +284,10 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the start lot onto what a store reported sold when an item’s lot tracking starts, so the walk still agrees, and a void after it comes back into the lot (S2a)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes the record’s lots at the store earliest expiry first, an expired one all the same, and says so; lots chosen by hand are taken as chosen (R4, CE4)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "proposes each line’s price from the store’s list, as New order does, in its currency (R4, CQ3a)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says whether a price list prices the store’s sales, so the dialog says where prices come from or that each is typed (review 51)" ·
-  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says a store with no price list has each price typed"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a price list applies when the store has its own, even one with none of the record’s items (review 51; second review 2-8)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a price list applies when only the organization’s default list does (second review 2-8)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says no price list applies when the store has none and the organization no default (review 51; second review 2-8)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says that no price list applies to the store, so each price is typed"
 - **Refused at its line, nothing written:** a line sent twice; a line
   with no price, "Give {sku} a price: a sale is priced before it is
   confirmed. Zero is a price."; a price with no currency; lots by hand
