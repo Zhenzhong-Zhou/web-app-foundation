@@ -623,7 +623,7 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(again.sameReports?.sales[0]?.orderId).not.toBe(sale.orderId);
   });
 
-  it('names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, then how many more; a voided one not counted (CE10, CS25a)', async () => {
+  it('names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, this record’s own first, then how many more; a voided one not counted (CE10, CS25a)', async () => {
     const w = await world();
     const first = await consigned(w, [{ variantId: w.soap, quantity: '6' }]);
     const second = await consigned(w, [{ variantId: w.soap, quantity: '6' }]);
@@ -659,7 +659,8 @@ describe('Consignment records: Report sold (e2e)', () => {
       more: 0,
     });
 
-    // Up to three named, the first recorded first, then how many more.
+    // Up to three named, this record's own first, then the first recorded
+    // first, then how many more.
     const three = await reported(w, first, '1', '5.50', {
       reportNumber: 'acme-dec',
     });
@@ -667,7 +668,7 @@ describe('Consignment records: Report sold (e2e)', () => {
       reportNumber: 'ACME-dec',
     });
     expect((await plan(w, second.id, 'ACME-DEC')).sameReports).toEqual({
-      sales: [named(one, first), named(two, second), named(three, first)],
+      sales: [named(two, second), named(four, second), named(one, first)],
       more: 1,
     });
 
@@ -687,10 +688,44 @@ describe('Consignment records: Report sold (e2e)', () => {
     // A voided sale no longer counts.
     await undo(w, one);
     expect((await plan(w, second.id, 'acme-dec')).sameReports).toEqual({
-      sales: [named(two, second), named(three, first), named(four, second)],
+      sales: [named(two, second), named(four, second), named(three, first)],
       more: 0,
     });
     expect((await plan(w, second.id, 'ACME-11')).sameReports).toBeNull();
+  });
+
+  it('names this record’s own earlier sale of a number first, however many of the store’s other records came before it, so the dialog warns of the same report typed twice (second review 2-3)', async () => {
+    const w = await world();
+    const records: Record[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      records.push(await consigned(w, [{ variantId: w.soap, quantity: '4' }]));
+    }
+    const sales: Reported[] = [];
+    for (const record of records) {
+      sales.push(
+        await reported(w, record, '1', '5.50', { reportNumber: 'HH-NOV' }),
+      );
+    }
+    const named = (index: number) => ({
+      recordedOn: w.today,
+      orderId: sales[index].orderId,
+      orderNumber: sales[index].orderNumber,
+      lentRecordId: records[index].id,
+      recordNumber: records[index].number,
+    });
+
+    // Typed again on the fourth: its own sale first, then the first
+    // recorded of the others, then how many more.
+    expect((await plan(w, records[3].id, 'HH-NOV')).sameReports).toEqual({
+      sales: [named(3), named(0), named(1)],
+      more: 1,
+    });
+    // A fifth record of the store's has none of its own.
+    const fifth = await consigned(w, [{ variantId: w.soap, quantity: '4' }]);
+    expect((await plan(w, fifth.id, 'HH-NOV')).sameReports).toEqual({
+      sales: [named(0), named(1), named(2)],
+      more: 1,
+    });
   });
 
   it('refuses, each saying what to do and nothing written: a loan our own people hold, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)', async () => {

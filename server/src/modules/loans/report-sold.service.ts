@@ -258,7 +258,14 @@ export class ReportSoldService {
         hasPriceList: list !== null,
         lines: [...lines.values()],
         sameReports: reportNumber
-          ? await sameReports(tx, organizationId, store, reportNumber, timeZone)
+          ? await sameReports(
+              tx,
+              organizationId,
+              row.id,
+              store,
+              reportNumber,
+              timeZone,
+            )
           : null,
       };
     });
@@ -1006,12 +1013,15 @@ async function expiredSold(
  * CS25a), on this record or another of its, while each one's shipment
  * stands: a voided one is undone, so typing its number again is the
  * correction. Numbers match whatever their case and outer spaces. Up to
- * three, the first recorded first, and how many more; read from the
- * store's records, so the read is bounded by its sales. Never refused.
+ * three, this record's own first, so the dialog warns of the same report
+ * typed twice however many other records came before (second review 2-3),
+ * then the first recorded first, and how many more; read from the store's
+ * records, so the read is bounded by its sales. Never refused.
  */
 async function sameReports(
   tx: Transaction,
   organizationId: string,
+  lentRecordId: string,
   store: string,
   reportNumber: string,
   timeZone: string,
@@ -1042,7 +1052,7 @@ async function sameReports(
     where r.organization_id = ${org}
       and r.partner_id = ${store}::uuid
       and lower(btrim(s.report_number)) = lower(btrim(${reportNumber}))
-    order by s.id
+    order by (s.lent_record_id = ${lentRecordId}::uuid) desc, s.id
     limit ${SAME_REPORTS_NAMED}
   `);
   if (rows.length === 0) return null;

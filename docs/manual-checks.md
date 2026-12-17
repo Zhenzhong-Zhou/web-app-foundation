@@ -7993,7 +7993,10 @@ sold, numbered by a series of their own.
   line names this record's sale alone, "KNH-0388 was already recorded
   on this record: on {day} as SO-…. Check that this is not the same
   report typed twice.", never "expected"; in 中文 "KNH-0388 已在本寄售单
-  登记过：…（SO-…）。请确认不是同一份清单重复登记。". Open the new sale and press Edit: under Reference, "The
+  登记过：…（SO-…）。请确认不是同一份清单重复登记。". The line stays so
+  however many of the store's other records have the number: with
+  KNH-0388 reported on three more of Kerrisdale's records, it still
+  names this record's sale, never "expected". Open the new sale and press Edit: under Reference, "The
   store’s report number. Changing it here changes it on CSG-000001
   too."; on a loan's reported sale, "The holder’s…". Edit its Reference
   to KNH-0389 and save:
@@ -11735,3 +11738,6 @@ first.
 - 2026-12-17: ADR-099 amended, in French a consignment record's refusals
   name « Mettre en consignation… » and « Déplacer la date du relevé… »,
   never a loan's actions (second review 2-2): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, Report sold's same-number line names this
+  record's own sale however many of the store's other records came
+  before (second review 2-3): MC-4723 changed.
