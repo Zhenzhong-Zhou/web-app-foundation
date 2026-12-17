@@ -3344,7 +3344,7 @@
   "status.goToList": "前往{list}",
   "status.missing.borrowedRecord": "该借入单不存在",
   "status.missing.invoice": "此发票不存在",
-  "status.missing.lentRecord": "该借出单不存在",
+  "status.missing.lentRecord": "该单据不存在",
   "status.missing.lot": "此批次不存在",
   "status.missing.message": "它可能已被删除，或链接有误。",
   "status.missing.order": "此订单不存在",

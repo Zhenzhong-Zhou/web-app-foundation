@@ -237,6 +237,41 @@ function renderPage(detail: LentRecordDetail, permissions: string[]) {
 }
 
 describe('LentRecordPage', () => {
+  // A record that does not exist has no kind anybody knows, so its page
+  // names neither (CS47a; words Ⓗ).
+  it('says a record that does not exist as a record, of no kind, in English and in 中文', async () => {
+    server.use(
+      http.get('/api/v1/lent-records/lr-404', () =>
+        HttpResponse.json(
+          { statusCode: 404, message: 'No such record' },
+          { status: 404 },
+        ),
+      ),
+    );
+    const page = (
+      <MemoryRouter initialEntries={['/lent-records/lr-404']}>
+        <Routes>
+          <Route path="/lent-records/:id" element={<LentRecordPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const { unmount } = renderWithAuth(page, { permissions: ['stock.view'] });
+    expect(
+      await screen.findByRole('heading', { name: 'This record doesn’t exist' }),
+    ).toBeVisible();
+    unmount();
+
+    renderWithAuth(
+      <IntlProvider locale="zh-Hans" messages={zh} defaultLocale="en">
+        {page}
+      </IntlProvider>,
+      { permissions: ['stock.view'] },
+    );
+    expect(
+      await screen.findByRole('heading', { name: '该单据不存在' }),
+    ).toBeVisible();
+  });
+
   it('shows the value lent, at cost, as the server sends it to a reader with costs.view, Provisional while some waits for a cost, and nothing where the read leaves it out (R14, E9)', async () => {
     const { unmount } = renderPage(
       {

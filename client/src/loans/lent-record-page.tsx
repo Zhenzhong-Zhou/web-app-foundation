@@ -294,9 +294,10 @@ export function LentRecordPage() {
         <LoadFailure
           failure={failure}
           message={error}
+          // A record of either kind, which nobody knows here (CS47a; Ⓗ).
           missingTitle={intl.formatMessage({
             id: 'status.missing.lentRecord',
-            defaultMessage: 'This lent record doesn’t exist',
+            defaultMessage: 'This record doesn’t exist',
           })}
           list={{ to: '/lent-records', label: listLabel }}
           onRetry={() => void reload()}

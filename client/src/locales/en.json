@@ -3344,7 +3344,7 @@
   "status.goToList": "Go to {list}",
   "status.missing.borrowedRecord": "This borrowed record doesn’t exist",
   "status.missing.invoice": "This invoice doesn’t exist",
-  "status.missing.lentRecord": "This lent record doesn’t exist",
+  "status.missing.lentRecord": "This record doesn’t exist",
   "status.missing.lot": "This lot doesn’t exist",
   "status.missing.message": "It may have been removed, or the link may be wrong.",
   "status.missing.order": "This order doesn’t exist",

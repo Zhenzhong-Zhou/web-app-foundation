@@ -6856,8 +6856,8 @@ them: one for each of five partners, and one for our own people.
   2026-12-05; a record held by our own people prints their words under
   Held by, in the organization's document language. A role with See
   what is on hand and where alone opens it; a role without gets a page
-  saying so, with Back to the lent record; an unknown id's page reads
-  "This lent record doesn't exist". In Français: Marchandises prêtées,
+  saying so, with Back to the record; an unknown id's page reads "This
+  record doesn't exist", 该单据不存在, never naming a kind (CS47a). In Français: Marchandises prêtées,
   Prêteur, Détenu par, Retour prévu, Repris, Encore chez vous.
 - **MC-4609** *(R6, R8)* Lent and borrowed lists the records, the
   longest late first. As the demo Owner, the side menu's Lent and
@@ -6935,8 +6935,8 @@ them: one for each of five partners, and one for our own people.
   reason, each take-back and close. A role with See what is on hand and
   where alone sees no Edit, Cancel or Hand over…, and "Your role does
   not include lending goods or handing them over." with whom to ask. An
-  unknown id reads "This lent record doesn't exist" with a link to Lent
-  and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
+  unknown id reads "This record doesn't exist" (该单据不存在, « Ce bon
+  n'existe pas ») with a link to Lent and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
 - **MC-4613** *(R3, S6a, S8a, S11a, S27a, S32a, S34a, E3, E4; the
   table's rows 6 to 8)* Hand over chooses the lots and shelves. On a
   record to hand over, press Hand over…: focus on Take from, the place
@@ -11778,3 +11778,7 @@ first.
 - 2026-12-17: ADR-099 amended, in French Hand over on a consignment
   record says no lot can be proposed for « ce bon », never « ce prêt »
   (second review 2-16): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, a lent record that does not exist, of
+  either kind, reads "This record doesn't exist" on its page and its
+  PDF's refusal page, whose way back names the record's kind only once
+  it is known (CS47a): MC-4608 and MC-4612 changed.

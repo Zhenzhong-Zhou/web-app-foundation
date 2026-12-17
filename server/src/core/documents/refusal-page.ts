@@ -70,15 +70,28 @@ const DOCUMENT_PAGES = {
       defaultMessage: 'This supplier return doesn’t exist',
     }),
   },
+  // Either kind of lent record (ADR-099, amended): until the route has
+  // read it nobody knows which, so a 404 and the way back before then
+  // name neither; once read, the way back names its kind (CS47a; Ⓗ).
   '/lent-records/:id': {
     back: t({
-      id: 'documents.refusal.backToLentRecord',
-      defaultMessage: 'Back to the lent record',
+      id: 'documents.refusal.backToRecord',
+      defaultMessage: 'Back to the record',
     }),
     missing: t({
       id: 'documents.refusal.lentRecordMissing',
-      defaultMessage: 'This lent record doesn’t exist',
+      defaultMessage: 'This record doesn’t exist',
     }),
+    backByKind: {
+      loan: t({
+        id: 'documents.refusal.backToLentRecord',
+        defaultMessage: 'Back to the lent record',
+      }),
+      consignment: t({
+        id: 'documents.refusal.backToConsignmentRecord',
+        defaultMessage: 'Back to the consignment record',
+      }),
+    },
   },
   '/borrowed-records/:id': {
     back: t({
@@ -90,7 +103,15 @@ const DOCUMENT_PAGES = {
       defaultMessage: 'This borrowed record doesn’t exist',
     }),
   },
-} satisfies Record<string, { back: Translatable; missing: Translatable }>;
+} satisfies Record<
+  string,
+  {
+    back: Translatable;
+    missing: Translatable;
+    /** The way back by the document's kind, once the route has read it. */
+    backByKind?: Record<string, Translatable>;
+  }
+>;
 
 /** A document's page in the app, as PdfResponse names it. */
 export type DocumentPage = keyof typeof DOCUMENT_PAGES;
@@ -263,6 +284,8 @@ export interface Refusal {
   back: string;
   /** The app's address, CLIENT_URL, which each link starts from. */
   app: string;
+  /** The document's kind, where the route read it before the refusal. */
+  documentKind?: string;
 }
 
 /**
@@ -279,8 +302,12 @@ export function refusalPage({
   page,
   back,
   app,
+  documentKind,
 }: Refusal): string {
   const document = DOCUMENT_PAGES[page];
+  const backByKind: Record<string, Translatable | undefined> =
+    'backByKind' in document ? document.backByKind : {};
+  const backWords = (documentKind && backByKind[documentKind]) || document.back;
   const words = (message: Translatable) => translate(message, locale);
 
   const kind = kindOf(body.statusCode);
@@ -305,7 +332,7 @@ export function refusalPage({
       ? [{ href: `${app}/items/${encodeURIComponent(item)}`, label: OPEN_ITEM }]
       : []),
     // After a 401 the app signs the person in and returns there.
-    { href: app + back, label: kind === 'signedOut' ? SIGN_IN : document.back },
+    { href: app + back, label: kind === 'signedOut' ? SIGN_IN : backWords },
   ];
 
   const reference =

@@ -379,8 +379,11 @@ is the organization's, on Organization → Documents.
   carries, else the browser's; the way back to the document's page, which
   reads Sign in when signed out; and the item's page when a name is
   missing. An unknown document's page names its kind, a return
-  authorization, a supplier return, a lent record and a borrowed record
-  each its own. The app's own
+  authorization, a supplier return and a borrowed record each its own; a
+  lent record, of either kind, is "This record doesn't exist", since
+  nobody knows which, and its way back names its kind, a lent record or
+  a consignment record, once the route has read it, "Back to the record"
+  before (ADR-099, amended; CS47a). The app's own
   requests get the refusal as before. The page is never cached and runs
   no script.
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#decision--a-readable-page-for-a-refused-document-opened-from-a-link) ·
@@ -391,6 +394,8 @@ is the organization's, on Organization → Documents.
   [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
   [test](../../server/test/document-refusals.e2e-spec.ts) "titles a 404 with the app’s own words for the document" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "names a return authorization and a supplier return apart, and a lent and a borrowed record" ·
+  [test](../../server/src/core/documents/refusal-page.spec.ts) "words a lent record’s way back by its kind where the route read it, and as a record where not (CS47a)" ·
+  [test](../../server/src/core/documents/refusal-page.filter.spec.ts) "names the kind the route noted on the way back" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "escapes the message, which can hold typed text" ·
   [test](../../client/src/components/pdf-actions.test.tsx) "says 中文 when the app is in it, whatever the browser’s language" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "links each shipment to its packing slip, to print and to download, saying the app’s language" ·

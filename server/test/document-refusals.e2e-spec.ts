@@ -251,7 +251,8 @@ describe('A refused document opened from a link (e2e)', () => {
       ['/credit-notes/:id/pdf', 'credit note'],
       ['/return-authorizations/:id/pdf', 'return authorization'],
       ['/supplier-returns/:id/pdf', 'supplier return'],
-      ['/lent-records/:id/pdf', 'lent record'],
+      // Either kind, so neither is named (CS47a; Ⓗ).
+      ['/lent-records/:id/pdf', 'record'],
       ['/borrowed-records/:id/pdf', 'borrowed record'],
     ];
 
@@ -289,7 +290,7 @@ describe('A refused document opened from a link (e2e)', () => {
     for (const [route, title] of [
       ['return-authorizations', 'This return authorization doesn’t exist'],
       ['supplier-returns', 'This supplier return doesn’t exist'],
-      ['lent-records', 'This lent record doesn’t exist'],
+      ['lent-records', 'This record doesn’t exist'],
       ['borrowed-records', 'This borrowed record doesn’t exist'],
     ]) {
       expect(

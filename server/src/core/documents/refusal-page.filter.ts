@@ -40,6 +40,18 @@ function pageLocale(req: Request): Locale {
   );
 }
 
+/** A request whose PDF route has read its document, and that one's kind. */
+type KindedRequest = IdentifiedRequest & { documentKind?: string };
+
+/**
+ * Notes the kind of the document a PDF route has read, a lent record's
+ * loan or consignment, so a refusal after it names the kind on its way
+ * back; before it, nobody knows (CS47a).
+ */
+export function noteDocumentKind(req: Request, kind: string): void {
+  (req as KindedRequest).documentKind = kind;
+}
+
 /**
  * A PDF route's refusals (ADR-071, amended for #526), bound by
  * PdfResponse: a page visit gets a page it can read, in the app's
@@ -99,6 +111,7 @@ export class RefusalPageFilter implements ExceptionFilter {
           page: this.page,
           back,
           app: process.env.CLIENT_URL ?? '',
+          documentKind: (req as KindedRequest).documentKind,
         }),
       );
   }

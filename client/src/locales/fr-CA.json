@@ -3344,7 +3344,7 @@
   "status.goToList": "Aller à {list}",
   "status.missing.borrowedRecord": "Ce bon d’emprunt n’existe pas",
   "status.missing.invoice": "Cette facture n’existe pas",
-  "status.missing.lentRecord": "Ce bon de prêt n’existe pas",
+  "status.missing.lentRecord": "Ce bon n’existe pas",
   "status.missing.lot": "Ce lot n’existe pas",
   "status.missing.message": "L’élément a peut-être été supprimé, ou le lien est incorrect.",
   "status.missing.order": "Cette commande n’existe pas",

@@ -137,20 +137,54 @@ describe('the refused document’s page (ADR-071, amended)', () => {
     expect(titleOf('/supplier-returns/:id', 'zh-Hans')).toBe(
       '此供应商退货不存在',
     );
+    // A lent record of either kind: nobody knows which (CS47a; Ⓗ).
     expect(titleOf('/lent-records/:id', 'en')).toBe(
-      'This lent record doesn’t exist',
+      'This record doesn’t exist',
     );
     expect(titleOf('/borrowed-records/:id', 'en')).toBe(
       'This borrowed record doesn’t exist',
     );
-    expect(titleOf('/lent-records/:id', 'fr-CA')).toBe(
-      'Ce bon de prêt n’existe pas',
-    );
+    expect(titleOf('/lent-records/:id', 'fr-CA')).toBe('Ce bon n’existe pas');
     expect(titleOf('/borrowed-records/:id', 'fr-CA')).toBe(
       'Ce bon d’emprunt n’existe pas',
     );
-    expect(titleOf('/lent-records/:id', 'zh-Hans')).toBe('此借出单不存在');
+    expect(titleOf('/lent-records/:id', 'zh-Hans')).toBe('该单据不存在');
     expect(titleOf('/borrowed-records/:id', 'zh-Hans')).toBe('此借入单不存在');
+  });
+
+  // CS47a: a lent record's way back says its kind once the route has
+  // read the record, and the record's own word where nobody knows it.
+  it('words a lent record’s way back by its kind where the route read it, and as a record where not (CS47a)', () => {
+    const back = (
+      documentKind: string | undefined,
+      locale: Refusal['locale'],
+    ) =>
+      links(
+        page(
+          { statusCode: 500 },
+          {
+            page: '/lent-records/:id',
+            back: '/lent-records/r-1',
+            documentKind,
+            locale,
+          },
+        ),
+      );
+
+    expect(back('consignment', 'en')).toEqual([
+      'Back to the consignment record -> https://app.example.com/lent-records/r-1',
+    ]);
+    expect(back('loan', 'en')).toEqual([
+      'Back to the lent record -> https://app.example.com/lent-records/r-1',
+    ]);
+    expect(back(undefined, 'en')).toEqual([
+      'Back to the record -> https://app.example.com/lent-records/r-1',
+    ]);
+    expect(back('consignment', 'zh-Hans')[0]).toMatch(/^返回寄售单 /);
+    expect(back(undefined, 'zh-Hans')[0]).toMatch(/^返回单据 /);
+    expect(back('consignment', 'fr-CA')[0]).toMatch(
+      /^Retour au bon de consignation /,
+    );
   });
 
   it('shows a failure’s reference, and says what to do rather than its message', () => {
