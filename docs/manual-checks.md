@@ -7909,18 +7909,24 @@ sold, numbered by a series of their own.
   sold again with the same report number: no amber line, and a new sale
   with a new number. In Français: Commande modifiée, Statut, Annulée,
   Expédition; in 中文: 订单已更新, 状态, 已取消, 发货.
-- **MC-4720** *(ADR-099 amended, R5; CS14a)* The void dialog's warning.
-  As the demo Owner, open the sale a report made (from MC-4707's) and,
-  on its Shipments tab, press Void on the shipment: the warning reads
-  "Only for a report that was wrong. The goods go back to {the store} on
-  CSG-… , and this sale is cancelled…", with the store's name and the
-  record's number, and never "the order can ship again". Close the sale
-  first, from its "Close the order?" line, and press Void again: the
-  same warning alone, never "This order is closed. Voiding reopens it".
-  Cancel, then press Void on an ordinary sale's shipment: it reads "Only
-  for a box that has not left…", as before. In Français: "Utilisez cette option
-  seulement si les ventes déclarées étaient erronées…"; in 中文: "仅用于
-  登记有误的情况。作废后，货物回到…处（寄售单 CSG-…）".
+- **MC-4720** *(ADR-099 amended, R5; CS14a; review 46)* The void
+  dialog's warning. As the demo Owner, open the sale a report made (from
+  MC-4707's) and, on its Shipments tab, press Void on the shipment: the
+  warning reads "Only for a report that was wrong. Voiding undoes it on
+  CSG-…: Sold goes down, the goods count as still with {the store}, and
+  this sale is cancelled. No goods move. If the store sent goods back,
+  take a return instead.", and never "the order can ship again"; under
+  Why, "The store counted wrong, the report was typed twice, or it was
+  typed on the wrong record.". On a loan's reported sale (MC-4724) the
+  partner's name in place of the store and "The holder counted
+  wrong…". Close the sale first, from its "Close the order?" line, and
+  press Void again: the same warning alone, never "This order is
+  closed. Voiding reopens it". Cancel, then press Void on an ordinary
+  sale's shipment: it reads "Only for a box that has not left…", as
+  before. In Français: "… L’annulation les retire de CSG-… : Vendu
+  diminue…"; in 中文: "仅用于登记有误的情况。作废会撤回 CSG-…
+  上的这次登记：已售数量减少，货物仍算在…处，这笔销售同时取消。货物不会移动。…",
+  and 对方数错了、同一份清单登记了两次，或登记到了别的单上。.
 - **MC-4721** *(ADR-099 amended, R12, R13; CS11a)* Help on goods on
   consignment. On On consignment's empty state (a new organization, or
   one with no record), Learn more opens Help at "Goods on consignment";
@@ -11663,3 +11669,9 @@ first.
 - 2026-12-17: ADR-099 amended, Report sold's lots chosen by hand say by
   how many they are too many or too few, as Hand over's do (review 29):
   MC-4730 changed.
+- 2026-12-17: ADR-099 amended, Void on a reported sale says the report
+  is undone on its record and no goods move, with a wrong report's
+  causes under Why (review 46): MC-4720 changed.
+- 2026-12-17: ADR-099 amended, Void on a reported sale says the report
+  is undone on its record and no goods move, with a wrong report's
+  causes under Why (review 46): MC-4720 changed.

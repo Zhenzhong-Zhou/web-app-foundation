@@ -318,7 +318,7 @@ describe('ShipmentsList', () => {
 
     expect(
       await screen.findByText(
-        /The goods go back to Kerrisdale Natural Health on CSG-000003, and this sale is cancelled\./,
+        /Voiding undoes it on CSG-000003: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled\./,
       ),
     ).toBeInTheDocument();
   });

@@ -20,19 +20,34 @@ import { organizationDayOf } from '../lib/time-zone';
 import { useSubmit } from '../lib/use-submit';
 
 /**
- * The warning for a reported sale (CS14a, words ⑨): a store's report on a
- * consignment record, or what a loan's partner bought (CQ6a).
+ * The warning for a reported sale (CS14a; review 46, words ㉜): a store's
+ * report on a consignment record, or what a loan's partner bought (CQ6a).
+ * It says the report is undone on the record and that no goods move.
  */
 const REPORTED_WARNING = defineMessages<LentRecordKind>({
   consignment: {
     id: 'orders.void.warningReported',
     defaultMessage:
-      'Only for a report that was wrong. The goods go back to {store} on {record}, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If the store sent goods back, take a return instead.',
+      'Only for a report that was wrong. Voiding undoes it on {record}: Sold goes down, the goods count as still with {store}, and this sale is cancelled. No goods move. If the store sent goods back, take a return instead.',
   },
   loan: {
     id: 'orders.void.warningReportedLoan',
     defaultMessage:
-      'Only for a report that was wrong. The goods go back to {store} on {record}, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If {store} sent goods back, take a return instead.',
+      'Only for a report that was wrong. Voiding undoes it on {record}: Sold goes down, the goods count as still with {store}, and this sale is cancelled. No goods move. If {store} sent goods back, take a return instead.',
+  },
+});
+
+/** The hint under Why for a reported sale (review 46, words ㉝). */
+const REPORTED_WHY = defineMessages<LentRecordKind>({
+  consignment: {
+    id: 'orders.void.why.helpReported',
+    defaultMessage:
+      'The store counted wrong, the report was typed twice, or it was typed on the wrong record.',
+  },
+  loan: {
+    id: 'orders.void.why.helpReportedLoan',
+    defaultMessage:
+      'The holder counted wrong, the report was typed twice, or it was typed on the wrong record.',
   },
 });
 
@@ -49,9 +64,10 @@ const REPORTED_WARNING = defineMessages<LentRecordKind>({
  * reported sale is cancelled instead, so it never says that there.
  *
  * A sale a store's report made from a consignment record (ADR-099, amended,
- * R5) is cancelled by its void and its goods go back to the store's place on
- * that record, so its warning says that instead of "the order can ship again"
- * (CS14a, words ⑨).
+ * R5) is cancelled by its void and its goods count as with the store on
+ * that record again, so its warning says that instead of "the order can
+ * ship again", and its hint under Why names a wrong report's causes
+ * (review 46, words ㉜ and ㉝).
  */
 export function VoidShipmentDialog({
   open,
@@ -184,11 +200,15 @@ export function VoidShipmentDialog({
               minRows={2}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              helperText={intl.formatMessage({
-                id: 'orders.void.why.help',
-                defaultMessage:
-                  'Customer cancelled before pickup, recorded on the wrong order, clicked too early.',
-              })}
+              helperText={
+                reportedFrom
+                  ? intl.formatMessage(REPORTED_WHY[reportedFrom.kind])
+                  : intl.formatMessage({
+                      id: 'orders.void.why.help',
+                      defaultMessage:
+                        'Customer cancelled before pickup, recorded on the wrong order, clicked too early.',
+                    })
+              }
               slotProps={{ htmlInput: { maxLength: 500 } }}
             />
           </Stack>

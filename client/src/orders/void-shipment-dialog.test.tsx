@@ -143,7 +143,7 @@ describe('VoidShipmentDialog', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('warns that a reported sale is cancelled, its goods going back to the store on the record, and never that the order can ship again', () => {
+  it('warns that a reported sale is undone on the record and cancelled, no goods moving, with a wrong report’s causes under Why, and never that the order can ship again', () => {
     render(
       <VoidShipmentDialog
         open
@@ -163,9 +163,13 @@ describe('VoidShipmentDialog', () => {
 
     expect(
       screen.getByText(
-        'Only for a report that was wrong. The goods go back to Kerrisdale Natural Health on CSG-000003, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If the store sent goods back, take a return instead.',
+        'Only for a report that was wrong. Voiding undoes it on CSG-000003: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled. No goods move. If the store sent goods back, take a return instead.',
       ),
     ).toBeInTheDocument();
+    // Its hint under Why names a wrong report's causes (review 46, ㉝).
+    expect(screen.getByLabelText(/Why/)).toHaveAccessibleDescription(
+      'The store counted wrong, the report was typed twice, or it was typed on the wrong record.',
+    );
     expect(screen.queryByText(/can ship again/)).not.toBeInTheDocument();
   });
 
@@ -189,9 +193,12 @@ describe('VoidShipmentDialog', () => {
 
     expect(
       screen.getByText(
-        'Only for a report that was wrong. The goods go back to Kerrisdale Natural Health on LN-000004, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If Kerrisdale Natural Health sent goods back, take a return instead.',
+        'Only for a report that was wrong. Voiding undoes it on LN-000004: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled. No goods move. If Kerrisdale Natural Health sent goods back, take a return instead.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Why/)).toHaveAccessibleDescription(
+      'The holder counted wrong, the report was typed twice, or it was typed on the wrong record.',
+    );
     expect(screen.queryByText(/the store/)).not.toBeInTheDocument();
   });
 

@@ -863,8 +863,11 @@ follows is what the order itself allows.
   void's row, it stands just above it. Every other void leaves its order
   confirmed, to ship again.
   Reported again, the record makes a new sale with a new number. The
-  dialog says so, in place of "the order can ship again": the goods go
-  back to the store on its record, and this sale is cancelled. A closed
+  dialog says so, in place of "the order can ship again": "Voiding
+  undoes it on {record}: Sold goes down, the goods count as still with
+  {store}, and this sale is cancelled. No goods move."; its hint under
+  Why names a wrong report's causes, the store or the holder counting
+  wrong, a report typed twice or on the wrong record. A closed
   one is cancelled too, never reopened, so its dialog says nothing of
   reopening.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
@@ -872,7 +875,7 @@ follows is what the order itself allows.
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves any other sale’s order confirmed when its shipment is voided, to ship again, with no row of its own (CS12a)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes a reported sale’s void, then its cancel, one after the other: each of 20 orders’ History reads the void, then the cancel above it, naming the shipment voided and never the reason (CS15a)" ·
   [test](../../client/e2e/consignment.spec.ts) "a reported sale’s page, its shipment: no Void while its invoice stands; with the draft deleted, Void asks why, and the goods are with the store again, Sold back down, the sale cancelled and Free as before the report (row 14)" ·
-  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that a reported sale is cancelled, its goods going back to the store on the record, and never that the order can ship again" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that a reported sale is undone on the record and cancelled, no goods moving, with a wrong report’s causes under Why, and never that the order can ship again" ·
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that an ordinary shipment's order can ship again" ·
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "says nothing of reopening on a closed reported sale, only that it is cancelled" ·
   [test](../../client/src/orders/shipments-list.test.tsx) "words Void's warning for a sale a store's report made, naming the store and the record" ·
