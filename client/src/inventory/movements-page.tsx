@@ -22,6 +22,7 @@ import type {
   Movement,
   MovementPage,
   OrderDetail,
+  OrderReportedFrom,
   StockVariant,
   SupplierReturnEnvelope,
   VariantOption,
@@ -284,21 +285,20 @@ export function MovementsPage() {
         : null,
     ).data?.supplierReturn.number ?? null;
   const returnNumber = listedReturn ?? readReturn;
-  const listedRecord =
-    rows?.find(
-      (row) =>
-        row.document?.kind === 'lentRecord' && row.document.id === lentRecordId,
-    )?.document ?? null;
+  // A record's own move names it, and so does a sale reported from it,
+  // whose rows' document is the sale (CS28a): a period with only those
+  // still names the record by its kind (review 6). Read when no row does.
+  const listedRecord = listedRecordOf(rows, lentRecordId);
   const readRecord =
     useResource<LentRecordEnvelope>(
-      lentRecordId && rows?.length === 0
+      lentRecordId && rows && !listedRecord
         ? `/lent-records/${lentRecordId}`
         : null,
     ).data?.lentRecord ?? null;
   const recordNumber = listedRecord?.number ?? readRecord?.number ?? null;
   // The chip names a consignment record by its kind (ADR-099, amended).
   const recordConsigned =
-    (listedRecord?.lentKind ?? readRecord?.kind) === 'consignment';
+    (listedRecord?.kind ?? readRecord?.kind) === 'consignment';
   // A code the picker does not list, an archived one opened from Where
   // it stands, named from its rows (review 32), and kept while a filter
   // added after leaves none to name it.
@@ -975,4 +975,21 @@ function Period({
       ))}
     </Stack>
   );
+}
+
+/** The record's number and kind, as a listed row names it (review 6). */
+function listedRecordOf(
+  rows: readonly Movement[] | null | undefined,
+  lentRecordId: string,
+): { number: string | null; kind: OrderReportedFrom['kind'] | null } | null {
+  if (!rows || !lentRecordId) return null;
+  for (const { document } of rows) {
+    if (document?.kind === 'lentRecord' && document.id === lentRecordId) {
+      return { number: document.number, kind: document.lentKind };
+    }
+    if (document?.reportedFrom?.lentRecordId === lentRecordId) {
+      return document.reportedFrom;
+    }
+  }
+  return null;
 }

@@ -1042,7 +1042,8 @@ kept is in the [README](README.md).
   remembers one, named by its holder. Recently opened says a
   consignment record's kind, "CSG-000003 · Consignment record", and
   Movements' chip for one reads "Consignment record: CSG-000003", where
-  a loan's say Lent record (ADR-099, amended).
+  a loan's say Lent record (ADR-099, amended), also over days that list
+  only its reported sales' rows.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "names the lent record as the document of each of its moves, and its export’s For, for a reader of Movements with stock.view alone" ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "remembers a lent record opened, named by its number and its holder, for whoever may still see it (A3)" ·
@@ -1050,6 +1051,7 @@ kept is in the [README](README.md).
   [test](../../client/src/home/recent-card.test.tsx) "holds a lent record opened, its holder first, its number and kind after" ·
   [test](../../client/src/home/recent-card.test.tsx) "names a consignment record opened by its kind, a loan’s as Lent record" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a consignment record’s chip by its kind" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "names a consignment record’s chip by its kind from a reported sale’s rows alone" ·
   [test](../../server/test/consignment-reads.e2e-spec.ts) "says a record’s kind in Recently opened, a consignment record’s and a loan’s; other kinds none (R11)" ·
   MC-4606 · MC-4717
 - **The list, its search in the top bar and Recently opened are

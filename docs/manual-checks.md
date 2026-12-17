@@ -7984,8 +7984,10 @@ sold, numbered by a series of their own.
   return's row into Kerrisdale Natural Health; no row of CSG-000003,
   the same store's other record. For a lot, its rows into the store less
   its rows out of it are the lot's Still with them on the record's page.
-  Export: the same rows. Open the sale's own All movements: its shipment
-  and the return alone, as before.
+  Export: the same rows. Set From to the day after the hand-over: the
+  chip still reads "Consignment record: CSG-000001", never "Lent
+  record". Open the sale's own All movements: its shipment and the
+  return alone, as before.
 - **MC-4727** *(ADR-099 amended, CS29a)* A lot under the store's
   minimum, kept. As the demo Owner, give Kerrisdale Natural Health 120
   days left needed on a lot, raise a consignment record to it of an item
@@ -11599,3 +11601,6 @@ first.
 - 2026-12-16: ADR-099 amended, Void on a closed reported sale says only
   that the sale is cancelled, never that the order reopens (review 5):
   MC-4720 changed.
+- 2026-12-16: ADR-099 amended, Movements' chip names a consignment
+  record by its kind over days that list only its reported sales (review
+  6): MC-4726 changed.

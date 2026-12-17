@@ -1254,6 +1254,36 @@ describe('MovementsPage', () => {
       ).toBeVisible();
     });
 
+    // Review 6: a record's Movements lists its reported sales (CS28a),
+    // whose document is the sale; a period with only those still names
+    // the record by its kind, never "Lent record".
+    it('names a consignment record’s chip by its kind from a reported sale’s rows alone', async () => {
+      answer([
+        movement({
+          variantId: ITEM,
+          reason: 'shipped',
+          document: {
+            kind: 'order',
+            id: ORDER,
+            number: 'SO-000013',
+            lentKind: null,
+            reportedFrom: {
+              lentRecordId: LENT_RECORD,
+              number: 'CSG-000003',
+              kind: 'consignment',
+            },
+          },
+        }),
+      ]);
+      renderAt(`/movements?lentRecordId=${LENT_RECORD}`);
+
+      expect(
+        await screen.findByRole('button', {
+          name: 'Remove filter: Consignment record: CSG-000003',
+        }),
+      ).toBeVisible();
+    });
+
     // 126's polish: an exact match leaves the close ones out, a typo's.
     it('offers only the exact matches while any match exactly', async () => {
       const user = userEvent.setup();
