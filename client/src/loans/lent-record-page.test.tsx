@@ -5,7 +5,11 @@ import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
+import type {
+  LentRecordDetail,
+  LentRecordHandOver,
+  ReportSoldPlanEnvelope,
+} from '../api/types.gen';
 import zh from '../locales/zh-Hans.json';
 import { atWidth } from '../test/at-width';
 import { renderWithAuth } from '../test/render-with-auth';
@@ -1264,6 +1268,7 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
           reportSold: {
             placeName: 'Harbour Health',
             currency: 'CAD',
+            hasPriceList: true,
             sameReports: null,
             invoiceMakers: null,
             lines: [
@@ -1279,7 +1284,7 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
               },
             ],
           },
-        }),
+        } satisfies ReportSoldPlanEnvelope),
       ),
       http.post(
         '/api/v1/lent-records/lr-12/report-sold',
@@ -1391,6 +1396,7 @@ describe('LentRecordPage, a loan a partner holds, part of it bought (CQ6a)', () 
           reportSold: {
             placeName: 'With Acme Retail',
             currency: 'CAD',
+            hasPriceList: true,
             sameReports: null,
             invoiceMakers: null,
             lines: [
@@ -1406,7 +1412,7 @@ describe('LentRecordPage, a loan a partner holds, part of it bought (CQ6a)', () 
               },
             ],
           },
-        }),
+        } satisfies ReportSoldPlanEnvelope),
       ),
       http.post(
         '/api/v1/lent-records/lr-12/report-sold',
@@ -1444,6 +1450,13 @@ describe('LentRecordPage, a loan a partner holds, part of it bought (CQ6a)', () 
     const dialog = await screen.findByRole('dialog', {
       name: 'Report sold · LN-000012 · Acme Retail',
     });
+    // Where a loan's prices come from names its holder (㊵; second
+    // review 2-5).
+    expect(
+      await within(dialog).findByText(
+        'Prices come from Acme Retail’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
+      ),
+    ).toBeVisible();
     await user.type(
       await within(dialog).findByRole('textbox', { name: 'Sold of VITC-100' }),
       '2',
