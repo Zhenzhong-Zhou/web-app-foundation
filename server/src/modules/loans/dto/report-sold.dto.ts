@@ -78,7 +78,7 @@ export class ReportSoldLineDto {
  * names no place (step 5's interceptor reads none).
  */
 export class ReportSoldDto {
-  /** The store's own number for its report; out of the audit payload. */
+  /** The store's own number for its report, kept in the audit payload as typed (CS37b). */
   @IsOptional()
   @trim()
   @IsString()

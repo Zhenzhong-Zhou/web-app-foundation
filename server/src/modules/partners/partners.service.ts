@@ -16,6 +16,7 @@ import { addresses, contacts, partners } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import type { PartnerKind } from '../../shared/partner-kinds';
+import { ofKind } from '../loans/loans-only';
 import { assertListAssignable } from '../price-lists/list-price';
 import { nameSortKey } from '../stock/item-name';
 import type { CreatePartnerDto } from './dto/create-partner.dto';
@@ -403,7 +404,7 @@ async function refuseWhileGoodsOut(
     number: string;
   }>(sql`
     select
-      case when r.kind = 'consignment' then 'consigned' else 'lent' end
+      case when ${ofKind('consignment')} then 'consigned' else 'lent' end
         as kind,
       r.number
     from lent_records r

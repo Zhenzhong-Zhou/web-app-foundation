@@ -337,9 +337,10 @@ export class ReportSoldService {
       // 11a), as Take back and Close take them.
       const codes = [...new Set(sold.map((one) => one.line.variantId))];
       await lockCodes(tx, organizationId, codes);
-      await assertLotsChosen(tx, organizationId, row, store, sold);
+      const byHand = chosenByHand(sold);
+      await assertLotsChosen(tx, organizationId, row, store, sold, byHand);
       await assertWithStore(tx, organizationId, row, store, sold);
-      const takes = await lotsToSell(tx, organizationId, row.id, sold);
+      const takes = await lotsToSell(tx, organizationId, row.id, sold, byHand);
 
       const place = await holderPlace(tx, organizationId, store);
       const listed = await asListed(tx, organizationId, store, sold);
@@ -362,7 +363,7 @@ export class ReportSoldService {
           isSample: false,
           // The store's report number, which the invoice prints as it
           // prints a customer's order reference.
-          reference: input.reportNumber || null,
+          reference: input.reportNumber ?? null,
           status: 'confirmed',
           confirmedAt: new Date(),
           createdBy: actorId,
@@ -404,7 +405,7 @@ export class ReportSoldService {
           lentRecordId: row.id,
           orderId: order.id,
           shipmentId: shipment.id,
-          reportNumber: input.reportNumber || null,
+          reportNumber: input.reportNumber ?? null,
           soldThrough: input.soldThrough,
           reportedBy: actorId,
         })
@@ -549,10 +550,6 @@ export class ReportSoldService {
 }
 
 /**
- * Why a loan our own people hold has no Report sold: only a partner buys
- * what it holds (CQ6a).
- */
-/**
  * A consignment record's next report due already passed, and the report
  * names no next one (CS31a): words.md's ⑮, at the field.
  */
@@ -566,6 +563,10 @@ function dayPassed(day: string) {
   );
 }
 
+/**
+ * Why a loan our own people hold has no Report sold: only a partner buys
+ * what it holds (CQ6a).
+ */
 function notPartner(row: Locked) {
   return new ConflictException(
     t(
@@ -723,6 +724,20 @@ async function storeName(
   return partner.name;
 }
 
+/** A lot chosen by hand, which always names its lot. */
+type ByHand = Take & { lotId: string };
+
+/** The lots chosen by hand, each line's, as sent: checked, then taken. */
+function chosenByHand(sold: Sold[]): ByHand[] {
+  return sold.flatMap((one) =>
+    (one.lots ?? []).map((lot) => ({
+      line: one.line,
+      lotId: lot.lotId,
+      quantity: lot.quantity,
+    })),
+  );
+}
+
 /**
  * Lots chosen by hand (400, at their line): each one the record has of
  * the line's item, none for an item without lots, adding up to the line's
@@ -735,14 +750,8 @@ async function assertLotsChosen(
   row: Locked,
   store: string,
   sold: Sold[],
+  piles: ByHand[],
 ): Promise<void> {
-  const piles = sold.flatMap((one) =>
-    (one.lots ?? []).map((lot) => ({
-      line: one.line,
-      lotId: lot.lotId,
-      quantity: lot.quantity,
-    })),
-  );
   if (!piles.length) return;
 
   const strange = await lotNotLent(tx, organizationId, row.id, piles);
@@ -895,14 +904,8 @@ async function lotsToSell(
   organizationId: string,
   lentRecordId: string,
   sold: Sold[],
+  byHand: Take[],
 ): Promise<Take[]> {
-  const byHand: Take[] = sold.flatMap((one) =>
-    (one.lots ?? []).map((lot) => ({
-      line: one.line,
-      lotId: lot.lotId,
-      quantity: lot.quantity,
-    })),
-  );
   const rest = sold.filter((one) => !one.lots);
   if (!rest.length) return byHand;
 

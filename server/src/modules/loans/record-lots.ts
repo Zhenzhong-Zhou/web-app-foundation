@@ -1,5 +1,7 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import { TRACKING_STARTED } from '../stock/start-lot';
+
 /**
  * Each lot on each line of a lent record, with how many left at Hand over,
  * how many are back, how many are closed, how many a store reported sold,
@@ -123,7 +125,7 @@ export function recordLots(
           select st.id from lots st
           where st.organization_id = ${org}
             and st.variant_id = sm.variant_id
-            and st.note = 'tracking_started'
+            and st.note = ${TRACKING_STARTED}
         )) as lot_id,
         0::numeric as lent, 0::numeric as back, 0::numeric as closed,
         -sm.quantity as sold

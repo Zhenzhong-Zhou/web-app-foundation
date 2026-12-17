@@ -14,13 +14,11 @@ import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { assertOwnIds } from '../../database/own-ids';
 import {
-  type LentRecordKind,
   lentRecordLines,
   lentRecordLots,
   lentRecords,
   lentRecordUndoneHandOvers,
   locations,
-  partners,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t } from '../../i18n/translate';
@@ -61,9 +59,12 @@ import type {
   LentRecordHandOver,
 } from './dto/lent-record-response.dto';
 import {
+  aLoan,
   daysHeldTo,
   expiresBeforeDue,
   type HandOverMinimum,
+  type HeldTo,
+  heldToOf,
   underStoreMinimum,
 } from './due-back';
 import {
@@ -1165,20 +1166,6 @@ async function lotsUnder(
   return rows.map((row) => row.id);
 }
 
-/**
- * What a lot is held to at Hand over: a loan's day expected back (S6a,
- * S11a); a consignment record's store's minimum days left (ADR-099,
- * amended, CE9), the test a sale's Ship applies to the same customer,
- * none where the store asks none. Its day, the next report's, is kept to
- * answer with.
- */
-interface HeldTo {
-  kind: LentRecordKind;
-  expectedBack: string;
-  /** The store's, for a consignment record; null for a loan or none. */
-  minDaysLeft: number | null;
-}
-
 /** What a record is read for to say what its lots are held to. */
 const HELD_TO_COLUMNS = {
   id: lentRecords.id,
@@ -1186,40 +1173,6 @@ const HELD_TO_COLUMNS = {
   partnerId: lentRecords.partnerId,
   expectedBack: lentRecords.expectedBack,
 };
-
-/** A loan, held to its day: Raise and hand over now's, always a loan's. */
-function aLoan(expectedBack: string): HeldTo {
-  return { kind: 'loan', expectedBack, minDaysLeft: null };
-}
-
-/** The record's own, a consignment record's store read for its days. */
-async function heldToOf(
-  tx: Transaction,
-  organizationId: string,
-  record: {
-    kind: LentRecordKind;
-    partnerId: string | null;
-    expectedBack: string;
-  },
-): Promise<HeldTo> {
-  if (record.kind === 'loan' || !record.partnerId) {
-    return aLoan(record.expectedBack);
-  }
-  const [store] = await tx
-    .select({ minDaysLeft: partners.minDaysLeft })
-    .from(partners)
-    .where(
-      and(
-        eq(partners.organizationId, organizationId),
-        eq(partners.id, record.partnerId),
-      ),
-    );
-  return {
-    kind: 'consignment',
-    expectedBack: record.expectedBack,
-    minDaysLeft: store?.minDaysLeft ?? null,
-  };
-}
 
 /**
  * What a proposal at any place shares (review 50): the organization's

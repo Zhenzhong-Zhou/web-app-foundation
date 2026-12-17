@@ -1,11 +1,12 @@
-import { type SQL, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 
 import { addDays, dayIn, daysBetween } from '../../common/today';
 import type { Transaction } from '../../database/database.module';
-import type {
-  BorrowedRecordStatus,
-  LentRecordKind,
-  LentRecordStatus,
+import {
+  type BorrowedRecordStatus,
+  type LentRecordKind,
+  type LentRecordStatus,
+  partners,
 } from '../../database/schema';
 import { shortDated } from '../stock/not-expired';
 
@@ -26,6 +27,55 @@ export async function daysToDue(
 }
 
 /**
+ * What a record's lots are held to: a loan's day expected back (S6a,
+ * S11a); a consignment record's store's minimum days left (ADR-099,
+ * amended, CE9), the test a sale's Ship applies to the same customer,
+ * none where the store asks none. Its day, the next report's, is kept to
+ * answer with. Hand over, Take from and the record's page read it alike
+ * (review 36).
+ */
+export interface HeldTo {
+  kind: LentRecordKind;
+  expectedBack: string;
+  /** The store's, for a consignment record; null for a loan or none. */
+  minDaysLeft: number | null;
+}
+
+/** A loan, held to its day: Raise and hand over now's, always a loan's. */
+export function aLoan(expectedBack: string): HeldTo {
+  return { kind: 'loan', expectedBack, minDaysLeft: null };
+}
+
+/** The record's own, a consignment record's store read for its days. */
+export async function heldToOf(
+  tx: Transaction,
+  organizationId: string,
+  record: {
+    kind: LentRecordKind;
+    partnerId: string | null;
+    expectedBack: string;
+  },
+): Promise<HeldTo> {
+  if (record.kind === 'loan' || !record.partnerId) {
+    return aLoan(record.expectedBack);
+  }
+  const [store] = await tx
+    .select({ minDaysLeft: partners.minDaysLeft })
+    .from(partners)
+    .where(
+      and(
+        eq(partners.organizationId, organizationId),
+        eq(partners.id, record.partnerId),
+      ),
+    );
+  return {
+    kind: 'consignment',
+    expectedBack: record.expectedBack,
+    minDaysLeft: store?.minDaysLeft ?? null,
+  };
+}
+
+/**
  * The days a record's lots must have left (ADR-099, S6a, S11a; amended,
  * CE9, CS3a): a loan's to its day expected back (daysToDue); a
  * consignment record's its store's minimum days left, 0, none, where the
@@ -35,12 +85,7 @@ export async function daysToDue(
 export async function daysHeldTo(
   tx: Transaction,
   today: string,
-  record: {
-    kind: LentRecordKind;
-    expectedBack: string;
-    /** The store's, read for a consignment record; never a loan's. */
-    minDaysLeft: number | null;
-  },
+  record: HeldTo,
 ): Promise<number> {
   return record.kind === 'consignment'
     ? (record.minDaysLeft ?? 0)

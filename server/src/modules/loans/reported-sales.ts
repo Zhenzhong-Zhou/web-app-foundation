@@ -8,6 +8,7 @@ import {
   stockMovements,
 } from '../../database/schema';
 import { t } from '../../i18n/translate';
+import { ofKind } from './loans-only';
 import { setStatus } from './record-piles';
 
 /**
@@ -131,7 +132,7 @@ export function returnToStoreOf(organizationId: string, orderId: SQL): SQL {
     join lent_records r
       on r.id = s.lent_record_id
       and r.organization_id = ${org}
-      and r.kind = 'consignment'
+      and ${ofKind('consignment')}
       and r.status = 'lent'
     join partners p
       on p.id = r.partner_id
@@ -167,7 +168,7 @@ export async function storeOfReturn(
     join lent_records r
       on r.id = s.lent_record_id
       and r.organization_id = ${org}
-      and r.kind = 'consignment'
+      and ${ofKind('consignment')}
     where s.organization_id = ${org}
       and s.order_id = ${orderId}::uuid
       and s.lent_record_id = ${lentRecordId}::uuid

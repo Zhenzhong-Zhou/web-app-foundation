@@ -58,9 +58,11 @@ import {
   expiresBeforeDue,
   type HandOverMinimum,
   handOverMinimum,
+  type HeldTo,
   underStoreMinimum,
 } from './due-back';
 import { refuseLinesWithParts } from './line-parts';
+import { kindOnRow, ofKind } from './loans-only';
 import { recordLots } from './record-lots';
 import { valueLent } from './value-lent';
 
@@ -201,7 +203,7 @@ export class LentRecordsService {
         select r.id, r.number, r.kind, r.status, r.partner_id,
           -- The store's minimum days left, a consignment record's lots
           -- are held to (CS3a); a loan's are held to its day.
-          case when r.kind = 'consignment' then p.min_days_left end
+          case when ${ofKind('consignment')} then p.min_days_left end
             as min_days_left,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
@@ -319,9 +321,7 @@ export class LentRecordsService {
 
     // A consignment record's audit rows carry its kind: a series' prefix
     // may change, so its number alone does not say it (ADR-099, amended).
-    if (input.kind === 'consignment') {
-      recordContext({ recordKind: 'consignment' });
-    }
+    recordContext(kindOnRow({ kind: input.kind ?? 'loan' }));
     this.logger.log(`Lent record ${raised.number} raised`);
     return { id: raised.id };
   }
@@ -436,9 +436,7 @@ export class LentRecordsService {
         lines: { from: previous.lines.before, to: previous.lines.after },
       });
     }
-    if (previous.row.kind === 'consignment') {
-      recordContext({ recordKind: 'consignment' });
-    }
+    recordContext(kindOnRow(previous.row));
     this.logger.log(`Lent record ${previous.row.number} changed`);
   }
 
@@ -466,7 +464,7 @@ export class LentRecordsService {
         );
       return row.kind;
     });
-    if (kind === 'consignment') recordContext({ recordKind: 'consignment' });
+    recordContext(kindOnRow({ kind }));
   }
 }
 
@@ -1102,13 +1100,6 @@ async function linesOf(
     stillWithThem: row.still_with_them,
   }));
 }
-
-/**
- * What a record's lots are held to on its read, as Hand over holds them
- * (daysHeldTo): a loan's day expected back, a consignment record's
- * store's minimum days left (ADR-099, amended, CS3a).
- */
-type HeldTo = Parameters<typeof daysHeldTo>[2];
 
 /**
  * What left on each line at Hand over, by lot, earliest expiry first

@@ -1,5 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import { ofKind } from './loans-only';
 import { recordLots } from './record-lots';
 
 /**
@@ -23,7 +24,7 @@ export function onConsignmentByItem(
     join lent_records r
       on r.id = f.lent_record_id
       and r.organization_id = ${org}
-      and r.kind = 'consignment'
+      and ${ofKind('consignment')}
     where f.still <> 0
     group by f.variant_id
   `;
