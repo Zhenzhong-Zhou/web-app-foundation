@@ -7890,9 +7890,11 @@ sold, numbered by a series of their own.
   on its Shipments tab, press Void on the shipment: the warning reads
   "Only for a report that was wrong. The goods go back to {the store} on
   CSG-… , and this sale is cancelled…", with the store's name and the
-  record's number, and never "the order can ship again". Cancel, then
-  press Void on an ordinary sale's shipment: it reads "Only for a box
-  that has not left…", as before. In Français: "Utilisez cette option
+  record's number, and never "the order can ship again". Close the sale
+  first, from its "Close the order?" line, and press Void again: the
+  same warning alone, never "This order is closed. Voiding reopens it".
+  Cancel, then press Void on an ordinary sale's shipment: it reads "Only
+  for a box that has not left…", as before. In Français: "Utilisez cette option
   seulement si les ventes déclarées étaient erronées…"; in 中文: "仅用于
   登记有误的情况。作废后，货物回到…处（寄售单 CSG-…）".
 - **MC-4721** *(ADR-099 amended, R12, R13; CS11a)* Help on goods on
@@ -11594,3 +11596,6 @@ first.
   name goods on consignment (review 12): MC-4721 changed.
 - 2026-12-16: ADR-099 amended, Help in 中文 says 显示为 and 算作 where it
   said 读作 (review 13): MC-4721 changed.
+- 2026-12-16: ADR-099 amended, Void on a closed reported sale says only
+  that the sale is cancelled, never that the order reopens (review 5):
+  MC-4720 changed.

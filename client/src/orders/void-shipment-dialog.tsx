@@ -44,7 +44,8 @@ const REPORTED_WARNING = defineMessages<OrderReportedFrom['kind']>({
  * a return, and the server refuses a void once anything has.
  *
  * On a closed order it says what else happens: the order reopens, because
- * it was closed on the understanding that its goods had left (ADR-046).
+ * it was closed on the understanding that its goods had left (ADR-046). A
+ * reported sale is cancelled instead, so it never says that there.
  *
  * A sale a store's report made from a consignment record (ADR-099, amended,
  * R5) is cancelled by its void and its goods go back to the store's place on
@@ -158,7 +159,9 @@ export function VoidShipmentDialog({
                   })}
             </Alert>
 
-            {orderClosed && (
+            {/* A reported sale's void cancels it, so a closed one never
+                reopens: its own warning says so alone (review 5). */}
+            {orderClosed && !reportedFrom && (
               <Alert severity="info">
                 {intl.formatMessage({
                   id: 'orders.void.reopens',

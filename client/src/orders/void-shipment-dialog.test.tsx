@@ -94,6 +94,33 @@ describe('VoidShipmentDialog', () => {
   });
 
   /**
+   * A reported sale's void cancels it, even once closed (the server's
+   * `shipment-voids.service.ts`), so the reopen line never shows beside
+   * its warning (review 5).
+   */
+  it('says nothing of reopening on a closed reported sale, only that it is cancelled', () => {
+    render(
+      <VoidShipmentDialog
+        open
+        orderId="order-1"
+        shipment={SHIPMENT}
+        orderClosed
+        reportedFrom={{
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        }}
+        storeName="Kerrisdale Natural Health"
+        onClose={() => undefined}
+        onVoided={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText(/this sale is cancelled/)).toBeInTheDocument();
+    expect(screen.queryByText(/Voiding reopens it/)).not.toBeInTheDocument();
+  });
+
+  /**
    * The warning says what this void does (ADR-099, amended, R5; CS14a): an
    * ordinary shipment's order can ship again, a reported sale's is cancelled
    * and its goods go back to the store on its record.
