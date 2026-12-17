@@ -640,7 +640,7 @@ export const AUDIT_FIELDS = {
   // The last day a store's report covers, on Report sold (ADR-099,
   // amended, CE1).
   soldThrough: {
-    name: t({ id: 'audit.field.soldThrough', defaultMessage: 'Sold through' }),
+    name: t({ id: 'audit.field.soldThrough', defaultMessage: 'Sales up to' }),
     read: 'day',
   },
   // The holder's own number for a lent record, a repair shop's ticket.

@@ -91,7 +91,7 @@ Appuyez sur **Imprimer** pour Marchandises en consignation, le papier qui accomp
 
 Quand le magasin déclare ce qu’il a vendu, saisissez-le sur la page du bon, tant que le bon est **En consignation**.
 
-1. Appuyez sur **Déclarer les ventes…**. Saisissez le **No de relevé du magasin**, le numéro que le magasin donne à son relevé, et choisissez **Vendu jusqu’au**, le dernier jour que couvre le relevé : aujourd’hui ou un jour précédent.
+1. Appuyez sur **Déclarer les ventes…**. Saisissez le **No de relevé du magasin**, le numéro que le magasin donne à son relevé, et choisissez **Ventes jusqu’au**, le dernier jour que couvre le relevé : aujourd’hui ou un jour précédent.
 2. Sur chaque ligne, saisissez combien le magasin en a vendu; une ligne sans vente reste vide. Le prix est proposé d’après la liste de prix du magasin et peut être modifié, un article qui n’y est pas restant vide; un magasin sans liste de prix a chaque prix saisi, et la fenêtre le dit. Les lots se prennent par date d’expiration la plus proche, ou se choisissent à la main. Plus que ce qu’il y a chez le magasin est refusé sur sa ligne.
 3. Si le jour du prochain relevé a changé, choisissez le nouveau **Prochain relevé prévu**; le changement est gardé dans l’historique.
 4. Appuyez sur **Déclarer les ventes**.

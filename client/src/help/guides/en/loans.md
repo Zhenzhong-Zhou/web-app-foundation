@@ -91,7 +91,7 @@ Press **Print** for Goods on consignment, the paper that travels with the goods,
 
 When the store reports what it sold, record it on the record’s page while the record is **On consignment**.
 
-1. Press **Report sold…**. Type the **Store’s report no.**, the store’s own number for its report, and choose **Sold through**, the last day the report covers: today or an earlier day.
+1. Press **Report sold…**. Type the **Store’s report no.**, the store’s own number for its report, and choose **Sales up to**, the last day the report covers: today or an earlier day.
 2. On each line, type how many the store sold; a line that sold none stays empty. The price is proposed from the store’s price list and can be changed, an item not on it left blank; a store with no price list has each price typed, and the dialog says so. The lots are taken earliest expiry first, or chosen by hand. More than is with the store is refused at its line.
 3. If the day of the next report has changed, choose the new **Next report due**; the change is kept in History.
 4. Press **Report sold**.

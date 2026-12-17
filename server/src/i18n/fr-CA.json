@@ -297,7 +297,7 @@
   "audit.field.shipmentId": "Expédition",
   "audit.field.shortDatedLots": "Lots ayant moins de jours restants que le client n’en exige",
   "audit.field.sku": "Code",
-  "audit.field.soldThrough": "Vendu jusqu’au",
+  "audit.field.soldThrough": "Ventes jusqu’au",
   "audit.field.source": "Acheté ou fabriqué",
   "audit.field.squareLogoFileId": "Logo carré",
   "audit.field.status": "Statut",

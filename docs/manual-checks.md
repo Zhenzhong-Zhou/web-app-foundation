@@ -7716,7 +7716,7 @@ sold, numbered by a series of their own.
   will say so.". In 中文: "未建议：AG-2609 剩余 … 天，不足对方要求的 120
   天。", "… 交出前请先向对方或负责对接的同事确认。历史和寄售单上会注明。".
   After a report, Sales reported lists it, the newest first:
-  its sale a link, the store's report number, Sold through, the
+  its sale a link, the store's report number, Sales up to, the
   quantity with its unit and the invoice, Draft a link; History reads
   "Reported sold 3 each, SO-… · name". Void that sale's shipment and come back: the report is
   greyed with "· undone", its line in History too, and a line "Report
@@ -7737,7 +7737,7 @@ sold, numbered by a series of their own.
   Expected back. A loan's More keeps Move the day…. In 中文:
   登记过的销售, 对方销售清单编号, 销售截至日, 已撤回登记售出, 改对账日…,
   新的下次对账日, 下次对账日由 … 改为 …; in Français: Ventes déclarées, No
-  de relevé du magasin, Vendu jusqu’au, Déplacer la date du relevé….
+  de relevé du magasin, Ventes jusqu’au, Déplacer la date du relevé….
 - **MC-4705** *(ADR-099 amended, R9)* The top bar's search finds a
   consignment record. Type a CSG- number: its row reads the store and
   On consignment, and Show all in Lent and borrowed · On consignment
@@ -7765,8 +7765,8 @@ sold, numbered by a series of their own.
   sold…. As the demo Owner, open CSG-000001, at Kerrisdale Natural
   Health, whose list Retail stores CAD prices both items: Report sold…
   is the main button, Take back… beside it. Press it: the dialog Report
-  sold · CSG-… · the store opens on Store's report no.; Sold through is
-  today; each line, in the record's order, reads Still with them, an
+  sold · CSG-… · the store opens on Store's report no.; Sales up to is
+  today, "The last day the store’s report covers." under it; each line, in the record's order, reads Still with them, an
   empty Sold and its Unit price from the store's list; under them,
   "Prices come from this store's price list and can be changed; an
   item not on it is left blank. Lots are taken earliest expiry first."
@@ -7780,7 +7780,7 @@ sold, numbered by a series of their own.
   still works. Type more than Still with them on
   a line and press Report sold: refused under that Sold, "Only 6 of …
   are with {the store}…", the focus there; empty a price: refused under
-  it, the focus there; a Sold through after today, and a Next report
+  it, the focus there; a Sales up to after today, and a Next report
   due before today, each refused at its field; nothing saved. On a
   record with a lot that has expired at the store, which the demo has
   none of, a figure on that lot's line shows one amber line, "Lot …
@@ -7803,7 +7803,7 @@ sold, numbered by a series of their own.
   make; ask …", and after the save "… An invoice is still to make: ask
   …". In 中文: 登记售出…, 对方销售清单编号, 销售截至日, 下次对账日,
   原来是 …。改了会记在历史里。; in Français: Déclarer les ventes…, No de
-  relevé du magasin, Vendu jusqu’au, Prochain relevé prévu.
+  relevé du magasin, Ventes jusqu’au, Prochain relevé prévu.
 - **MC-4708** *(ADR-099 amended, R11; CS6a)* The not-usable line's
   part on consignment. As the demo Owner, with a store holding the same
   item on a loan and on a consignment record, open Stock and the item's
@@ -11707,3 +11707,6 @@ first.
 - 2026-12-17: ADR-099 amended, a report number already recorded on the
   same record says to check that it is not the same report typed twice
   (review 52): MC-4707 and MC-4723 changed.
+- 2026-12-17: ADR-099 amended, Report sold's day and Sales reported's
+  column read Sales up to, with the day it covers said under the field
+  (review 53): MC-4704 and MC-4707 changed.

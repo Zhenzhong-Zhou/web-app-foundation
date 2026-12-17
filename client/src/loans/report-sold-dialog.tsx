@@ -144,7 +144,7 @@ const DONE = defineMessages<'drafted' | 'ask' | 'none'>({
  * all the same (CE4). Neither amber line refuses.
  *
  * It checks itself (useFormCheck), nothing sent until each field reads:
- * Sold through no later than today, a price on each line sold, the next
+ * Sales up to no later than today, a price on each line sold, the next
  * report due today or later. A refusal from the server lands at its line,
  * by `loan_line_refused`'s line and lot (step 7). Focus on the store's
  * report number as it opens; after the save the page lands at its title.
@@ -533,9 +533,10 @@ export function ReportSoldDialog({
                 id={FIELD.through}
                 type="date"
                 required
+                // Its day, never read as a quantity (review 53; ㊷, ㊸).
                 label={intl.formatMessage({
                   id: 'loans.sales.soldThrough',
-                  defaultMessage: 'Sold through',
+                  defaultMessage: 'Sales up to',
                 })}
                 value={soldThrough}
                 onChange={(event) => {
@@ -543,7 +544,13 @@ export function ReportSoldDialog({
                   fields.clear(FIELD.through);
                 }}
                 error={!!errors[FIELD.through]}
-                helperText={errors[FIELD.through]}
+                helperText={
+                  errors[FIELD.through] ??
+                  intl.formatMessage({
+                    id: 'loans.reportSold.soldThrough.help',
+                    defaultMessage: 'The last day the store’s report covers.',
+                  })
+                }
                 slotProps={{
                   inputLabel: { shrink: true },
                   htmlInput: { max: today },

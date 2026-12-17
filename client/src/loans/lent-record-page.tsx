@@ -1577,7 +1577,7 @@ const SALE_WORDS = defineMessages({
   },
   soldThrough: {
     id: 'loans.sales.soldThrough',
-    defaultMessage: 'Sold through',
+    defaultMessage: 'Sales up to',
   },
   quantity: { id: 'inventory.quantity', defaultMessage: 'Quantity' },
   invoice: { id: 'loans.sales.invoice', defaultMessage: 'Invoice' },

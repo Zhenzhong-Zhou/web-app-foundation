@@ -1094,6 +1094,10 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
       name: 'Sales reported',
     });
     const table = within(section).getByRole('table');
+    // Review 53, words ㊷: the day's column reads Sales up to.
+    expect(
+      within(table).getByRole('columnheader', { name: 'Sales up to' }),
+    ).toBeInTheDocument();
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringMatching(/^SO-000036HH-NOV-02Nov 30, 20263 eachDraft$/),

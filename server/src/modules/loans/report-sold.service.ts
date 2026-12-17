@@ -320,7 +320,7 @@ export class ReportSoldService {
           : null;
       if (newDay) await assertMovable(tx, organizationId, row, newDay);
 
-      // A report covers days already past: Sold through no later than
+      // A report covers days already past: Sales up to no later than
       // the organization's today (ADR-052).
       const today = await todayOf(tx, organizationId);
       if (input.soldThrough > today) {

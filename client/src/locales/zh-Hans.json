@@ -1690,6 +1690,7 @@
   "loans.reportSold.sameReports": "这家的 {reference} 已登记过：{sales}。一份清单包含几张寄售单时，这是正常的。",
   "loans.reportSold.soldOf": "{sku} 售出数量",
   "loans.reportSold.soldOfLot": "批次 {lot} 售出数量",
+  "loans.reportSold.soldThrough.help": "对方销售清单涵盖的最后一天。",
   "loans.reportSold.soldThroughLater": "请选择对方销售清单涵盖的最后一天：今天或更早。",
   "loans.reportSold.soldThroughMissing": "请选择对方销售清单涵盖的最后一天。",
   "loans.reportSold.title": "登记售出 · {number} · {store}",

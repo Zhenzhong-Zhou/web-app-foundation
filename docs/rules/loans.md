@@ -402,9 +402,12 @@ kept is in the [README](README.md).
   [test](../../server/src/core/audit/audit-words.spec.ts) "names it in each language" ·
   [test](../../server/test/organization-deletion.e2e-spec.ts) "writes its README in the language the app shows, with a glossary (ADR-071)" ·
   MC-4716
-- **Sold through is today or an earlier day,** in the organization's
+- **Sales up to is today or an earlier day,** in the organization's
   days: a later one is refused, "Choose the last day the store's report
-  covers: today or an earlier day.", nothing written. A line sent at
+  covers: today or an earlier day.", nothing written. The field and
+  Sales reported's column read Sales up to, "The last day the store’s
+  report covers." under the field, where they read Sold through, which
+  was taken for a quantity. A line sent at
   the price the read proposed, the store's list's in its currency, is
   saved as the list's, as New order saves one; any other price as
   typed. The store's report number is the sale's reference too, so the
@@ -416,10 +419,11 @@ kept is in the [README](README.md).
   Changing it here changes it on {record} too.", "The holder’s…" on a
   loan.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sold through after today, nothing written (step 7’s leftovers; CS37b)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sales up to after today, nothing written (step 7’s leftovers; CS37b)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)" ·
   [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale reported from a consignment record keeps its Reference on the record too" ·
-  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale a loan’s holder bought keeps its Reference on the record too, naming the holder"
+  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale a loan’s holder bought keeps its Reference on the record too, naming the holder" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "names its day Sales up to, the last day the store’s report covers"
 - **The sale's History starts as a sale made by hand starts:** Order
   created, its confirmation as Order updated, and Shipped, each as its
   route writes it and each naming the record, Reported from; then the

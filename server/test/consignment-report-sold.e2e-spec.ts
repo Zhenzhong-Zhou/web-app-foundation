@@ -1301,7 +1301,7 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(await reportNumbers()).toEqual([null]);
   });
 
-  it('saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sold through after today, nothing written (step 7’s leftovers; CS37b)', async () => {
+  it('saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sales up to after today, nothing written (step 7’s leftovers; CS37b)', async () => {
     const w = await world();
     const sponge = await item(w.org.agent, 'SPONGE');
     await buy(
@@ -1352,7 +1352,7 @@ describe('Consignment records: Report sold (e2e)', () => {
       },
     ];
 
-    // Sold through tomorrow: a report covers days already past.
+    // Sales up to tomorrow: a report covers days already past.
     const later = await report(w, record.id, {
       soldThrough: dayFrom(w.today, 1),
       reportNumber: 'ACME-R-12',

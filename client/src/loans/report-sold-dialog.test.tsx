@@ -248,6 +248,17 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(dialog).not.toHaveTextContent('Your role does not create invoices');
   });
 
+  // Review 53, words ㊷ and ㊸: the day reads as a day, never a count.
+  it('names its day Sales up to, the last day the store’s report covers', async () => {
+    renderDialog();
+    const dialog = await opened();
+
+    expect(
+      within(dialog).getByLabelText(/Sales up to/),
+    ).toHaveAccessibleDescription('The last day the store’s report covers.');
+    expect(dialog).not.toHaveTextContent(/Sold through/);
+  });
+
   // Review 51, words ㊴: a store no list prices types each price.
   it('says a store with no price list has each price typed', async () => {
     renderDialog({
@@ -269,7 +280,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(dialog).not.toHaveTextContent(/Prices come from/);
   });
 
-  it('refuses each at its field, nothing sent: more than is still with them, saying how many are; a price left empty; Sold through later than today; a next report due already past (the table’s rows 8 and 9)', async () => {
+  it('refuses each at its field, nothing sent: more than is still with them, saying how many are; a price left empty; Sales up to later than today; a next report due already past (the table’s rows 8 and 9)', async () => {
     const user = userEvent.setup();
     const { sent } = renderDialog();
     const dialog = await opened();
@@ -296,7 +307,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(field(dialog, 'Unit price of STAND-01')).toHaveFocus();
 
     await user.type(field(dialog, 'Unit price of STAND-01'), '0');
-    const through = within(dialog).getByLabelText(/Sold through/);
+    const through = within(dialog).getByLabelText(/Sales up to/);
     await user.clear(through);
     await user.type(through, '2099-01-01');
     const next = within(dialog).getByLabelText(/Next report due/);
@@ -385,7 +396,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     await user.type(field(dialog, 'Sold of SLEEP-60CT'), '6');
     await user.clear(field(dialog, 'Unit price of SLEEP-60CT'));
     await user.type(field(dialog, 'Unit price of SLEEP-60CT'), '15');
-    const through = within(dialog).getByLabelText(/Sold through/);
+    const through = within(dialog).getByLabelText(/Sales up to/);
     await user.clear(through);
     await user.type(through, '2026-12-14');
     const next = within(dialog).getByLabelText(/Next report due/);
