@@ -95,6 +95,14 @@ interface ReturnPart {
  * what each lot shipped and what came back of it still match, and no
  * column says which was which.
  */
+/** One place for the goods: a place of ours or the store's record. */
+const ONE_PLACE = () =>
+  t({
+    id: 'orders.return.onePlace',
+    defaultMessage:
+      'Choose one place to put the goods in: a place of ours, or back with the store on its record.',
+  });
+
 @Injectable()
 export class ReturnsService {
   private readonly logger = new Logger(ReturnsService.name);
@@ -188,13 +196,7 @@ export class ReturnsService {
       await this.loadReturnable(tx, organizationId, orderId);
 
       if (input.toLocationId != null && input.lentRecordId != null) {
-        throw new BadRequestException(
-          t({
-            id: 'orders.return.onePlace',
-            defaultMessage:
-              'Choose one place to put the goods in: a place of ours, or back with the store on its record.',
-          }),
-        );
+        throw new BadRequestException(ONE_PLACE());
       }
 
       /**
@@ -210,7 +212,10 @@ export class ReturnsService {
         : null;
       const toLocationId = store
         ? await holderPlace(tx, organizationId, store.partnerId)
-        : input.toLocationId!;
+        : input.toLocationId;
+      // Neither: the validator refuses it first (review 4), so this only
+      // keeps the place a string without a non-null assertion (2-13).
+      if (!toLocationId) throw new BadRequestException(ONE_PLACE());
 
       const ids = input.lines.map((line) => line.lineId);
 
