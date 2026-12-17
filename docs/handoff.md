@@ -1302,6 +1302,11 @@ On 17 December 2026:
 - **19 December:** [#553] is decided. The rename starts only if its
   second deploy can land by 23 December; otherwise it is left out, its
   reason in the handover guide.
+- **21 December:** the weekly Performance run, the first on `main`
+  after [#918]. If the lookup by a record's number reads within its
+  budget, [#884] is closed by hand. If Stock by code sorted by expiry
+  reads over its budget again, as on 14 December, an issue is filed
+  for it.
 - **22 December:** the lent records' list ([#920]) is back well
   inside its budget at large, before the release's first tag. The
   weekly Performance run seeds the small volume and cannot raise it.

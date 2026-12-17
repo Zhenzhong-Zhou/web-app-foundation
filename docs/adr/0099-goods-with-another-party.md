@@ -1568,7 +1568,7 @@ this as-built, pull request #918. Six migrations, 0117 to 0122; the
 API's revision rises from 9 to 10; words in three languages; the
 canvas rows "Lent and borrowed" v13, v14 and v15. Every decision of
 the amendment above stands except where this one says otherwise. A
-choice made while building is CS1a to CS54a. A finding of its reviews
+choice made while building is CS1a to CS55a. A finding of its reviews
 is "review N", of its second review "second review N".
 
 ### The requirements
@@ -1665,6 +1665,10 @@ is "review N", of its second review "second review N".
   cause is the little more each stock read and save now does for goods
   on consignment. The test has a limit of its own, 20 seconds, its
   reason beside it.
+- **CS55a:** the Performance run started by hand on the branch for
+  #884 waited over two hours in CI's queue and was cancelled. The
+  weekly run on `main` after the merge, on 21 December, reads the
+  lookup instead, with every budget at the small volume.
 - **Not this branch's:** CS17 and CS18a are the release's, in the
   handoff. An upload fault met on the live site on 16 December is
   #917.
@@ -1724,8 +1728,8 @@ is "review N", of its second review "second review N".
   first tag, about 22 December. Its likely cure is review 34's, the
   return's link kept when it is written.
 - **The lookup by a record's number** fell from 237 to 41 ms at p95
-  at large. #884 stays open until CI's own Performance run on the
-  branch, named in the pull request, says the same.
+  at large. #884 stays open until the weekly Performance run on
+  `main`, on 21 December, says the same (CS55a).
 - **One report over several records of a store (CE7)** is not built:
   #915. Its board is the third of the canvas row v13.
 - **Locations' With others rows** do not say what each holder has:
