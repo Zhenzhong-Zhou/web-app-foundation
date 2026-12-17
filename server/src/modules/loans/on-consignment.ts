@@ -18,13 +18,16 @@ export function onConsignmentByItem(
   variants: SQL,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
+  // Open records alone, inside each arm: a closed record has nothing
+  // with its store (R7), and a code's history grows with every one
+  // (review 39).
+  const open = sql`select r.id from lent_records r
+    where r.organization_id = ${org}
+      and ${ofKind('consignment')}
+      and r.status = 'lent'`;
   return sql`
     select f.variant_id, sum(f.still) as consignment
-    from (${recordLots(organizationId, undefined, variants)}) f
-    join lent_records r
-      on r.id = f.lent_record_id
-      and r.organization_id = ${org}
-      and ${ofKind('consignment')}
+    from (${recordLots(organizationId, undefined, variants, open)}) f
     where f.still <> 0
     group by f.variant_id
   `;

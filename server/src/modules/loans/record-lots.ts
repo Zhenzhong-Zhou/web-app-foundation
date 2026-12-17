@@ -31,13 +31,21 @@ export function recordLots(
   organizationId: string,
   lentRecordId?: string | SQL,
   variants?: SQL,
+  /**
+   * Those records alone, a select of their ids, in every arm: the open
+   * consignment records onConsignmentByItem reads, so a code's closed
+   * and cancelled records and its loans are not read at all (review 39).
+   */
+  records?: SQL,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
   // A caller reading many records passes its outer row, `r.id`: so no
   // arm names a table `r`, or the filter binds to it instead (review 1).
   const one = sql`${
     lentRecordId ? sql`and l.lent_record_id = ${lentRecordId}::uuid` : sql``
-  } ${variants ? sql`and l.variant_id in ${variants}` : sql``}`;
+  } ${variants ? sql`and l.variant_id in ${variants}` : sql``} ${
+    records ? sql`and l.lent_record_id in (${records})` : sql``
+  }`;
   // What left, bounded to some items: their lines by
   // lent_record_lines_org_variant_idx, then each line's lots by
   // lent_record_lots_line_idx. `offset 0` keeps the planner from
