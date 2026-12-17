@@ -236,19 +236,20 @@ leave how it matches to this file. How this file is kept is in the
   FOC-2609-01 do, are a row each, each saying its kind. The
   server looks for close matches only while the whole search has found
   fewer than five records, so a search that fills the lookup asks for
-  none, and none when it has found a numbered record by its whole
-  number, its case aside, an order's, a lot's or a lent record's: a
-  number typed whole is what was meant (#884). A close match is looked
-  for in an order's number, reference and partner's name, an item's SKU
-  and its product's own name, a partner's name, and the other kinds'
-  number, reference or code; not in a translation, a variant's name, a
-  pinyin, a lot's supplier's lot, or a partner's code or tax ID. A list or
-  a picker never adds close matches.
+  none, and none when it has found any numbered record by its whole
+  number, its case aside, such as an order's, a lot's or a lent
+  record's of either kind: a number typed whole is what was meant
+  (#884). A close match is looked for in an order's number, reference
+  and partner's name, an item's SKU and its product's own name, a
+  partner's name, and the other kinds' number, reference or code; not in
+  a translation, a variant's name, a pinyin, a lot's supplier's lot, or
+  a partner's code or tax ID. A list or a picker never adds close
+  matches.
   [ADR-056](../adr/0056-search.md#decision--matching) ·
   [ADR-056, amended again](../adr/0056-search.md#amendment-november-2026--the-top-bars-close-matches-only-when-nothing-matches-and-a-lots-former-code-adr-094s-amendment-654-665) ·
   [test](../../server/test/lookup.e2e-spec.ts) "forgives a typo with a close match, after any exact one" ·
   [test](../../server/test/lookup.e2e-spec.ts) "adds no close match once five records match as typed (#308’s 12)" ·
-  [test](../../server/test/lookup.e2e-spec.ts) "sends no close pass when a record of a series is found by its whole number, its case aside; a near miss still finds its close match (#884)" ·
+  [test](../../server/test/lookup.e2e-spec.ts) "sends no close pass when a record of a series is found by its whole number, its case aside, an order, a lot, a loan or a consignment record; a near miss still finds its close match (#884)" ·
   [test](../../client/src/search/lookup-box.test.tsx) "shows only what matches as typed when anything does" ·
   [test](../../client/src/search/lookup-box.test.tsx) "shows the close matches under one heading only when nothing matches as typed, each saying its kind, with no Show all" ·
   [test](../../client/src/search/lookup-box.test.tsx) "shows a lot and a production run with one code under Close matches, each saying its kind, keyed apart" ·

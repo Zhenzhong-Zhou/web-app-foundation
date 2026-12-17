@@ -528,7 +528,9 @@ describe('Lookup (e2e)', () => {
   // #884: a number typed whole is what was meant. A record of a series
   // found by it exactly, its case aside, sends no close pass, whatever
   // the series; a near miss is still a typo, which the close pass finds.
-  it('sends no close pass when a record of a series is found by its whole number, its case aside; a near miss still finds its close match (#884)', async () => {
+  // A lent record's two kinds, LN- and CSG-, are the case #884 timed
+  // (second review 2-6).
+  it('sends no close pass when a record of a series is found by its whole number, its case aside, an order, a lot, a loan or a consignment record; a near miss still finds its close match (#884)', async () => {
     const alpha = await stocked('alpha');
     const partnerId = await createPartner(alpha.agent, { name: 'Acme' });
     const variantId = await createVariant(alpha.agent, {
@@ -544,6 +546,17 @@ describe('Lookup (e2e)', () => {
         lines: [{ variantId, quantityOrdered: '10' }],
       })
       .expect(201);
+    for (const kind of ['loan', 'consignment']) {
+      await alpha.agent
+        .post('/v1/lent-records')
+        .send({
+          ...(kind === 'loan' ? { purpose: 'show' } : { kind }),
+          partnerId,
+          expectedBack: '2099-12-01',
+          lines: [{ variantId, quantity: '1' }],
+        })
+        .expect(201);
+    }
     const closePass = (sent: SentStatement[]) =>
       lookupStatements(sent).filter((text) =>
         text.includes('word_similarity('),
@@ -553,6 +566,8 @@ describe('Lookup (e2e)', () => {
       ['PO-000001', 'order', 'PO-000001'],
       ['po-000001', 'order', 'PO-000001'],
       ['BF-2609', 'lot', 'BF-2609'],
+      ['LN-000001', 'lentRecord', 'LN-000001'],
+      ['csg-000001', 'lentRecord', 'CSG-000001'],
     ]) {
       const { result, statements } = await captureStatements(() =>
         lookup(alpha, q),
