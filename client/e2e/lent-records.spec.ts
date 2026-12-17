@@ -1039,6 +1039,7 @@ test('Raise and hand over now, the hand-over refused at its line: no record kept
     now.getByText(
       // No record yet, so it says to lend less (review 9, K7).
       saidBy('en', 'loans.handOver.tooFewThere', {
+        kind: 'loan',
         count: '5',
         sku: 'E2E-CAP',
         place: 'Main',

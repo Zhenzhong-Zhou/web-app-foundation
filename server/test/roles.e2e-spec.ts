@@ -1303,6 +1303,7 @@ describe('Roles (e2e)', () => {
         'entries[].quantityFulfilled',
         'entries[].quantityOrdered',
         'entries[].reference',
+        'entries[].reportedKind',
         'entries[].status',
         'nextCursor',
       ]);
