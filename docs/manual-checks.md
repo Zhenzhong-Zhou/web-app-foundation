@@ -7935,7 +7935,10 @@ sold, numbered by a series of their own.
   several records."; report 1 sold with it, and the save works. Press
   Report sold… again and type KNH-0388: one line naming both sales, "…
   on CSG-000003 and on {day} as SO-… on this record.", then the same
-  sentence. Open the new sale, Edit its Reference to KNH-0389 and save:
+  sentence. Open the new sale and press Edit: under Reference, "The
+  store’s report number. Changing it here changes it on CSG-000001
+  too."; on a loan's reported sale, "The holder’s…". Edit its Reference
+  to KNH-0389 and save:
   the record's Sales reported reads KNH-0389, and Report sold… with
   KNH-0389 names that sale. Edit it back to KNH-0388. Delete the new
   sale's draft invoice and void its shipment:
@@ -11607,3 +11610,6 @@ first.
   6): MC-4726 changed.
 - 2026-12-16: ADR-099 amended, a reported sale with a return no longer
   says to raise a new sale for replacements (review 7): MC-4722 changed.
+- 2026-12-17: ADR-099 amended, Edit on a reported sale says under
+  Reference that the number changes on the record too (review 8):
+  MC-4723 changed.

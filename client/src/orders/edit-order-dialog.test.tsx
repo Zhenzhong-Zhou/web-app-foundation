@@ -57,4 +57,42 @@ describe('EditOrderDialog', () => {
       ),
     ).toBeVisible();
   });
+
+  // Review 8, words ㊹: a reported sale's Reference is the report's number,
+  // kept on its record too, in the record's kind's words.
+  function renderReported(kind: 'consignment' | 'loan', number: string) {
+    render(
+      <EditOrderDialog
+        open
+        order={orderDetail({
+          direction: 'sale',
+          reportedFrom: { lentRecordId: 'record-3', number, kind },
+        })}
+        locations={[]}
+        canSeeLocations
+        onClose={() => undefined}
+        onSaved={() => undefined}
+      />,
+    );
+  }
+
+  it('says a sale reported from a consignment record keeps its Reference on the record too', () => {
+    renderReported('consignment', 'CSG-000003');
+
+    expect(
+      screen.getByRole('textbox', { name: 'Reference' }),
+    ).toHaveAccessibleDescription(
+      'The store’s report number. Changing it here changes it on CSG-000003 too.',
+    );
+  });
+
+  it('says a sale a loan’s holder bought keeps its Reference on the record too, naming the holder', () => {
+    renderReported('loan', 'LN-000004');
+
+    expect(
+      screen.getByRole('textbox', { name: 'Reference' }),
+    ).toHaveAccessibleDescription(
+      'The holder’s report number. Changing it here changes it on LN-000004 too.',
+    );
+  });
 });

@@ -1960,6 +1960,8 @@
   "orders.edit.fixed.purchase": "Le fournisseur et le sens ne peuvent pas changer — chaque ligne et chaque réception y sont rattachées. Dupliquez plutôt la commande.",
   "orders.edit.fixed.sale": "Le client et le sens ne peuvent pas changer — chaque ligne et chaque expédition y sont rattachées. Dupliquez plutôt la commande.",
   "orders.edit.reference.help.purchase": "Le numéro de bon de commande du fournisseur, ou le vôtre. Affiché dans la liste des commandes.",
+  "orders.edit.reference.help.reported": "Le no de relevé du magasin. Le modifier ici le modifie aussi sur {record}.",
+  "orders.edit.reference.help.reportedLoan": "Le no de relevé du détenteur. Le modifier ici le modifie aussi sur {record}.",
   "orders.edit.reference.help.sale": "Le numéro de bon de commande du client, ou le vôtre. Affiché dans la liste des commandes.",
   "orders.edit.title": "Modifier la commande",
   "orders.empty.expected": "Prévue {days}",

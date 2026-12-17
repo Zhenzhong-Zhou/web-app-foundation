@@ -383,10 +383,14 @@ kept is in the [README](README.md).
   Report sold's audit row keeps it. An Edit of the sale's Reference changes
   the report's number in the same save, so Sales reported and the
   same-number line read what the sale prints; cleared, the report has
-  none.
+  none. Edit says so under Reference: "The store’s report number.
+  Changing it here changes it on {record} too.", "The holder’s…" on a
+  loan.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sold through after today, nothing written (step 7’s leftovers; CS37b)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)" ·
+  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale reported from a consignment record keeps its Reference on the record too" ·
+  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale a loan’s holder bought keeps its Reference on the record too, naming the holder"
 - **The sale's History starts as a sale made by hand starts:** Order
   created, its confirmation as Order updated, and Shipped, each as its
   route writes it and each naming the record, Reported from; then the

@@ -9,7 +9,11 @@ import {
 import { type SubmitEvent, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 
-import type { Location, OrderDetail } from '../api/types.gen';
+import type {
+  Location,
+  OrderDetail,
+  OrderReportedFrom,
+} from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
@@ -34,6 +38,24 @@ const REFERENCE_HELP = defineMessages<OrderDirection>({
     id: 'orders.edit.reference.help.purchase',
     defaultMessage:
       'The supplier’s PO number, or your own. Shown in the orders list.',
+  },
+});
+
+/**
+ * A reported sale's Reference holds the report's number, and an Edit of it
+ * changes the record's copy too (review 8; words ㊹), in the word for the
+ * record's kind: a store's on a consignment record, the holder's on a loan.
+ */
+const REPORTED_REFERENCE_HELP = defineMessages<OrderReportedFrom['kind']>({
+  consignment: {
+    id: 'orders.edit.reference.help.reported',
+    defaultMessage:
+      'The store’s report number. Changing it here changes it on {record} too.',
+  },
+  loan: {
+    id: 'orders.edit.reference.help.reportedLoan',
+    defaultMessage:
+      'The holder’s report number. Changing it here changes it on {record} too.',
   },
 });
 
@@ -174,7 +196,14 @@ export function EditOrderDialog({
               fullWidth
               value={reference}
               onChange={(event) => setReference(event.target.value)}
-              helperText={intl.formatMessage(REFERENCE_HELP[order.direction])}
+              helperText={
+                order.reportedFrom
+                  ? intl.formatMessage(
+                      REPORTED_REFERENCE_HELP[order.reportedFrom.kind],
+                      { record: order.reportedFrom.number },
+                    )
+                  : intl.formatMessage(REFERENCE_HELP[order.direction])
+              }
               slotProps={{ htmlInput: { maxLength: 100 } }}
             />
 

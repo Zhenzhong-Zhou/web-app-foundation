@@ -1960,6 +1960,8 @@
   "orders.edit.fixed.purchase": "The supplier and direction cannot change — every line and every receipt is recorded against them. Duplicate the order instead.",
   "orders.edit.fixed.sale": "The customer and direction cannot change — every line and every shipment is recorded against them. Duplicate the order instead.",
   "orders.edit.reference.help.purchase": "The supplier’s PO number, or your own. Shown in the orders list.",
+  "orders.edit.reference.help.reported": "The store’s report number. Changing it here changes it on {record} too.",
+  "orders.edit.reference.help.reportedLoan": "The holder’s report number. Changing it here changes it on {record} too.",
   "orders.edit.reference.help.sale": "The customer’s PO number, or your own. Shown in the orders list.",
   "orders.edit.title": "Edit order",
   "orders.empty.expected": "Expected {days}",

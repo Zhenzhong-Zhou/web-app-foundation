@@ -1960,6 +1960,8 @@
   "orders.edit.fixed.purchase": "供应商和订单类型不能更改，因为所有明细行和收货记录都与这两项关联。请改为复制订单。",
   "orders.edit.fixed.sale": "客户和订单类型不能更改，因为所有明细行和发货记录都与这两项关联。请改为复制订单。",
   "orders.edit.reference.help.purchase": "供应商的采购订单编号，也可以是您自己的编号。会显示在订单列表中。",
+  "orders.edit.reference.help.reported": "对方销售清单编号。在这里修改，{record} 上也会同步修改。",
+  "orders.edit.reference.help.reportedLoan": "对方销售清单编号。在这里修改，{record} 上也会同步修改。",
   "orders.edit.reference.help.sale": "客户的采购订单编号，也可以是您自己的编号。会显示在订单列表中。",
   "orders.edit.title": "编辑订单",
   "orders.empty.expected": "预计{days}",
