@@ -574,8 +574,8 @@ export function LentTab({
 }
 
 /**
- * A quick filter's words: All, the day's two, or a status's own, On
- * consignment's in its own words (words.md).
+ * A quick filter's words: All, the day's two, the goods out now, or a
+ * status's own, On consignment's in its own words (words.md).
  */
 function lentFilterWord(
   value: LentFilter,
@@ -602,6 +602,19 @@ function lentFilterWord(
         : intl.formatMessage({
             id: 'loans.filter.dueSoon',
             defaultMessage: 'Due back within 7 days',
+          });
+    // What the filter keeps, the goods out now, so its count is not read
+    // as the tab's open records (review 50; words ㊲ and ㊳). A record's
+    // status keeps its own word.
+    case 'lent':
+      return kind === 'consignment'
+        ? intl.formatMessage({
+            id: 'loans.filter.withStoreNow',
+            defaultMessage: 'With a store now',
+          })
+        : intl.formatMessage({
+            id: 'loans.filter.outNow',
+            defaultMessage: 'Out now',
           });
     default:
       return lentStatusWord(value, false, kind);

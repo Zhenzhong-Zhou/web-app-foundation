@@ -302,7 +302,9 @@ describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
       screen.getByRole('button', { name: 'Late · 1 record' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Lent · 1 record' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Out now · 1 record' }),
+    );
     await waitFor(() =>
       expect(asked.at(-1)!.searchParams.get('status')).toBe('lent'),
     );
@@ -355,7 +357,7 @@ describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
     expect(asked.at(-1)!.searchParams.get('partnerId')).toBe(partnerId);
     expect(asked.at(-1)!.searchParams.get('status')).toBe('lent');
     expect(
-      screen.getByRole('button', { name: 'Lent · 1 record' }),
+      screen.getByRole('button', { name: 'Out now · 1 record' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(chip);
@@ -563,6 +565,32 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
 
 describe('Lent and borrowed, On consignment (ADR-099, amended, R9)', () => {
   beforeEach(() => setOrganizationTimeZone('America/Vancouver'));
+
+  // Review 50, words ㊲ and ㊳: the quick filter says what it counts,
+  // the goods out now, so its count is not read as the tab's open
+  // records; the record's status keeps its word.
+  it('names the quick filter for goods out With a store now on On consignment, Out now on Lent, the status still On consignment', async () => {
+    answer([CONSIGNED], { ...COUNTS, lent: 2 });
+    const { unmount } = renderAt('/lent-records?tab=consignment');
+    expect(
+      await screen.findByRole('button', {
+        name: 'With a store now · 2 records',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /^On consignment · / }),
+    ).toBeNull();
+    const table = screen.getByRole('table', { name: 'Consignment records' });
+    expect(within(table).getByText('On consignment')).toBeVisible();
+    unmount();
+
+    answer();
+    renderAt('/lent-records');
+    expect(
+      await screen.findByRole('button', { name: /^Out now · / }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Lent · / })).toBeNull();
+  });
 
   // Review 23: the tab's total in its own words.
   it('shows the tab’s total as Value on consignment, at cost, of what is still with the stores', async () => {

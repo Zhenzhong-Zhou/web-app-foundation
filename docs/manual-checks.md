@@ -7687,7 +7687,9 @@ sold, numbered by a series of their own.
   with the stores on every record listed: …". Press Sent on: the
   longest at a store
   first, the address keeping sort=sentOn; again, the latest first. Late
-  and Due within 7 days each count their records. Export downloads
+  and Due within 7 days each count their records; the chip for goods out
+  reads "With a store now · 2 records" (Lent's "Out now · …"), the rows'
+  status still On consignment; in 中文 货在对方处 · 2 张单据, 已交出未取回. Export downloads
   consignment-records.csv. At 390 px each record is a card: its number
   and store, its status, Sent on, Still with them and Next report due.
   A role without stock.move sees no Consign…, and the empty tab says
@@ -11691,3 +11693,6 @@ first.
 - 2026-12-17: ADR-099 amended, Consign…'s Held by tells a reader who may
   not see partners that no store can be chosen, never Our own people
   (review 49): MC-4652 changed.
+- 2026-12-17: ADR-099 amended, the quick filter for goods out reads With
+  a store now on On consignment and Out now on Lent (review 50): MC-4703
+  changed.

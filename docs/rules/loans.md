@@ -998,10 +998,13 @@ kept is in the [README](README.md).
   soonest due first, then those to hand over, by their day, then the
   closed and cancelled, the latest raised first. Each quick filter, Late,
   Due back within 7 days and each status, counts with why, the day
-  raised and the search kept. Partly back is a lent record with
+  raised and the search kept. The one for goods out reads Out now, With
+  a store now on On consignment, so its count is not read as the tab's
+  open records; a record's status keeps its word. Partly back is a lent record with
   something back, worked out, never kept.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "names the quick filter for goods out With a store now on On consignment, Out now on Lent, the status still On consignment"
 - **The list keeps one partner who holds the goods,** a partner's
   page's See all, in its rows, its counts and its export; its chip,
   Held by: and the partner, sits under the filters and its × removes
