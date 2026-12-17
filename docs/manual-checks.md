@@ -7768,8 +7768,10 @@ sold, numbered by a series of their own.
   sold · CSG-… · the store opens on Store's report no.; Sold through is
   today; each line, in the record's order, reads Still with them, an
   empty Sold and its Unit price from the store's list; under them,
-  "Prices come from this store's price list and can be changed. Lots
-  are taken earliest expiry first." and Choose the lots by hand; Next
+  "Prices come from this store's price list and can be changed; an
+  item not on it is left blank. Lots are taken earliest expiry first."
+  and Choose the lots by hand (for a store with no price list, "… has
+  no price list, so type each price. …"); Next
   report due is the record's day; above the buttons, "Saving makes a
   confirmed sale, ships it from {the store}, and makes a draft
   invoice.". Type KNH-0412, already reported for this store: one amber
@@ -11696,3 +11698,6 @@ first.
 - 2026-12-17: ADR-099 amended, the quick filter for goods out reads With
   a store now on On consignment and Out now on Lent (review 50): MC-4703
   changed.
+- 2026-12-17: ADR-099 amended, Report sold says where its prices come
+  from, or that a store with no price list has each price typed (review
+  51): MC-4707 changed.

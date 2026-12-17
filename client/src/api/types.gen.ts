@@ -5080,6 +5080,7 @@ export type ReportSoldSameReports = {
 export type ReportSoldPlan = {
   placeName: string;
   currency: string | null;
+  hasPriceList: boolean;
   lines: Array<ReportSoldPlanLine>;
   sameReports: ReportSoldSameReports | null;
   invoiceMakers: Array<string> | null;

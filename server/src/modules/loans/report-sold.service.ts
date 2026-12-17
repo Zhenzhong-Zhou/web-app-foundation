@@ -253,6 +253,9 @@ export class ReportSoldService {
         organizationId,
         placeName: rows[0]?.place_name ?? '',
         currency: list?.currency ?? rows[0]?.base_currency ?? null,
+        // Whether a list prices the store's sales, so the dialog says
+        // where prices come from, or that each is typed (review 51).
+        hasPriceList: list !== null,
         lines: [...lines.values()],
         sameReports: reportNumber
           ? await sameReports(tx, organizationId, store, reportNumber, timeZone)

@@ -66,6 +66,12 @@ export class ReportSoldPlan {
    * organization's own; null where neither is set.
    */
   currency!: string | null;
+  /**
+   * Whether a price list prices the store's sales, its own or the
+   * organization's default, as New order reads it (review 51): the
+   * dialog says where prices come from, or that each is typed.
+   */
+  hasPriceList!: boolean;
   lines!: ReportSoldPlanLine[];
   /**
    * Null where no report number was asked of, or none was recorded; its

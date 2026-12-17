@@ -33495,6 +33495,9 @@
               "null"
             ]
           },
+          "hasPriceList": {
+            "type": "boolean"
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -33524,6 +33527,7 @@
         "required": [
           "placeName",
           "currency",
+          "hasPriceList",
           "lines",
           "sameReports",
           "invoiceMakers"

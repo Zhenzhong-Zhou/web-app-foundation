@@ -60,6 +60,7 @@ const lot = (
 const PLAN: ReportSoldPlan = {
   placeName: 'Harbour Health',
   currency: 'CAD',
+  hasPriceList: true,
   sameReports: null,
   invoiceMakers: null,
   lines: [
@@ -239,12 +240,33 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(field(dialog, 'Unit price of SLEEP-60CT')).toHaveValue('16.5');
     expect(field(dialog, 'Unit price of STAND-01')).toHaveValue('');
     expect(dialog).toHaveTextContent(
-      'Prices come from this store’s price list and can be changed. Lots are taken earliest expiry first.',
+      'Prices come from this store’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
     );
     expect(dialog).toHaveTextContent(
       'Saving makes a confirmed sale, ships it from Harbour Health, and makes a draft invoice.',
     );
     expect(dialog).not.toHaveTextContent('Your role does not create invoices');
+  });
+
+  // Review 51, words ㊴: a store no list prices types each price.
+  it('says a store with no price list has each price typed', async () => {
+    renderDialog({
+      plan: {
+        ...PLAN,
+        hasPriceList: false,
+        lines: PLAN.lines.map((line) => ({
+          ...line,
+          unitPrice: null,
+          currency: null,
+        })),
+      },
+    });
+    const dialog = await opened();
+
+    expect(dialog).toHaveTextContent(
+      'Harbour Health has no price list, so type each price. Lots are taken earliest expiry first.',
+    );
+    expect(dialog).not.toHaveTextContent(/Prices come from/);
   });
 
   it('refuses each at its field, nothing sent: more than is still with them, saying how many are; a price left empty; Sold through later than today; a next report due already past (the table’s rows 8 and 9)', async () => {

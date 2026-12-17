@@ -265,7 +265,10 @@ kept is in the [README](README.md).
 - **Still with them is what left less what is back, closed and sold,**
   worked out by the server in one place; a sale whose shipment is
   voided counts as none sold. Each line's price is proposed from the
-  store's list, as New order proposes it, and the record's lots at the
+  store's list, as New order proposes it, an item not on it left blank;
+  the read says whether a list prices the store, so the dialog says
+  where prices come from or "{store} has no price list, so type each
+  price.", and the record's lots at the
   store are taken earliest expiry first, or as chosen by hand; a lot
   that has expired is taken all the same, and the answer names it.
   Start tracking lots writes its start lot onto what was sold with no
@@ -273,7 +276,9 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the start lot onto what a store reported sold when an item’s lot tracking starts, so the walk still agrees, and a void after it comes back into the lot (S2a)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes the record’s lots at the store earliest expiry first, an expired one all the same, and says so; lots chosen by hand are taken as chosen (R4, CE4)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "proposes each line’s price from the store’s list, as New order does, in its currency (R4, CQ3a)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "proposes each line’s price from the store’s list, as New order does, in its currency (R4, CQ3a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says whether a price list prices the store’s sales, so the dialog says where prices come from or that each is typed (review 51)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says a store with no price list has each price typed"
 - **Refused at its line, nothing written:** a line sent twice; a line
   with no price, "Give {sku} a price: a sale is priced before it is
   confirmed. Zero is a price."; a price with no currency; lots by hand

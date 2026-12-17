@@ -43,6 +43,7 @@ import { Reference } from '../components/reference';
 import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { api, messageFor, withQuery } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import { fromScaled, sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
@@ -90,6 +91,20 @@ interface Typed {
   sold: string;
   price: string | null;
 }
+
+/** Where Report sold's prices come from, by the record's kind (㊵). */
+const FROM_PRICE_LIST = defineMessages<LentRecordKind>({
+  consignment: {
+    id: 'loans.reportSold.fromPriceList',
+    defaultMessage:
+      'Prices come from this store’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
+  },
+  loan: {
+    id: 'loans.reportSold.fromPriceListLoan',
+    defaultMessage:
+      'Prices come from {store}’s price list and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
+  },
+});
 
 /** The message after saving, as the invoice came out (CE11). */
 const DONE = defineMessages<'drafted' | 'ask' | 'none'>({
@@ -467,7 +482,6 @@ export function ReportSoldDialog({
     });
   }
 
-  const anyProposed = rows.some((row) => row.line.unitPrice !== null);
   const byHandOffered = rows.some((row) =>
     row.line.lots.some((lot) => lot.lotId),
   );
@@ -665,14 +679,21 @@ export function ReportSoldDialog({
                   <ExpiredLine key={lotKey(row.line.lineId, lot)} lot={lot} />
                 ))}
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {intl.formatMessage(
-                    {
-                      id: 'loans.reportSold.proposed',
-                      defaultMessage:
-                        '{listed, select, yes {Prices come from this store’s price list and can be changed. } other {}}Lots are taken earliest expiry first.',
-                    },
-                    { listed: anyProposed ? 'yes' : 'no' },
-                  )}
+                  {/* Where prices come from, or that each is typed,
+                      by whether a list prices the store (review 51;
+                      words ㊴ and ㊵). */}
+                  {plan.hasPriceList
+                    ? intl.formatMessage(FROM_PRICE_LIST[record.kind], {
+                        store: record.partnerName,
+                      })
+                    : intl.formatMessage(
+                        {
+                          id: 'loans.reportSold.noPriceList',
+                          defaultMessage:
+                            '{store} has no price list, so type each price. Lots are taken earliest expiry first.',
+                        },
+                        { store: record.partnerName },
+                      )}
                 </Typography>
                 {byHandOffered && (
                   <Button variant="outlined" onClick={chooseByHand}>
