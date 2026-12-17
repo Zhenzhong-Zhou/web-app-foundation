@@ -2,7 +2,11 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { type SQL, sql } from 'drizzle-orm';
 
 import type { Transaction } from '../../database/database.module';
-import { type LentRecordStatus, stockMovements } from '../../database/schema';
+import {
+  type LentRecordKind,
+  type LentRecordStatus,
+  stockMovements,
+} from '../../database/schema';
 import { t } from '../../i18n/translate';
 import { setStatus } from './record-piles';
 
@@ -27,6 +31,55 @@ import { setStatus } from './record-piles';
  *   (`ReturnsService`), and `recordLots` counts what came back there as
  *   sold no more.
  */
+
+/**
+ * Refused for the shipment of a sale reported from a record (ADR-099,
+ * amended, CS30a): Edit shipment details and the packing slip, its read
+ * and its PDF, since nothing was sent, the goods being at the store, or
+ * with the partner holding a loan. Void shipment, Take a return and the
+ * draft invoice are as for any shipment.
+ */
+export async function assertSent(
+  tx: Transaction,
+  organizationId: string,
+  shipmentId: string,
+): Promise<void> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{ kind: LentRecordKind }>(sql`
+    select r.kind
+    from lent_record_sales s
+    join lent_records r
+      on r.id = s.lent_record_id
+      and r.organization_id = ${org}
+    where s.organization_id = ${org}
+      and s.shipment_id = ${shipmentId}::uuid
+  `);
+  const reported = rows[0];
+  if (reported) {
+    throw new ConflictException(
+      t(
+        {
+          id: 'orders.shipment.nothingSent',
+          defaultMessage:
+            'This sale was reported from {kind, select, loan {a lent record} other {a consignment record}}. Nothing was sent, so it has no carrier, tracking number or packing slip.',
+        },
+        { kind: reported.kind },
+      ),
+    );
+  }
+}
+
+/**
+ * Whether a shipment was a reported sale's (CS30a), for a read's select:
+ * by the shipment's id, an outer column or a parameter.
+ */
+export function isReportedSale(organizationId: string, shipmentId: SQL): SQL {
+  return sql`exists (
+    select 1 from lent_record_sales s
+    where s.organization_id = ${organizationId}::uuid
+      and s.shipment_id = ${shipmentId}
+  )`;
+}
 
 /**
  * The record a shipment's sale was reported from, locked: a consignment

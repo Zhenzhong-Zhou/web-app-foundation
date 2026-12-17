@@ -2196,6 +2196,7 @@
   "orders.shipments.pickedBy": "拣货人 {name}",
   "orders.shipments.shippedBy": "发货人 {name}",
   "orders.shipments.shippedFrom": "已发货：{lines, plural, other {# 行}}，来自 {shelves, plural, other {# 个货架}}。",
+  "orders.shipments.soldAtStore": "{date} · 在对方处售出，没有发货",
   "orders.shipments.title": "发货记录",
   "orders.shipments.void": "作废",
   "orders.shipments.voided": "已作废",

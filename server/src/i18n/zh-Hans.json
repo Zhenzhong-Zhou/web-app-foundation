@@ -1194,6 +1194,7 @@
   "orders.ship.checkedBySamePerson": "复核人必须和拣货人是不同的人。请填写复核这批货的人的名字。",
   "orders.ship.pickedByNeeded": "请填写是谁拣的货，与拣货单上的签名一致。",
   "orders.shipNeedsLocations": "发货还需要“存放地点”权限，因为“发货地点”会列出放有这些货物的存放地点。{refusal}",
+  "orders.shipment.nothingSent": "这笔销售来自{kind, select, loan {借出单} other {寄售单}}的售出登记，没有实际发货，所以没有承运商、运单号和装箱单。",
   "orders.shipmentVoided": "此次发货已作废",
   "orders.shipmentVoidedDetails": "此次发货已作废，其信息保持原样。请在仍然有效的发货记录上填写承运商和运单号。",
   "orders.skuLotCodeShipment": "此次发货中 {sku} 的批次 {code} 已退回——货物确已发出，因此不能作废此次发货",

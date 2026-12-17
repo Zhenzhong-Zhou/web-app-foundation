@@ -3650,6 +3650,7 @@ export type Shipment = {
   pickedBy: string | null;
   checkedBy: string | null;
   pickList: ShipmentPickList | null;
+  reportedSale: boolean;
   items: Array<ShippedItem>;
 };
 

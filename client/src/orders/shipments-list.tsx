@@ -70,7 +70,9 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * A shipment that stands takes its carrier and tracking number after Ship,
  * by Edit shipment details, for whoever may ship (ADR-097, S15a): a
  * number often comes once the goods are packed. A voided one keeps them as
- * they were.
+ * they were. A sale reported from a record was never sent: its card reads
+ * "Sold at the store, nothing sent" where the carrier would stand, with no
+ * Edit shipment details and no packing slip (ADR-099, amended, CS30a).
  *
  * A shipment that followed a pick list says who shipped it and "As Print
  * 1" or "Differs from Print 1", a link to the stored list's PDF in a new
@@ -273,15 +275,28 @@ export function ShipmentsList({
                 }}
                 sx={{ flexGrow: 1 }}
               >
-                {[
-                  // The organization's day, as its packing slip prints it
-                  // (ADR-072), not the day it already is where the reader is.
-                  formatDay(organizationDayOf(shipment.createdAt)),
-                  shipment.carrier,
-                  shipment.trackingNumber,
-                ]
-                  .filter(Boolean)
-                  .join(SEPARATOR)}
+                {shipment.reportedSale
+                  ? // A store's report: nothing was sent (CS30a).
+                    intl.formatMessage(
+                      {
+                        id: 'orders.shipments.soldAtStore',
+                        defaultMessage:
+                          '{date} · Sold at the store, nothing sent',
+                      },
+                      {
+                        date: formatDay(organizationDayOf(shipment.createdAt)),
+                      },
+                    )
+                  : [
+                      // The organization's day, as its packing slip prints
+                      // it (ADR-072), not the day it already is where the
+                      // reader is.
+                      formatDay(organizationDayOf(shipment.createdAt)),
+                      shipment.carrier,
+                      shipment.trackingNumber,
+                    ]
+                      .filter(Boolean)
+                      .join(SEPARATOR)}
               </Typography>
 
               {/* Beside the heading, not inside it: a chip is a div, and a
@@ -296,7 +311,7 @@ export function ShipmentsList({
                 />
               )}
 
-              {canEditDetails && !voided && (
+              {canEditDetails && !voided && !shipment.reportedSale && (
                 <Button
                   variant="text"
                   size="small"
@@ -367,24 +382,29 @@ export function ShipmentsList({
 
               {/* The slip as a PDF (ADR-071), opened in a new tab to print:
                   printing is a detour from the order, not a step away from
-                  it. Download PDF saves the same file. */}
-              <Link
-                href={slip.print}
-                target="_blank"
-                rel="noopener"
-                variant="body2"
-              >
-                {intl.formatMessage({
-                  id: 'orders.shipments.packingSlip',
-                  defaultMessage: 'Packing slip',
-                })}
-              </Link>
-              <Link href={slip.download} variant="body2">
-                {intl.formatMessage({
-                  id: 'documents.downloadPdf',
-                  defaultMessage: 'Download PDF',
-                })}
-              </Link>
+                  it. Download PDF saves the same file. A reported sale's
+                  shipment has none: nothing was sent (CS30a). */}
+              {!shipment.reportedSale && (
+                <>
+                  <Link
+                    href={slip.print}
+                    target="_blank"
+                    rel="noopener"
+                    variant="body2"
+                  >
+                    {intl.formatMessage({
+                      id: 'orders.shipments.packingSlip',
+                      defaultMessage: 'Packing slip',
+                    })}
+                  </Link>
+                  <Link href={slip.download} variant="body2">
+                    {intl.formatMessage({
+                      id: 'documents.downloadPdf',
+                      defaultMessage: 'Download PDF',
+                    })}
+                  </Link>
+                </>
+              )}
             </Stack>
 
             {shipment.pickList && (

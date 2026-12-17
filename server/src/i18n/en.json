@@ -1194,6 +1194,7 @@
   "orders.ship.checkedBySamePerson": "Checked by must be a different person from Picked by. Enter the name of whoever checked it.",
   "orders.ship.pickedByNeeded": "Enter who picked this shipment, as signed on the list.",
   "orders.shipNeedsLocations": "Shipping needs Locations as well, since Ship from lists the places that hold the goods. {refusal}",
+  "orders.shipment.nothingSent": "This sale was reported from {kind, select, loan {a lent record} other {a consignment record}}. Nothing was sent, so it has no carrier, tracking number or packing slip.",
   "orders.shipmentVoided": "That shipment has already been voided",
   "orders.shipmentVoidedDetails": "That shipment has been voided, so its details stay as they were. Give the carrier and tracking number on a shipment that stands.",
   "orders.skuLotCodeShipment": "{sku} lot {code} from this shipment has already been returned — it did leave, so the shipment cannot be voided",

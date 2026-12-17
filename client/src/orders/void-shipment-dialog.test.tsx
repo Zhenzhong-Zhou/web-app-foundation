@@ -21,6 +21,7 @@ const SHIPMENT: Shipment = {
   pickedBy: null,
   checkedBy: null,
   pickList: null,
+  reportedSale: false,
   items: [],
 };
 

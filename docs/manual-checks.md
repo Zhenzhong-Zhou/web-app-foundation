@@ -7996,6 +7996,15 @@ sold, numbered by a series of their own.
   that is with the store sold: no day is asked, and the record closes.
   In 中文: "{day} 已过。请选择下一次对账日。"; in Français: « Le {day}
   est passé. Choisissez la date du prochain relevé. »
+- **MC-4729** *(ADR-099 amended, CS30a)* A reported sale's shipment. As
+  the demo Owner, open a sale a report made on CSG-000001 (Sales
+  reported) and its Shipments tab: the card reads "{date} · Sold at the
+  store, nothing sent", with no Edit shipment details, no Packing slip
+  and no Download PDF; its draft invoice's link and Void, once the draft
+  is deleted, are as on any shipment. A voided one reads the same,
+  struck through. Open any ordinary sale's shipment: its carrier, Edit
+  shipment details and Packing slip are as before. In 中文: "{date} · 在对方处售出，没有发货"; in Français:
+  « {date} · Vendu chez le magasin, rien n’a été expédié ».
 
 ## Regressions
 
@@ -11523,3 +11532,5 @@ first.
   added.
 - 2026-12-16: ADR-099 amended, Report sold on a record whose day has
   passed asks for the next report's day (CS31a): MC-4728 added.
+- 2026-12-16: ADR-099 amended, a reported sale's shipment has no
+  carrier, tracking number or packing slip (CS30a): MC-4729 added.

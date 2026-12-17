@@ -153,6 +153,13 @@ export class Shipment {
    * (S13a); null otherwise, and for a shipment that followed none.
    */
   pickList!: ShipmentPickList | null;
+  /**
+   * The shipment of a sale reported from a consignment record or a loan
+   * (ADR-099, amended, CS30a): nothing was sent, the goods being at the
+   * store, so it has no carrier, tracking number or packing slip, and Edit
+   * shipment details and the slip are refused.
+   */
+  reportedSale!: boolean;
   items!: ShippedItem[];
 }
 

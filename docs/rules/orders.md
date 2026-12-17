@@ -820,6 +820,21 @@ follows is what the order itself allows.
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)"
+- **A sale reported from a record was never sent,** so its shipment has
+  no carrier, tracking number or packing slip: Edit shipment details and
+  the packing slip, its read and its PDF, are refused, "This sale was
+  reported from a consignment record. Nothing was sent, so it has no
+  carrier, tracking number or packing slip.", a lent record's naming the
+  lent record. The shipment's read says it is one, and its card reads
+  "Sold at the store, nothing sent" where the carrier would stand,
+  voided or not. Void shipment, Take a return and the draft invoice are
+  as for any shipment; an ordinary shipment is unchanged.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Edit shipment details and the packing slip, its read and its PDF, for a reported sale’s shipment, saying nothing was sent, voided too; its read says it is one; an ordinary sale’s shipment is unchanged (CS30a)" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "reads a reported sale’s shipment as sold at the store, nothing sent, with no carrier, no Edit shipment details and no packing slip" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "reads a voided reported sale’s shipment the same, struck through" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "keeps an ordinary shipment’s carrier, Edit shipment details and packing slip" ·
+  MC-4729
 - **A reported sale's void also cancels the sale,** in the same save and
   by the order's own rule, since the store's report is undone: nothing
   on it waits to ship, it holds no stock, and its number stays used.

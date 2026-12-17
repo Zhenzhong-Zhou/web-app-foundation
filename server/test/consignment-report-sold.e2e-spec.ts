@@ -945,6 +945,83 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(await apart(w)).toEqual([]);
   });
 
+  it('refuses Edit shipment details and the packing slip, its read and its PDF, for a reported sale’s shipment, saying nothing was sent, voided too; its read says it is one; an ordinary sale’s shipment is unchanged (CS30a)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const sale = await reported(w, record, '2');
+    const nothingSent = said('en', 'orders.shipment.nothingSent', {
+      kind: 'consignment',
+    });
+    const at = `/v1/orders/${sale.orderId}/shipments`;
+    const refusedEach = async () => {
+      for (const refused of [
+        await w.org.agent
+          .patch(`${at}/${sale.shipmentId}`)
+          .send({ carrier: 'Canada Post', trackingNumber: 'CP-1' })
+          .expect(409),
+        await w.org.agent.get(`${at}/${sale.shipmentId}`).expect(409),
+        await w.org.agent.get(`${at}/${sale.shipmentId}/pdf`).expect(409),
+      ]) {
+        expect(message(refused)).toBe(nothingSent);
+      }
+    };
+    await refusedEach();
+    const read = async (orderId: string) =>
+      body<{ id: string; carrier: string | null; reportedSale: boolean }[]>(
+        await w.org.agent.get(`/v1/orders/${orderId}/shipments`).expect(200),
+      );
+    expect(await read(sale.orderId)).toMatchObject([
+      { id: sale.shipmentId, carrier: null, reportedSale: true },
+    ]);
+
+    // Voided, it reads the same.
+    await undo(w, sale);
+    await refusedEach();
+    expect((await read(sale.orderId))[0].reportedSale).toBe(true);
+
+    // A sale shipped from Main: its details and its slip as before.
+    const order = body<{ order: { id: string; lines: { id: string }[] } }>(
+      await w.org.agent
+        .post('/v1/orders')
+        .send({
+          partnerId: w.acme,
+          direction: 'sale',
+          lines: [
+            {
+              variantId: w.soap,
+              quantityOrdered: '2',
+              unitPrice: '10',
+              currency: 'CAD',
+            },
+          ],
+        })
+        .expect(201),
+    ).order;
+    await w.org.agent
+      .patch(`/v1/orders/${order.id}`)
+      .send({ status: 'confirmed' })
+      .expect(204);
+    const shipped = body<{ shipment: { id: string } }>(
+      await w.org.agent
+        .post(`/v1/orders/${order.id}/shipments`)
+        .send({
+          fromLocationId: w.main,
+          lines: [{ lineId: order.lines[0].id, quantity: '2' }],
+        })
+        .expect(201),
+    ).shipment;
+    const ordinary = `/v1/orders/${order.id}/shipments/${shipped.id}`;
+    await w.org.agent
+      .patch(ordinary)
+      .send({ carrier: 'Canada Post', trackingNumber: 'CP-2' })
+      .expect(200);
+    await w.org.agent.get(ordinary).expect(200);
+    await w.org.agent.get(`${ordinary}/pdf`).expect(200);
+    expect(await read(order.id)).toMatchObject([
+      { id: shipped.id, carrier: 'Canada Post', reportedSale: false },
+    ]);
+  });
+
   it('refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);

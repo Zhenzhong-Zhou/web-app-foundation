@@ -1194,6 +1194,7 @@
   "orders.ship.checkedBySamePerson": "« Vérifié par » doit nommer une autre personne que « Prélevé par ». Indiquez le nom de la personne qui l’a vérifiée.",
   "orders.ship.pickedByNeeded": "Indiquez qui a prélevé cette expédition, comme signé sur la liste.",
   "orders.shipNeedsLocations": "L’expédition nécessite aussi les Emplacements, puisque « Expédier depuis » liste les emplacements qui ont la marchandise. {refusal}",
+  "orders.shipment.nothingSent": "Cette vente a été déclarée sur {kind, select, loan {un bon de prêt} other {un bon de consignation}}. Rien n’a été expédié : elle n’a ni transporteur, ni numéro de suivi, ni bordereau d’expédition.",
   "orders.shipmentVoided": "Cette expédition a déjà été annulée",
   "orders.shipmentVoidedDetails": "Cette expédition a été annulée, donc ses détails restent tels qu’ils étaient. Indiquez le transporteur et le numéro de suivi sur une expédition en vigueur.",
   "orders.skuLotCodeShipment": "Le lot {code} de {sku} de cette expédition a déjà été retourné — il est bien parti; l’expédition ne peut donc pas être annulée",

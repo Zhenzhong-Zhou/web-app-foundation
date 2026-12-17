@@ -34,6 +34,7 @@ function shipment(
     shippedByName: 'Dana Lee',
     ...names,
     pickList,
+    reportedSale: false,
     items: [],
   };
 }
@@ -61,6 +62,7 @@ function renderList(
     reportedFrom: OrderReportedFrom;
   } | null = null,
   canVoid = false,
+  canEditDetails = false,
 ) {
   render(
     <MemoryRouter>
@@ -70,7 +72,7 @@ function renderList(
           arrived={arrived}
           refreshKey={0}
           canVoid={canVoid}
-          canEditDetails={false}
+          canEditDetails={canEditDetails}
           orderClosed={false}
           reportedFrom={reported?.reportedFrom}
           storeName={reported?.storeName}
@@ -318,5 +320,68 @@ describe('ShipmentsList', () => {
         /The goods go back to Kerrisdale Natural Health on CSG-000003, and this sale is cancelled\./,
       ),
     ).toBeInTheDocument();
+  });
+
+  // ADR-099, amended, CS30a: nothing was sent for a sale a report made.
+  it('reads a reported sale’s shipment as sold at the store, nothing sent, with no carrier, no Edit shipment details and no packing slip', async () => {
+    const reported = {
+      ...shipment('shipment-1', null),
+      carrier: 'Canada Post',
+      reportedSale: true,
+    };
+    serve([reported]);
+    renderList(null, null, false, true);
+
+    const heading = await screen.findByRole('heading', { level: 3 });
+    expect(heading).toHaveTextContent(
+      /^\w{3} \d+, 2026 · Sold at the store, nothing sent$/,
+    );
+    const reportedCard = await card();
+    expect(
+      within(reportedCard).queryByRole('button', {
+        name: 'Edit shipment details',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(reportedCard).queryByRole('link', { name: 'Packing slip' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(reportedCard).queryByRole('link', { name: 'Download PDF' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reads a voided reported sale’s shipment the same, struck through', async () => {
+    serve([
+      {
+        ...shipment('shipment-1', null),
+        reportedSale: true,
+        voidedAt: '2026-12-04T18:00:00.000Z',
+        voidReason: 'Counted twice',
+      },
+    ]);
+    renderList(null, null, false, true);
+
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent(
+      'Sold at the store, nothing sent',
+    );
+    expect(
+      within(await card()).queryByRole('link', { name: 'Packing slip' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps an ordinary shipment’s carrier, Edit shipment details and packing slip', async () => {
+    serve([{ ...shipment('shipment-1', null), carrier: 'Canada Post' }]);
+    renderList(null, null, false, true);
+
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent(
+      /^\w{3} \d+, 2026 · Canada Post$/,
+    );
+    const ordinary = await card();
+    expect(
+      within(ordinary).getByRole('button', { name: 'Edit shipment details' }),
+    ).toBeVisible();
+    expect(
+      within(ordinary).getByRole('link', { name: 'Packing slip' }),
+    ).toBeVisible();
   });
 });

@@ -11,6 +11,7 @@ import { sellerOf, siteOf } from '../../core/documents/parties';
 import { pickLists, shipments, users } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { assertSent, isReportedSale } from '../loans/reported-sales';
 import { siteAbove } from '../locations/sites';
 import { codeThen } from '../stock/former-codes';
 import { type PlaceSeen, placesSeen } from '../stock/place-paths';
@@ -75,6 +76,11 @@ export class ShipmentsService {
           checkedBy: shipments.checkedBy,
           pickListId: shipments.pickListId,
           differsReason: shipments.differsReason,
+          // A reported sale's: nothing was sent (CS30a).
+          reportedSale: sql<boolean>`${isReportedSale(
+            organizationId,
+            sql`${shipments.id}`,
+          )}`,
         })
         .from(shipments)
         .innerJoin(users, eq(users.id, shipments.createdBy))
@@ -419,6 +425,8 @@ export class ShipmentsService {
             defaultMessage: 'No such shipment on this order',
           }),
         );
+      // A reported sale's has no slip: nothing was sent (CS30a).
+      await assertSent(tx, organizationId, shipmentId);
 
       // Where the goods left, as a customer reads it: the site that holds
       // the place, at its address, or the registered one while it has none
@@ -529,6 +537,9 @@ export class ShipmentsService {
           }),
         );
       }
+
+      // A reported sale's has no carrier: nothing was sent (CS30a).
+      await assertSent(tx, organizationId, shipmentId);
 
       if (shipment.voidedAt) {
         throw new ConflictException(
