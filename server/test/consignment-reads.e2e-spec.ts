@@ -1,11 +1,15 @@
 import type { INestApplication } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
-import { lentRecords } from '../src/database/schema';
+import {
+  lentRecords,
+  orderLines,
+  valuationPools,
+} from '../src/database/schema';
 import { fillOrganization } from '../src/modules/stock/code-facts-upkeep';
 import {
   expectFactsKept,
@@ -56,6 +60,7 @@ interface Page {
   entries: Summary[];
   nextCursor: string | null;
   counts: Record<string, number> | null;
+  valueLent?: { amount: string } | null;
 }
 
 interface Lot {
@@ -78,6 +83,7 @@ interface Read {
     lots: Lot[];
   }[];
   minDaysLeft: number | null;
+  valueLent?: { amount: string } | null;
   sales: {
     orderId: string;
     orderNumber: string;
@@ -928,6 +934,175 @@ describe('Consignment records: the reads (e2e)', () => {
       sold.balances.find((place) => place.locationId === atStore.locationId)
         ?.quantity,
     ).toBe('3.0000');
+  });
+
+  it('gives every record the figures its own page gives, a return to the store among them: the list, its export, the value on consignment, Stock’s pile line and a lot’s trace (CE6; review 1)', async () => {
+    const w = await world();
+    // Sold, then part of the sale returned to the store on the record
+    // (CE6), each line: SOAP without lots, BOTTLE in lot SOON.
+    const returned = await handedOver(w, [
+      { variantId: w.soap, quantity: '8' },
+      { variantId: w.bottle, quantity: '4' },
+    ]);
+    const sale = body<{ reportedSale: Reported }>(
+      await w.org.agent
+        .post(`/v1/lent-records/${returned.id}/report-sold`)
+        .send({
+          soldThrough: w.today,
+          lines: returned.lines.map((line) => ({
+            lineId: line.id,
+            quantity: line.sku === 'SOAP' ? '6' : '3',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          })),
+        })
+        .expect(201),
+    ).reportedSale;
+    const saleLines = await db
+      .select({ id: orderLines.id, variantId: orderLines.variantId })
+      .from(orderLines)
+      .where(eq(orderLines.orderId, sale.orderId));
+    const soon = returned.lines.find((line) => line.sku === 'BOTTLE')!.lots[0]
+      .lotId!;
+    await w.org.agent
+      .post(`/v1/orders/${sale.orderId}/returns`)
+      .send({
+        reason: 'Customer changed their mind',
+        lentRecordId: returned.id,
+        lines: saleLines.map((line) =>
+          line.variantId === w.soap
+            ? { lineId: line.id, quantity: '2' }
+            : { lineId: line.id, lots: [{ lotId: soon, quantity: '1' }] },
+        ),
+      })
+      .expect(201);
+    const plain = await handedOver(w, [{ variantId: w.soap, quantity: '3' }]);
+    const loan = await handedOver(
+      w,
+      [{ variantId: w.bottle, quantity: '1' }],
+      'loan',
+    );
+
+    const sum = (values: string[]) =>
+      values.reduce((total, value) => total + Number(value), 0);
+    const csvOf = async (kind: string) => {
+      const [head, ...rows] = (
+        await w.org.agent
+          .get(`/v1/lent-records/export?kind=${kind}`)
+          .expect(200)
+      ).text
+        .trim()
+        .split(/\r?\n/)
+        .map((line) => line.split(','));
+      return rows.map((row) =>
+        Object.fromEntries(head.map((name, at) => [name, row[at]])),
+      );
+    };
+    // A lot's value as the books hold it, its pool's unit cost.
+    const unitCost = async (variantId: string, lotId: string | null) => {
+      const [pool] = await db
+        .select({
+          quantity: valuationPools.quantity,
+          value: valuationPools.value,
+        })
+        .from(valuationPools)
+        .where(
+          and(
+            eq(valuationPools.organizationId, w.org.organizationId),
+            eq(valuationPools.variantId, variantId),
+            lotId === null
+              ? sql`${valuationPools.lotId} is null`
+              : eq(valuationPools.lotId, lotId),
+          ),
+        );
+      return Number(pool.value) / Number(pool.quantity);
+    };
+    const variantOf = { SOAP: w.soap, BOTTLE: w.bottle } as Record<
+      string,
+      string
+    >;
+    type Pile = {
+      lots: {
+        lotId: string | null;
+        lentOn: { number: string; quantity: string }[];
+      }[];
+    };
+    const pilesOn = async (variantId: string, number: string) =>
+      body<{ places: Pile[] }>(
+        await w.org.agent
+          .get(`/v1/stock/by-code/${variantId}/places`)
+          .expect(200),
+      ).places.flatMap((place) =>
+        place.lots.flatMap((lot) =>
+          lot.lentOn
+            .filter((on) => on.number === number)
+            .map((on) => [lot.lotId, on.quantity]),
+        ),
+      );
+    const traced = body<{
+      balances: { lentOn: { number: string; quantity: string }[] }[];
+    }>(await w.org.agent.get(`/v1/stock/lots/${soon}/trace`).expect(200));
+
+    let consignmentValue = 0;
+    for (const record of [returned, plain, loan]) {
+      const page = await read(w, record.id);
+      const sold = sum(page.lines.map((line) => line.sold));
+      const still = sum(page.lines.map((line) => line.stillWithThem));
+
+      const entry = (await list(w, `?kind=${record.kind}`)).entries.find(
+        (one) => one.number === record.number,
+      )!;
+      expect([
+        sum(entry.quantities.map((each) => each.sold)),
+        sum(entry.quantities.map((each) => each.stillWithThem)),
+      ]).toEqual([sold, still]);
+
+      const rows = (await csvOf(record.kind)).filter(
+        (row) => row.Number === record.number,
+      );
+      expect([
+        sum(rows.map((row) => row.Sold ?? '0')),
+        sum(rows.map((row) => row['Still with them'])),
+      ]).toEqual([sold, still]);
+
+      let value = 0;
+      for (const line of page.lines) {
+        for (const lot of line.lots) {
+          value +=
+            Number(lot.stillWithThem) *
+            (await unitCost(variantOf[line.sku], lot.lotId));
+          // Stock's pile line at the store, by code: this record's part.
+          const piles = await pilesOn(variantOf[line.sku], record.number);
+          expect(
+            sum(
+              piles
+                .filter(([lotId]) => lotId === lot.lotId)
+                .map(([, quantity]) => quantity as string),
+            ),
+          ).toBe(Number(lot.stillWithThem));
+          if (lot.lotId === soon) {
+            expect(
+              sum(
+                traced.balances
+                  .flatMap((place) => place.lentOn)
+                  .filter((on) => on.number === record.number)
+                  .map((on) => on.quantity),
+              ),
+            ).toBe(Number(lot.stillWithThem));
+          }
+        }
+      }
+      expect(page.valueLent?.amount).toBe(value.toFixed(2));
+      if (record.kind === 'consignment') consignmentValue += value;
+    }
+    expect((await list(w, '?kind=consignment')).valueLent?.amount).toBe(
+      consignmentValue.toFixed(2),
+    );
+    // The returned record: 2 of 6 SOAP and 1 of 3 BOTTLE back with the
+    // store, so 4 and 2 with it.
+    expect(
+      (await read(w, returned.id)).lines.map((line) => line.stillWithThem),
+    ).toEqual(['4.0000', '2.0000']);
   });
 
   it('says a record’s kind in Recently opened, a consignment record’s and a loan’s; other kinds none (R11)', async () => {

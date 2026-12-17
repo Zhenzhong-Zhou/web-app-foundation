@@ -31,6 +31,8 @@ export function recordLots(
   variants?: SQL,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
+  // A caller reading many records passes its outer row, `r.id`: so no
+  // arm names a table `r`, or the filter binds to it instead (review 1).
   const one = sql`${
     lentRecordId ? sql`and l.lent_record_id = ${lentRecordId}::uuid` : sql``
   } ${variants ? sql`and l.variant_id in ${variants}` : sql``}`;
@@ -129,17 +131,17 @@ export function recordLots(
       join lent_record_lines l
         on l.lent_record_id = s.lent_record_id
         and l.organization_id = ${org}
-      join order_returns r
-        on r.order_id = s.order_id
-        and r.organization_id = ${org}
-      join locations p
-        on p.id = r.to_location_id
-        and p.organization_id = ${org}
-        and p.holder is not null
+      join order_returns ret
+        on ret.order_id = s.order_id
+        and ret.organization_id = ${org}
+      join locations rp
+        on rp.id = ret.to_location_id
+        and rp.organization_id = ${org}
+        and rp.holder is not null
       join stock_movements sm
         on sm.organization_id = ${org}
         and sm.reference_type = 'order_return'
-        and sm.reference_id = r.id
+        and sm.reference_id = ret.id
         and sm.reason = 'return'
         and sm.variant_id = l.variant_id
       where s.organization_id = ${org}
