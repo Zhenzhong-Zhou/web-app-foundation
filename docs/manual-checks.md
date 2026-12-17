@@ -7984,7 +7984,8 @@ sold, numbered by a series of their own.
 - **MC-4726** *(ADR-099 amended, CS28a)* A record's Movements, whole. As
   the demo Owner, open CSG-000001, report 1 of a line sold, and take a
   return of it back with the store (MC-4722). Open Movements from the
-  record's page: beside the hand-over's rows, Moved: on consignment,
+  record's page, by "All movements of CSG-000001" under its items, which
+  a role that may not see stock is not offered: beside the hand-over's rows, Moved: on consignment,
   each reported sale's rows Shipped out of Kerrisdale Natural Health
   with its sale and the record, a voided report's rows back, and the
   return's row into Kerrisdale Natural Health; no row of CSG-000003,
@@ -11618,3 +11619,6 @@ first.
 - 2026-12-17: ADR-099 amended, History's day moved at a report links its
   sale only for a reader who may view orders (review 9): MC-4707
   changed.
+- 2026-12-17: ADR-099 amended, a record's page links All movements of
+  its number, as an order's page does, and Help's Movements guide says
+  so (review 14): MC-4726 changed.

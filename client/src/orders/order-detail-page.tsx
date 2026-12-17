@@ -27,6 +27,7 @@ import { PageHeader } from '../components/page-header';
 import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
 import { LoadFailure } from '../errors/load-failure';
+import { AllMovementsOf } from '../inventory/all-movements-of';
 import { api, messageFor } from '../lib/api';
 import type { OrderStatus } from '../lib/api-names';
 import { isZero } from '../lib/decimal';
@@ -51,7 +52,7 @@ import { EditOrderDialog } from './edit-order-dialog';
 import { EditOrderLineDialog } from './edit-order-line-dialog';
 import { OrderDocuments } from './order-documents';
 import { OrderLinesSection } from './order-lines-section';
-import { AllMovementsOf, OrderReceipts } from './order-receipts';
+import { OrderReceipts } from './order-receipts';
 import { OrderStatusActions } from './order-status-actions';
 import { OrderSummary } from './order-summary';
 import { PickingNote, PrintedPickList } from './pick-list';
@@ -905,7 +906,7 @@ export function OrderDetailPage() {
                       {/* Its shipments, voids and returns on Movements
                           (ADR-093, R25). */}
                       <AllMovementsOf
-                        orderId={order.id}
+                        of={{ orderId: order.id }}
                         number={order.number}
                       />
                     </Stack>

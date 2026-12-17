@@ -385,6 +385,23 @@ describe('LentRecordPage', () => {
     ).toHaveAttribute('href', '/orders/order-31');
   });
 
+  // Review 14: a record's moves on Movements, as an order's page links
+  // its own, for a reader who may see stock; Movements takes the record.
+  it('links All movements of the record to Movements filtered to it, for a reader who may see stock', async () => {
+    const { unmount } = renderPage(CONSIGNED, ['stock.view']);
+
+    expect(
+      await screen.findByRole('link', { name: 'All movements of CSG-000003' }),
+    ).toHaveAttribute('href', '/movements?lentRecordId=lr-12');
+    unmount();
+
+    renderPage(CONSIGNED, ['orders.view']);
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(
+      screen.queryByRole('link', { name: /All movements of/ }),
+    ).not.toBeInTheDocument();
+  });
+
   // Review 9: Warehouse may not view orders, so the sale is named, as
   // Sales reported names it, never a link to a refusal.
   it('names a day moved at a report’s sale without a link for a reader who may not view orders', async () => {

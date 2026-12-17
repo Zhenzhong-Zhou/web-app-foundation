@@ -45,6 +45,7 @@ import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
 import { TableOrCards } from '../components/table-or-cards';
 import { LoadFailure } from '../errors/load-failure';
+import { AllMovementsOf } from '../inventory/all-movements-of';
 import { invoiceStatus } from '../invoices/invoice-status';
 import { NAV_LABELS } from '../layout/navigation';
 import { isZero } from '../lib/decimal';
@@ -476,6 +477,8 @@ export function LentRecordPage() {
       />
 
       <Lines record={record} />
+      {/* Its moves on Movements, as an order's page has (review 14). */}
+      <AllMovementsOf of={{ lentRecordId: record.id }} number={record.number} />
 
       <SalesReported record={record} />
 

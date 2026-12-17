@@ -28,7 +28,7 @@ Movements opens already narrowed from other screens, and **Back** returns to whe
 - On [Inventory](/inventory), an item’s **Actions** › **Movements** opens that code, a place’s **Movements** that code at that place, and a lot’s **Actions** › **Movements** that lot over its whole life, with no dates, as **All movements of this lot** on its trace does.
 - A place’s name opens everything that moved there, every item’s: on [Inventory](/inventory) under an item opened, under **By place and lot** on an item’s page, under **Where it is now** on a lot’s trace, and on [Locations](/locations) for a place that holds stock.
 - On an item’s page, each code under **Where it stands** has its **Latest movements**, the five newest, ending with **All movements of** the code, which opens on this month, its opening balance, In, Out and closing balance above the list.
-- A purchase’s **Receipts** and a sale’s **Shipments** end with **All movements of** the order’s number.
+- A purchase’s **Receipts** and a sale’s **Shipments** end with **All movements of** the order’s number, and a lent or consignment record’s items with **All movements of** the record’s number: its hand-over, take-backs and closes, each sale reported from it, that sale’s void and a return on it back to the holder.
 
 Every filter that is set shows as a chip above the list, on a phone too: the item, marked “(discontinued)” when it is no longer used, the location, the reason, the days, and a lot or an order a link names, as “Lot: VC-0302” or “Order: PO-000009”; press a chip’s × to remove that filter alone, as from an item’s movements at a shelf to everything that moved there. An order’s movements are what was received, shipped and returned on it.
 

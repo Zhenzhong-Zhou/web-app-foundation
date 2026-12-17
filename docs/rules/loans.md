@@ -1037,13 +1037,17 @@ kept is in the [README](README.md).
   take-backs, closes and each undo, each sale reported from it, that
   sale's void, and a return on it back to the holder's place, so each
   lot's rows at the holder's place add up to Still with them; its
-  export carries the same rows. A lot's
+  export carries the same rows; the record's page opens it by All
+  movements of its number, under its items, for a reader who may see
+  stock, as an order's page does. A lot's
   Where it is now names, at the holder's place, each record its goods
   are on, with the holder, the contact, the day expected back and how
   many.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "lists every move of the record in its Movements and their export, and no other record’s: the hand-over, each reported sale’s moves out of the store’s place, a void’s back, a return back to the store and a take-back; for each lot, the rows at the store’s place add up to Still with them (CS28a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "links All movements of the record to Movements filtered to it, for a reader who may see stock" ·
+  [Help](../../client/src/help/guides/en/movements.md) ·
   MC-4726
 - **Movements names a record's move For the record,** a link to its
   page, for every reader of Movements; the top bar's search finds a

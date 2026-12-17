@@ -1,6 +1,5 @@
 import {
   Box,
-  Link,
   Stack,
   Table,
   TableBody,
@@ -11,7 +10,6 @@ import {
   Typography,
 } from '@mui/material';
 import { defineMessages, useIntl } from 'react-intl';
-import { Link as RouterLink } from 'react-router-dom';
 
 import type { OrderReceipt } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
@@ -21,6 +19,7 @@ import { LoadMoreButton } from '../components/load-more-button';
 import { NUMBER_COLUMN } from '../components/number-column';
 import { PlaceholderRows } from '../components/placeholder-rows';
 import { TableOrCards } from '../components/table-or-cards';
+import { AllMovementsOf } from '../inventory/all-movements-of';
 import {
   Figure,
   MovementBy,
@@ -29,10 +28,8 @@ import {
   MovementWhen,
 } from '../inventory/movement-cells';
 import { MOVEMENT_HEADINGS } from '../inventory/movement-reasons';
-import { movementsPath } from '../inventory/movements-path';
 import { PlacePath } from '../inventory/place-path';
 import { withQuery } from '../lib/api';
-import { OFFER_BACK } from '../lib/offer-back';
 import { useKeysetList } from '../lib/use-keyset-list';
 import { wholeOnFocus } from '../lib/whole-on-focus';
 
@@ -46,41 +43,6 @@ const WORDS = defineMessages({
     defaultMessage: 'Nothing has been received on this order yet.',
   },
 });
-
-/**
- * All movements of an order, Movements filtered to it by the address's
- * key (ADR-093, R25; 95a): its receipts on a purchase, its shipments and
- * returns on a sale. Only for a reader with stock.view, which Movements
- * needs; the order's page asks orders.view already.
- */
-export function AllMovementsOf({
-  orderId,
-  number,
-}: {
-  orderId: string;
-  number: string;
-}) {
-  const intl = useIntl();
-  const can = useCan();
-  if (!can('stock.view')) return null;
-
-  return (
-    <Link
-      component={RouterLink}
-      to={movementsPath({ orderId })}
-      state={OFFER_BACK}
-      sx={{ alignSelf: 'flex-start' }}
-    >
-      {intl.formatMessage(
-        {
-          id: 'orders.allMovements',
-          defaultMessage: 'All movements of {number}',
-        },
-        { number },
-      )}
-    </Link>
-  );
-}
 
 /** Where a receipt went, by its path (93a). */
 function ReceiptWhere({ receipt }: { receipt: OrderReceipt }) {
@@ -236,7 +198,7 @@ export function OrderReceipts({
         />
       )}
 
-      <AllMovementsOf orderId={orderId} number={number} />
+      <AllMovementsOf of={{ orderId }} number={number} />
     </Stack>
   );
 }
