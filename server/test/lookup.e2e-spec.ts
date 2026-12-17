@@ -525,6 +525,51 @@ describe('Lookup (e2e)', () => {
   // sees all eight kinds, sent up to eighteen: the threshold setting, then
   // each kind's exact and close matches one after another. Now the setting,
   // the exact pass, the close pass and the prefixes, four at most.
+  // #884: a number typed whole is what was meant. A record of a series
+  // found by it exactly, its case aside, sends no close pass, whatever
+  // the series; a near miss is still a typo, which the close pass finds.
+  it('sends no close pass when a record of a series is found by its whole number, its case aside; a near miss still finds its close match (#884)', async () => {
+    const alpha = await stocked('alpha');
+    const partnerId = await createPartner(alpha.agent, { name: 'Acme' });
+    const variantId = await createVariant(alpha.agent, {
+      type: 'good',
+      name: 'Widget',
+      variant: { sku: 'WIDGET-1', tracksLots: false },
+    });
+    await alpha.agent
+      .post('/v1/orders')
+      .send({
+        partnerId,
+        direction: 'purchase',
+        lines: [{ variantId, quantityOrdered: '10' }],
+      })
+      .expect(201);
+    const closePass = (sent: SentStatement[]) =>
+      lookupStatements(sent).filter((text) =>
+        text.includes('word_similarity('),
+      );
+
+    for (const [q, kind, title] of [
+      ['PO-000001', 'order', 'PO-000001'],
+      ['po-000001', 'order', 'PO-000001'],
+      ['BF-2609', 'lot', 'BF-2609'],
+    ]) {
+      const { result, statements } = await captureStatements(() =>
+        lookup(alpha, q),
+      );
+      expect(titles(result, kind)?.[0]).toBe(title);
+      expect(closePass(statements)).toEqual([]);
+    }
+
+    const { result, statements } = await captureStatements(() =>
+      lookup(alpha, 'PO-00001'),
+    );
+    expect(result.find((group) => group.kind === 'order')?.results).toEqual([
+      expect.objectContaining({ title: 'PO-000001', close: true }),
+    ]);
+    expect(closePass(statements)).toHaveLength(1);
+  });
+
   it('sends a typo in four statements at most, one a pass', async () => {
     const alpha = await stocked('alpha');
     await createPartner(alpha.agent, { name: 'Focus Health' });

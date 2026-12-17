@@ -165,6 +165,11 @@ const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
   consignment_record: 'lentRecord',
 };
 
+/** The kinds a series numbers, whose number a query may name whole. */
+const NUMBERED: ReadonlySet<LookupKind> = new Set(
+  Object.values(KIND_OF_SERIES),
+);
+
 /** A prefix's text before its date, and the kind it names. */
 type Shaped = { start: string; kind: LookupKind };
 
@@ -233,7 +238,7 @@ const byPosition = sql`"position"`;
  * whole lookup found fewer than LOOKUP_LIMIT records, close matches for a
  * typo in each kind, best first, after its exact ones and marked as such: a
  * typo is a search that finds (almost) nothing, and a lot code that finds
- * five lots is not one. Skipping the close pass then is what keeps a code's
+ * five lots is not one; nor is a number found whole (#884). Skipping the close pass then is what keeps a code's
  * lookup inside its budget (ADR-051): word similarity across every kind's
  * numbers is the costliest query here, and was all noise. Each pass is one
  * statement, every kind a branch of its union all with its own order and
@@ -274,8 +279,17 @@ export class LookupService {
         (sum, rows) => sum + rows.length,
         0,
       );
+      // A number typed whole is what was meant: a record of a series
+      // found by it exactly, its case aside, sends no close pass, whatever
+      // the series (#884).
+      const typed = terms.text.toLowerCase();
+      const wholeNumber = [...exact.entries()].some(
+        ([kind, rows]) =>
+          NUMBERED.has(kind) &&
+          rows.some((row) => row.title.toLowerCase() === typed),
+      );
       const near =
-        found < LOOKUP_LIMIT
+        found < LOOKUP_LIMIT && !wholeNumber
           ? await together(
               queries.map(({ kind, query }) => {
                 const ids = (exact.get(kind) ?? []).map((row) => row.id);
