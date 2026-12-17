@@ -980,7 +980,7 @@
   "loans.reportSold.notOnRecord": "登记售出的行不在 {number} 上。请重新打开寄售单，从它的行登记。",
   "loans.reportSold.notPartner": "{number} 由本公司人员持有，只有合作方持有的货才能登记售出。请把货取回，或结清不会回来的货。",
   "loans.reportSold.priceNeeded": "请给 {sku} 填价格：销售单确认前要定价。价格可以设为 0。",
-  "loans.reportSold.soldThroughLater": "请选择对方销售清单涵盖的最后一天：今天或更早。",
+  "loans.reportSold.soldThroughLater": "{kind, select, consignment {请选择对方销售清单涵盖的最后一天：今天或更早。} other {请选择对方销售清单涵盖的最后一天：今天或更早。}}",
   "loans.status.borrowed": "借入中",
   "loans.status.cancelled": "已取消",
   "loans.status.closed": "已结清",

@@ -7903,8 +7903,8 @@ sold, numbered by a series of their own.
   "Consignment record raised", "Consignment record handed over" and
   "Next report due moved", each for a Consignment record CSG-…; a
   loan's rows still read "Lent record raised". Report 1 sold with
-  KNH-0412: its "Reported sold" row reads Store's report no. KNH-0412
-  (No de relevé du magasin; 对方销售清单编号). Numbering lists
+  KNH-0412: its "Reported sold" row reads Report no. KNH-0412 (No de
+  relevé; 对方销售清单编号), and so does a loan's (MC-4724). Numbering lists
   Consignment records, CSG-. Export the organization's data: README.txt
   says what lent_record_sales.csv and lent_record_sale_lots.csv hold,
   and both files are in the zip. In 中文: 寄售单已开, 下次对账日已改期; in
@@ -8014,7 +8014,11 @@ sold, numbered by a series of their own.
   partner holds. As the demo Owner, open the late loan with Northside
   Pharmacy: no Report sold… button beside Take back…; under More, Report
   sold… comes after Close what will not come back…. Open it: the same
-  dialog as a consignment record's, with no Next report due. Report 2
+  dialog as a consignment record's, with no Next report due; its first
+  field reads Holder's report no., "The last day the holder's report
+  covers." under Sales up to, and a later day than today is refused,
+  "Choose the last day the holder's report covers: today or an earlier
+  day."; never "the store". Report 2
   gummies sold at any price: the page lands at its title, the lines show
   Sold 2 beside Lent and Still with them 2 lower, Sales reported lists
   the sale, and Print shows Sold beside Back. Open the sale: "reported
@@ -11750,3 +11754,7 @@ first.
 - 2026-12-17: ADR-099 amended, Report sold says its prices come from the
   price list that applies to the store, its own or the organization's
   default, or that none applies (second review 2-8): MC-4707 changed.
+- 2026-12-17: ADR-099 amended, Report sold on a loan says the holder's
+  report, at its field, its hint and its refusals, and the Activity log
+  names the number Report no. for either kind (second review 2-9):
+  MC-4716 and MC-4724 changed.

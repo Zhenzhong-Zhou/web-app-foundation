@@ -628,12 +628,13 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.recordKind', defaultMessage: 'Kind' }),
     read: { set: LENT_RECORD_KIND_WORDS },
   },
-  // The store's own number for its report, on Report sold, as typed and
-  // as the dialog labels it: kept as an order's reference is (CS37b).
+  // The partner's own number for its report, on Report sold, as typed:
+  // kept as an order's reference is (CS37b), one name for a store's and
+  // a loan holder's, Report no. (second review 2-9; words Ⓕ).
   reportNumber: {
     name: t({
       id: 'audit.field.reportNumber',
-      defaultMessage: 'Store’s report no.',
+      defaultMessage: 'Report no.',
     }),
     read: 'text',
   },

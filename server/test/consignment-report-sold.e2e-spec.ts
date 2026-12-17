@@ -1413,7 +1413,7 @@ describe('Consignment records: Report sold (e2e)', () => {
       lines,
     }).expect(400);
     expect(body<{ message: string }>(later).message).toBe(
-      said('en', 'loans.reportSold.soldThroughLater'),
+      said('en', 'loans.reportSold.soldThroughLater', { kind: 'consignment' }),
     );
     expect(
       await db
@@ -2730,6 +2730,50 @@ describe('Consignment records: Report sold (e2e)', () => {
         }),
       );
       expect(message(closed)).not.toContain('store');
+    });
+
+    it('says “the holder” when a loan’s Sales up to is later than today, and the Activity log names the report number Report no. on either kind (second review 2-9; words Ⓔ, Ⓕ)', async () => {
+      const w = await world();
+      const loan = await lent(w, '2');
+      const later = await report(w, loan.id, {
+        soldThrough: dayFrom(w.today, 1),
+        lines: [
+          {
+            lineId: loan.lines[0].id,
+            quantity: '1',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          },
+        ],
+      }).expect(400);
+      expect(message(later)).toBe(
+        'Choose the last day the holder’s report covers: today or an earlier day.',
+      );
+
+      const store = await consigned(w, [{ variantId: w.soap, quantity: '2' }]);
+      for (const [record, number] of [
+        [loan, 'NP-0412'],
+        [store, 'ACME-0412'],
+      ] as const) {
+        await reported(w, record, '1', '5.50', { reportNumber: number });
+        const entries = body<{
+          entries: {
+            action: string;
+            details: { field: string; value: { text: string } | null }[];
+          }[];
+        }>(
+          await w.org.agent
+            .get('/v1/audit')
+            .query({ resourceId: record.id })
+            .expect(200),
+        ).entries;
+        const sold = entries.find(
+          (entry) => entry.action === 'lent_record.sold_reported',
+        );
+        expect(
+          sold?.details.map((detail) => [detail.field, detail.value?.text]),
+        ).toContainEqual(['Report no.', number]);
+      }
     });
 
     it('refuses Undo hand-over on a loan once its partner bought some, as on a consignment record, though the partner holds the item on a consignment record too; allows it once that sale is voided (CQ6a, review 2)', async () => {

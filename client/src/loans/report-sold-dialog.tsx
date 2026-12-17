@@ -66,7 +66,7 @@ import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { rem } from '../theme/rem';
 import { ChosenCount } from './chosen-count';
 import { lineRefused } from './line-refused';
-import { quantitiesOf } from './words';
+import { quantitiesOf, RECORD_WORDS } from './words';
 
 const FIELD = {
   number: 'report-sold-number',
@@ -109,6 +109,45 @@ const FROM_PRICE_LIST = defineMessages<LentRecordKind>({
       'Prices come from the price list that applies to this holder and can be changed; an item not on it is left blank. Lots are taken earliest expiry first.',
   },
 });
+
+/**
+ * Sales up to's hint and its two refusals, of a store's report or a loan
+ * holder's, chosen by the record's kind (second review 2-9; words ㊸, Ⓔ).
+ */
+const THROUGH = {
+  help: defineMessages<LentRecordKind>({
+    consignment: {
+      id: 'loans.reportSold.soldThrough.help',
+      defaultMessage: 'The last day the store’s report covers.',
+    },
+    loan: {
+      id: 'loans.reportSold.soldThrough.helpLoan',
+      defaultMessage: 'The last day the holder’s report covers.',
+    },
+  }),
+  missing: defineMessages<LentRecordKind>({
+    consignment: {
+      id: 'loans.reportSold.soldThroughMissing',
+      defaultMessage: 'Choose the last day the store’s report covers.',
+    },
+    loan: {
+      id: 'loans.reportSold.soldThroughMissingLoan',
+      defaultMessage: 'Choose the last day the holder’s report covers.',
+    },
+  }),
+  later: defineMessages<LentRecordKind>({
+    consignment: {
+      id: 'loans.reportSold.soldThroughLater',
+      defaultMessage:
+        'Choose the last day the store’s report covers: today or an earlier day.',
+    },
+    loan: {
+      id: 'loans.reportSold.soldThroughLaterLoan',
+      defaultMessage:
+        'Choose the last day the holder’s report covers: today or an earlier day.',
+    },
+  }),
+};
 
 /** The message after saving, as the invoice came out (CE11). */
 const DONE = defineMessages<'drafted' | 'ask' | 'none'>({
@@ -334,16 +373,9 @@ export function ReportSoldDialog({
     if (unreadableEntry(FIELD.through)) {
       found[FIELD.through] = intl.formatMessage(WORDS.dayUnreadable);
     } else if (!soldThrough) {
-      found[FIELD.through] = intl.formatMessage({
-        id: 'loans.reportSold.soldThroughMissing',
-        defaultMessage: 'Choose the last day the store’s report covers.',
-      });
+      found[FIELD.through] = intl.formatMessage(THROUGH.missing[record.kind]);
     } else if (soldThrough > today) {
-      found[FIELD.through] = intl.formatMessage({
-        id: 'loans.reportSold.soldThroughLater',
-        defaultMessage:
-          'Choose the last day the store’s report covers: today or an earlier day.',
-      });
+      found[FIELD.through] = intl.formatMessage(THROUGH.later[record.kind]);
     }
 
     /** A line's lots typed by hand, each at its field, adding up to Sold. */
@@ -531,10 +563,9 @@ export function ReportSoldDialog({
               <TextField
                 id={FIELD.number}
                 autoFocus
-                label={intl.formatMessage({
-                  id: 'loans.sales.reportNumber',
-                  defaultMessage: 'Store’s report no.',
-                })}
+                label={intl.formatMessage(
+                  RECORD_WORDS.reportNumber[record.kind],
+                )}
                 value={reportNumber}
                 onChange={(event) => setReportNumber(event.target.value)}
                 slotProps={{ htmlInput: { maxLength: 100 } }}
@@ -557,10 +588,7 @@ export function ReportSoldDialog({
                 error={!!errors[FIELD.through]}
                 helperText={
                   errors[FIELD.through] ??
-                  intl.formatMessage({
-                    id: 'loans.reportSold.soldThrough.help',
-                    defaultMessage: 'The last day the store’s report covers.',
-                  })
+                  intl.formatMessage(THROUGH.help[record.kind])
                 }
                 slotProps={{
                   inputLabel: { shrink: true },

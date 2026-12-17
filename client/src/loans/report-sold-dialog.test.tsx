@@ -325,6 +325,52 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     expect(dialog).not.toHaveTextContent(/Prices come from/);
   });
 
+  // On a loan the partner who bought is its holder, not a store (second
+  // review 2-9; words Ⓔ), as Edit and Void say (㊹, ㉝).
+  it('says “the holder” on a loan: the report number’s label, the hint under Sales up to, and its two refusals', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderDialog({
+      record: { ...RECORD, number: 'LN-000003', kind: 'loan' },
+    });
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Report sold · LN-000003 · Harbour Health',
+    });
+    expect(
+      await within(dialog).findByRole('textbox', {
+        name: 'Holder’s report no.',
+      }),
+    ).toHaveFocus();
+    expect(dialog).not.toHaveTextContent(/store/);
+    expect(dialog).toHaveTextContent(
+      'The last day the holder’s report covers.',
+    );
+
+    await user.type(
+      await within(dialog).findByRole('textbox', {
+        name: 'Sold of FOCUS-60CT',
+      }),
+      '1',
+    );
+    const through = within(dialog).getByLabelText(/Sales up to/);
+    const report = within(dialog).getByRole('button', { name: 'Report sold' });
+    await user.clear(through);
+    await user.click(report);
+    expect(
+      await within(dialog).findByText(
+        'Choose the last day the holder’s report covers.',
+      ),
+    ).toBeVisible();
+
+    await user.type(through, '2099-01-01');
+    await user.click(report);
+    expect(
+      await within(dialog).findByText(
+        'Choose the last day the holder’s report covers: today or an earlier day.',
+      ),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
   it('refuses each at its field, nothing sent: more than is still with them, saying how many are; a price left empty; Sales up to later than today; a next report due already past (the table’s rows 8 and 9)', async () => {
     const user = userEvent.setup();
     const { sent } = renderDialog();

@@ -332,11 +332,15 @@ export class ReportSoldService {
       const today = await todayOf(tx, organizationId);
       if (input.soldThrough > today) {
         throw new BadRequestException(
-          t({
-            id: 'loans.reportSold.soldThroughLater',
-            defaultMessage:
-              'Choose the last day the store’s report covers: today or an earlier day.',
-          }),
+          t(
+            {
+              id: 'loans.reportSold.soldThroughLater',
+              defaultMessage:
+                '{kind, select, consignment {Choose the last day the store’s report covers: today or an earlier day.} other {Choose the last day the holder’s report covers: today or an earlier day.}}',
+            },
+            // A store's report, or a loan holder's (second review 2-9).
+            { kind: row.kind },
+          ),
         );
       }
 

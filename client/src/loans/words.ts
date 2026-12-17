@@ -200,6 +200,19 @@ export const RECORD_WORDS = {
       defaultMessage: 'Keep the record',
     },
   }),
+  // The partner's report number, Report sold's field and Sales
+  // reported's column: a store's, or a loan's holder's (second review
+  // 2-9; words Ⓔ).
+  reportNumber: defineMessages<LentRecordKind>({
+    consignment: {
+      id: 'loans.sales.reportNumber',
+      defaultMessage: 'Store’s report no.',
+    },
+    loan: {
+      id: 'loans.sales.reportNumberLoan',
+      defaultMessage: 'Holder’s report no.',
+    },
+  }),
   receivedByHelp: defineMessages<LentRecordKind>({
     loan: {
       id: 'loans.handOver.receivedBy.help',

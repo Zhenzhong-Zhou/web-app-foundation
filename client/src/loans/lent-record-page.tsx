@@ -1592,10 +1592,6 @@ function SaleInvoice({ sale }: { sale: LentRecordSale }) {
 /** The sales reported's words, heads in the table and labels on a card. */
 const SALE_WORDS = defineMessages({
   sale: { id: 'loans.sales.sale', defaultMessage: 'Sale' },
-  reportNumber: {
-    id: 'loans.sales.reportNumber',
-    defaultMessage: 'Store’s report no.',
-  },
   soldThrough: {
     id: 'loans.sales.soldThrough',
     defaultMessage: 'Sales up to',
@@ -1614,8 +1610,12 @@ const SALE_WORDS = defineMessages({
 function SalesReported({ record }: { record: LentRecordDetail }) {
   const intl = useIntl();
   if (!record.sales.length) return null;
-  const word = (id: keyof typeof SALE_WORDS) =>
-    intl.formatMessage(SALE_WORDS[id]);
+  const word = (id: keyof typeof SALE_WORDS | 'reportNumber') =>
+    intl.formatMessage(
+      id === 'reportNumber'
+        ? RECORD_WORDS.reportNumber[record.kind]
+        : SALE_WORDS[id],
+    );
   const named = intl.formatMessage({
     id: 'loans.sales.title',
     defaultMessage: 'Sales reported',
