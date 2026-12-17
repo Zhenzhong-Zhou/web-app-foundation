@@ -7706,9 +7706,19 @@ sold, numbered by a series of their own.
   "Reported sold 3 each, SO-… · name". Void that sale's shipment and come back: the report is
   greyed with "· undone", its line in History too, and a line "Report
   sold undone, SO-…: “why” · name". Under More, Undo hand-over is greyed,
-  "Not once goods are sold". At 390 px each sale is a card. In 中文:
-  登记过的销售, 对方销售清单编号, 销售截至日, 已撤回登记售出; in
-  Français: Ventes déclarées, No de relevé du magasin, Vendu jusqu’au.
+  "Not once goods are sold". At 390 px each sale is a card. Under More,
+  Move the report day…, never Move the day…: the dialog "Move the report
+  day · CSG-000001", its field New day the next report is due, "Next
+  report due on {day} until now." under it; press Move the day with
+  nothing: "Choose the new day the next report is due." and "Say why the
+  day moves, such as “The store reports at month end”."; the day it has:
+  "The next report is already due on {day}. Choose another day."; a
+  later day and why: "CSG-000001: the next report is now due on {day}.",
+  and History "Next report due moved from … to …: “why” · name", never
+  Expected back. A loan's More keeps Move the day…. In 中文:
+  登记过的销售, 对方销售清单编号, 销售截至日, 已撤回登记售出, 改对账日…,
+  新的下次对账日, 下次对账日由 … 改为 …; in Français: Ventes déclarées, No
+  de relevé du magasin, Vendu jusqu’au, Déplacer la date du relevé….
 - **MC-4705** *(ADR-099 amended, R9)* The top bar's search finds a
   consignment record. Type a CSG- number: its row reads the store and
   On consignment, and Show all in Lent and borrowed · On consignment
@@ -7728,8 +7738,8 @@ sold, numbered by a series of their own.
   number of rows. Show the tile and press Done: its figure is the tab's
   with On consignment chosen, and it opens that tab; with none, it reads
   "Nothing on consignment". Move that record's day to a later one with
-  Move the day… and go back to Home: the line is gone, with no reload. In
-  中文: 借出与借入 · 寄售中, 寄售单 1 张过了对账日, 没有寄售中的货; in
+  Move the report day… and go back to Home: the line is gone, with no
+  reload. In 中文: 借出与借入 · 寄售中, 寄售单 1 张过了对账日, 没有寄售中的货; in
   Français: Prêts et emprunts · En consignation, 1 bon de consignation en
   retard de relevé, Rien en consignation. Hide it again.
 - **MC-4707** *(ADR-099 amended, R4, CE4, CE10, CE11; CS8a)* Report
@@ -11622,3 +11632,6 @@ first.
 - 2026-12-17: ADR-099 amended, a record's page links All movements of
   its number, as an order's page does, and Help's Movements guide says
   so (review 14): MC-4726 changed.
+- 2026-12-17: ADR-099 amended, Move the day on a consignment record
+  names the next report's day throughout, Move the report day… (review
+  17): MC-4704 and MC-4706 changed.

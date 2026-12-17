@@ -7,7 +7,7 @@ import {
   TextField,
 } from '@mui/material';
 import { type FormEvent, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, type MessageDescriptor, useIntl } from 'react-intl';
 
 import type {
   LentRecordDetail,
@@ -17,6 +17,7 @@ import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { api, withQuery } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import { formatDay } from '../lib/format';
 import { organizationToday } from '../lib/time-zone';
 import {
@@ -36,6 +37,86 @@ const FIELD_ID: Record<Field, string> = {
 };
 
 /**
+ * The words that name the day, by the record's kind (review 17; words ⑳
+ * to ㉗): a loan's day expected back, a consignment record's next report
+ * due. Each is one whole message.
+ */
+const DAY_WORDS: Record<
+  LentRecordKind,
+  Record<
+    | 'title'
+    | 'day'
+    | 'dayHelp'
+    | 'dayMissing'
+    | 'sameDay'
+    | 'reasonMissing'
+    | 'done',
+    MessageDescriptor
+  >
+> = {
+  loan: defineMessages({
+    title: {
+      id: 'loans.moveDay.title',
+      defaultMessage: 'Move the day · {number}',
+    },
+    day: { id: 'loans.moveDay.day', defaultMessage: 'New day expected back' },
+    dayHelp: {
+      id: 'loans.moveDay.day.help',
+      defaultMessage: 'Expected back on {day} until now.',
+    },
+    dayMissing: {
+      id: 'loans.moveDay.dayMissing',
+      defaultMessage: 'Choose the new day expected back.',
+    },
+    sameDay: {
+      id: 'loans.moveDay.sameDay',
+      defaultMessage:
+        'It is already expected back on {day}. Choose another day.',
+    },
+    reasonMissing: {
+      id: 'loans.moveDay.reasonMissing',
+      defaultMessage: 'Say why the day moves, such as “The show runs longer”.',
+    },
+    done: {
+      id: 'loans.moveDay.done',
+      defaultMessage: '{number} is now expected back on {day}.',
+    },
+  }),
+  consignment: defineMessages({
+    title: {
+      id: 'loans.moveDay.report.title',
+      defaultMessage: 'Move the report day · {number}',
+    },
+    day: {
+      id: 'loans.moveDay.report.day',
+      defaultMessage: 'New day the next report is due',
+    },
+    dayHelp: {
+      id: 'loans.moveDay.report.day.help',
+      defaultMessage: 'Next report due on {day} until now.',
+    },
+    dayMissing: {
+      id: 'loans.moveDay.report.dayMissing',
+      defaultMessage: 'Choose the new day the next report is due.',
+    },
+    sameDay: {
+      id: 'loans.moveDay.report.sameDay',
+      defaultMessage:
+        'The next report is already due on {day}. Choose another day.',
+    },
+    reasonMissing: {
+      id: 'loans.moveDay.report.reasonMissing',
+      defaultMessage:
+        'Say why the day moves, such as “The store reports at month end”.',
+    },
+    done: {
+      id: 'loans.moveDay.report.done',
+      defaultMessage: '{number}: the next report is now due on {day}.',
+    },
+  }),
+};
+
+/**
  * Move the day… (ADR-099, R6, E8; S12a): the new day expected back and
  * why, kept in History, the list counting how often it moved. As soon as a
  * day is chosen, one amber line for each lot still with the holder that is
@@ -44,7 +125,8 @@ const FIELD_ID: Record<Field, string> = {
  *
  * It checks itself (useFormCheck): a day missing, typed in part, already
  * past or the one it has, and why missing, each at its field, nothing
- * sent. Focus on the day as it opens; Cancel returns to the page.
+ * sent. Focus on the day as it opens; Cancel returns to the page. On a
+ * consignment record the day is the next report's, in its words.
  *
  * A copy of BorrowedMoveDayDialog's shape, kept so (review 52): the two differ
  * in their day's name, their words and the lots' warning, which only a lent
@@ -61,6 +143,7 @@ export function MoveDayDialog({
   onMoved: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const words = DAY_WORDS[record.kind];
   const [day, setDay] = useState('');
   const [reason, setReason] = useState('');
   const fields = useFormCheck(FIELD_ID);
@@ -86,13 +169,10 @@ export function MoveDayDialog({
   } = useSubmit(onMoved, {
     // The day saved; the page reads the record again (review 58).
     success: () =>
-      intl.formatMessage(
-        {
-          id: 'loans.moveDay.done',
-          defaultMessage: '{number} is now expected back on {day}.',
-        },
-        { number: record.number, day: formatDay(day) },
-      ),
+      intl.formatMessage(words.done, {
+        number: record.number,
+        day: formatDay(day),
+      }),
   });
 
   function close() {
@@ -111,31 +191,17 @@ export function MoveDayDialog({
         defaultMessage: 'Type the whole date.',
       });
     } else if (!day) {
-      found.day = intl.formatMessage({
-        id: 'loans.moveDay.dayMissing',
-        defaultMessage: 'Choose the new day expected back.',
-      });
+      found.day = intl.formatMessage(words.dayMissing);
     } else if (day < today) {
       found.day = intl.formatMessage({
         id: 'loans.lend.dayPast',
         defaultMessage: 'Choose today or a later day.',
       });
     } else if (day === record.expectedBack) {
-      found.day = intl.formatMessage(
-        {
-          id: 'loans.moveDay.sameDay',
-          defaultMessage:
-            'It is already expected back on {day}. Choose another day.',
-        },
-        { day: formatDay(day) },
-      );
+      found.day = intl.formatMessage(words.sameDay, { day: formatDay(day) });
     }
     if (!reason.trim()) {
-      found.reason = intl.formatMessage({
-        id: 'loans.moveDay.reasonMissing',
-        defaultMessage:
-          'Say why the day moves, such as “The show runs longer”.',
-      });
+      found.reason = intl.formatMessage(words.reasonMissing);
     }
     if (!fields.check(found)) return;
 
@@ -156,13 +222,7 @@ export function MoveDayDialog({
     >
       <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
-          {intl.formatMessage(
-            {
-              id: 'loans.moveDay.title',
-              defaultMessage: 'Move the day · {number}',
-            },
-            { number: record.number },
-          )}
+          {intl.formatMessage(words.title, { number: record.number })}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
@@ -172,10 +232,7 @@ export function MoveDayDialog({
               type="date"
               autoFocus
               required
-              label={intl.formatMessage({
-                id: 'loans.moveDay.day',
-                defaultMessage: 'New day expected back',
-              })}
+              label={intl.formatMessage(words.day)}
               value={day}
               onChange={(event) => {
                 setDay(event.target.value);
@@ -184,13 +241,9 @@ export function MoveDayDialog({
               error={!!errors.day}
               helperText={
                 errors.day ??
-                intl.formatMessage(
-                  {
-                    id: 'loans.moveDay.day.help',
-                    defaultMessage: 'Expected back on {day} until now.',
-                  },
-                  { day: formatDay(record.expectedBack) },
-                )
+                intl.formatMessage(words.dayHelp, {
+                  day: formatDay(record.expectedBack),
+                })
               }
               slotProps={{
                 inputLabel: { shrink: true },

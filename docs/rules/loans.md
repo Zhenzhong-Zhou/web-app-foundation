@@ -422,13 +422,17 @@ kept is in the [README](README.md).
   MC-4712
 - **Its day is the next report due,** required at the raise, and late
   the day after it, never on it, by the lent record's rule; one to hand
-  over is never late. Move the day… moves it with why, kept in History,
-  and its refusals name the next report due. Its preview warns of no
+  over is never late. Move the report day… moves it with why, kept in
+  History as "Next report due moved from … to …", and its dialog and
+  refusals name the next report due; a loan's keep Move the day… and
+  Expected back. Its preview warns of no
   lot, where a loan's warns of a lot that expires before the new day:
   the day is a report's, not the goods' return, and its lots are held
   to the store's minimum days left at Hand over.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
-  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "is late the day after its next report due, never on it, nor while to hand over; Move the day moves it with why and clears it, warning of no lot that expires before the new day, where a loan’s warns; its refusals say the next report (R8, CE2, CS3a)"
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "is late the day after its next report due, never on it, nor while to hand over; Move the day moves it with why and clears it, warning of no lot that expires before the new day, where a loan’s warns; its refusals say the next report (R8, CE2, CS3a)" ·
+  [test](../../client/src/loans/move-day-dialog.test.tsx) "words a consignment record’s day as its next report’s: the title, the field, its help, each refusal and the message after the save" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers Move the report day… on a consignment record, and words a day moved by hand there as its next report’s in History"
 - **Report sold may carry the next report due,** moved in the same
   save and kept in History as a move at that report, its sale in place
   of why, a link for a reader who may view orders, worded in the

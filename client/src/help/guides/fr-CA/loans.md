@@ -81,11 +81,11 @@ La remise fonctionne comme ci-dessus, avec une différence : ses lots sont tenu
 
 La reprise et la clôture, par **Reprendre…** et **Clôturer ce qui ne reviendra pas…**, sont celles du bon de prêt, tenues à ce qui est encore chez le magasin : ce qu’il a déclaré vendu n’y est plus. Des marchandises que le magasin paie sont des marchandises qu’il achète : utilisez **Déclarer les ventes**, plus bas, plutôt que Clôturer. Le bon se clôture de lui-même quand plus rien n’est chez le magasin.
 
-Un bon est en retard le lendemain de son **Prochain relevé prévu**, comme un prêt l’est le lendemain de son retour prévu, et le panneau de l’accueil pour ce qui est en retard le compte. **Déplacer la date…** le déplace avec une raison, sans avertir d’aucun lot, puisque ce jour est celui d’un relevé, pas d’un retour de marchandises. Le jour où il passe en retard, la vérification horaire suivante avise dans la cloche qui peut déplacer des stocks, un avis pour chaque bon, comme « CSG-000001 : en retard de relevé », qui ouvre sa page.
+Un bon est en retard le lendemain de son **Prochain relevé prévu**, comme un prêt l’est le lendemain de son retour prévu, et le panneau de l’accueil pour ce qui est en retard le compte. **Plus** › **Déplacer la date du relevé…** le déplace avec une raison, gardée dans l’Historique comme « Prochain relevé prévu déplacé du … au … », sans avertir d’aucun lot, puisque ce jour est celui d’un relevé, pas d’un retour de marchandises. Le jour où il passe en retard, la vérification horaire suivante avise dans la cloche qui peut déplacer des stocks, un avis pour chaque bon, comme « CSG-000001 : en retard de relevé », qui ouvre sa page.
 
 Appuyez sur **Imprimer** pour Marchandises en consignation, le papier qui accompagne les marchandises, sans prix ni motif : il dit que les marchandises restent à vous jusqu’à leur vente. Imprimé de nouveau une fois que quelque chose est vendu ou repris, c’est le relevé du magasin à la date du jour, avec **Vendu** et **Repris** à côté de chaque lot, et un troisième bloc où le magasin confirme les quantités.
 
-> Seule une personne qui peut déplacer du stock voit **Mettre en consignation…**, **Remettre…**, **Reprendre…** et **Déplacer la date…**; **Déclarer les ventes…** exige aussi le droit de créer et d’expédier des commandes. Chacun dit à qui s’adresser quand vous ne le pouvez pas.
+> Seule une personne qui peut déplacer du stock voit **Mettre en consignation…**, **Remettre…**, **Reprendre…** et **Déplacer la date du relevé…**; **Déclarer les ventes…** exige aussi le droit de créer et d’expédier des commandes. Chacun dit à qui s’adresser quand vous ne le pouvez pas.
 
 ## Déclarer ce que le magasin a vendu {#report-sold}
 

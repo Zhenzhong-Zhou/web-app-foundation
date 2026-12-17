@@ -48,6 +48,7 @@ import { LoadFailure } from '../errors/load-failure';
 import { AllMovementsOf } from '../inventory/all-movements-of';
 import { invoiceStatus } from '../invoices/invoice-status';
 import { NAV_LABELS } from '../layout/navigation';
+import type { LentRecordKind } from '../lib/api-names';
 import { isZero } from '../lib/decimal';
 import { displayQuantity, formatDay, NO_VALUE, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
@@ -99,6 +100,29 @@ const NO_LEND = defineMessages({
     id: 'loans.noLend.none',
     defaultMessage:
       'Your role does not include lending goods or handing them over.',
+  },
+});
+
+/** Move the day…, by the record's kind (review 17; words ⑳). */
+const MOVE_DAY_OPEN = defineMessages<LentRecordKind>({
+  loan: { id: 'loans.moveDay.open', defaultMessage: 'Move the day…' },
+  consignment: {
+    id: 'loans.moveDay.report.open',
+    defaultMessage: 'Move the report day…',
+  },
+});
+
+/** History's day moved by hand, by the record's kind (review 17; words ㉘). */
+const MOVED = defineMessages<LentRecordKind>({
+  loan: {
+    id: 'loans.history.moved',
+    defaultMessage:
+      'Expected back moved from {from} to {to}: “{reason}” · {name}',
+  },
+  consignment: {
+    id: 'loans.history.movedReport',
+    defaultMessage:
+      'Next report due moved from {from} to {to}: “{reason}” · {name}',
   },
 });
 
@@ -294,10 +318,9 @@ export function LentRecordPage() {
     ...(lent && canMove
       ? [
           {
-            label: intl.formatMessage({
-              id: 'loans.moveDay.open',
-              defaultMessage: 'Move the day…',
-            }),
+            // A consignment record's day is its next report's (review
+            // 17; words ⑳).
+            label: intl.formatMessage(MOVE_DAY_OPEN[record.kind]),
             onSelect: () => setActing('moveDay'),
           },
         ]
@@ -1296,19 +1319,12 @@ function History({ record }: { record: LentRecordDetail }) {
               name: move.movedByName,
             },
           )
-        : intl.formatMessage(
-            {
-              id: 'loans.history.moved',
-              defaultMessage:
-                'Expected back moved from {from} to {to}: “{reason}” · {name}',
-            },
-            {
-              from: formatDay(move.fromDay),
-              to: formatDay(move.toDay),
-              reason: move.reason,
-              name: move.movedByName,
-            },
-          ),
+        : intl.formatMessage(MOVED[record.kind], {
+            from: formatDay(move.fromDay),
+            to: formatDay(move.toDay),
+            reason: move.reason,
+            name: move.movedByName,
+          }),
     }),
   );
   const tookBack = (takeBack: LentRecordTakeBack) =>

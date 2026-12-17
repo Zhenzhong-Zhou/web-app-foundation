@@ -402,6 +402,47 @@ describe('LentRecordPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  // Review 17, words ⑳ and ㉘: a consignment record's day is its next
+  // report's, under More and in History; a loan's keeps Move the day….
+  it('offers Move the report day… on a consignment record, and words a day moved by hand there as its next report’s in History', async () => {
+    const user = userEvent.setup();
+    renderPage(
+      {
+        ...CONSIGNED,
+        dayMoves: [
+          {
+            fromDay: '2026-11-30',
+            toDay: '2026-12-06',
+            reason: 'The store reports at month end',
+            sale: null,
+            movedByName: 'Anika Sharma',
+            movedAt: '2026-11-29T18:00:00.000Z',
+          },
+        ],
+      },
+      ['stock.view', 'stock.move'],
+    );
+
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    const history = within(screen.getByRole('region', { name: 'History' }));
+    expect(
+      history
+        .getAllByRole('listitem')
+        .find((entry) => entry.textContent?.includes('moved from')),
+    ).toHaveTextContent(
+      'Next report due moved from Nov 30, 2026 to Dec 6, 2026: “The store reports at month end” · Anika Sharma',
+    );
+    expect(history.queryByText(/Expected back/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Move the report day…' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Move the day…' }),
+    ).not.toBeInTheDocument();
+  });
+
   // Review 9: Warehouse may not view orders, so the sale is named, as
   // Sales reported names it, never a link to a refusal.
   it('names a day moved at a report’s sale without a link for a reader who may not view orders', async () => {
