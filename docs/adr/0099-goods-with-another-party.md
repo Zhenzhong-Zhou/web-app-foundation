@@ -1558,3 +1558,295 @@ consignment is and offers Consign….
   (24) what may drop; (25) the pictures after; (26) the maintainer's
   look; (27) the dependencies again and the suites whole; (28) the
   reviews; (29) the as-built; (30) the merge and what follows it.
+
+## Amendment (December 2026) — consignment out, as built (#918)
+
+Built from 15 to 17 December 2026 (Vancouver) on
+`adr-099-consignment`, from `main` at 4842c1c4, by its brief, versions
+1 to 27, in the ignored `tmp/adr-099-consignment/`: 124 commits and
+this as-built, pull request #918. Six migrations, 0117 to 0122; the
+API's revision rises from 9 to 10; words in three languages; the
+canvas rows "Lent and borrowed" v13, v14 and v15. Every decision of
+the amendment above stands except where this one says otherwise. A
+choice made while building is CS1a to CS53a. A finding of its reviews
+is "review N", of its second review "second review N".
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met, and added to | The walk of every record held each holder's place to its records, but it reads no single record, so it passed while five readers were wrong (review 1, below). A second walk now holds every record's figures on the list, its CSV, the value, Stock's pile line and a lot's trace to its page's |
+| R2 | Met | A loan raised with no why is refused in words, where the validator answered before |
+| R3 | Met, and added to | A lot under the store's minimum, chosen by hand, is recorded by the hand-over itself: the store's minimum of that day is kept (migration 0121), and History and the paper name the lots (CS29a). The count line says how many too many or too few (CS32a), and a lot left out for the store's minimum is named above the proposal (review 48) |
+| R4 | Met, and changed | The draft invoice is made inside the save, by a drafting function that takes the transaction (CS7a), #264's first item riding. The same report number has three lines, not one: on another record of the store, expected (CS25a); on this record, to check (review 52); and both. A reported sale's shipment has no carrier, tracking number or packing slip (CS30a). Report sold writes the sale's own History rows, created, confirmed and shipped (CS9a) |
+| R5 | Met, and added to | The void also cancels the sale's order, in the same save (CS12a), and its dialog says what is undone (CS14a, review 46). The money table above passed to the cent, in each order of a report, a late cost and the void |
+| R6 | Met | With CE6 built, the store's place is offered too, while the record is open |
+| R7 | Met | As written |
+| R8 | Met, and changed | Once the day has passed, Report sold asks for the next one, unless the report closes the record (CS31a). A day moved at a report is kept as a link to its sale, worded in each reader's language (CS8a, migration 0119). On a consignment record the action reads Move the report day (review 17) |
+| R9 | Met, and added to | Each tab's number counts its open records (CS11a), and the quick filter's chip says what it counts (review 50). The page links All movements of its number (review 14); a record's Movements list its reported sales' moves, their voids and the returns to the store (CS28a) |
+| R10 | Met | The paper prints Next report due and keeps Date beside As of; a lot under the store's minimum is marked on it (CS29a) |
+| R11 | Met, and added to | Review 1 found five readers wrong after a return to the store; second review 14 and 15 found the kind unnamed in Movements' find box and outside the record's own screens. Each is mended. Where a record's kind is not the point, it is named by its number alone (CS48a) |
+| R12 | Met | The journey is `consign`; `lend` was walked again beside it |
+| R13 | Met | `docs/rules/search.md` changed too, with the lookup |
+| R14 | Met | #874's 48 and the guard of its 54, #881, #873's 16 and 17, and #878's line of Help. #878 stays open for its main point, Ship back's refusal |
+| R15 | Met in part | Built: a return back to the store's place (CE6, CE13); Report sold on a lent record a partner holds (CQ6a); Home's tile, moved into the tab's step (CS10a); the bell's notice; #872, then #884's cure (CS39a); #874's 49 and 56. Left whole: Report sold for a store (CE7, CS24c, #915) and Locations' With others rows (CS27c, #873) |
+
+### Choices made while building
+
+- **CS1a to CS4a, at the inventory:** the API's revision rises to 10,
+  since a consignment record has no purpose; from step 6 every reader
+  that counts lent records by status keeps to loans; a lot is flagged
+  by the store's minimum in Ship's words; Movements words a hand-over
+  to a store from the record's kind, nothing new stored.
+- **CS5a:** the guard on a holder's place is one interceptor where a
+  request arrives, keyed on the names of the place fields
+  (`server/src/modules/locations/holder-places.interceptor.ts`); a
+  route that checks for itself says so. A request that is invalid and
+  names a holder's place is now refused 409 before validation's 400.
+- **CS6a:** lent and on consignment were split in one step, server
+  and screens together.
+- **CS12a to CS15a:** a reported sale's void cancels its order; the
+  cancel's audit row carries the voided shipment and no typed reason
+  (ADR-018); the order's History shows the void, then the cancel, the
+  void's route writing its own rows in order.
+- **CS16a:** Edit lot details writes its two audit rows in the wrong
+  order, found beside CS15a: #914. `docs/conventions.md` gained the
+  rule: a route that writes more than one audit row writes them all
+  itself, in order.
+- **CS19a to CS23a, the timed step:** Report sold's saves timed one
+  at a time, each with its statements; the plan check's scans allowed
+  for no probe; the 9 ms trigger kept, and judged on two volumes. The
+  cause was the branch's own: the read of what is on consignment
+  walked every lent record of the organization at every stock save.
+  It is bounded to the saved codes, with an index (migration 0120).
+- **CS26a:** Lend's item list kept as the timed step left it, then
+  made faster by review 38.
+- **CS28a to CS34a, from the maintainer's look at the built
+  screens:** a record's Movements whole; the short-dated hand-over
+  recorded; a reported sale's shipment without carrier or slip; the
+  next day asked once the day has passed; Hand over's count line; a
+  shipment's card saying why it offers no Void while an invoice
+  stands (CS34a). CS33a, a permission of its own for samples, is
+  #916, not this branch's.
+- **CS35a, CS36a:** semver 7.8.6 under `@hey-api/shared`, for
+  GHSA-rfgr-cjwv-66j6 (ADR-019's amendment); a browser test left
+  stale by the return to the store, mended in a step of its own.
+- **CS37b:** the store's report number is kept in the audit's
+  payload, as an order's reference is. ADR-018's amendment keeps
+  short typed values that are no note and name no person; the note
+  stays out. An Edit of the sale's reference writes both copies of
+  the number in one update (review 8).
+- **CS38a:** an undone hand-over's History line no longer shows the
+  lots under the store's minimum; the audit row keeps them.
+- **CS39a:** #884's cure built here: the lookup skips its close pass
+  when a number is typed whole, for every numbered record.
+- **CS40a:** the build step's "10 to 15 lines" for its summary to the
+  chat stays, with its reason beside it.
+- **CS41a to CS45a:** which of the 60 findings were fixed, in two
+  runs; the maintainer's own settings left; the words as the canvas
+  row v15 draws them; a hand-over dialog test that failed once under
+  load, mended.
+- **CS46a, CS47a:** the longer lines pictured at 390 px and at Larger
+  text in three languages, one cut line mended; a record that does
+  not exist names no kind.
+- **CS48a to CS51a, the second review's sixteen:** a record named by
+  its number alone outside its own screens; the price line says "the
+  price list that applies to this store"; Report sold on a lent
+  record says "the holder"; all sixteen fixed.
+- **CS52a:** a search test that expected the server to send a close
+  match the cure no longer sends; what a person sees did not change.
+- **CS53a:** the lists' speed at large is merged as it is, with #920
+  (below).
+- **Not this branch's:** CS17 and CS18a are the release's, in the
+  handoff. An upload fault met on the live site on 16 December is
+  #917.
+
+### Where it differs from the decisions
+
+- **"A report number and a note out of the payload"** holds for the
+  note alone (CS37b).
+- **"Migrations add only"** holds for five of six. 0122 drops an
+  index that 0118 added on this branch and no query read once the
+  same-number read ignored case (review 33); no release has it. A4
+  counted three migrations: 0119 (a day moved at a report), 0120 (an
+  index for the save's bound) and 0121 (the store's minimum kept)
+  came with choices above.
+- **"The same report number twice is one amber line"** became three
+  cases, each its own sentence (R4). The read names the first three
+  earlier sales, this record's first (second review 3).
+- **"No new undo is built"** holds, and the void does more than the
+  decision said: it cancels the sale's order (CS12a). A void needs
+  `orders.ship`, so whoever may ship cancels a reported sale's order
+  through it, as a void that reopens a closed order already changes
+  its status.
+- **"Report sold offers to move it forward"** became a rule once the
+  day has passed (CS31a).
+- **A return after a sale** lands at the store's place when chosen
+  (CE6). The tie from that return to its record is worked out at each
+  read, not stored: a return at a holder's place, on a sale reported
+  from a record. Review 1 lived in that read.
+- **Report sold ships by its own rows,** not through Ship: the same
+  facts, written a second time (review 24, #919). It does not call
+  Ship's check of holds, since goods at a store are not usable and no
+  order holds them. Every reported line is saved with the price
+  source "manual", and the draft carries no tax code, as any draft
+  made without one.
+- **The paper** has a third block headed "Confirmed by the store",
+  with a name in print, a signature and a date.
+- **The words changed after the boards:** Move the report day on a
+  consignment record; "Sales up to" for the day a report covers;
+  "Sold at the store" on a reported sale's page; "the holder" where a
+  lent record's goods were sold; and a record named by its number
+  alone outside its own screens. `docs/rules/loans.md` and the
+  glossary hold each.
+- **The audit rows are written after the save,** by one helper in
+  order (`AuditService`'s `recordAll`, review 25); a fault between
+  the two can lose a row, as for every route of the application.
+- **A5's days:** planned on 15 December, built on 15 and 16, its
+  reviews and fixes on 16 and 17.
+
+### Known limits, each with its home
+
+- **The lent records' lists read 295 to 300 ms at p95 at large,**
+  against 88 to 96 the day before and a budget of 300; one round of
+  three read past it. Review 1's fix made a return to the store
+  count again, and the statement that works each row's figures out
+  doubled. Merged by choice (CS53a), the slower read being the price
+  of the right figure: #920, `fix-now`, due before the release's
+  first tag, about 22 December. Its likely cure is review 34's, the
+  return's link kept when it is written.
+- **The lookup by a record's number** fell from 237 to 41 ms at p95
+  at large. #884 stays open until CI's own Performance run on the
+  branch, named in the pull request, says the same.
+- **One report over several records of a store (CE7)** is not built:
+  #915. Its board is the third of the canvas row v13.
+- **Locations' With others rows** do not say what each holder has:
+  #873.
+- **What the reviews left on purpose** is #919: Report sold's own
+  shipment rows (review 24), words by kind in sixteen places (27),
+  the tab's two tables (28), a reported sale joined in nine readers
+  (31), the return's link (34), the save's figures worked out three
+  times (40), smaller reads (42), one currency for a report, a way
+  back to the proposed lots in Hand over, and the Activity log, which
+  names a consignment record's actions as a lent record's.
+- **Larger reshapes, not filed** (review 37): a reference kind of its
+  own for a consignment record in the lookup; the stock module's
+  `byRecord` as a record's id; a holder's place for each partner and
+  kind, which would undo "a partner has one place". Trigger for the
+  last: a timed read over its budget at large that #920 does not
+  cure.
+- **The French** is written from the glossary and held by a test of
+  its words; no French reader has read it. Second review 2 found two
+  refusals worded for a loan.
+- **An undone hand-over's History line** does not show its short-dated
+  lots (CS38a).
+- **Report sold's saves** were timed on a busy Mac at the timed step
+  (median 182 ms, 154 to 156 statements, eight lines) and on a quiet
+  one at the last round, on four-line records, the eight-line ones
+  being used up (median 158 ms, 93 to 96 statements). Both are under
+  half of 500 ms.
+- **The trigger for one save rests on two volumes:** the volume
+  seeded on 16 December holds 25 lots under its heaviest code, the
+  one of 10 December 392. The older volume is kept for it, and the
+  seed's lots for each code are a line for the next triage.
+- **The bell's first check** on a volume writes one notice for each
+  late record to every member who may move stock. In production the
+  kind is new, so nothing is late already.
+- **A tab left open across the deploy** shows Movements' new detail
+  as `on_consignment` until it reloads.
+- **The demo's CSG-000003** has a report row dated 40 days ago whose
+  sale, shipment and invoice are dated the day it was seeded, since a
+  ledger row is never edited.
+- **Whether ownership of goods at a store must be registered** stays
+  outside the application, as Deferred says.
+
+### The reviews
+
+Five reviews on 16 December, at 74b3d732, found 60: the walkthrough
+panel on `consign` and `lend`, six walkers, none blocked;
+`/simplify`; `/code-review`; `/production-readiness`; and the prompt
+audit. Three were bugs, none on `main`:
+
+- **Review 1:** in `server/src/modules/loans/record-lots.ts` the arm
+  for a return to the store named its table by the letter its
+  callers give the outer record, so every list-shaped read lost such
+  a return: the tab's Sold and Still with them, its CSV, the value on
+  consignment, Stock's pile line and a lot's trace. One record read
+  Still with them 0 on its page and -1 on the list.
+- **Review 2:** Undo hand-over was let through on a loan with a
+  reported sale.
+- **Review 3:** Report sold took a price of null and confirmed a
+  sale with no price. The same hole was looked for in every request
+  the branch changed, and one more was found and closed.
+
+Forty-six were fixed and one said clear, in two runs and 49 commits,
+with the words of the canvas row v15 and one more part the chat found
+while drawing it: in 中文 the shared dialogs called a consignment record a
+lent record. The second review, in a fresh session at 37e8670b,
+found 16, two of them must fix: a browser test the fixes had left
+stale, and second review 2's French. All sixteen were fixed. The
+cloud review read the fixes' range once and found 4: the same two
+real ones, and two that were only the files left out of its copy, a
+migration's snapshot and the generated API files.
+
+Filed: #914, #915, #916, #919 and #920. Comments went on #873, #159
+and #914.
+
+### Checked
+
+- **The full verify passed** on 03e2b7f5, the last code commit, in 42
+  minutes, on its first run: 730 unit and 2,121 end-to-end tests on
+  the server, 2,490 unit tests and 1,191 browser tests on the client,
+  296 each in Firefox and Linux WebKit.
+- **Timed at large,** on the volume seeded on 16 December, 800 lent
+  and 800 consignment records an organization, the Mac quiet, three
+  rounds at ten connections, median p95:
+
+  | Read | 16 December | 17 December |
+  | --- | --- | --- |
+  | The list by kind, with its counts | 96 ms | 299.7 ms |
+  | The tab counts | 7 ms | 8 ms |
+  | A record's read | 35 ms | 40 ms |
+  | Report sold's read, eight lines | 16 ms | 18 ms |
+  | The lookup by a lent record's number | 237 ms | 41 ms |
+  | Lend's item list | 250 ms | 159 ms |
+  | Controls: open orders, and items | 14 and 74 ms | 14 and 93 ms |
+
+  The plan check at large exits 0, with no sequential scan of a large
+  table.
+- **One stock save,** the trigger's probe, medians of five runs taken
+  in turn on the two volumes: 14.26 and 9.28 ms before CS23a, 2.94
+  and 4.67 ms after.
+- **Report sold's save** sends 93 to 96 statements for four lines;
+  the service's own for eight lines fell from 136 to 107 between the
+  timed step and the last round.
+- **The longer lines,** 55 pictures at 390 px and at Larger text in
+  English, French and 中文, each looked at: one cut, mended.
+- **The whole browser suite on Chromium** ran after the last fixes:
+  886 of 887, the one red the test of CS52a.
+
+### How it was built
+
+Steps 2 to 35 ran 14 hours 17 minutes by the loop's clock; the
+review step's four prompts 9 hours 36 minutes more, the second review
+13 minutes, and the last prompt about two hours. What the building taught, for the pull request that
+follows the merge:
+
+- **A browser spec went stale twice,** at the step that built the
+  return to the store and in the fixes' second run, each time
+  because a step ran only the specs it named. A fixes run now ends
+  with the whole browser suite on Chromium.
+- **A step that commits and then meets a red test** cannot be run
+  again on the stronger model: the loop reruns only a step that
+  committed nothing. A step that runs the suites does not also
+  commit.
+- **The cloud review's limit is 8,000 changed lines.** A migration's
+  snapshot alone was 16,734; it is left out of the copy with the
+  generated API files, and each file left out comes back as a false
+  finding.
+- **The quiet line prints its last figure even when the load never
+  fell,** so the figure is read, not the line's end.
+- **The Mac's clock was on Mountain time,** so the hours in the
+  summaries are an hour ahead of Vancouver's; the days are right.
+- **The dependencies came twice,** with one security fix between
+  them (CS35a).
