@@ -460,7 +460,12 @@ access query (ADR-080), in the first seeded organization of its `--scale`
 `EXPLAIN (ANALYZE, BUFFERS)` on each statement in a transaction it rolls
 back, after the settings the service had in force there, as the lookup's
 close-match threshold: without them the lookup's close pass was explained
-at the default 0.6, not 0.3, and read 38 ms where it took 152 (#872). It
+at the default 0.6, not 0.3, and read 38 ms where it took 152 (#872).
+Each probe runs with the organization's time zone in its context, as a
+request carries it from the membership it reads, so its statements are
+the ones a request sends: without it, each today and each time zone read
+the organization's row, two more on a record's page (ADR-099's review
+41, 16 December 2026). It
 fails on a sequential scan of a table the planner estimates at
 10,000 rows or more (`--min-rows` to change). It warns when the manifest
 lists one organization: every row is then that organization's, so a full

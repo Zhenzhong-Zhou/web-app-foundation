@@ -243,15 +243,28 @@ async function main(): Promise<number> {
     await pool.query('analyze');
     const sizes = await tableSizes(pool);
 
-    const probes = await runInTenantContext(
-      { userId: org.userId, organizationId: org.organizationId },
-      () => buildProbes(app, org),
+    // The organization's time zone in each probe's context, as a request
+    // carries it from the membership it reads (session-context), so a
+    // probe counts the statements a request sends: without it each
+    // today and time zone read the organization's row (review 41).
+    const {
+      rows: [zone],
+    } = await pool.query<{ time_zone: string }>(
+      'select time_zone from organizations where id = $1',
+      [org.organizationId],
+    );
+    const context = {
+      userId: org.userId,
+      organizationId: org.organizationId,
+      timeZone: zone?.time_zone,
+    };
+    const probes = await runInTenantContext(context, () =>
+      buildProbes(app, org),
     );
 
     for (const probe of probes) {
-      await runInTenantContext(
-        { userId: org.userId, organizationId: org.organizationId },
-        () => capture.during(probe.name, probe.run),
+      await runInTenantContext(context, () =>
+        capture.during(probe.name, probe.run),
       );
     }
 
