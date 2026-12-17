@@ -7708,7 +7708,9 @@ sold, numbered by a series of their own.
   In 中文, CSG-000002, still to hand over: no 借出 on its page but the
   trail's 借出与借入; Cancel reads 取消寄售单 and its dialog 保留寄售单;
   Hand over… reads 寄售单上签的名字 and 打印寄售单, and its lines' notes
-  say 交出 and 寄售单, never 借出; a loan's keep 借出单.
+  say 交出 and 寄售单, never 借出; a loan's keep 借出单. Cancel CSG-000002,
+  then Hand over… it from its address: the refusal reads "…请用“寄售…”开
+  一张新的寄售单。".
   Hand over… on CSG-000002: under Take from, "The store needs 120 days
   left: a lot with fewer is not taken unless you choose it."; above the
   proposal, once for AG-2609, "Not proposed: AG-2609 has {n} days left,
@@ -11726,3 +11728,6 @@ first.
 - 2026-12-17: ADR-099 amended, a consignment record's page, Hand over,
   Cancel and Edit take their words from the record's kind, never 借出 in
   中文 nor lend in English (the board's part ⑨): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, the server's refusals on a consignment
+  record take their words from its kind, never 借出 in 中文 (the board's
+  part ⑨): MC-4704 changed.

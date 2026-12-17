@@ -159,10 +159,15 @@ kept is in the [README](README.md).
   day is the store's next report. It takes the next number of a series
   of its own, CSG- and six digits by default, never starting again, and
   a loan raised beside it keeps LN-. It moves nothing, and is changed
-  and cancelled as a lent record is, while it is to hand over.
+  and cancelled as a lent record is, while it is to hand over. Every
+  message it shows, its screens' and the server's refusals, takes its
+  word from its kind: 寄售单 and 交出 in 中文, never 借出单 or 借出, and
+  never "lend" in English; a loan keeps its words.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
   [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-december-2026--a-series-for-consignment-records-adr-099) ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "raises a consignment record numbered CSG-, held by a store, with no why, nothing moved; changes and cancels it; a loan keeps LN- (R2)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "words its refusals in 中文 by its kind, never 借出: an item twice, a hand-over and a change of a cancelled record; a loan keeps 借出单 (the board’s part ⑨)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "never says 借出 in 中文 on a consignment record’s page, its Hand over or its Cancel" ·
   [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
   MC-4701
 - **Refused, each saying what to do:** a consignment record held by our

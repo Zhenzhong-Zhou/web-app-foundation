@@ -286,6 +286,63 @@ describe('Consignment records (e2e)', () => {
     );
   });
 
+  it('words its refusals in 中文 by its kind, never 借出: an item twice, a hand-over and a change of a cancelled record; a loan keeps 借出单 (the board’s part ⑨)', async () => {
+    const w = await world();
+    const inChinese = (res: { body: unknown }) =>
+      (res.body as { message: string }).message;
+
+    const twice = await w.org.agent
+      .post('/v1/lent-records')
+      .set('Accept-Language', 'zh-Hans')
+      .send({
+        kind: 'consignment',
+        partnerId: w.acme,
+        expectedBack: dayFrom(w.today, 30),
+        lines: [
+          { variantId: w.stand, quantity: '1' },
+          { variantId: w.stand, quantity: '2' },
+        ],
+      })
+      .expect(400);
+    expect(inChinese(twice)).toContain('这张寄售单');
+
+    const raised = body<{ lentRecord: Record }>(
+      await raise(w, {}).expect(201),
+    ).lentRecord;
+    await w.org.agent.post(`/v1/lent-records/${raised.id}/cancel`).expect(204);
+    const handOver = await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/hand-over`)
+      .set('Accept-Language', 'zh-Hans')
+      .send({ fromLocationId: w.main })
+      .expect(409);
+    expect(inChinese(handOver)).toContain('“寄售…”开一张新的寄售单');
+    const change = await w.org.agent
+      .patch(`/v1/lent-records/${raised.id}`)
+      .set('Accept-Language', 'zh-Hans')
+      .send({ note: 'Later' })
+      .expect(409);
+    expect(inChinese(change)).toContain('寄售单');
+    for (const refused of [twice, handOver, change]) {
+      expect(inChinese(refused)).not.toMatch(/借出/);
+    }
+
+    // A loan keeps every word it has.
+    const loanTwice = await w.org.agent
+      .post('/v1/lent-records')
+      .set('Accept-Language', 'zh-Hans')
+      .send({
+        partnerId: w.acme,
+        purpose: 'show',
+        expectedBack: dayFrom(w.today, 30),
+        lines: [
+          { variantId: w.stand, quantity: '1' },
+          { variantId: w.stand, quantity: '2' },
+        ],
+      })
+      .expect(400);
+    expect(inChinese(loanTwice)).toContain('这张借出单');
+  });
+
   it('asks a loan its why, and keeps Raise and hand over now a loan’s (R2, G3)', async () => {
     const w = await world();
     expect(

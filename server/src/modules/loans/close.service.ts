@@ -185,9 +185,12 @@ export class CloseService {
     actorId: string,
   ): Promise<void> {
     let undone: { row: Locked; moved: Closed[]; reopened: boolean };
+    // The record's kind, for the refusal of an undo that lost the race.
+    let kind: Locked['kind'] = 'loan';
     try {
       undone = await this.tenantDb.transaction(async (tx, organizationId) => {
         const row = await lockRecord(tx, organizationId, lentRecordId);
+        kind = row.kind;
         if (!(await standing(tx, organizationId, row.id, input.closeId))) {
           throw noneToUndo(row);
         }
@@ -241,7 +244,7 @@ export class CloseService {
       });
     } catch (error) {
       if (isUniqueViolation(error, 'stock_movements_reverses_movement_key')) {
-        throw alreadyUndone();
+        throw alreadyUndone(kind);
       }
       throw error;
     }
@@ -279,21 +282,24 @@ function noneToUndo(row: Locked) {
       {
         id: 'loans.undoClose.none',
         defaultMessage:
-          'That close is already undone, or is not on {number}. Open the record again to see its closes.',
+          '{kind, select, consignment {That close is already undone, or is not on {number}. Open the record again to see its closes.} other {That close is already undone, or is not on {number}. Open the record again to see its closes.}}',
       },
-      { number: row.number },
+      { kind: row.kind, number: row.number },
     ),
   );
 }
 
 /** Two undos of one close that got past the record's lock (S13a). */
-function alreadyUndone() {
+function alreadyUndone(kind: Locked['kind']) {
   return new ConflictException(
-    t({
-      id: 'loans.undoClose.alreadyUndone',
-      defaultMessage:
-        'That close was undone meanwhile. Open the record again to see its closes.',
-    }),
+    t(
+      {
+        id: 'loans.undoClose.alreadyUndone',
+        defaultMessage:
+          '{kind, select, consignment {That close was undone meanwhile. Open the record again to see its closes.} other {That close was undone meanwhile. Open the record again to see its closes.}}',
+      },
+      { kind },
+    ),
   );
 }
 
@@ -313,9 +319,9 @@ function heldToLine(
         {
           id: 'loans.close.notOnRecord',
           defaultMessage:
-            'A line closed is not on {number}. Open the record again and close from its lines.',
+            '{kind, select, consignment {A line closed is not on {number}. Open the record again and close from its lines.} other {A line closed is not on {number}. Open the record again and close from its lines.}}',
         },
-        { number: row.number },
+        { kind: row.kind, number: row.number },
       ),
     );
   }
@@ -356,9 +362,10 @@ async function assertLotsLent(
         {
           id: 'loans.close.lotOfLine',
           defaultMessage:
-            '{tracked, select, yes {Say which lot of {sku} will not come back: one of those {number} lent.} other {{sku} has no lots, so close it without one.}}',
+            '{kind, select, consignment {{tracked, select, yes {Say which lot of {sku} will not come back: one of those {number} handed over.} other {{sku} has no lots, so close it without one.}}} other {{tracked, select, yes {Say which lot of {sku} will not come back: one of those {number} lent.} other {{sku} has no lots, so close it without one.}}}}',
         },
         {
+          kind: row.kind,
           sku: pile.line.sku,
           number: row.number,
           tracked: pile.line.tracksLots ? 'yes' : 'no',

@@ -376,7 +376,7 @@ export class LentRecordsService {
         if (purpose) assertNoted(purpose, note);
 
         const lines = input.lines
-          ? await checkedLines(tx, organizationId, input.lines)
+          ? await checkedLines(tx, organizationId, input.lines, row.kind)
           : null;
 
         if (
@@ -595,7 +595,7 @@ export async function raiseWithin(
   const holder = holderOf(input.partnerId ?? null, input.whoAndWhere);
   const purpose = purposeOf(kind, input.purpose);
   if (purpose) assertNoted(purpose, input.note);
-  const lines = await checkedLines(tx, organizationId, input.lines);
+  const lines = await checkedLines(tx, organizationId, input.lines, kind);
   const today = await todayOf(tx, organizationId);
   assertNotPast(input.expectedBack, today);
   if (holder.partnerId) {
@@ -720,6 +720,8 @@ export async function checkedLines(
   tx: Transaction,
   organizationId: string,
   lines: LentRecordLineDto[],
+  /** The record's kind, whose words a refusal takes (the board's ⑨). */
+  kind: LentRecordKind = 'loan',
 ): Promise<CheckedLine[]> {
   const found = await tx
     .select({ id: productVariants.id, sku: productVariants.sku })
@@ -752,9 +754,9 @@ export async function checkedLines(
           {
             id: 'loans.itemTwice',
             defaultMessage:
-              '{sku} is on this record twice. Put all of it on one line.',
+              '{kind, select, consignment {{sku} is on this record twice. Put all of it on one line.} other {{sku} is on this record twice. Put all of it on one line.}}',
           },
-          { sku },
+          { sku, kind },
         ),
       );
     }
@@ -1019,9 +1021,9 @@ async function lockToHandOver(
           {
             id: 'loans.notToHandOver.change',
             defaultMessage:
-              '{status, select, lent {{number} has been handed over, so it can no longer be changed. Move the day… changes when it is expected back, and Take back… records what comes back.} closed {{number} is closed, so it can no longer be changed. Lend… raises a new record.} other {{number} is cancelled, so it can no longer be changed. Lend… raises a new record.}}',
+              '{kind, select, consignment {{status, select, lent {{number} has been handed over, so it can no longer be changed. Move the report day… changes when the next report is due, and Take back… records what comes back.} closed {{number} is closed, so it can no longer be changed. Consign… raises a new record.} other {{number} is cancelled, so it can no longer be changed. Consign… raises a new record.}}} other {{status, select, lent {{number} has been handed over, so it can no longer be changed. Move the day… changes when it is expected back, and Take back… records what comes back.} closed {{number} is closed, so it can no longer be changed. Lend… raises a new record.} other {{number} is cancelled, so it can no longer be changed. Lend… raises a new record.}}}}',
           },
-          { number: row.number, status: row.status },
+          { kind: row.kind, number: row.number, status: row.status },
         ),
   );
 }

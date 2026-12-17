@@ -585,6 +585,7 @@ describe('Lent records handed over (e2e)', () => {
       .expect(409);
     expect(message(again)).toBe(
       said('en', 'loans.handOver.notToHandOver', {
+        kind: 'loan',
         number: record.number,
         status: 'lent',
       }),
@@ -605,6 +606,7 @@ describe('Lent records handed over (e2e)', () => {
       .expect(409);
     expect(message(moreRes)).toBe(
       said('en', 'loans.handOver.tooFewThere', {
+        kind: 'loan',
         sku: 'STAND',
         count: '10',
         place: 'Main',
@@ -638,6 +640,7 @@ describe('Lent records handed over (e2e)', () => {
       .expect(409);
     expect(message(heldRes)).toBe(
       said('en', 'loans.handOver.held', {
+        kind: 'loan',
         sku: 'STAND',
         takeable: '2',
         held: '8',
@@ -696,6 +699,7 @@ describe('Lent records handed over (e2e)', () => {
       .expect(400);
     expect(message(offRes)).toBe(
       said('en', 'loans.handOver.notCovered', {
+        kind: 'loan',
         sku: 'BOTTLE',
         picked: '3',
         number: bottleRecord.number,
@@ -1021,6 +1025,7 @@ describe('Lent records handed over (e2e)', () => {
 
     const words = (now: 'yes' | 'no') =>
       said('en', 'loans.handOver.held', {
+        kind: 'loan',
         sku: 'STAND',
         takeable: '10',
         held: '40',
@@ -1294,6 +1299,7 @@ describe('Lent records handed over (e2e)', () => {
       .expect(409);
     expect(message(refused)).toBe(
       said('en', 'loans.handOver.tooFewThere', {
+        kind: 'loan',
         sku: 'STAND',
         count: '4',
         place: 'Main › Shelf A',
@@ -1769,6 +1775,7 @@ describe('Lent records handed over (e2e)', () => {
       .expect(409);
     expect(message(refused)).toBe(
       said('en', 'loans.handOver.held', {
+        kind: 'loan',
         sku: 'BOTTLE',
         takeable: '3',
         held: '26',

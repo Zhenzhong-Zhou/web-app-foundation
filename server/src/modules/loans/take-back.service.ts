@@ -314,9 +314,9 @@ function notLast(row: Locked) {
       {
         id: 'loans.undoTakeBack.notLast',
         defaultMessage:
-          'That take-back is no longer the last on {number}, so it was not undone. Open the record again to see the last one.',
+          '{kind, select, consignment {That take-back is no longer the last on {number}, so it was not undone. Open the record again to see the last one.} other {That take-back is no longer the last on {number}, so it was not undone. Open the record again to see the last one.}}',
       },
-      { number: row.number },
+      { kind: row.kind, number: row.number },
     ),
   );
 }
@@ -337,9 +337,9 @@ function heldToLine(
         {
           id: 'loans.takeBack.notOnRecord',
           defaultMessage:
-            'A line taken back is not on {number}. Open the record again and take back from its lines.',
+            '{kind, select, consignment {A line taken back is not on {number}. Open the record again and take back from its lines.} other {A line taken back is not on {number}. Open the record again and take back from its lines.}}',
         },
-        { number: row.number },
+        { kind: row.kind, number: row.number },
       ),
     );
   }
@@ -380,9 +380,10 @@ async function assertLotsLent(
           {
             id: 'loans.takeBack.lotOfLine',
             defaultMessage:
-              '{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} lent.} other {{sku} has no lots, so take it back without one.}}',
+              '{kind, select, consignment {{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} handed over.} other {{sku} has no lots, so take it back without one.}}} other {{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} lent.} other {{sku} has no lots, so take it back without one.}}}}',
           },
           {
+            kind: row.kind,
             sku: pile.line.sku,
             number: row.number,
             tracked: pile.line.tracksLots ? 'yes' : 'no',

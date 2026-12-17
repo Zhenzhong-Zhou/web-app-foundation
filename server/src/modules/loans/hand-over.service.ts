@@ -82,6 +82,11 @@ export type Locked = typeof lentRecords.$inferSelect;
 interface Saying {
   /** Raise and hand over now's, whose refusals have no record to edit. */
   now: boolean;
+  /**
+   * The record's kind, whose words its refusals take (the board's part
+   * ⑨); Raise and hand over now's is a loan.
+   */
+  kind?: Locked['kind'];
   /** A reader who may open orders, to whom held orders are named (2nd 19). */
   seesOrders: boolean;
 }
@@ -459,7 +464,7 @@ export class HandOverService {
           each,
           heldTo,
           input.fromLocationId,
-          { now, seesOrders },
+          { now, seesOrders, kind: row.kind },
         );
       }
     }
@@ -487,6 +492,7 @@ export class HandOverService {
     await assertNotHeld(tx, organizationId, takes, today, {
       now,
       seesOrders,
+      kind: row.kind,
     });
 
     const holder = await holderPlace(tx, organizationId, row.partnerId);
@@ -748,9 +754,9 @@ function notToHandOver(row: Locked) {
       {
         id: 'loans.handOver.notToHandOver',
         defaultMessage:
-          '{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Lend… raises a new record.}}',
+          '{kind, select, consignment {{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Consign… raises a new record.}}} other {{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Lend… raises a new record.}}}}',
       },
-      { number: row.number, status: row.status },
+      { kind: row.kind, number: row.number, status: row.status },
     ),
   );
 }
@@ -1854,7 +1860,7 @@ async function proposalShort(
         {
           id: 'loans.handOver.tooFewThere',
           defaultMessage:
-            '{now, select, yes {Only {count} of {sku} can go from {place}. Lend {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}',
+            '{kind, select, consignment {{now, select, yes {Only {count} of {sku} can go from {place}. Hand over {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}} other {{now, select, yes {Only {count} of {sku} can go from {place}. Lend {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}}}',
         },
         {
           sku: line.sku,
@@ -1862,6 +1868,7 @@ async function proposalShort(
           place: await placeNamed(tx, organizationId, fromLocationId),
           // Raise and hand over now has no record to edit yet (K7).
           now: now ? 'yes' : 'no',
+          kind: saying.kind ?? 'loan',
         },
       ),
       line.id,
@@ -2067,9 +2074,10 @@ async function namedTakes(
           {
             id: 'loans.handOver.notCovered',
             defaultMessage:
-              'The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.',
+              '{kind, select, consignment {The lots chosen for {sku} add up to {picked}, and {number} hands over {quantity}. Choose lots for exactly that, or edit the record first.} other {The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.}}',
           },
           {
+            kind: row.kind,
             sku: notCovered.sku,
             picked: readableQuantity(notCovered.picked),
             quantity: readableQuantity(notCovered.quantity),
@@ -2193,7 +2201,7 @@ async function assertNotHeld(
 function heldRefusal(
   sku: string,
   held: { takeable: string; held: string; orders: string[] },
-  { now, seesOrders }: Saying,
+  { now, seesOrders, kind = 'loan' }: Saying,
   lineId: string,
   lotId: string | null = null,
 ): ConflictException {
@@ -2203,7 +2211,7 @@ function heldRefusal(
         {
           id: 'loans.handOver.held',
           defaultMessage:
-            'Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}',
+            '{kind, select, consignment {Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or hand over what can go.} other {or edit the record to what can go.}}} other {Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}}}',
         },
         {
           sku,
@@ -2217,6 +2225,7 @@ function heldRefusal(
               }),
           count: seesOrders && held.orders.length === 1 ? 'one' : 'other',
           now: now ? 'yes' : 'no',
+          kind,
         },
       ),
       lineId,
