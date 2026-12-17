@@ -477,7 +477,7 @@ test('Report sold, a price left empty: refused at that price, focus on it, nothi
   expect((await lentRecord(api, record.id)).lines[0]!.sold).toBe('0.0000');
 });
 
-test('Report sold, a report number already recorded for this store: one amber line naming the day and the sale, and Report sold still works (row 10)', async ({
+test('Report sold, a report number already recorded on this record: one amber line naming the day and the sale, saying to check it is not the same report typed twice, and Report sold still works (row 10; review 52)', async ({
   page,
   freshOrg,
 }) => {
@@ -509,10 +509,12 @@ test('Report sold, a report number already recorded for this store: one amber li
     .fill('HH-NOV-02');
   await expect(
     dialog.getByText(
-      saidOn('en', 'loans.reportSold.sameReport', {
+      saidOn('en', 'loans.reportSold.sameReportHere', {
         reference: 'HH-NOV-02',
-        day: dayWords(plan.sameReports!.sales[0].recordedOn),
-        order: first.orderNumber,
+        sales: saidOn('en', 'loans.reportSold.sameReportHereSale', {
+          day: dayWords(plan.sameReports!.sales[0].recordedOn),
+          order: first.orderNumber,
+        }),
       }),
     ),
   ).toBeVisible();

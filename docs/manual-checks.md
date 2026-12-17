@@ -7774,9 +7774,10 @@ sold, numbered by a series of their own.
   no price list, so type each price. …"); Next
   report due is the record's day; above the buttons, "Saving makes a
   confirmed sale, ships it from {the store}, and makes a draft
-  invoice.". Type KNH-0412, already reported for this store: one amber
-  line, "… was already recorded for this store on {day}, as SO-…", and
-  Report sold still works. Type more than Still with them on
+  invoice.". Type KNH-0412, already reported on this record: one amber
+  line, "KNH-0412 was already recorded on this record: on {day} as SO-….
+  Check that this is not the same report typed twice.", and Report sold
+  still works. Type more than Still with them on
   a line and press Report sold: refused under that Sold, "Only 6 of …
   are with {the store}…", the focus there; empty a price: refused under
   it, the focus there; a Sold through after today, and a Next report
@@ -7972,14 +7973,16 @@ sold, numbered by a series of their own.
 - **MC-4723** *(ADR-099 amended, CE10; CS25a)* A report number on another
   record. As the demo Owner, open CSG-000001 at Kerrisdale Natural
   Health and press Report sold…. Type knh-0412, in small letters: the
-  line of MC-4707, "knh-0412 was already recorded for this store on
-  {day}, as SO-…", the number as typed. Type KNH-0388, reported on the
+  line of MC-4707, "knh-0412 was already recorded on this record: …",
+  the number as typed. Type KNH-0388, reported on the
   closed CSG-000003: "KNH-0388 was already recorded for this store on
   {day}, as SO-… on CSG-000003. That is expected when one report covers
   several records."; report 1 sold with it, and the save works. Press
-  Report sold… again and type KNH-0388: one line naming both sales, "…
-  on CSG-000003 and on {day} as SO-… on this record.", then the same
-  sentence. Open the new sale and press Edit: under Reference, "The
+  Report sold… again and type KNH-0388: now on this record too, the
+  line names this record's sale alone, "KNH-0388 was already recorded
+  on this record: on {day} as SO-…. Check that this is not the same
+  report typed twice.", never "expected"; in 中文 "KNH-0388 已在本寄售单
+  登记过：…（SO-…）。请确认不是同一份清单重复登记。". Open the new sale and press Edit: under Reference, "The
   store’s report number. Changing it here changes it on CSG-000001
   too."; on a loan's reported sale, "The holder’s…". Edit its Reference
   to KNH-0389 and save:
@@ -11701,3 +11704,6 @@ first.
 - 2026-12-17: ADR-099 amended, Report sold says where its prices come
   from, or that a store with no price list has each price typed (review
   51): MC-4707 changed.
+- 2026-12-17: ADR-099 amended, a report number already recorded on the
+  same record says to check that it is not the same report typed twice
+  (review 52): MC-4707 and MC-4723 changed.

@@ -425,7 +425,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     );
   });
 
-  it('says a report number recorded before for this store in one amber line, asked of the read as it is typed, and still saves (CE10; the table’s row 10)', async () => {
+  it('says a report number recorded before on this record in one amber line, to check it is not the same report typed twice, asked of the read as it is typed, and still saves (CE10; the table’s row 10; review 52)', async () => {
     const user = userEvent.setup();
     const { asked, sent } = renderDialog();
     const dialog = await opened();
@@ -433,7 +433,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     await user.type(field(dialog, 'Store’s report no.'), 'HH-NOV-02');
     await vi.waitFor(() =>
       expect(amber(dialog)).toEqual([
-        'HH-NOV-02 was already recorded for this store on Dec 1, 2026, as SO-000036.',
+        'HH-NOV-02 was already recorded on this record: on Dec 1, 2026 as SO-000036. Check that this is not the same report typed twice.',
       ]),
     );
     expect(asked).toContain('HH-NOV-02');
@@ -458,9 +458,9 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
       line: 'hh-nov-03 was already recorded for this store on Dec 1, 2026, as SO-000036 on CSG-000002. That is expected when one report covers several records.',
     },
     {
-      what: 'on another record and on this one, each with its record',
+      what: 'on another record and on this one, as on this one alone (review 52)',
       typed: 'HH-NOV-04',
-      line: 'HH-NOV-04 was already recorded for this store: on Dec 1, 2026 as SO-000036 on CSG-000002 and on Dec 2, 2026 as SO-000037 on this record. That is expected when one report covers several records.',
+      line: 'HH-NOV-04 was already recorded on this record: on Dec 2, 2026 as SO-000037. Check that this is not the same report typed twice.',
     },
     {
       what: 'on several, three named, then how many more',

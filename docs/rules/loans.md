@@ -312,10 +312,17 @@ kept is in the [README](README.md).
   shipment stands; one voided is not said. Numbers match whatever their
   case and outer spaces, and each is kept as typed. Up to three earlier
   sales are named, then how many more; one on another record says that
-  is expected, since one report may cover several records (CS25a).
+  is expected, since one report may cover several records (CS25a). An
+  earlier sale on this same record, whatever else has the number, is
+  said alone, with this record's sales: "{reference} was already
+  recorded on this record: {sales}. Check that this is not the same
+  report typed twice."; "expected" only when every one is on another
+  record.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a report number already recorded for this store, with its day and its sale, never refusing it; a voided one is not said (CE10)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, then how many more; a voided one not counted (CE10, CS25a)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, then how many more; a voided one not counted (CE10, CS25a)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "says a report number recorded before on this record in one amber line, to check it is not the same report typed twice, asked of the read as it is typed, and still saves (CE10; the table’s row 10; review 52)" ·
+  [test](../../client/e2e/consignment.spec.ts) "Report sold, a report number already recorded on this record: one amber line naming the day and the sale, saying to check it is not the same report typed twice, and Report sold still works (row 10; review 52)"
 - **A wrong report is undone by voiding its shipment,** on the sale:
   the goods are at the store's place again at the value that left, the
   record's Sold falls, and a record the report had closed reads On
