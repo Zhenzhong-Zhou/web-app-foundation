@@ -161,6 +161,6 @@ Home’s tiles, **Lent and borrowed · Lent**, **Lent and borrowed · On consign
 - Goods lent move only on their record. A move that names the place made for their holder is refused: take the goods back first.
 - **Undo hand-over** after goods are back or closed is refused. Undo each take-back or close first, the last first.
 - A consignment record is held by a store, a partner, never by your own people, and a store that is retired cannot be consigned to. Choose a store in use.
-- **Report sold…** is for a record that is **On consignment**: a lent record, one still to hand over, a closed one and a cancelled one are refused, saying why.
+- **Report sold…** is for a record that is **On consignment**, or a loan a partner holds: a loan held by your own people, one still to hand over, a closed one and a cancelled one are refused, saying why.
 - A report of more than is still with the store is refused at its line, naming how many are, and lots chosen by hand must add up to the line.
 - **Undo hand-over** is refused while anything stands reported sold. Delete the draft invoice and void the sale’s shipment first.

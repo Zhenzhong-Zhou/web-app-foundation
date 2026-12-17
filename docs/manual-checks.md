@@ -7948,7 +7948,10 @@ sold, numbered by a series of their own.
   warning says "If Northside Pharmacy sent goods back", not "the
   store". Delete the draft invoice and void the shipment: the loan
   reads as before, Sold gone, the sale greyed and undone. Open the loan
-  with Priya, our own people: More has no Report sold…. In 中文: 更多 里有
+  with Priya, our own people: More has no Report sold…. Help's Lent and
+  borrowed guide says the same: Report sold… is for a record On
+  consignment or a loan a partner holds, a loan our own people hold
+  refused. In 中文: 更多 里有
   “登记售出…”，销售单上 “由借出单 LN-… 登记售出”; in Français: « déclarée
   vendue sur le bon de prêt LN-… ».
 - **MC-4725** *(ADR-099 amended, R15)* A consignment record past its
@@ -11580,3 +11583,5 @@ first.
   changes the report's number too (review 8): MC-4723 changed.
 - 2026-12-16: ADR-099 amended, Report sold's Activity log row keeps the
   store's report number (CS37b): MC-4716 changed.
+- 2026-12-16: ADR-099 amended, Help and the glossary no longer say a
+  loan is never sold (review 11): MC-4724 changed.

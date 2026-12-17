@@ -161,6 +161,6 @@ Les tuiles de l’accueil, **Prêts et emprunts · Prêté**, **Prêts et emprun
 - Les marchandises prêtées ne bougent que sur leur bon. Un déplacement qui nomme l’emplacement fait pour leur détenteur est refusé : reprenez d’abord les marchandises.
 - **Annuler la remise** après une reprise ou une clôture est refusé. Annulez d’abord chaque reprise ou clôture, la dernière en premier.
 - Un bon de consignation est détenu par un magasin, un partenaire, jamais par votre personnel, et on ne met rien en consignation chez un magasin retiré. Choisissez un magasin en usage.
-- **Déclarer les ventes…** vaut pour un bon **En consignation** : un bon de prêt, un bon encore à remettre, un bon clôturé et un bon annulé sont refusés, avec la raison.
+- **Déclarer les ventes…** vaut pour un bon **En consignation**, ou un prêt que détient un partenaire : un prêt détenu par votre personnel, un bon encore à remettre, un bon clôturé et un bon annulé sont refusés, avec la raison.
 - Un relevé de plus que ce qui est encore chez le magasin est refusé sur sa ligne, en disant combien il y en a, et des lots choisis à la main doivent totaliser la ligne.
 - **Annuler la remise** est refusé tant qu’une vente est déclarée. Supprimez d’abord le brouillon de facture et annulez l’expédition de la vente.
