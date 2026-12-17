@@ -3301,6 +3301,7 @@ export type OrderSummary = {
   quantityOrdered: string;
   quantityFulfilled: string;
   fulfillment: 'part' | 'none' | 'all' | null;
+  reportedKind: 'loan' | 'consignment' | null;
 };
 
 export type OrderPage = {

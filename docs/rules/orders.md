@@ -420,24 +420,32 @@ authorization and its credit note are in
   shipped or All shipped on a sale. It is worked out from the lines and
   nobody sets it; a line closed short counts as done, an order whose
   every line was closed short with nothing in reads Not received, and
-  any other status shows none.
+  any other status shows none. A sale reported from a record, shipped
+  whole though nothing was sent, reads Sold at the store in place of All
+  shipped, Sold by the holder where a loan's, on its page and in the
+  list, which says the record's kind for it.
   [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
   [test](../../server/test/orders.e2e-spec.ts) "reads a purchase as nothing, part and all received, and none before confirming or once closed" ·
   [test](../../server/test/orders.e2e-spec.ts) "counts a line closed short as done, as Still to receive does" ·
   [test](../../server/test/orders.e2e-spec.ts) "reads an order whose every line was closed short with nothing in as Not received" ·
   [test](../../server/test/orders.e2e-spec.ts) "reads a sale by what has shipped" ·
   [test](../../client/src/orders/orders-page.test.tsx) "says beside Status how much of each confirmed order has come or gone" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "names a reported sale’s record kind in the orders list, so its chip says sold at the store, and none for any other order (review 18)" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "says a reported sale shipped whole was sold at the store, or by the holder, never All shipped" ·
   [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
   MC-409
 - **Once nothing more is due, the page offers to close the order, once,**
   in its own words for a purchase ("Everything has arrived"), a sale
   ("Everything has shipped") and an order with a line closed short
   ("Nothing more is expected"), to whoever may change orders; any other
-  reader sees the label alone.
+  reader sees the label alone. A reported sale says "Everything was sold
+  at the store", or "… by the holder" where a loan's.
   [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "offers to close a purchase all received, once, closing it at once" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "offers to close an order every line of which was closed short, Not received, nothing more expected" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "says a sale all shipped in its own words" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says a sale reported from a consignment record was sold at the store, never shipped" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says a sale a loan’s holder bought was sold by the holder, never shipped" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "shows a reader who cannot close it the label alone" ·
   [test](../../client/e2e/orders.spec.ts) "An order’s page, Confirmed: received in part, Partly received; the rest received, All received beside Confirmed, with “Everything has arrived. Close the order?”; Close order closes it" ·
   [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·

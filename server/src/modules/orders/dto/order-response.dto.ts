@@ -44,6 +44,12 @@ export class OrderSummary {
    * status. Beside Status, never instead of it (ADR-027).
    */
   fulfillment!: OrderFulfillment | null;
+  /**
+   * The kind of record a report made this sale from (ADR-099, amended,
+   * R9, CQ6a), so its chip reads sold at the store or by the holder in
+   * place of All shipped (review 18); null for any other order.
+   */
+  reportedKind!: LentRecordKind | null;
 }
 
 /** GET /orders: one page, newest first or sorted (ADR-057). */

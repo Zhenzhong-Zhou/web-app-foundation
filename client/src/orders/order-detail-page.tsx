@@ -29,7 +29,7 @@ import { Reference } from '../components/reference';
 import { LoadFailure } from '../errors/load-failure';
 import { AllMovementsOf } from '../inventory/all-movements-of';
 import { api, messageFor } from '../lib/api';
-import type { OrderStatus } from '../lib/api-names';
+import type { LentRecordKind, OrderStatus } from '../lib/api-names';
 import { isZero } from '../lib/decimal';
 import { formatDay, SEPARATOR } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
@@ -64,7 +64,11 @@ import { ReturnsList } from './returns-list';
 import { placesAbove, placesOffered, startingPlace } from './ship-from';
 import { ShipOrderDialog } from './ship-order-dialog';
 import { ShipmentsList } from './shipments-list';
-import { fulfillmentLabel, orderStatusLabel, transitionLabel } from './status';
+import {
+  fulfillmentChipLabel,
+  orderStatusLabel,
+  transitionLabel,
+} from './status';
 import type { Arrived } from './use-arrived-shipment';
 import { usePrintPickList } from './use-print-pick-list';
 
@@ -77,6 +81,21 @@ import { usePrintPickList } from './use-print-pick-list';
  */
 type OrderTab =
   'items' | 'receipts' | 'shipments' | 'returns' | 'documents' | 'history';
+
+/**
+ * The line that offers Close on a reported sale shipped whole: nothing was
+ * sent, so sold there (review 18; words ㉚), by the record's kind.
+ */
+const CLOSE_SOLD_THERE = defineMessages<LentRecordKind>({
+  consignment: {
+    id: 'orders.fulfillment.closeSoldAtStore',
+    defaultMessage: 'Everything was sold at the store. Close the order?',
+  },
+  loan: {
+    id: 'orders.fulfillment.closeSoldByHolder',
+    defaultMessage: 'Everything was sold by the holder. Close the order?',
+  },
+});
 
 /**
  * Where Ship would be, on a confirmed sale with something to ship, for a
@@ -484,14 +503,17 @@ export function OrderDetailPage() {
               id: 'orders.fulfillment.closeShort',
               defaultMessage: 'Nothing more is expected. Close the order?',
             })
-          : intl.formatMessage(
-              {
-                id: 'orders.fulfillment.close',
-                defaultMessage:
-                  '{direction, select, sale {Everything has shipped. Close the order?} other {Everything has arrived. Close the order?}}',
-              },
-              { direction: order.direction },
-            )}
+          : order.reportedFrom
+            ? // Nothing was sent: sold there (review 18; words ㉚).
+              intl.formatMessage(CLOSE_SOLD_THERE[order.reportedFrom.kind])
+            : intl.formatMessage(
+                {
+                  id: 'orders.fulfillment.close',
+                  defaultMessage:
+                    '{direction, select, sale {Everything has shipped. Close the order?} other {Everything has arrived. Close the order?}}',
+                },
+                { direction: order.direction },
+              )}
       </Typography>
       <Button
         fullWidth
@@ -638,7 +660,11 @@ export function OrderDetailPage() {
           ...(order.fulfillment
             ? [
                 {
-                  label: fulfillmentLabel(order.fulfillment, order.direction),
+                  label: fulfillmentChipLabel(
+                    order.fulfillment,
+                    order.direction,
+                    order.reportedFrom?.kind ?? null,
+                  ),
                   color:
                     COLOR_OF_TONE[
                       STATUS_TONES.orderFulfillment[order.fulfillment]

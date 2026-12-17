@@ -1421,6 +1421,48 @@ describe('OrderDetailPage, how much has come', () => {
     expect(screen.getByText('All shipped')).toBeInTheDocument();
   });
 
+  // Review 18, words ㉙ and ㉚: a reported sale shipped whole had nothing
+  // sent, so it reads sold there, at the store or by the holder.
+  async function expectSoldThere(
+    kind: 'consignment' | 'loan',
+    number: string,
+    chip: string,
+    line: string,
+  ) {
+    serve({
+      ...allIn,
+      direction: 'sale',
+      number: 'SO-000013',
+      reportedFrom: { lentRecordId: 'record-3', number, kind },
+    });
+    renderPage([...ALL, 'orders.ship']);
+
+    expect(await screen.findByText(line)).toBeInTheDocument();
+    expect(screen.getByText(chip)).toBeInTheDocument();
+    expect(screen.queryByText('All shipped')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Everything has shipped/),
+    ).not.toBeInTheDocument();
+  }
+
+  it('says a sale reported from a consignment record was sold at the store, never shipped', async () => {
+    await expectSoldThere(
+      'consignment',
+      'CSG-000003',
+      'Sold at the store',
+      'Everything was sold at the store. Close the order?',
+    );
+  });
+
+  it('says a sale a loan’s holder bought was sold by the holder, never shipped', async () => {
+    await expectSoldThere(
+      'loan',
+      'LN-000004',
+      'Sold by the holder',
+      'Everything was sold by the holder. Close the order?',
+    );
+  });
+
   it('shows a reader who cannot close it the label alone', async () => {
     serve(allIn);
     renderPage(['orders.view']);

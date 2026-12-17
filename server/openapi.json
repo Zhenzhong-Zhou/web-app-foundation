@@ -25610,6 +25610,17 @@
               "all",
               null
             ]
+          },
+          "reportedKind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "loan",
+              "consignment",
+              null
+            ]
           }
         },
         "required": [
@@ -25626,7 +25637,8 @@
           "lineCount",
           "quantityOrdered",
           "quantityFulfilled",
-          "fulfillment"
+          "fulfillment",
+          "reportedKind"
         ]
       },
       "OrderPage": {

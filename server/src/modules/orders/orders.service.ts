@@ -24,6 +24,7 @@ import {
   creditNotes,
   invoiceLines,
   invoices,
+  type LentRecordKind,
   locations,
   orderLines,
   orderReturns,
@@ -394,6 +395,17 @@ export class OrdersService {
             from ${orderLines} where ${orderLines.orderId} = ${orders.id}
           )`,
           fulfillment: fulfillmentOf(),
+          // The kind of record a report made this sale from, so its
+          // chip says sold there (review 18); null for any other order.
+          reportedKind: sql<LentRecordKind | null>`(
+            select r.kind
+            from lent_record_sales s
+            join lent_records r
+              on r.id = s.lent_record_id
+              and r.organization_id = ${organizationId}::uuid
+            where s.organization_id = ${organizationId}::uuid
+              and s.order_id = ${orders.id}
+          )`,
         })
         .from(orders)
         // Inner, not left: partner_id is not null and the foreign key

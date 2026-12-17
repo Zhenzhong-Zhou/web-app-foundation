@@ -7816,9 +7816,14 @@ sold, numbered by a series of their own.
   the demo Owner, on a consignment record's page, open a sale under
   Sales reported: the sale's page says, under its title, "reported sold
   from consignment record CSG-…", the number a link back to the record;
-  it is shipped, so no Ship and no Pick list. Back returns to the
-  record's page. In 中文: 由寄售单 CSG-… 登记售出; in Français: déclarée
-  vendue sur le bon de consignation CSG-….
+  it is shipped, so no Ship and no Pick list. Beside Confirmed it reads
+  Sold at the store, never All shipped, and "Everything was sold at the
+  store. Close the order?"; on Orders its row reads the same chip. A
+  sale a loan's holder bought (MC-4724) reads Sold by the holder and "…
+  sold by the holder.". Back returns to the record's page. In 中文: 由寄售单
+  CSG-… 登记售出, 在对方处售出, 货物已全部在对方处售出。关闭订单？; in
+  Français: déclarée vendue sur le bon de consignation CSG-…, Vendu chez
+  le magasin.
 - **MC-4712** *(ADR-099 amended, CE5)* Close on a consignment record.
   As the demo Owner, on a consignment record with goods at the store,
   More, then Close what will not come back…: under the rows, "If the
@@ -11635,3 +11640,6 @@ first.
 - 2026-12-17: ADR-099 amended, Move the day on a consignment record
   names the next report's day throughout, Move the report day… (review
   17): MC-4704 and MC-4706 changed.
+- 2026-12-17: ADR-099 amended, a reported sale shipped whole reads Sold
+  at the store, or Sold by the holder, never All shipped, and offers to
+  close in those words (review 18): MC-4711 changed.

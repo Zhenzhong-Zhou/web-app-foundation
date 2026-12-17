@@ -352,6 +352,24 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(await apart(w)).toEqual([]);
   });
 
+  it('names a reported sale’s record kind in the orders list, so its chip says sold at the store, and none for any other order (review 18)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const sale = await reported(w, record, '2', '5.50');
+    const listed = body<{
+      entries: { id: string; reportedKind: string | null }[];
+    }>(
+      await w.org.agent.get('/v1/orders?direction=sale&status=all').expect(200),
+    );
+    const kinds = new Map(
+      listed.entries.map((entry) => [entry.id, entry.reportedKind]),
+    );
+    expect(kinds.get(sale.orderId)).toBe('consignment');
+    expect(
+      [...kinds].filter(([id]) => id !== sale.orderId).map(([, kind]) => kind),
+    ).toEqual(expect.not.arrayContaining(['consignment', 'loan']));
+  });
+
   it('closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
@@ -2679,6 +2697,18 @@ describe('Consignment records: Report sold (e2e)', () => {
         kind: 'loan',
       });
       expect(detail.returnToStore).toBeNull();
+      // The orders list says so too, so its chip says sold by the holder
+      // (review 18).
+      const listed = body<{
+        entries: { id: string; reportedKind: string | null }[];
+      }>(
+        await w.org.agent
+          .get('/v1/orders?direction=sale&status=all')
+          .expect(200),
+      );
+      expect(
+        listed.entries.find((entry) => entry.id === sale.orderId)?.reportedKind,
+      ).toBe('loan');
       const [saleLine] = await db
         .select({ id: orderLines.id })
         .from(orderLines)

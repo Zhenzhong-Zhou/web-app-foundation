@@ -2,6 +2,7 @@ import { defineMessages, type MessageDescriptor } from 'react-intl';
 
 import { intl } from '../i18n/intl';
 import type {
+  LentRecordKind,
   OrderDirection,
   OrderFulfillment,
   OrderStatus,
@@ -78,6 +79,36 @@ export function fulfillmentLabel(
   return intl().formatMessage(FULFILLMENT_WORDS[fulfillment], {
     direction: direction || 'both',
   });
+}
+
+/**
+ * A reported sale shipped whole, where nothing was sent (review 18; words
+ * ㉙): sold at the store on a consignment record, by the holder on a loan.
+ */
+const SOLD_THERE = defineMessages<LentRecordKind>({
+  consignment: {
+    id: 'orders.fulfillment.soldAtStore',
+    defaultMessage: 'Sold at the store',
+  },
+  loan: {
+    id: 'orders.fulfillment.soldByHolder',
+    defaultMessage: 'Sold by the holder',
+  },
+});
+
+/**
+ * The label beside a confirmed order's status, as `fulfillmentLabel`, but
+ * a sale a report made, shipped whole, reads sold there: nothing was sent
+ * (review 18). Its part and none keep their words; a report ships whole.
+ */
+export function fulfillmentChipLabel(
+  fulfillment: OrderFulfillment,
+  direction: OrderDirection,
+  reportedKind: LentRecordKind | null,
+): string {
+  return reportedKind && fulfillment === 'all'
+    ? intl().formatMessage(SOLD_THERE[reportedKind])
+    : fulfillmentLabel(fulfillment, direction);
 }
 
 /**
