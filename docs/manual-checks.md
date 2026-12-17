@@ -8005,6 +8005,17 @@ sold, numbered by a series of their own.
   struck through. Open any ordinary sale's shipment: its carrier, Edit
   shipment details and Packing slip are as before. In 中文: "{date} · 在对方处售出，没有发货"; in Français:
   « {date} · Vendu chez le magasin, rien n’a été expédié ».
+- **MC-4730** *(ADR-099 amended, CS32a)* Hand over's count. As the demo
+  Owner, open CSG-000002, still to hand over, press Hand over… and
+  Choose the lots by hand. On a line, type more than its quantity: under
+  it, in red with a mark, "{sum} of {quantity} chosen: {over} too many";
+  type less: "…: {under} more to choose"; Hand over is off. With a
+  screen reader on Hand over, it reads those lines as its description.
+  Make each line add up: the line reads grey, "{quantity} of {quantity}
+  chosen", and Hand over is on. The same on a loan's Hand over. In 中文:
+  "已选 70，应为 50：多了 20", "已选 0，应为 20：还差 20"; in Français:
+  « 70 sur 50 choisis : 20 de trop », « 0 sur 20 choisis : encore 20 à
+  choisir ».
 
 ## Regressions
 
@@ -11534,3 +11545,5 @@ first.
   passed asks for the next report's day (CS31a): MC-4728 added.
 - 2026-12-16: ADR-099 amended, a reported sale's shipment has no
   carrier, tracking number or packing slip (CS30a): MC-4729 added.
+- 2026-12-16: ADR-099 amended, Hand over's count says how many too many
+  or too few (CS32a): MC-4730 added.

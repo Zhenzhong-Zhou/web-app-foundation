@@ -749,7 +749,7 @@ describe('HandOverDialog', () => {
     });
   });
 
-  it('says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)', async () => {
+  it('says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up, a line that does not saying by how many, too many or more to choose, in the error colour, the button described by it (2nd 4, CS32a)', async () => {
     const user = userEvent.setup();
     renderDialog(SHORT, []);
 
@@ -760,9 +760,15 @@ describe('HandOverDialog', () => {
       }),
     );
     const handOver = within(dialog).getByRole('button', { name: 'Hand over' });
-    expect(within(dialog).getByText('5 of 12 chosen')).toBeInTheDocument();
+    // Short: how many more, in the error colour, the button described by
+    // it, so a screen reader hears why it is off (CS32a).
+    const under = within(dialog).getByText('5 of 12 chosen: 7 more to choose');
+    expect(under).toBeVisible();
+    expect(within(under).getByTestId('ErrorOutlinedIcon')).toBeInTheDocument();
     expect(handOver).toBeDisabled();
-    expect(handOver).toHaveAccessibleDescription('5 of 12 chosen');
+    expect(handOver).toHaveAccessibleDescription(
+      '5 of 12 chosen: 7 more to choose',
+    );
 
     await user.type(
       within(dialog).getByRole('textbox', {
@@ -770,8 +776,11 @@ describe('HandOverDialog', () => {
       }),
       '8',
     );
-    expect(within(dialog).getByText('13 of 12 chosen')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('13 of 12 chosen: 1 too many'),
+    ).toBeVisible();
     expect(handOver).toBeDisabled();
+    expect(handOver).toHaveAccessibleDescription('13 of 12 chosen: 1 too many');
 
     await user.clear(
       within(dialog).getByRole('textbox', {
@@ -786,6 +795,7 @@ describe('HandOverDialog', () => {
     );
     expect(within(dialog).getByText('12 of 12 chosen')).toBeInTheDocument();
     expect(handOver).toBeEnabled();
+    expect(handOver).not.toHaveAccessibleDescription();
   });
 
   it('says in one amber line that an expired lot chosen by hand has expired, once a figure is typed on it (review 28, K25)', async () => {
