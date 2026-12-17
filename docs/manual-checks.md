@@ -7971,6 +7971,19 @@ sold, numbered by a series of their own.
   its rows out of it are the lot's Still with them on the record's page.
   Export: the same rows. Open the sale's own All movements: its shipment
   and the return alone, as before.
+- **MC-4727** *(ADR-099 amended, CS29a)* A lot under the store's
+  minimum, kept. As the demo Owner, give Kerrisdale Natural Health 120
+  days left needed on a lot, raise a consignment record to it of an item
+  by lot, and in Hand over choose by hand one lot with fewer than 120
+  days left and one with more. After Hand over, History reads "Handed
+  over, received by … · {lot} under the store’s 120 days · Demo Owner",
+  naming the short lot alone; Print shows "Under your 120 days" under
+  that lot's expiry and nothing under the other's. Change the store's
+  days to 30: the line and the paper are unchanged. Undo hand-over: the
+  line is gone with the hand-over. A store with no days needed: no such
+  line. In 中文: "{lot} 剩余不足对方要求的 120 天", and on the paper in the
+  store's 中文 "不足贵方要求的 120 天"; in Français: "{lot} sous les 120
+  jours restants qu’exige le magasin", « Sous vos 120 jours restants ».
 
 ## Regressions
 
@@ -11493,3 +11506,6 @@ first.
 - 2026-12-16: ADR-099 amended, a record's Movements lists its reported
   sales' moves, their voids and the returns back to the store (CS28a):
   MC-4726 added.
+- 2026-12-16: ADR-099 amended, a hand-over of a lot under the store's
+  minimum days left kept in History and on the paper (CS29a): MC-4727
+  added.

@@ -10,7 +10,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Locale } from '../../common/locales';
 import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext, recordPrevious } from '../../core/audit/audit-context';
-import { todayOf } from '../../core/organizations/time-zone';
+import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { assertOwnIds } from '../../database/own-ids';
 import {
@@ -52,7 +52,14 @@ import type {
 import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
-import { daysHeldTo, daysLateOf, expiresBeforeDue } from './due-back';
+import {
+  daysHeldTo,
+  daysLateOf,
+  expiresBeforeDue,
+  type HandOverMinimum,
+  handOverMinimum,
+  underStoreMinimum,
+} from './due-back';
 import { refuseLinesWithParts } from './line-parts';
 import { recordLots } from './record-lots';
 import { valueLent } from './value-lent';
@@ -189,6 +196,7 @@ export class LentRecordsService {
         handed_over_by_name: string | null;
         received_by: string | null;
         min_days_left: number | null;
+        hand_over_min_days_left: number | null;
       }>(sql`
         select r.id, r.number, r.kind, r.status, r.partner_id,
           -- The store's minimum days left, a consignment record's lots
@@ -200,7 +208,8 @@ export class LentRecordsService {
           u.name as raised_by_name, r.created_at, r.cancelled_at,
           cu.name as cancelled_by_name, r.from_location_id,
           r.asked_location_id, r.handed_over_at,
-          hu.name as handed_over_by_name, r.received_by
+          hu.name as handed_over_by_name, r.received_by,
+          r.hand_over_min_days_left
         from lent_records r
         left join partners p
           on p.id = r.partner_id and p.organization_id = r.organization_id
@@ -221,6 +230,11 @@ export class LentRecordsService {
         organizationId,
         row.id,
       );
+      // The store's minimum kept with the hand-over (CS29a).
+      const handOver = handOverMinimum(await timeZoneOf(tx, organizationId), {
+        handedOverAt: row.handed_over_at,
+        days: row.hand_over_min_days_left,
+      });
 
       return {
         id: row.id,
@@ -256,6 +270,7 @@ export class LentRecordsService {
             minDaysLeft: row.min_days_left,
           },
           locale,
+          handOver,
         ),
         takeBacks: takeBacks.standing,
         closes: closes.standing,
@@ -264,6 +279,7 @@ export class LentRecordsService {
         undoneCloses: closes.undone,
         dayMoves: await dayMovesOf(tx, organizationId, row.id),
         minDaysLeft: row.min_days_left,
+        handOverMinDaysLeft: handOver?.days ?? null,
         // A partner's alone: a store's reports, or what a partner holding
         // a loan bought (CQ6a); our own people buy nothing.
         sales: row.partner_id ? await salesOf(tx, organizationId, row.id) : [],
@@ -1013,6 +1029,8 @@ async function linesOf(
   withFree: boolean,
   heldTo: HeldTo,
   locale: Locale,
+  /** The store's minimum kept with the hand-over (CS29a); null for none. */
+  handOver: HandOverMinimum | null,
 ): Promise<LentRecordLine[]> {
   const org = sql`${organizationId}::uuid`;
   const names = namesIn(locale, organizationId);
@@ -1064,7 +1082,7 @@ async function linesOf(
   const free = withFree
     ? await freeNowOf(tx, organizationId, lentRecordId)
     : new Map<string, string>();
-  const lots = await lotsOf(tx, organizationId, lentRecordId, heldTo);
+  const lots = await lotsOf(tx, organizationId, lentRecordId, heldTo, handOver);
 
   return rows.map((row) => ({
     id: row.id,
@@ -1096,13 +1114,16 @@ type HeldTo = Parameters<typeof daysHeldTo>[2];
  * (R3): each lot once, whatever shelves it left from, with how many of it
  * are back, closed, sold and still with them (R4, R5), whether it has
  * expired and whether it is short of what the record holds it to,
- * worked out now from its expiry, never kept (S6a, S11a; CS3a).
+ * worked out now from its expiry, never kept (S6a, S11a; CS3a); and
+ * whether it left under the store's minimum kept with the hand-over,
+ * worked out from its expiry and the hand-over's day (CS29a).
  */
 async function lotsOf(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
   heldTo: HeldTo,
+  handOver: HandOverMinimum | null,
 ): Promise<Map<string, LentRecordLot[]>> {
   const org = sql`${organizationId}::uuid`;
   const today = await todayOf(tx, organizationId);
@@ -1119,6 +1140,7 @@ async function lotsOf(
     still_with_them: string;
     expired: boolean;
     expires_before_due: boolean;
+    under_store_minimum: boolean;
   }>(sql`
     select f.line_id, f.lot_id,
       lt.code as lot_code, lt.expires_at::text as expires_at,
@@ -1128,7 +1150,8 @@ async function lotsOf(
       f.sold::numeric(18, 4)::text as sold,
       f.still::numeric(18, 4)::text as still_with_them,
       not ${notExpired(today)} as expired,
-      ${expiresBeforeDue(today, days)} as expires_before_due
+      ${expiresBeforeDue(today, days)} as expires_before_due,
+      ${underStoreMinimum(handOver)} as under_store_minimum
     from (${recordLots(organizationId, lentRecordId)}) f
     left join lots lt
       on lt.id = f.lot_id
@@ -1150,6 +1173,7 @@ async function lotsOf(
       stillWithThem: row.still_with_them,
       expired: row.expired,
       expiresBeforeDue: row.expires_before_due,
+      underStoreMinimum: row.under_store_minimum,
     });
     lots.set(row.line_id, line);
   }

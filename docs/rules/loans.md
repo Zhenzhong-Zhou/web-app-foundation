@@ -191,6 +191,21 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-records.e2e-spec.ts) "keeps goods handed over to a store the organization’s: On hand and Stock value unchanged to the cent, Usable lower by what left; Undo hand-over puts them back (R1, R3)" ·
   [test](../../server/test/lent-hand-over-places-generated.e2e-spec.ts) "gives at each place what the proposal there hands over, what it lists by hand and whether any of it is within reach, and lists every place of our own that holds some, over generated places, lots, holds and lines asked for (R3)" ·
   [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment)
+- **A hand-over under the store's minimum is kept by the application,
+  nothing typed.** A consignment record's hand-over keeps the store's
+  minimum days left in force that day, none where it asks none; the
+  lots under it follow from their expiry and the hand-over's day. Its
+  History line names them, "D3-C07 under the store's 120 days", the
+  paper prints "Under your 120 days" under such a lot's expiry, so the
+  store's signature under Received by covers it, and the audit row
+  carries the lots and the days, never a sentence. A later change of the
+  store's minimum changes none of it; Undo hand-over takes it away with
+  the hand-over.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--lots-by-the-stores-minimum-days-left-ce9) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "keeps the store’s minimum days left in force at the hand-over, and which lots left under it, for History, the paper and the audit row: a lot under it and one above; the minimum changed after, nothing changes; a store with none keeps none; Undo hand-over takes it away (CS29a)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints the days beside that lot alone, in each language" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "names in History the lots handed over under the store’s days, by the days kept with the hand-over; none where no lot was under them (CS29a; words.md’s ⑪)" ·
+  MC-4727
 - **Every read of Lent keeps to loans,** by one condition: the Lent
   tab, its counts, its quick filters and its export, a partner's Lent
   to them, Home's Lent tile and its late, the bell's late notice and

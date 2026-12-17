@@ -327,6 +327,7 @@ const goodsOnLoan: LentRecordPrint = {
   contact: 'Li Wei · 604-555-0142',
   note: 'Bring back the case too',
   receivedBy: 'W. Li',
+  handOverMinDaysLeft: null,
   language: 'en',
   secondLanguage: null,
   seller: SELLER,
@@ -346,6 +347,7 @@ const goodsOnLoan: LentRecordPrint = {
       sold: '0.0000',
       back: '8.0000',
       stillWithThem: '4.0000',
+      underStoreMinimum: false,
     },
   ],
 };
@@ -369,6 +371,7 @@ const goodsOnConsignment: LentRecordPrint = {
   contact: 'Dana Li · 604-555-0188',
   note: 'Keep on the front shelf',
   receivedBy: 'D. Li',
+  handOverMinDaysLeft: null,
   language: 'en',
   secondLanguage: null,
   seller: SELLER,
@@ -388,6 +391,7 @@ const goodsOnConsignment: LentRecordPrint = {
       sold: '18.0000',
       back: '1.0000',
       stillWithThem: '5.0000',
+      underStoreMinimum: false,
     },
   ],
 };
@@ -818,5 +822,53 @@ describe('a document in two languages', () => {
     expect(piecesOf('packing slip', 'Carrier / 承运商: UPS').at(-1)?.text).toBe(
       'UPS',
     );
+  });
+});
+
+/**
+ * A lot handed over under the store's minimum days left (ADR-099,
+ * amended, CS29a): Goods on consignment prints it under the lot's expiry,
+ * in each of the store's document languages, so the signature under
+ * Received by covers it; a lot above it, and a loan's, print nothing more.
+ */
+describe('a lot under the store’s days, on Goods on consignment', () => {
+  const under: LentRecordPrint = {
+    ...goodsOnConsignment,
+    handOverMinDaysLeft: 120,
+    lines: [
+      { ...goodsOnConsignment.lines[0], underStoreMinimum: true },
+      {
+        ...goodsOnConsignment.lines[0],
+        lotCode: 'L-2702-01',
+        expiresAt: '2028-02-01',
+      },
+    ],
+  };
+  const printed = (record: LentRecordPrint, doc: DocumentText) =>
+    runsOf((lentRecordDocument(record, doc) as TDocumentDefinitions).content);
+
+  it('prints the days beside that lot alone, in each language', () => {
+    const english = printed(under, documentText('en', null, 'CA', 'UTC'));
+    expect(english.filter((run) => run.startsWith('Under your'))).toEqual([
+      'Under your 120 days',
+    ]);
+    expect(english[english.indexOf('Under your 120 days') - 1]).toBe(
+      'Oct 1, 2027',
+    );
+    expect(
+      printed(under, documentText('zh-Hans', 'en', 'CA', 'UTC')).filter((run) =>
+        run.includes('120'),
+      ),
+    ).toEqual(['不足贵方要求的 120 天', 'Under your 120 days']);
+  });
+
+  it('prints nothing more without a minimum kept, or on a loan', () => {
+    for (const record of [goodsOnConsignment, goodsOnLoan]) {
+      expect(
+        printed(record, documentText('en', null, 'CA', 'UTC')).some((run) =>
+          run.startsWith('Under your'),
+        ),
+      ).toBe(false);
+    }
   });
 });

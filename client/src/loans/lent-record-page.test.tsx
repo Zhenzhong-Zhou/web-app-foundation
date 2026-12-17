@@ -58,6 +58,7 @@ const TO_HAND_OVER: LentRecordDetail = {
   undoneCloses: [],
   dayMoves: [],
   minDaysLeft: null,
+  handOverMinDaysLeft: null,
   sales: [],
 };
 
@@ -86,6 +87,7 @@ const LENT: LentRecordDetail = {
           stillWithThem: '5.0000',
           expired: true,
           expiresBeforeDue: false,
+          underStoreMinimum: false,
         },
         {
           lotId: 'lot-402',
@@ -98,6 +100,7 @@ const LENT: LentRecordDetail = {
           stillWithThem: '4.0000',
           expired: false,
           expiresBeforeDue: false,
+          underStoreMinimum: false,
         },
       ],
       back: '3.0000',
@@ -173,6 +176,7 @@ const CONSIGNED: LentRecordDetail = {
           stillWithThem: '5.0000',
           expired: false,
           expiresBeforeDue: true,
+          underStoreMinimum: false,
         },
       ],
     },
@@ -851,6 +855,42 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
     expect(
       screen.queryByText('Expires before it is due back'),
     ).not.toBeInTheDocument();
+  });
+
+  it('names in History the lots handed over under the store’s days, by the days kept with the hand-over; none where no lot was under them (CS29a; words.md’s ⑪)', async () => {
+    const handedOver = () =>
+      within(screen.getByRole('region', { name: 'History' }))
+        .getAllByRole('listitem')
+        .map((entry) => entry.textContent)
+        .find((text) => text?.includes('Handed over'));
+    const { unmount } = renderPage(
+      {
+        ...CONSIGNED,
+        // The store asks 60 days now; 120 were kept with the hand-over.
+        handOverMinDaysLeft: 120,
+        lines: [
+          {
+            ...CONSIGNED.lines[0]!,
+            lots: CONSIGNED.lines[0]!.lots.map((lot) => ({
+              ...lot,
+              underStoreMinimum: true,
+            })),
+          },
+        ],
+      },
+      ['stock.view'],
+    );
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(handedOver()).toMatch(
+      /Handed over, received by Li Wei · VC-0402 and VC-0410 under the store’s 120 days · Daniel Okafor$/,
+    );
+    unmount();
+
+    renderPage(CONSIGNED, ['stock.view']);
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(handedOver()).toMatch(
+      /Handed over, received by Li Wei · Daniel Okafor$/,
+    );
   });
 
   it('lists the sales reported, the newest first, each with its report number, day, quantity and invoice, a voided one greyed and undone; History says each report and its undo (CS9a; words.md’s ⑦)', async () => {

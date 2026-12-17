@@ -60,7 +60,12 @@ import type {
   HandOverPlaces,
   LentRecordHandOver,
 } from './dto/lent-record-response.dto';
-import { daysHeldTo, expiresBeforeDue } from './due-back';
+import {
+  daysHeldTo,
+  expiresBeforeDue,
+  type HandOverMinimum,
+  underStoreMinimum,
+} from './due-back';
 import {
   checkedLines,
   NO_SUCH_RECORD,
@@ -391,18 +396,23 @@ export class HandOverService {
   }
 
   /** What left, for History, and the log line, once a hand-over is saved. */
-  private handedOver(
-    done: { row: Locked; takes: Take[] },
-    input: HandOverDto,
-  ): void {
+  private handedOver(done: HandedOver, input: HandOverDto): void {
     // What left, for History, as a list its reader's language joins; the
     // place chosen by reference (ADR-076). Each shelf stays on Movements.
+    // The lots under the store's minimum by reference, with the days
+    // kept, never a sentence (CS29a).
     recordContext({
       ...kindOnRow(done.row),
       items: done.takes.map(
         (take) => `${take.sku} ${readableQuantity(take.quantity)}`,
       ),
       locationId: input.fromLocationId,
+      ...(done.under
+        ? {
+            minDaysLeft: done.under.days,
+            lotsUnderMinimum: done.under.lotIds,
+          }
+        : {}),
     });
     this.logger.log(`Lent record ${done.row.number} handed over`);
   }
@@ -415,7 +425,7 @@ export class HandOverService {
     input: HandOverDto,
     actorId: string,
     { now, seesOrders }: Saying,
-  ): Promise<{ row: Locked; takes: Take[] }> {
+  ): Promise<HandedOver> {
     const byHand = input.byHand ?? [];
     const row = await lockRecord(tx, organizationId, lentRecordId);
     if (row.status !== 'to_hand_over') throw notToHandOver(row);
@@ -506,6 +516,11 @@ export class HandOverService {
       });
     }
 
+    // The store's minimum in force today is kept with the hand-over
+    // (CS29a), so a later change of the store's rule changes nothing said
+    // of it; a loan's lots are held to its day, and keep none.
+    const minDaysLeft =
+      heldTo.kind === 'consignment' ? heldTo.minDaysLeft : null;
     await tx
       .update(lentRecords)
       .set({
@@ -514,6 +529,7 @@ export class HandOverService {
         handedOverAt: new Date(),
         handedOverBy: actorId,
         receivedBy: input.receivedBy || null,
+        handOverMinDaysLeft: minDaysLeft,
       })
       .where(
         and(
@@ -522,8 +538,18 @@ export class HandOverService {
         ),
       );
 
+    const under = minDaysLeft
+      ? await lotsUnder(tx, organizationId, takes, {
+          day: today,
+          days: minDaysLeft,
+        })
+      : [];
     await keepCodeFacts(tx, organizationId, codes);
-    return { row, takes };
+    return {
+      row,
+      takes,
+      under: under.length ? { days: minDaysLeft!, lotIds: under } : null,
+    };
   }
 
   /**
@@ -623,6 +649,7 @@ export class HandOverService {
             handedOverAt: null,
             handedOverBy: null,
             receivedBy: null,
+            handOverMinDaysLeft: null,
           })
           .where(
             and(
@@ -1097,6 +1124,47 @@ async function proposalOf(
     });
   }
   return proposed;
+}
+
+/**
+ * A hand-over saved: the record, what left, and the lots that left under
+ * the store's minimum days left with the days kept (CS29a), null for
+ * none.
+ */
+interface HandedOver {
+  row: Locked;
+  takes: Take[];
+  under: { days: number; lotIds: string[] } | null;
+}
+
+/**
+ * The lots of what left that are under the store's minimum on the
+ * hand-over's day (CS29a), each once, by the one test History and the
+ * paper read (underStoreMinimum).
+ */
+async function lotsUnder(
+  tx: Transaction,
+  organizationId: string,
+  takes: Take[],
+  minimum: HandOverMinimum,
+): Promise<string[]> {
+  const ids = [
+    ...new Set(
+      takes.flatMap((take) => (take.lotId === null ? [] : [take.lotId])),
+    ),
+  ];
+  if (!ids.length) return [];
+  const { rows } = await tx.execute<{ id: string }>(sql`
+    select lt.id from lots lt
+    where lt.organization_id = ${organizationId}::uuid
+      and lt.id in (${sql.join(
+        ids.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
+      and ${underStoreMinimum(minimum)}
+    order by lt.expires_at, lt.code
+  `);
+  return rows.map((row) => row.id);
 }
 
 /**

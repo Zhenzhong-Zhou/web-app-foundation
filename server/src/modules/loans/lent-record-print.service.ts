@@ -11,7 +11,7 @@ import {
   siteOf,
 } from '../../core/documents/parties';
 import { documentLanguages } from '../../core/organizations/document-languages';
-import { todayOf } from '../../core/organizations/time-zone';
+import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
 import type {
   LentPurpose,
   LentRecordKind,
@@ -21,6 +21,7 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { namedLines } from '../invoices/line-names';
 import { onlySite, siteAbove } from '../locations/sites';
 import type { Tx } from '../stock/stock.service';
+import { handOverMinimum, underStoreMinimum } from './due-back';
 import { NO_SUCH_RECORD } from './lent-records.service';
 import { recordLots } from './record-lots';
 
@@ -45,6 +46,12 @@ export interface LentRecordPrintLine {
   back: string | null;
   /** Null before hand-over. */
   stillWithThem: string | null;
+  /**
+   * Handed over under the store's minimum days left kept with the
+   * hand-over (ADR-099, amended, CS29a): the paper prints it beside the
+   * expiry, so the store's signature under Received by covers it.
+   */
+  underStoreMinimum: boolean;
 }
 
 /**
@@ -83,6 +90,11 @@ export interface LentRecordPrint {
   note: string | null;
   /** The name typed at Hand over, printed on Received by's line. */
   receivedBy: string | null;
+  /**
+   * The store's minimum days left kept with the hand-over (CS29a), which
+   * each line marked `underStoreMinimum` is under; null for none.
+   */
+  handOverMinDaysLeft: number | null;
   language: Locale;
   secondLanguage: Locale | null;
   seller: Seller;
@@ -130,11 +142,14 @@ export class LentRecordPrintService {
         note: string | null;
         from_location_id: string | null;
         received_by: string | null;
+        handed_over_at: Date | null;
+        hand_over_min_days_left: number | null;
       }>(sql`
         select r.id, r.number, r.kind, r.status, r.created_at, r.partner_id,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
-          r.from_location_id, r.received_by
+          r.from_location_id, r.received_by, r.handed_over_at,
+          r.hand_over_min_days_left
         from lent_records r
         left join partners p
           on p.id = r.partner_id and p.organization_id = r.organization_id
@@ -147,6 +162,11 @@ export class LentRecordPrintService {
       // Lent or closed, its hand-over stands; to hand over or cancelled,
       // none does, or one undone, whose lots are gone with it.
       const handedOver = record.status === 'lent' || record.status === 'closed';
+      // The store's minimum kept with the hand-over (CS29a).
+      const minimum = handOverMinimum(await timeZoneOf(tx, organizationId), {
+        handedOverAt: record.handed_over_at,
+        days: record.hand_over_min_days_left,
+      });
       const languages = await documentLanguages(
         tx,
         organizationId,
@@ -170,6 +190,7 @@ export class LentRecordPrintService {
         sold: string | null;
         back: string | null;
         still: string | null;
+        under_store_minimum: boolean;
       }>(
         handedOver
           ? sql`
@@ -178,7 +199,8 @@ export class LentRecordPrintService {
               f.lent::numeric(18, 4)::text as quantity,
               f.sold::numeric(18, 4)::text as sold,
               f.back::numeric(18, 4)::text as back,
-              f.still::numeric(18, 4)::text as still
+              f.still::numeric(18, 4)::text as still,
+              ${underStoreMinimum(minimum)} as under_store_minimum
             from (${recordLots(organizationId, record.id)}) f
             join lent_record_lines l
               on l.id = f.line_id
@@ -195,7 +217,7 @@ export class LentRecordPrintService {
             select l.id as line_id, l.sku, v.unit_of_measure,
               null as lot_code, null as expires_at,
               l.quantity::text as quantity, null as sold, null as back,
-              null as still
+              null as still, false as under_store_minimum
             from lent_record_lines l
             join product_variants v
               on v.id = l.variant_id
@@ -224,6 +246,7 @@ export class LentRecordPrintService {
         contact: record.contact,
         note: record.note,
         receivedBy: record.received_by,
+        handOverMinDaysLeft: minimum?.days ?? null,
         language: languages.language,
         secondLanguage: languages.secondLanguage,
         seller: await sellerOf(tx, organizationId),
@@ -252,6 +275,7 @@ export class LentRecordPrintService {
           sold: row.sold,
           back: row.back,
           stillWithThem: row.still,
+          underStoreMinimum: row.under_store_minimum,
         })),
       };
     });

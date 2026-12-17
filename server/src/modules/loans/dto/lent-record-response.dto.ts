@@ -57,6 +57,13 @@ export class LentRecordLot {
    * day expected back does not; the paper never prints it.
    */
   expiresBeforeDue!: boolean;
+  /**
+   * Handed over under the store's minimum days left kept with the
+   * hand-over (ADR-099, amended, CS29a), by its expiry and the
+   * hand-over's day: History names it and the paper prints it, so a later
+   * change of the store's rule changes neither. False on a loan.
+   */
+  underStoreMinimum!: boolean;
 }
 
 /** One item lent, and what is free of it now. */
@@ -330,6 +337,13 @@ export class LentRecordDetail {
    * days left". Null for a loan, and where the store asks none.
    */
   minDaysLeft!: number | null;
+  /**
+   * The store's minimum days left in force at the hand-over, kept with it
+   * (ADR-099, amended, CS29a), which the lots marked `underStoreMinimum`
+   * are under; null for a loan, where the store asked none, and while
+   * nothing is handed over.
+   */
+  handOverMinDaysLeft!: number | null;
   /**
    * The sales its store reported, or a loan's partner bought (CQ6a), the
    * last first, a voided one among them (ADR-099, amended, R9); none on a

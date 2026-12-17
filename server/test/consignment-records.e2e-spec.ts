@@ -6,11 +6,14 @@ import {
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import {
+  auditLog,
   documentSequences,
   lentRecords,
   valuationPools,
 } from '../src/database/schema';
+import { runInTenantContext } from '../src/database/tenant-context';
 import { LateNoticesService } from '../src/modules/loans/late-notices.service';
+import { LentRecordPrintService } from '../src/modules/loans/lent-record-print.service';
 import { todayFor } from './utils/code-facts';
 import {
   body,
@@ -641,6 +644,142 @@ describe('Consignment records (e2e)', () => {
       ['B-LONG', '1.0000', false],
       ['B-OLD', '0', false],
     ]);
+  });
+
+  it('keeps the store’s minimum days left in force at the hand-over, and which lots left under it, for History, the paper and the audit row: a lot under it and one above; the minimum changed after, nothing changes; a store with none keeps none; Undo hand-over takes it away (CS29a)', async () => {
+    const w = await world();
+    const bottle = await bottleLots(w);
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ minDaysLeft: 30 })
+      .expect(204);
+    const lotId = async (code: string) =>
+      (
+        await db.execute<{ id: string }>(sql`
+          select id from lots
+          where organization_id = ${w.org.organizationId}::uuid
+            and code = ${code}
+        `)
+      ).rows[0].id;
+    const handOver = async (id: string, lineId: string) =>
+      w.org.agent
+        .post(`/v1/lent-records/${id}/hand-over`)
+        .send({
+          fromLocationId: w.main,
+          byHand: [
+            {
+              lineId,
+              lotId: await lotId('B-LONG'),
+              locationId: w.main,
+              quantity: '5',
+            },
+            {
+              lineId,
+              lotId: await lotId('B-SOON'),
+              locationId: w.main,
+              quantity: '2',
+            },
+          ],
+        })
+        .expect(204);
+    interface Kept {
+      handOverMinDaysLeft: number | null;
+      lines: { lots: { lotCode: string; underStoreMinimum: boolean }[] }[];
+    }
+    const kept = async (id: string) => {
+      const record = body<{ lentRecord: Kept }>(
+        await w.org.agent.get(`/v1/lent-records/${id}`).expect(200),
+      ).lentRecord;
+      return [
+        record.handOverMinDaysLeft,
+        record.lines[0].lots.map((lot) => [lot.lotCode, lot.underStoreMinimum]),
+      ];
+    };
+    const printed = async (id: string) =>
+      (
+        await runInTenantContext(
+          { userId: w.org.userId, organizationId: w.org.organizationId },
+          () => app.get(LentRecordPrintService).read(id),
+        )
+      ).lines.map((line) => [line.lotCode, line.underStoreMinimum]);
+    const lines = [{ variantId: bottle, quantity: '7' }];
+
+    // B-SOON, 10 days left, is under the store's 30; B-LONG, 60, is not.
+    const record = body<{ lentRecord: Record }>(
+      await raise(w, { lines }).expect(201),
+    ).lentRecord;
+    expect((await kept(record.id))[0]).toBeNull();
+    await handOver(record.id, record.lines[0].id);
+    const asKept = [
+      30,
+      [
+        ['B-SOON', true],
+        ['B-LONG', false],
+      ],
+    ];
+    expect(await kept(record.id)).toEqual(asKept);
+    expect(await printed(record.id)).toEqual([
+      ['B-SOON', true],
+      ['B-LONG', false],
+    ]);
+    const [row] = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.action, 'lent_record.handed_over'),
+          eq(auditLog.resourceId, record.id),
+        ),
+      );
+    expect(row.payload).toMatchObject({
+      minDaysLeft: 30,
+      lotsUnderMinimum: [{ id: await lotId('B-SOON') }],
+    });
+
+    // The store's rule changed after: the hand-over says what it did.
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ minDaysLeft: 5 })
+      .expect(204);
+    expect(await kept(record.id)).toEqual(asKept);
+
+    // Undo hand-over takes it away with the hand-over.
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/undo-hand-over`)
+      .send({ reason: 'Wrong lots' })
+      .expect(204);
+    expect((await kept(record.id))[0]).toBeNull();
+
+    // A store with no minimum keeps none, and no lot is under it.
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ minDaysLeft: null })
+      .expect(204);
+    await handOver(record.id, record.lines[0].id);
+    expect(await kept(record.id)).toEqual([
+      null,
+      [
+        ['B-SOON', false],
+        ['B-LONG', false],
+      ],
+    ]);
+    const rows = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.action, 'lent_record.handed_over'),
+          eq(auditLog.resourceId, record.id),
+        ),
+      );
+    expect(rows).toHaveLength(2);
+    expect(
+      rows.filter((one) =>
+        JSON.stringify(one.payload).includes('lotsUnderMinimum'),
+      ),
+    ).toHaveLength(1);
   });
 
   it('keeps goods handed over to a store the organization’s: On hand and Stock value unchanged to the cent, Usable lower by what left; Undo hand-over puts them back (R1, R3)', async () => {

@@ -3,6 +3,7 @@ import {
   check,
   date,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -140,6 +141,16 @@ export const lentRecords = pgTable(
      * after, as Picked by is (ADR-097, R16).
      */
     receivedBy: text('received_by'),
+
+    /**
+     * A consignment record's store's minimum days left in force at its
+     * hand-over (ADR-099, amended, CS29a), kept so a later change of the
+     * store's rule changes nothing said of it; null for a loan, and where
+     * the store asked none. The lots under it follow from their expiry and
+     * the hand-over's day, never kept. Set at Hand over, cleared by its
+     * undo with the rest of the hand-over.
+     */
+    handOverMinDaysLeft: integer('hand_over_min_days_left'),
 
     /**
      * The place asked for (ADR-099, S30a): where Lend… was opened from, a

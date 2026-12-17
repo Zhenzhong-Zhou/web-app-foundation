@@ -1503,6 +1503,7 @@
   "loans.history.gaveBack": "归还了 {what} · {name}",
   "loans.history.giveBackMoved": "应归还日从 {from} 改为 {to}：“{reason}” · {name}",
   "loans.history.handedOver": "{received, select, none {已交出} other {已交出，接收人 {received}}} · {name}",
+  "loans.history.handedOverUnder": "{received, select, none {已交出} other {已交出，接收人 {received}}} · {lots} 剩余不足对方要求的 {days} 天 · {name}",
   "loans.history.lostOrDamaged": "在我方丢失或损坏，{what}：“{happened}”；已于 {told} 告知物主 · {name}",
   "loans.history.moved": "预计取回日从 {from} 改为 {to}：“{reason}” · {name}",
   "loans.history.movedAtReport": "下次对账日由 {from} 改为 {to}，登记售出 {sale} 时 · {name}",

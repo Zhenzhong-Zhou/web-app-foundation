@@ -380,7 +380,7 @@ function linesTable(record: LentRecordPrint, doc: DocumentText): Content {
     record.lines.map((line) => [
       itemNamesAndCode(line),
       cell(line.lotCode ?? NO_VALUE),
-      cell(line.expiresAt ? doc.day(line.expiresAt) : NO_VALUE),
+      expiryCell(record, line, doc),
       cell(quantityWithUnit(doc, line.quantity, line.unitOfMeasure), 'right'),
       ...(settled
         ? [
@@ -391,6 +391,40 @@ function linesTable(record: LentRecordPrint, doc: DocumentText): Content {
         : []),
     ]),
   );
+}
+
+/**
+ * A lot's expiry, and under it, for a lot handed over under the store's
+ * minimum days left kept with the hand-over, "Under your {days} days" in
+ * each of the holder's document languages (ADR-099, amended, CS29a), so
+ * the store's signature under Received by covers it.
+ */
+function expiryCell(
+  record: LentRecordPrint,
+  line: LentRecordPrint['lines'][number],
+  doc: DocumentText,
+): Content {
+  const expires = cell(line.expiresAt ? doc.day(line.expiresAt) : NO_VALUE);
+  if (!line.underStoreMinimum || record.handOverMinDaysLeft === null) {
+    return expires;
+  }
+  return {
+    stack: [
+      expires,
+      ...doc
+        .lines(
+          t(
+            {
+              id: 'documents.goodsOnConsignment.underYourDays',
+              defaultMessage:
+                'Under your {days, plural, one {# day} other {# days}}',
+            },
+            { days: record.handOverMinDaysLeft },
+          ),
+        )
+        .map((said) => run(said, { fontSize: 9, bold: true })),
+    ],
+  };
 }
 
 /** The lent record for its PDF route, named by its number. */

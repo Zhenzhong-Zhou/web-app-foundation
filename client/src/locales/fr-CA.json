@@ -1503,6 +1503,7 @@
   "loans.history.gaveBack": "Rendu {what} · {name}",
   "loans.history.giveBackMoved": "Date à rendre déplacée du {from} au {to} : « {reason} » · {name}",
   "loans.history.handedOver": "{received, select, none {Remis} other {Remis, reçu par {received}}} · {name}",
+  "loans.history.handedOverUnder": "{received, select, none {Remis} other {Remis, reçu par {received}}} · {lots} sous les {days, plural, one {# jour restant} other {# jours restants}} qu’exige le magasin · {name}",
   "loans.history.lostOrDamaged": "Perdu ou endommagé ici, {what} : « {happened} »; propriétaire avisé le {told} · {name}",
   "loans.history.moved": "Retour prévu déplacé du {from} au {to} : « {reason} » · {name}",
   "loans.history.movedAtReport": "Prochain relevé prévu déplacé du {from} au {to}, lors des ventes déclarées {sale} · {name}",

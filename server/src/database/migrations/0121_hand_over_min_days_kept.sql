@@ -1,0 +1,1 @@
+ALTER TABLE "lent_records" ADD COLUMN "hand_over_min_days_left" integer;

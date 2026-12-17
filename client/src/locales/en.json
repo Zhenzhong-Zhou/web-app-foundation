@@ -1503,6 +1503,7 @@
   "loans.history.gaveBack": "Gave back {what} · {name}",
   "loans.history.giveBackMoved": "Give back by moved from {from} to {to}: “{reason}” · {name}",
   "loans.history.handedOver": "{received, select, none {Handed over} other {Handed over, received by {received}}} · {name}",
+  "loans.history.handedOverUnder": "{received, select, none {Handed over} other {Handed over, received by {received}}} · {lots} under the store’s {days, plural, one {# day} other {# days}} · {name}",
   "loans.history.lostOrDamaged": "Lost or damaged here, {what}: “{happened}”; owner told {told} · {name}",
   "loans.history.moved": "Expected back moved from {from} to {to}: “{reason}” · {name}",
   "loans.history.movedAtReport": "Next report due moved from {from} to {to}, at report {sale} · {name}",

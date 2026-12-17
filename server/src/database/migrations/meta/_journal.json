@@ -848,6 +848,13 @@
       "when": 1797439699542,
       "tag": "0120_lent_record_lines_by_item",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1797467832693,
+      "tag": "0121_hand_over_min_days_kept",
+      "breakpoints": true
     }
   ]
 }

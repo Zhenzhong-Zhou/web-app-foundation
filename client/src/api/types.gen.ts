@@ -4670,6 +4670,7 @@ export type LentRecordLot = {
   stillWithThem: string;
   expired: boolean;
   expiresBeforeDue: boolean;
+  underStoreMinimum: boolean;
 };
 
 export type LentRecordLine = {
@@ -4823,6 +4824,7 @@ export type LentRecordDetail = {
   undoneCloses: Array<LentRecordUndoneClose>;
   dayMoves: Array<LentRecordDayMove>;
   minDaysLeft: number | null;
+  handOverMinDaysLeft: number | null;
   sales: Array<LentRecordSale>;
   valueLent?: LentRecordValue | null;
 };

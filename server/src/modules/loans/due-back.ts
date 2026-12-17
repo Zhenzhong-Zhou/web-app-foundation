@@ -1,6 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 
-import { addDays, daysBetween } from '../../common/today';
+import { addDays, dayIn, daysBetween } from '../../common/today';
 import type { Transaction } from '../../database/database.module';
 import type {
   BorrowedRecordStatus,
@@ -58,6 +58,41 @@ export async function daysHeldTo(
  */
 export function expiresBeforeDue(today: string, days: number): SQL {
   return days > 0 ? shortDated(today, days) : sql`false`;
+}
+
+/**
+ * A consignment record's hand-over held to its store's minimum days left
+ * in force that day (ADR-099, amended, CS29a): the hand-over's day, in the
+ * organization's zone, and the days kept with it.
+ */
+export interface HandOverMinimum {
+  day: string;
+  days: number;
+}
+
+/**
+ * The minimum a hand-over kept, from the record's own columns: null for a
+ * loan, where the store asked none, and while nothing is handed over, an
+ * undone hand-over taking it away with it.
+ */
+export function handOverMinimum(
+  timeZone: string,
+  record: { handedOverAt: Date | string | null; days: number | null },
+): HandOverMinimum | null {
+  return record.handedOverAt && record.days
+    ? { day: dayIn(timeZone, record.handedOverAt), days: record.days }
+    : null;
+}
+
+/**
+ * A lot handed over under the store's minimum (CS29a), on the lot aliased
+ * `lt`: by shortDated from the hand-over's day, the one test Ship and Hand
+ * over apply, so a later change of the store's rule, or the days passing
+ * since, changes nothing; false where no minimum was kept. History, the
+ * paper and the hand-over's audit row read it.
+ */
+export function underStoreMinimum(minimum: HandOverMinimum | null): SQL {
+  return minimum ? shortDated(minimum.day, minimum.days) : sql`false`;
 }
 
 /**

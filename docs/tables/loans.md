@@ -172,6 +172,7 @@ erDiagram
     timestamptz handed_over_at
     uuid handed_over_by FK
     text received_by
+    integer hand_over_min_days_left
     uuid asked_location_id FK
     timestamptz late_notified_at
     timestamptz created_at

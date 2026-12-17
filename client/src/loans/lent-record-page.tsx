@@ -1216,13 +1216,36 @@ function History({ record }: { record: LentRecordDetail }) {
       },
       { received: received ?? 'none', name: name ?? NO_VALUE },
     );
+  // The lots a consignment record handed over under its store's minimum
+  // days left, kept with the hand-over (CS29a): named after who received
+  // them, nothing typed.
+  const under = record.lines.flatMap((line) =>
+    line.lots.flatMap((lot) =>
+      lot.underStoreMinimum && lot.lotCode ? [lot.lotCode] : [],
+    ),
+  );
   // The record's own hand-over while it stands; once undone, it is in
   // undoneHandOvers (S41a).
   if (record.handedOverAt) {
     entries.push({
       key: 'handed',
       at: record.handedOverAt,
-      text: handedOver(record.receivedBy, record.handedOverByName),
+      text:
+        record.handOverMinDaysLeft !== null && under.length
+          ? intl.formatMessage(
+              {
+                id: 'loans.history.handedOverUnder',
+                defaultMessage:
+                  '{received, select, none {Handed over} other {Handed over, received by {received}}} · {lots} under the store’s {days, plural, one {# day} other {# days}} · {name}',
+              },
+              {
+                received: record.receivedBy ?? 'none',
+                lots: intl.formatList(under),
+                days: record.handOverMinDaysLeft,
+                name: record.handedOverByName ?? NO_VALUE,
+              },
+            )
+          : handedOver(record.receivedBy, record.handedOverByName),
     });
   }
   record.undoneHandOvers.forEach((handOver, index) => {

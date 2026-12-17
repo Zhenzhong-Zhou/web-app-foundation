@@ -1317,6 +1317,15 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.askedLotId', defaultMessage: 'Lot asked for' }),
     read: 'reference',
   },
+  // The lots a consignment record handed over under its store's minimum
+  // days left, beside the days kept (ADR-099, amended, CS29a).
+  lotsUnderMinimum: {
+    name: t({
+      id: 'audit.field.lotsUnderMinimum',
+      defaultMessage: 'Lots under the store’s days left',
+    }),
+    read: 'reference',
+  },
   // The place a lent record asks its goods to leave from, where Lend…
   // was opened (ADR-099, S30a).
   askedLocationId: {
