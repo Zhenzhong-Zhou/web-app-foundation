@@ -7992,8 +7992,8 @@ sold, numbered by a series of their own.
   Report sold… again and type KNH-0388: now on this record too, the
   line names this record's sale alone, "KNH-0388 was already recorded
   on this record: on {day} as SO-…. Check that this is not the same
-  report typed twice.", never "expected"; in 中文 "KNH-0388 已在本寄售单
-  登记过：…（SO-…）。请确认不是同一份清单重复登记。". The line stays so
+  report typed twice.", never "expected"; in 中文 "KNH-0388 已在本单登记过：
+  …（SO-…）。请确认不是同一份清单重复登记。". The line stays so
   however many of the store's other records have the number: with
   KNH-0388 reported on three more of Kerrisdale's records, it still
   names this record's sale, never "expected". Open the new sale and press Edit: under Reference, "The
@@ -8003,10 +8003,12 @@ sold, numbered by a series of their own.
   the record's Sales reported reads KNH-0389, and Report sold… with
   KNH-0389 names that sale. Edit it back to KNH-0388. Delete the new
   sale's draft invoice and void its shipment:
-  KNH-0388 names CSG-000003 alone again. In 中文: "这家的 KNH-0388 已在 … 登记过（SO-…，寄售单
-  CSG-000003）。一份清单包含几张寄售单时，这是正常的。"; in Français:
-  "… sous SO-…, sur CSG-000003. C’est normal quand un même relevé
-  couvre plusieurs bons de consignation."
+  KNH-0388 names CSG-000003 alone again. In 中文: "这家的 KNH-0388 已在 … 登记过（SO-…，
+  CSG-000003）。一份清单包含几张单据时，这是正常的。", the record by its
+  number alone; in Français: "… sous SO-…, sur CSG-000003. C’est normal
+  quand un même relevé couvre plusieurs bons." On the late loan with
+  Northside Pharmacy (MC-4724), Report sold… with a number already
+  reported on it says 本单 and « ce bon » too, never 寄售单.
 - **MC-4724** *(ADR-099 amended, R15; CQ6a)* Report sold on a loan a
   partner holds. As the demo Owner, open the late loan with Northside
   Pharmacy: no Report sold… button beside Take back…; under More, Report
@@ -11741,3 +11743,6 @@ first.
 - 2026-12-17: ADR-099 amended, Report sold's same-number line names this
   record's own sale however many of the store's other records came
   before (second review 2-3): MC-4723 changed.
+- 2026-12-17: ADR-099 amended, Report sold's same-number lines name a
+  record by its number alone, this one as 本单, since a loan reports
+  sales too (second review 2-4): MC-4723 changed.

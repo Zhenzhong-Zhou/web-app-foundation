@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +13,8 @@ import type {
   ReportSoldSameReports,
 } from '../api/types.gen';
 import { ToastContext } from '../components/toast-context';
+import fr from '../locales/fr-CA.json';
+import zh from '../locales/zh-Hans.json';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -156,10 +159,12 @@ function renderDialog({
   plan = PLAN,
   reported = REPORTED,
   record = RECORD,
+  locale,
 }: {
   plan?: ReportSoldPlan;
   reported?: ReportedSale;
   record?: LentRecordDetail;
+  locale?: { locale: string; messages: Record<string, string> };
 } = {}) {
   const sent: unknown[] = [];
   const asked: (string | null)[] = [];
@@ -179,7 +184,7 @@ function renderDialog({
   );
   const onReported = vi.fn(async () => {});
   const toast = vi.fn();
-  renderWithAuth(
+  const dialog = (
     <ToastContext.Provider value={toast}>
       <MemoryRouter>
         <ReportSoldDialog
@@ -188,7 +193,20 @@ function renderDialog({
           onReported={onReported}
         />
       </MemoryRouter>
-    </ToastContext.Provider>,
+    </ToastContext.Provider>
+  );
+  renderWithAuth(
+    locale ? (
+      <IntlProvider
+        locale={locale.locale}
+        messages={locale.messages}
+        defaultLocale="en"
+      >
+        {dialog}
+      </IntlProvider>
+    ) : (
+      dialog
+    ),
     {
       permissions: ['stock.view', 'stock.move', 'orders.create', 'orders.ship'],
     },
@@ -514,6 +532,49 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
       await user.type(field(dialog, 'Store’s report no.'), typed);
       await vi.waitFor(() => expect(amber(dialog)).toEqual([line]));
       expect(asked).toContain(typed);
+    },
+  );
+
+  // Report sold also runs on a loan a partner holds (CQ6a), and the read
+  // matches by partner, not by kind: a record is named by its number
+  // alone, this one as 本单 or « ce bon » (second review 2-4; words Ⓐ, Ⓑ).
+  it.each([
+    {
+      locale: 'zh-Hans',
+      messages: zh,
+      here: 'HH-NOV-04 已在本单登记过：',
+      several: 'HH-NOV-05 已登记过',
+      kinds: /寄售单|借出单/,
+    },
+    {
+      locale: 'fr-CA',
+      messages: fr,
+      here: 'HH-NOV-04 a déjà été déclaré sur ce bon',
+      several: 'HH-NOV-05 a déjà été déclaré pour ce magasin',
+      kinds: /consignation|prêt/,
+    },
+  ])(
+    'names each record by its number alone on a loan, in $locale, never by a kind it may not be (second review 2-4)',
+    async ({ locale, messages, here, several, kinds }) => {
+      const user = userEvent.setup();
+      renderDialog({
+        record: { ...RECORD, number: 'LN-000003', kind: 'loan' },
+        locale: { locale, messages },
+      });
+      const dialog = await screen.findByRole('dialog');
+      // The report number is Report sold's first field.
+      const reportNumber = (await within(dialog).findAllByRole('textbox'))[0];
+
+      await user.type(reportNumber, 'HH-NOV-04');
+      await vi.waitFor(() => expect(amber(dialog)).toHaveLength(1));
+      expect(amber(dialog)[0]).toContain(here);
+      expect(amber(dialog)[0]).not.toMatch(kinds);
+
+      await user.clear(reportNumber);
+      await user.type(reportNumber, 'HH-NOV-05');
+      await vi.waitFor(() => expect(amber(dialog)[0]).toContain(several));
+      expect(amber(dialog)[0]).toContain('CSG-000004');
+      expect(amber(dialog)[0]).not.toMatch(kinds);
     },
   );
 
