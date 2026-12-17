@@ -8,7 +8,7 @@ On **Stock**, each row is a code, the code on a variant’s label, so an item th
 
 - The name first, its code under it in grey, and its type. Press the name, or the row, to open the item’s page.
 - **Where**: how many places hold it, such as “2 places”. Press it to open the places, and a place’s lots to open them: the lots that expire first on top, the expired above them, a lot with no expiry last. A lot’s code opens its trace.
-- **On hand**: every unit at every place, usable or not. What is not usable is said under it, such as “12 not usable”: expired, issued to a run, at a place not available, or lent. Goods lent sit at a place that reads “With” whoever holds them, each lent record a link beneath it, and their row has no actions, only a line naming the record to take them back on, a link to it. See [Lent and borrowed](/lent-records#lend).
+- **On hand**: every unit at every place, usable or not. What is not usable is said under it, such as “12 not usable”: expired, issued to a run, at a place not available, lent, or on consignment. Goods lent or on consignment sit at a place that reads “With” whoever holds them, each record a link beneath it, and their row has no actions, only a line naming the record to take them back on, a link to it. See [Lent and borrowed](/lent-records#lend).
 - **Free**: what you can still promise, usable stock less what is held, never below 0. What confirmed orders want beyond it is said under it, such as “20 short”; press it to see the orders waiting.
 - **Held**: kept for confirmed sales, the earliest confirmed first.
 - **Coming**: what confirmed purchases and released runs still have to bring, with the soonest day.
@@ -89,7 +89,7 @@ A reorder point is the level below which an item is running short: below it, the
 3. Type the **Reorder point**, in the item’s unit, and choose how much to order.
 4. **Today** shows where the item stands now and after the suggested order. Press **Add reorder point**, or **Save** when editing.
 
-Goods lent are on hand but not usable, so an item may turn low while they are out: its row says how many it left out as lent, and when the first is due back.
+Goods lent or on consignment are on hand but not usable, so an item may turn low while they are out: its row says how many it left out as lent, and when the first is due back, and how many as on consignment.
 
 Each row’s actions offer **Edit reorder point**, **Stock of the item** and **Remove reorder point**, which changes neither its stock nor its orders. A discontinued item keeps its point and is never low.
 
@@ -134,7 +134,7 @@ Nothing is saved until you create it, and what you create shows on the row at on
 - Stock held for a confirmed sale cannot be taken for anything else. Ship it on that sale, or take only what is free.
 - Expired stock, or stock issued to a run, is on the shelf but holds nothing for anyone. Taking it when another order needs the usable stock is refused, saying how many are expired or issued, with a link to the item’s page, where its places show which.
 - A lot code printed on the boxes cannot be renamed. Move the stock to the correct lot instead.
-- Goods lent sit at a place made for their holder, and move only on their lent record: Move, Ship out and the rest refuse that place, and a move to another lot there says to take them back first.
+- Goods lent or on consignment sit at a place made for their holder, and move only on their record: Move, Ship out and the rest refuse that place, and a move to another lot there says to take them back first.
 - A move to another lot needs a note, and a lot of the same item other than the one it leaves. The refusal says which.
 - An item has one reorder point at most. Edit the one it has: the refusal links to it.
 - A reorder point and its quantities are above zero, and a maximum is above the point.

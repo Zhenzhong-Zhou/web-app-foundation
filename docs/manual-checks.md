@@ -7902,7 +7902,11 @@ sold, numbered by a series of their own.
   Consign…, Hand over, Report sold, what Take back and Close do and that
   a tab's number counts its open records, closed ones being under All. In
   Orders' guide, the line on a reported sale's Void; in Invoices', the
-  line on the draft invoice a report makes. The same in Français and 中文.
+  line on the draft invoice a report makes. In Inventory's guide, goods
+  on consignment in the not-usable line, Reorder's line and a holder's
+  place; in Home's, the Lent and borrowed · On consignment tile and its
+  late line; in Returns', the store offered last under Put it in. The
+  same in Français and 中文.
 - **MC-4722** *(ADR-099 amended, CE6, CE13)* A return after a reported
   sale, back with the store. As the demo Owner, open CSG-000001 and
   note its Sold and Still with them; open the sale a report made on it
@@ -11585,3 +11589,5 @@ first.
   store's report number (CS37b): MC-4716 changed.
 - 2026-12-16: ADR-099 amended, Help and the glossary no longer say a
   loan is never sold (review 11): MC-4724 changed.
+- 2026-12-16: ADR-099 amended, Help's Inventory, Home and Returns guides
+  name goods on consignment (review 12): MC-4721 changed.
