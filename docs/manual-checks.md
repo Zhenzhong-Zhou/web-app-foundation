@@ -7960,6 +7960,17 @@ sold, numbered by a series of their own.
   back, or a consignment record past its report day." In 中文
   "CSG-000001 已过对账日" and "Kerrisdale Natural Health。请登记售出，或改期。";
   in Français « CSG-000001 : en retard de relevé ».
+- **MC-4726** *(ADR-099 amended, CS28a)* A record's Movements, whole. As
+  the demo Owner, open CSG-000001, report 1 of a line sold, and take a
+  return of it back with the store (MC-4722). Open Movements from the
+  record's page: beside the hand-over's rows, Moved: on consignment,
+  each reported sale's rows Shipped out of Kerrisdale Natural Health
+  with its sale and the record, a voided report's rows back, and the
+  return's row into Kerrisdale Natural Health; no row of CSG-000003,
+  the same store's other record. For a lot, its rows into the store less
+  its rows out of it are the lot's Still with them on the record's page.
+  Export: the same rows. Open the sale's own All movements: its shipment
+  and the return alone, as before.
 
 ## Regressions
 
@@ -11479,3 +11490,6 @@ first.
 - 2026-12-16: ADR-099 amended, a consignment record past its next
   report's day told in the bell, one notice for each record (R15):
   MC-4725 added, and MC-4641's line in Roles names it.
+- 2026-12-16: ADR-099 amended, a record's Movements lists its reported
+  sales' moves, their voids and the returns back to the store (CS28a):
+  MC-4726 added.

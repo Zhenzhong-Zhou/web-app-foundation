@@ -31,6 +31,7 @@ import {
   supplierReturns,
   users,
 } from '../../database/schema';
+import { recordsOwnMove } from '../loans/reported-sales';
 import { quantity } from './code-figures';
 import type { ListMovementsDto } from './dto/list-movements.dto';
 import type {
@@ -277,7 +278,9 @@ export async function movementPage(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
-    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
+    query.lentRecordId
+      ? recordsOwnMove(organizationId, query.lentRecordId)
+      : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     ...instantRange(stockMovements.createdAt, query),
   ].filter((filter): filter is SQL => filter !== undefined);
@@ -670,7 +673,9 @@ async function periodOf(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
-    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
+    query.lentRecordId
+      ? recordsOwnMove(organizationId, query.lentRecordId)
+      : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     query.from
       ? gte(stockMovements.createdAt, new Date(query.from))
@@ -768,17 +773,6 @@ function ofOrder(organizationId: string, orderId: string): SQL {
 function ofSupplierReturn(supplierReturnId: string): SQL {
   return sql`(${stockMovements.referenceType} = 'supplier_return'
     and ${stockMovements.referenceId} = ${supplierReturnId}::uuid)`;
-}
-
-/**
- * A lent record's movements (ADR-099, R10): its hand-over, take-backs,
- * closes and each undo, every one naming the record as its reference
- * (loans), by the movements' reference index. The organization is the
- * list's own first condition.
- */
-function ofLentRecord(lentRecordId: string): SQL {
-  return sql`(${stockMovements.referenceType} = 'lent_record'
-    and ${stockMovements.referenceId} = ${lentRecordId}::uuid)`;
 }
 
 /**

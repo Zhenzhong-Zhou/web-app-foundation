@@ -970,12 +970,19 @@ kept is in the [README](README.md).
   [test](../../client/src/home/home-cards.test.ts) "opens each tab with its status chosen, and its late line with Late chosen" ·
   MC-4610
 - **Movements words a record's moves by what they did,** Moved: lent,
-  Moved: taken back, and each undo's, and filters by the record. A lot's
+  Moved: taken back, and each undo's, and filters by the record: opened
+  from a record, it lists every move of the record's own, its hand-over,
+  take-backs, closes and each undo, each sale reported from it, that
+  sale's void, and a return on it back to the holder's place, so each
+  lot's rows at the holder's place add up to Still with them; its
+  export carries the same rows. A lot's
   Where it is now names, at the holder's place, each record its goods
   are on, with the holder, the contact, the day expected back and how
   many.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "lists every move of the record in its Movements and their export, and no other record’s: the hand-over, each reported sale’s moves out of the store’s place, a void’s back, a return back to the store and a take-back; for each lot, the rows at the store’s place add up to Still with them (CS28a)" ·
+  MC-4726
 - **Movements names a record's move For the record,** a link to its
   page, for every reader of Movements; the top bar's search finds a
   record by its number or the holder's own, and Recently opened

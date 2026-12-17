@@ -2116,6 +2116,154 @@ describe('Consignment records: Report sold (e2e)', () => {
           .stillWithThem,
       ).toBe('2.0000');
     });
+
+    it('lists every move of the record in its Movements and their export, and no other record’s: the hand-over, each reported sale’s moves out of the store’s place, a void’s back, a return back to the store and a take-back; for each lot, the rows at the store’s place add up to Still with them (CS28a)', async () => {
+      const w = await world();
+      const bottle = await item(w.org.agent, 'BOTTLE', true);
+      await receive(w.org.agent, bottle, w.main, '6', {
+        code: 'B-ONE',
+        expiry: 'date',
+        expiresAt: dayFrom(w.today, 90),
+      });
+      await receive(w.org.agent, bottle, w.main, '4', {
+        code: 'B-TWO',
+        expiry: 'date',
+        expiresAt: dayFrom(w.today, 180),
+      });
+      const record = await consigned(w, [
+        { variantId: bottle, quantity: '8' },
+        { variantId: w.soap, quantity: '4' },
+      ]);
+      // Another record of the same store, at the same place: none of its
+      // moves is this one's.
+      const other = await consigned(w, [{ variantId: w.soap, quantity: '2' }]);
+      await reported(w, other, '1');
+      const store = await holderPlaceOf(app, w.org, w.acme);
+
+      const sell = async (quantity: string) =>
+        body<{ reportedSale: Reported }>(
+          await report(w, record.id, {
+            lines: record.lines.map((one) => ({
+              lineId: one.id,
+              quantity,
+              unitPrice: '12.00',
+              currency: 'CAD',
+            })),
+          }).expect(201),
+        ).reportedSale;
+      await undo(w, await sell('2'));
+      const sale = await sell('3');
+      const orderLinesOf = await db
+        .select({ id: orderLines.id, variantId: orderLines.variantId })
+        .from(orderLines)
+        .where(eq(orderLines.orderId, sale.orderId));
+      const lineOf = (variantId: string) =>
+        orderLinesOf.find((one) => one.variantId === variantId)!.id;
+      const [{ id: lotOne }] = await db
+        .select({ id: lots.id })
+        .from(lots)
+        .where(eq(lots.code, 'B-ONE'));
+      await takeReturn(w, sale.orderId, {
+        lentRecordId: record.id,
+        lines: [
+          { lineId: lineOf(bottle), lots: [{ lotId: lotOne, quantity: '1' }] },
+          { lineId: lineOf(w.soap), quantity: '1' },
+        ],
+      }).expect(201);
+      const soapLine = record.lines.find((one) => one.variantId === w.soap)!;
+      await w.org.agent
+        .post(`/v1/lent-records/${record.id}/take-back`)
+        .send({
+          piles: [
+            {
+              lineId: soapLine.id,
+              quantity: '1',
+              condition: 'good',
+              toLocationId: w.main,
+            },
+          ],
+        })
+        .expect(204);
+
+      interface Move {
+        variantId: string;
+        lotId: string | null;
+        fromLocationId: string | null;
+        toLocationId: string | null;
+        quantity: string;
+        reason: string;
+        reasonDetail: string | null;
+      }
+      const moves = body<{ entries: Move[] }>(
+        await w.org.agent
+          .get(`/v1/stock/movements?lentRecordId=${record.id}&limit=100`)
+          .expect(200),
+      ).entries;
+      // The hand-over's three piles, two reports of two lines each, the
+      // first's void back, the return's two and the take-back.
+      expect(
+        moves.map((move) => [move.reason, move.reasonDetail]).reverse(),
+      ).toEqual([
+        ['transfer', 'on_consignment'],
+        ['transfer', 'on_consignment'],
+        ['transfer', 'on_consignment'],
+        ['shipment', null],
+        ['shipment', null],
+        ['adjustment', 'shipment_voided'],
+        ['adjustment', 'shipment_voided'],
+        ['shipment', null],
+        ['shipment', null],
+        ['return', 'Customer changed their mind'],
+        ['return', 'Customer changed their mind'],
+        ['transfer', 'taken_back'],
+      ]);
+
+      // For each lot, what came to the store's place less what left it is
+      // what the record says is still with the store.
+      const atStore = new Map<string, number>();
+      for (const move of moves) {
+        const key = `${move.variantId}:${move.lotId}`;
+        const signed =
+          (move.toLocationId === store ? 1 : 0) -
+          (move.fromLocationId === store ? 1 : 0);
+        atStore.set(
+          key,
+          (atStore.get(key) ?? 0) + signed * Number(move.quantity),
+        );
+      }
+      const lines = body<{
+        lentRecord: {
+          lines: {
+            variantId: string;
+            lots: { lotId: string | null; stillWithThem: string }[];
+          }[];
+        };
+      }>(await w.org.agent.get(`/v1/lent-records/${record.id}`).expect(200))
+        .lentRecord.lines;
+      const still = new Map(
+        lines.flatMap((line) =>
+          line.lots.map((lot) => [
+            `${line.variantId}:${lot.lotId}`,
+            Number(lot.stillWithThem),
+          ]),
+        ),
+      );
+      expect(atStore).toEqual(still);
+      // BOTTLE 8, 6 of B-ONE and 2 of B-TWO: 3 of B-ONE sold, 1 back to
+      // the store. SOAP 4: 3 sold, 1 back to the store, 1 taken back.
+      expect([...still.values()]).toEqual([4, 2, 1]);
+
+      // The export carries the same rows.
+      const csv = (
+        await w.org.agent
+          .get(`/v1/stock/movements/export?lentRecordId=${record.id}`)
+          .expect(200)
+      ).text
+        .trim()
+        .split('\n');
+      expect(csv).toHaveLength(moves.length + 1);
+      expect(csv.join('\n')).not.toContain(other.number);
+    });
   });
 
   describe('a loan a partner holds, part of it bought (CQ6a)', () => {

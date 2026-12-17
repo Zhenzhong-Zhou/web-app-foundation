@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { type SQL, sql } from 'drizzle-orm';
 
 import type { Transaction } from '../../database/database.module';
-import type { LentRecordStatus } from '../../database/schema';
+import { type LentRecordStatus, stockMovements } from '../../database/schema';
 import { t } from '../../i18n/translate';
 import { setStatus } from './record-piles';
 
@@ -143,6 +143,48 @@ export async function storeOfReturn(
     );
   }
   return { id: record.id, partnerId: record.partner_id };
+}
+
+/**
+ * A movement that is the record `lentRecordId`'s own (ADR-099, amended,
+ * CS28a), as a condition on the ledger's own columns, for its Movements
+ * and their export: the moves naming the record, its hand-over,
+ * take-backs, closes and each undo; each sale reported from it, moved out
+ * of the holder's place, and that shipment's void, both naming the
+ * shipment; and a return on such a sale back to the holder's place (CE6),
+ * the only return that lands at one, as `recordLots` counts it. Each arm
+ * an index condition of the movements' reference index, its ids read once
+ * before the ledger, so a record's Movements never reads the ledger whole.
+ * A sale's own All movements names its order, and is not this.
+ */
+export function recordsOwnMove(
+  organizationId: string,
+  lentRecordId: string,
+): SQL {
+  const org = sql`${organizationId}::uuid`;
+  const record = sql`${lentRecordId}::uuid`;
+  const type = stockMovements.referenceType;
+  const id = stockMovements.referenceId;
+  return sql`((${type} = 'lent_record' and ${id} = ${record})
+    or (${type} = 'shipment' and ${id} = any(array(
+      select s.shipment_id from lent_record_sales s
+      where s.organization_id = ${org}
+        and s.lent_record_id = ${record}
+    )))
+    or (${type} = 'order_return' and ${stockMovements.reason} = 'return'
+      and ${id} = any(array(
+        select r.id
+        from lent_record_sales s
+        join order_returns r
+          on r.order_id = s.order_id
+          and r.organization_id = ${org}
+        join locations p
+          on p.id = r.to_location_id
+          and p.organization_id = ${org}
+          and p.holder is not null
+        where s.organization_id = ${org}
+          and s.lent_record_id = ${record}
+      ))))`;
 }
 
 /**
