@@ -112,3 +112,13 @@ patched release of the same major, so it hides no peer conflict, as
 js-yaml's override is. It was taken at once as a security fix, before 7
 days, its publisher and its diff read. It goes once `@nestjs/cli`'s own
 dependency is 11.0.10 or later, tried at each `@nestjs/cli` update.
+
+*Amended (16 December 2026, GHSA-rfgr-cjwv-66j6):* the client overrides
+semver to 7.8.6 under `@hey-api/shared`, which pins it at exactly 7.8.4,
+inside GHSA-rfgr-cjwv-66j6's range (7.0.0 to 7.8.5, and 6.0.0 to 6.3.1;
+no Dependabot alert open for it that day). A patched release of the same
+major, six weeks old that day, so it hides no peer conflict, as
+cross-spawn's override beside it is. eslint-plugin-compat and
+typescript-eslint's estree, whose ranges allow it, share the one copy.
+It goes once `@hey-api/shared`'s own dependency is 7.8.6 or later, tried
+at each `@hey-api` update.
