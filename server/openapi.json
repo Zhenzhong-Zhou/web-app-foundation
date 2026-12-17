@@ -33489,19 +33489,6 @@
               "$ref": "#/components/schemas/ReportSoldPlanLine"
             }
           },
-          "dayPassed": {
-            "type": "boolean"
-          },
-          "sameReport": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReportSoldSameReport"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "sameReports": {
             "anyOf": [
               {
@@ -33526,8 +33513,6 @@
           "placeName",
           "currency",
           "lines",
-          "dayPassed",
-          "sameReport",
           "sameReports",
           "invoiceMakers"
         ]

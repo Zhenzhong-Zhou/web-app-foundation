@@ -493,7 +493,7 @@ test('Report sold, a report number already recorded for this store: one amber li
     'HH-NOV-02',
   );
   const { reportSold: plan } = await created<{
-    reportSold: { sameReport: { recordedOn: string } | null };
+    reportSold: { sameReports: { sales: { recordedOn: string }[] } | null };
   }>(
     await api.get(
       `/v1/lent-records/${record.id}/report-sold?reportNumber=HH-NOV-02`,
@@ -511,7 +511,7 @@ test('Report sold, a report number already recorded for this store: one amber li
     dialog.getByText(
       saidOn('en', 'loans.reportSold.sameReport', {
         reference: 'HH-NOV-02',
-        day: dayWords(plan.sameReport!.recordedOn),
+        day: dayWords(plan.sameReports!.sales[0].recordedOn),
         order: first.orderNumber,
       }),
     ),

@@ -510,12 +510,12 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
     const w = await world();
     const notices = app.get(LateNoticesService);
     const record = await handedOver(w, [{ variantId: w.soap, quantity: '10' }]);
+    // Its day passed, as the record's page reads it, which the dialog asks
+    // for the next day by (CS31a).
     const plan = async () =>
-      body<{ reportSold: { dayPassed: boolean } }>(
-        await w.org.agent
-          .get(`/v1/lent-records/${record.id}/report-sold`)
-          .expect(200),
-      ).reportSold.dayPassed;
+      body<{ lentRecord: { daysLate: number | null } }>(
+        await w.org.agent.get(`/v1/lent-records/${record.id}`).expect(200),
+      ).lentRecord.daysLate !== null;
     const late = async () => ({
       list: body<{ entries: { id: string }[] }>(
         await w.org.agent

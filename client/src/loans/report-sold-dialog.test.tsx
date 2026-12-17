@@ -32,6 +32,7 @@ const RECORD = {
   status: 'lent',
   partnerName: 'Harbour Health',
   expectedBack: '2099-12-01',
+  daysLate: null,
   lines: [
     line('line-1', 'FOCUS-60CT', 'Focus 60 ct'),
     line('line-2', 'SLEEP-60CT', 'Sleep 60 ct'),
@@ -59,10 +60,8 @@ const lot = (
 const PLAN: ReportSoldPlan = {
   placeName: 'Harbour Health',
   currency: 'CAD',
-  sameReport: null,
   sameReports: null,
   invoiceMakers: null,
-  dayPassed: false,
   lines: [
     {
       lineId: 'line-2',
@@ -155,7 +154,12 @@ const REPORTED: ReportedSale = {
 function renderDialog({
   plan = PLAN,
   reported = REPORTED,
-}: { plan?: ReportSoldPlan; reported?: ReportedSale } = {}) {
+  record = RECORD,
+}: {
+  plan?: ReportSoldPlan;
+  reported?: ReportedSale;
+  record?: LentRecordDetail;
+} = {}) {
   const sent: unknown[] = [];
   const asked: (string | null)[] = [];
   server.use(
@@ -164,9 +168,7 @@ function renderDialog({
       asked.push(number);
       const same = (number && SAME_REPORTS[number.toUpperCase()]) || null;
       return HttpResponse.json({
-        reportSold: same
-          ? { ...plan, sameReport: same.sales[0], sameReports: same }
-          : plan,
+        reportSold: same ? { ...plan, sameReports: same } : plan,
       });
     }),
     http.post('/api/v1/lent-records/lr-3/report-sold', async ({ request }) => {
@@ -180,7 +182,7 @@ function renderDialog({
     <ToastContext.Provider value={toast}>
       <MemoryRouter>
         <ReportSoldDialog
-          record={RECORD}
+          record={record}
           onClose={() => {}}
           onReported={onReported}
         />
@@ -293,7 +295,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
 
   it('asks for the next report’s day once the day has passed, the field empty and saying so; saved empty, it stops there, nothing sent; a report of all that is with the store asks for none (CS31a; words.md’s ⑮)', async () => {
     const user = userEvent.setup();
-    const { sent } = renderDialog({ plan: { ...PLAN, dayPassed: true } });
+    const { sent } = renderDialog({ record: { ...RECORD, daysLate: 2 } });
     const dialog = await opened();
     const next = within(dialog).getByLabelText(/Next report due/);
     expect(next).toHaveValue('');
@@ -325,7 +327,7 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
 
   it('sends the next report’s day chosen once the day has passed (CS31a)', async () => {
     const user = userEvent.setup();
-    const { sent } = renderDialog({ plan: { ...PLAN, dayPassed: true } });
+    const { sent } = renderDialog({ record: { ...RECORD, daysLate: 2 } });
     const dialog = await opened();
     await user.type(field(dialog, 'Sold of FOCUS-60CT'), '4');
     await user.type(

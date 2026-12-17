@@ -74,7 +74,6 @@ interface Plan {
       stillWithThem: string;
     }[];
   }[];
-  sameReport: SameReport | null;
   sameReports: { sales: SameReport[]; more: number } | null;
   invoiceMakers: string[] | null;
 }
@@ -561,25 +560,30 @@ describe('Consignment records: Report sold (e2e)', () => {
     const w = await world();
     const first = await consigned(w, [{ variantId: w.soap, quantity: '4' }]);
     const second = await consigned(w, [{ variantId: w.soap, quantity: '4' }]);
-    expect((await plan(w, second.id, 'ACME-11')).sameReport).toBeNull();
+    expect((await plan(w, second.id, 'ACME-11')).sameReports).toBeNull();
 
     const sale = await reported(w, first, '1', '5.50', {
       reportNumber: 'ACME-11',
     });
-    expect((await plan(w, second.id, 'ACME-11')).sameReport).toEqual({
-      recordedOn: w.today,
-      orderId: sale.orderId,
-      orderNumber: sale.orderNumber,
-      lentRecordId: first.id,
-      recordNumber: first.number,
+    expect((await plan(w, second.id, 'ACME-11')).sameReports).toEqual({
+      sales: [
+        {
+          recordedOn: w.today,
+          orderId: sale.orderId,
+          orderNumber: sale.orderNumber,
+          lentRecordId: first.id,
+          recordNumber: first.number,
+        },
+      ],
+      more: 0,
     });
-    expect((await plan(w, second.id, 'ACME-12')).sameReport).toBeNull();
+    expect((await plan(w, second.id, 'ACME-12')).sameReports).toBeNull();
     // Recorded again all the same.
     await reported(w, second, '1', '5.50', { reportNumber: 'ACME-11' });
 
     await undo(w, sale);
     const again = await plan(w, first.id, 'ACME-11');
-    expect(again.sameReport?.orderId).not.toBe(sale.orderId);
+    expect(again.sameReports?.sales[0]?.orderId).not.toBe(sale.orderId);
   });
 
   it('names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, then how many more; a voided one not counted (CE10, CS25a)', async () => {
@@ -603,7 +607,6 @@ describe('Consignment records: Report sold (e2e)', () => {
       sales: [named(one, first)],
       more: 0,
     });
-    expect(onAnother.sameReport).toEqual(named(one, first));
     // The same record.
     expect((await plan(w, first.id, 'acme-dec')).sameReports).toEqual({
       sales: [named(one, first)],
@@ -1544,7 +1547,7 @@ describe('Consignment records: Report sold (e2e)', () => {
 
     // Reported again: the voided report is not said, and the new sale has
     // a number of its own.
-    expect((await plan(w, record.id, 'ACME-12')).sameReport).toBeNull();
+    expect((await plan(w, record.id, 'ACME-12')).sameReports).toBeNull();
     const again = await reported(w, record, '6', '5.50', {
       reportNumber: 'ACME-12',
     });

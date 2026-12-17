@@ -152,9 +152,9 @@ export function ReportSoldDialog({
   const [reportNumber, setReportNumber] = useState('');
   const [soldThrough, setSoldThrough] = useState(today);
   // The day chosen; until then the record's, or none once it has passed
-  // (CS31a), which the read says.
+  // (CS31a): late, as the record's page reads it.
   const [chosenNext, setNext] = useState<string | null>(null);
-  const passed = hasDay && plan?.dayPassed === true;
+  const passed = hasDay && record.daysLate !== null;
   const next = chosenNext ?? (passed ? '' : record.expectedBack);
   const [typed, setTyped] = useState<Record<string, Typed>>({});
   // Each lot's figure, once Choose the lots by hand is pressed.

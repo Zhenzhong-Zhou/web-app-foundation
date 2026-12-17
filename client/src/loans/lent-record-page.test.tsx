@@ -1001,7 +1001,8 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
   it('offers Report sold… to whoever moves stock and may create and ship a sale, Take back… beside it; it opens on the store’s report number, and after its save the page lands at its title (R4; the table’s rows 6 and 7)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
-    renderPage(CONSIGNED, [
+    // Not late, so the report asks no next day (CS31a).
+    renderPage({ ...CONSIGNED, daysLate: null }, [
       'stock.view',
       'stock.move',
       'orders.create',
@@ -1013,7 +1014,6 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
           reportSold: {
             placeName: 'Harbour Health',
             currency: 'CAD',
-            sameReport: null,
             sameReports: null,
             invoiceMakers: null,
             lines: [
@@ -1141,7 +1141,6 @@ describe('LentRecordPage, a loan a partner holds, part of it bought (CQ6a)', () 
           reportSold: {
             placeName: 'With Acme Retail',
             currency: 'CAD',
-            sameReport: null,
             sameReports: null,
             invoiceMakers: null,
             lines: [

@@ -254,9 +254,6 @@ export class ReportSoldService {
         placeName: rows[0]?.place_name ?? '',
         currency: list?.currency ?? rows[0]?.base_currency ?? null,
         lines: [...lines.values()],
-        // The next report's day passed: the dialog asks for the next one
-        // (CS31a).
-        dayPassed: row.kind === 'consignment' && row.expectedBack < today,
         sameReports: reportNumber
           ? await sameReports(tx, organizationId, store, reportNumber, timeZone)
           : null,
@@ -265,7 +262,6 @@ export class ReportSoldService {
     const { organizationId, ...plan } = read;
     return {
       ...plan,
-      sameReport: plan.sameReports?.sales[0] ?? null,
       invoiceMakers: await this.invoiceMakers(organizationId, mayInvoice),
     };
   }
