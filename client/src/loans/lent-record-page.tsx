@@ -1288,14 +1288,8 @@ function History({ record }: { record: LentRecordDetail }) {
             {
               from: formatDay(move.fromDay),
               to: formatDay(move.toDay),
-              sale: (
-                <Link
-                  component={RouterLink}
-                  to={`/orders/${move.sale.orderId}`}
-                >
-                  {move.sale.orderNumber}
-                </Link>
-              ),
+              // A link only for a reader who may view orders (review 9).
+              sale: <SaleLink sale={move.sale} />,
               name: move.movedByName,
             },
           )
@@ -1504,7 +1498,11 @@ function saleQuantity(sale: LentRecordSale, intl: IntlShape): string {
 }
 
 /** A reported sale's number, a link to the sale for whoever may see orders. */
-function SaleLink({ sale }: { sale: LentRecordSale }) {
+function SaleLink({
+  sale,
+}: {
+  sale: Pick<LentRecordSale, 'orderId' | 'orderNumber'>;
+}) {
   const can = useCan();
   const number = <Reference>{sale.orderNumber}</Reference>;
   return can('orders.view') ? (

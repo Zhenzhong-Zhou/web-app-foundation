@@ -368,7 +368,7 @@ describe('LentRecordPage', () => {
           ...LENT.dayMoves,
         ],
       },
-      ['stock.view', 'stock.move'],
+      ['stock.view', 'stock.move', 'orders.view'],
     );
 
     await screen.findByRole('heading', { name: 'LN-000012' });
@@ -383,6 +383,37 @@ describe('LentRecordPage', () => {
     expect(
       within(line!).getByRole('link', { name: 'SO-000031' }),
     ).toHaveAttribute('href', '/orders/order-31');
+  });
+
+  // Review 9: Warehouse may not view orders, so the sale is named, as
+  // Sales reported names it, never a link to a refusal.
+  it('names a day moved at a report’s sale without a link for a reader who may not view orders', async () => {
+    renderPage(
+      {
+        ...LENT,
+        dayMoves: [
+          {
+            fromDay: '2026-12-06',
+            toDay: '2026-12-20',
+            reason: null,
+            sale: { orderId: 'order-31', orderNumber: 'SO-000031' },
+            movedByName: 'Daniel Okafor',
+            movedAt: '2026-12-09T18:00:00.000Z',
+          },
+        ],
+      },
+      ['stock.view', 'stock.move'],
+    );
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    const history = within(screen.getByRole('region', { name: 'History' }));
+    const line = history
+      .getAllByRole('listitem')
+      .find((entry) => entry.textContent?.includes('Next report due moved'));
+    expect(line).toHaveTextContent('at report SO-000031 · Daniel Okafor');
+    expect(
+      within(line!).queryByRole('link', { name: 'SO-000031' }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps in History a hand-over, a take-back and a close undone, each greyed with “undone” after it, its undo a line of its own with what, why and who (S29a)', async () => {

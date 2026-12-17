@@ -7760,7 +7760,9 @@ sold, numbered by a series of their own.
   sold: the record's page, focus on its title, the message "CSG-…: 4 of
   … reported sold. Sale SO-… is shipped, and a draft invoice is made.";
   Sales reported lists the sale with its Draft, History says the day
-  moved at the report, and Still with them is lower. As a role with
+  moved at the report, its sale a link, and Still with them is lower.
+  As the demo Warehouse, which may not view orders, that History line
+  names the sale with no link. As a role with
   stock.move but not orders.create: no Report sold…, and the line "Your
   role does not include reporting goods sold, which makes a sale and
   ships it. To do that, ask …". As a role that may not create invoices:
@@ -11613,3 +11615,6 @@ first.
 - 2026-12-17: ADR-099 amended, Edit on a reported sale says under
   Reference that the number changes on the record too (review 8):
   MC-4723 changed.
+- 2026-12-17: ADR-099 amended, History's day moved at a report links its
+  sale only for a reader who may view orders (review 9): MC-4707
+  changed.

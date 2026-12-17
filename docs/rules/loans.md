@@ -430,8 +430,9 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
   [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "is late the day after its next report due, never on it, nor while to hand over; Move the day moves it with why and clears it, warning of no lot that expires before the new day, where a loan’s warns; its refusals say the next report (R8, CE2, CS3a)"
 - **Report sold may carry the next report due,** moved in the same
-  save and kept in History as a move at that report, its sale a link in
-  place of why, worded in the reader's language. The day is held to Move
+  save and kept in History as a move at that report, its sale in place
+  of why, a link for a reader who may view orders, worded in the
+  reader's language. The day is held to Move
   the day's own check: a day before today is refused, "Choose today or a
   later day.", nothing written. The day the record already has moves
   nothing and is no error while it has not passed; a report that closes
@@ -442,7 +443,8 @@ kept is in the [README](README.md).
   and to.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
   [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, once past, refused for want of the next (CS31a), and a report that closes it moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)" ·
-  [test](../../client/src/loans/lent-record-page.test.tsx) "words a day moved at a report in History with its sale a link, and counts it not as moved (CS8a)"
+  [test](../../client/src/loans/lent-record-page.test.tsx) "words a day moved at a report in History with its sale a link, and counts it not as moved (CS8a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "names a day moved at a report’s sale without a link for a reader who may not view orders"
 - **Once the next report due has passed, Report sold asks for the next
   one,** unless the report sells all that is with the store, which
   closes the record. The read before the dialog says the day has passed;
