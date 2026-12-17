@@ -12,6 +12,7 @@ import { defineMessages, useIntl } from 'react-intl';
 import type { Location, OrderDetail } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
+import { Reference } from '../components/reference';
 import { api } from '../lib/api';
 import type { LentRecordKind, OrderDirection } from '../lib/api-names';
 import { useSubmit } from '../lib/use-submit';
@@ -196,7 +197,11 @@ export function EditOrderDialog({
                 order.reportedFrom
                   ? intl.formatMessage(
                       REPORTED_REFERENCE_HELP[order.reportedFrom.kind],
-                      { record: order.reportedFrom.number },
+                      {
+                        record: (
+                          <Reference>{order.reportedFrom.number}</Reference>
+                        ),
+                      },
                     )
                   : intl.formatMessage(REFERENCE_HELP[order.direction])
               }

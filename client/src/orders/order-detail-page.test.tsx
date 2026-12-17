@@ -2219,6 +2219,48 @@ describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
     ).toBeVisible();
   });
 
+  // Review 54: a reported sale cancelled by its void will never ship, so
+  // neither its summary nor its line says anything is still to ship.
+  it('shows nothing still to ship on a reported sale its void cancelled', async () => {
+    serve(
+      order({
+        number: 'SO-000020',
+        direction: 'sale',
+        status: 'cancelled',
+        reportedFrom: {
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          kind: 'consignment',
+        },
+        quantities: {
+          unit: 'each',
+          ordered: '40.0000',
+          fulfilled: '0.0000',
+          returned: '0.0000',
+          outstanding: '40.0000',
+        },
+        lines: [
+          orderLine({
+            quantityOrdered: '40.0000',
+            quantityFulfilled: '0.0000',
+            quantityOutstanding: '40.0000',
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    const toShip = (await screen.findByText('Still to ship')).parentElement!;
+    expect(toShip).toHaveTextContent('Still to ship—');
+    const table = (await rowFor('WIDGET-1')).closest('table')!;
+    const column = within(table)
+      .getAllByRole('columnheader')
+      .findIndex((cell) => cell.textContent === 'Outstanding');
+    expect(
+      within(await rowFor('WIDGET-1')).getAllByRole('cell')[column],
+    ).toHaveTextContent('—');
+  });
+
   // Review 7: a reported sale's goods are with the store, or the loan's
   // holder; a new sale would ship from our shelves, so no such note.
   it('says nothing of replacements on a reported sale whose goods came back to the store', async () => {

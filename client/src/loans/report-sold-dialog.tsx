@@ -59,6 +59,7 @@ import {
   unreadableEntry,
   useFormCheck,
 } from '../lib/use-form-check';
+import { useIntoViewWhen } from '../lib/use-into-view-when';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
@@ -264,6 +265,13 @@ export function ReportSoldDialog({
     );
   const asksNext =
     passed && !sellsAll && (!next || next === record.expectedBack);
+  // The day moved: its hint appears at the foot of the dialog's body, so
+  // it is brought into view, never left under the buttons at Larger text
+  // until scrolled (review 54).
+  useIntoViewWhen(
+    `${FIELD.next}-helper-text`,
+    hasDay && !!next && next !== record.expectedBack,
+  );
   const passedWords = intl.formatMessage(
     {
       id: 'loans.reportSold.dayPassed',

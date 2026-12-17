@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -246,6 +246,32 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
       'Saving makes a confirmed sale, ships it from Harbour Health, and makes a draft invoice.',
     );
     expect(dialog).not.toHaveTextContent('Your role does not create invoices');
+  });
+
+  // Review 54: the hint that appears when the day moves sits at the foot
+  // of the dialog's body, so it is brought into view, never left under
+  // the buttons at Larger text.
+  it('brings the hint under Next report due into view once the day is moved', async () => {
+    const seen: string[] = [];
+    // jsdom draws nothing, so it has no scrollIntoView of its own.
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.id);
+    };
+    try {
+      renderDialog();
+      const dialog = await opened();
+      const day = within(dialog).getByLabelText(/Next report due/);
+      expect(seen).toEqual([]);
+
+      fireEvent.change(day, { target: { value: '2099-12-31' } });
+      await vi.waitFor(() =>
+        expect(seen).toContain('report-sold-next-helper-text'),
+      );
+      expect(day).toHaveAccessibleDescription(/^It was /);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 
   // Review 53, words ㊷ and ㊸: the day reads as a day, never a count.

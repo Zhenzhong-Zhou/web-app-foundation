@@ -232,7 +232,7 @@ describe("Lent and borrowed's two tiles", () => {
     expect(words('zh-Hans', zh, 'consignment', 2)).toEqual({
       title: '借出与借入 · 寄售中',
       summary: '3 · 2 项逾期',
-      button: '寄售单 2 张过了对账日',
+      button: '2 张逾期未对账的寄售单',
       hidden: '“借出与借入 · 寄售中”已隐藏，但其 2 张逾期的单据仍会显示在这里',
     });
     expect(words('fr-CA', fr, 'consignment', 2).button).toBe(

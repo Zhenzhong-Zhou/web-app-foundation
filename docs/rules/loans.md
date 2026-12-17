@@ -407,7 +407,8 @@ kept is in the [README](README.md).
   covers: today or an earlier day.", nothing written. The field and
   Sales reported's column read Sales up to, "The last day the store’s
   report covers." under the field, where they read Sold through, which
-  was taken for a quantity. A line sent at
+  was taken for a quantity. The hint under Next report due once moved
+  is brought into view, never left under the buttons at Larger text. A line sent at
   the price the read proposed, the store's list's in its currency, is
   saved as the list's, as New order saves one; any other price as
   typed. The store's report number is the sale's reference too, so the
@@ -423,7 +424,8 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)" ·
   [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale reported from a consignment record keeps its Reference on the record too" ·
   [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale a loan’s holder bought keeps its Reference on the record too, naming the holder" ·
-  [test](../../client/src/loans/report-sold-dialog.test.tsx) "names its day Sales up to, the last day the store’s report covers"
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "names its day Sales up to, the last day the store’s report covers" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "brings the hint under Next report due into view once the day is moved"
 - **The sale's History starts as a sale made by hand starts:** Order
   created, its confirmation as Order updated, and Shipped, each as its
   route writes it and each naming the record, Reported from; then the

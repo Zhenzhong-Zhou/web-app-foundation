@@ -869,7 +869,9 @@ follows is what the order itself allows.
   Why names a wrong report's causes, the store or the holder counting
   wrong, a report typed twice or on the wrong record. A closed
   one is cancelled too, never reopened, so its dialog says nothing of
-  reopening.
+  reopening. Once cancelled, its summary's Still to ship and its lines'
+  Outstanding read —, since it will never ship; any other cancelled
+  order still reads what its lines left, as before.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "cancels a reported sale’s order when its shipment is voided, by the order’s own rule, its number kept: nothing waits to ship, so Free, Home’s orders to ship and Reorder read as before the report; the order’s History says so in its own row, naming the record, with the void’s actor, IP and user agent and never its reason; reported again, a new sale with a new number, the voided one not said (CS12a)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves any other sale’s order confirmed when its shipment is voided, to ship again, with no row of its own (CS12a)" ·
@@ -878,6 +880,7 @@ follows is what the order itself allows.
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that a reported sale is undone on the record and cancelled, no goods moving, with a wrong report’s causes under Why, and never that the order can ship again" ·
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that an ordinary shipment's order can ship again" ·
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "says nothing of reopening on a closed reported sale, only that it is cancelled" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "shows nothing still to ship on a reported sale its void cancelled" ·
   [test](../../client/src/orders/shipments-list.test.tsx) "words Void's warning for a sale a store's report made, naming the store and the record" ·
   MC-4719 ·
   MC-4720

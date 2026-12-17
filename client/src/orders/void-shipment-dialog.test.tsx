@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -161,11 +161,14 @@ describe('VoidShipmentDialog', () => {
       />,
     );
 
-    expect(
-      screen.getByText(
-        'Only for a report that was wrong. Voiding undoes it on CSG-000003: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled. No goods move. If the store sent goods back, take a return instead.',
-      ),
-    ).toBeInTheDocument();
+    const warning = screen.getByText(/^Only for a report that was wrong/);
+    expect(warning).toHaveTextContent(
+      'Only for a report that was wrong. Voiding undoes it on CSG-000003: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled. No goods move. If the store sent goods back, take a return instead.',
+    );
+    // The record's number kept whole, never broken at its hyphen (review 54).
+    expect(within(warning).getByText('CSG-000003')).toHaveStyle({
+      whiteSpace: 'nowrap',
+    });
     // Its hint under Why names a wrong report's causes (review 46, ㉝).
     expect(screen.getByLabelText(/Why/)).toHaveAccessibleDescription(
       'The store counted wrong, the report was typed twice, or it was typed on the wrong record.',
@@ -191,11 +194,14 @@ describe('VoidShipmentDialog', () => {
       />,
     );
 
-    expect(
-      screen.getByText(
-        'Only for a report that was wrong. Voiding undoes it on LN-000004: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled. No goods move. If Kerrisdale Natural Health sent goods back, take a return instead.',
-      ),
-    ).toBeInTheDocument();
+    const warning = screen.getByText(/^Only for a report that was wrong/);
+    expect(warning).toHaveTextContent(
+      'Only for a report that was wrong. Voiding undoes it on LN-000004: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled. No goods move. If Kerrisdale Natural Health sent goods back, take a return instead.',
+    );
+    // The record's number kept whole, never broken at its hyphen (review 54).
+    expect(within(warning).getByText('LN-000004')).toHaveStyle({
+      whiteSpace: 'nowrap',
+    });
     expect(screen.getByLabelText(/Why/)).toHaveAccessibleDescription(
       'The holder counted wrong, the report was typed twice, or it was typed on the wrong record.',
     );

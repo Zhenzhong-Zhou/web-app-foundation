@@ -539,7 +539,7 @@
   "home.greeting.evening": "晚上好，{name}",
   "home.greeting.morning": "早上好，{name}",
   "home.late.borrowed": "{count, plural, other {<b>#</b> 张逾期未归还的借入单}}",
-  "home.late.consignment": "{count, plural, other {寄售单 <b>#</b> 张过了对账日}}",
+  "home.late.consignment": "{count, plural, other {<b>#</b> 张逾期未对账的寄售单}}",
   "home.late.expiring": "{count, plural, other {<b>#</b> 个已过期的批次}}",
   "home.late.hidden.expiredLicences": "{count, plural, other {“{name}”已隐藏，但其 # 个已过期的许可证仍会显示在这里}}",
   "home.late.hidden.expiredLots": "{count, plural, other {“{name}”已隐藏，但其 # 个已过期的批次仍会显示在这里}}",

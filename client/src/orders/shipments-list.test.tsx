@@ -317,10 +317,10 @@ describe('ShipmentsList', () => {
     await user.click(await screen.findByRole('button', { name: 'Void' }));
 
     expect(
-      await screen.findByText(
-        /Voiding undoes it on CSG-000003: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled\./,
-      ),
-    ).toBeInTheDocument();
+      await screen.findByText(/^Only for a report that was wrong/),
+    ).toHaveTextContent(
+      /Voiding undoes it on CSG-000003: Sold goes down, the goods count as still with Kerrisdale Natural Health, and this sale is cancelled\./,
+    );
   });
 
   // Review 19, words ㉛: a sale a loan's holder bought was sold by the

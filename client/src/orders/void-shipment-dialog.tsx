@@ -13,6 +13,7 @@ import { defineMessages, useIntl } from 'react-intl';
 import type { OrderReportedFrom, Shipment } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
+import { Reference } from '../components/reference';
 import { api } from '../lib/api';
 import type { LentRecordKind } from '../lib/api-names';
 import { formatDay, SEPARATOR } from '../lib/format';
@@ -167,7 +168,8 @@ export function VoidShipmentDialog({
               {reportedFrom
                 ? intl.formatMessage(REPORTED_WARNING[reportedFrom.kind], {
                     store: storeName,
-                    record: reportedFrom.number,
+                    // Kept whole, never CSG- above 000001 (review 54).
+                    record: <Reference>{reportedFrom.number}</Reference>,
                   })
                 : intl.formatMessage({
                     id: 'orders.void.warning',

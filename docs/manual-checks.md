@@ -7758,7 +7758,7 @@ sold, numbered by a series of their own.
   with On consignment chosen, and it opens that tab; with none, it reads
   "Nothing on consignment". Move that record's day to a later one with
   Move the report day… and go back to Home: the line is gone, with no
-  reload. In 中文: 借出与借入 · 寄售中, 寄售单 1 张过了对账日, 没有寄售中的货; in
+  reload. In 中文: 借出与借入 · 寄售中, 1 张逾期未对账的寄售单, worded as its neighbours, the count first, 没有寄售中的货; in
   Français: Prêts et emprunts · En consignation, 1 bon de consignation en
   retard de relevé, Rien en consignation. Hide it again.
 - **MC-4707** *(ADR-099 amended, R4, CE4, CE10, CE11; CS8a)* Report
@@ -7788,7 +7788,9 @@ sold, numbered by a series of their own.
   due later: "It was {day}. The change is kept in History.". Choose the
   lots by hand: each lot starts as the save would take it, "6 of 6
   chosen"; empty one and press Report sold: "The lots chosen add up to
-  …, not the … sold.", nothing saved. Put it back and press Report
+  …, not the … sold.", nothing saved. At 390 px at Larger text, move
+  Next report due: its hint, "It was {day}. …", scrolls into view above
+  the buttons. Put it back and press Report
   sold: the record's page, focus on its title, the message "CSG-…: 4 of
   … reported sold. Sale SO-… is shipped, and a draft invoice is made.";
   Sales reported lists the sale with its Draft, History says the day
@@ -7917,7 +7919,8 @@ sold, numbered by a series of their own.
   Home's To ship, then on a consignment record with that item at the
   store, Report sold 2 of it. On the sale, delete its draft invoice,
   then Void its shipment with a reason: the sale reads Cancelled, with
-  nothing left to ship and no Ship; Free and To ship read as before the
+  nothing left to ship and no Ship, its summary's Still to ship and its
+  line's Outstanding both —; Free and To ship read as before the
   report. The sale's History has, just above Shipment voided, a row
   Order updated, Status Cancelled, Reported from the record, Shipment
   the sale's own number, as a shipment is named, and no reason. Report
@@ -7936,7 +7939,8 @@ sold, numbered by a series of their own.
   partner's name in place of the store and "The holder counted
   wrong…". Close the sale first, from its "Close the order?" line, and
   press Void again: the same warning alone, never "This order is
-  closed. Voiding reopens it". Cancel, then press Void on an ordinary
+  closed. Voiding reopens it". In 中文 at 390 px, the record's number,
+  CSG-…, stays on one line. Cancel, then press Void on an ordinary
   sale's shipment: it reads "Only for a box that has not left…", as
   before. In Français: "… L’annulation les retire de CSG-… : Vendu
   diminue…"; in 中文: "仅用于登记有误的情况。作废会撤回 CSG-…
@@ -11710,3 +11714,8 @@ first.
 - 2026-12-17: ADR-099 amended, Report sold's day and Sales reported's
   column read Sales up to, with the day it covers said under the field
   (review 53): MC-4704 and MC-4707 changed.
+- 2026-12-17: ADR-099 amended, Home's late chip in 中文 puts the count
+  first, a record's number stays whole in the void's warning, Report
+  sold's moved-day hint comes into view, and a cancelled reported sale
+  shows nothing still to ship (review 54): MC-4706, MC-4707, MC-4719 and
+  MC-4720 changed.

@@ -395,7 +395,11 @@ export function OrderLinesSection({
                       </Tooltip>
                     ) : (
                       <>
-                        {counted(line.quantityOutstanding, line)}
+                        {/* A reported sale cancelled by its void will
+                            never ship (review 54). */}
+                        {order.status === 'cancelled' && order.reportedFrom
+                          ? NO_VALUE
+                          : counted(line.quantityOutstanding, line)}
                         {/* The backorder: needed, and not held because
                             earlier-confirmed orders came first (ADR-045).
                             '0.0000' is nothing, compared as text. Under the
