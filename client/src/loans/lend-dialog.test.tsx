@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
+import { ToastProvider } from '../components/toast-provider';
 import { partnerRow } from '../test/factories';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
@@ -479,6 +480,66 @@ describe('LendDialog', () => {
         askedLocationId: null,
       },
     ]);
+  });
+
+  // Review 23: Edit of a consignment record says so after the save.
+  it('says Consignment record saved. after Edit of a consignment record', async () => {
+    const user = userEvent.setup();
+    let saved = false;
+    server.use(
+      http.patch(
+        '/api/v1/lent-records/lr-13',
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const record = {
+      id: 'lr-13',
+      number: 'CSG-000003',
+      kind: 'consignment',
+      status: 'to_hand_over',
+      partnerId: 'acme',
+      partnerName: 'Acme Retail',
+      whoAndWhere: null,
+      purpose: null,
+      contact: null,
+      expectedBack: '2099-12-19',
+      theirReference: null,
+      note: null,
+      takeBacks: [],
+      undoneTakeBacks: [],
+      closes: [],
+      undoneCloses: [],
+      lines: [
+        {
+          id: 'line-1',
+          variantId: 'variant-plain',
+          productId: 'product-plain',
+          sku: 'PLAIN-1',
+          description: 'Plain Widget',
+          quantity: '12.0000',
+        },
+      ],
+    } as unknown as LentRecordDetail;
+    renderWithAuth(
+      <MemoryRouter>
+        <ToastProvider>
+          <LendDialog
+            record={record}
+            onClose={() => undefined}
+            onSaved={() => {
+              saved = true;
+            }}
+          />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await expect.poll(() => saved).toBe(true);
+    // The dialog stays open here, so the toast is under its aria-hidden.
+    expect(
+      await screen.findByRole('status', { hidden: true }),
+    ).toHaveTextContent('Consignment record saved.');
   });
 
   it('keeps a line History names in Edit: its item read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, S46a, S47a)', async () => {

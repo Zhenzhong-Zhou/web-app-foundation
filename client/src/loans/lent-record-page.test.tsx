@@ -1049,6 +1049,44 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
     );
   });
 
+  // Review 23: a consignment record's value in its own words, and a sale
+  // whose invoice is still to make, which a role that may not invoice
+  // leaves (CE11).
+  it('names a consignment record’s value Value on consignment, at cost, for whoever may see costs', async () => {
+    renderPage(
+      {
+        ...CONSIGNED,
+        valueLent: { currency: 'CAD', amount: '185.00', provisional: false },
+      },
+      ['stock.view', 'costs.view'],
+    );
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(screen.getByText('Value on consignment, at cost')).toBeVisible();
+    expect(screen.getByText('CA$185.00')).toBeVisible();
+    expect(screen.queryByText('Value lent, at cost')).not.toBeInTheDocument();
+  });
+
+  it('says Still to make for a reported sale with no invoice yet, and — for a voided one', async () => {
+    renderPage(
+      {
+        ...CONSIGNED,
+        sales: CONSIGNED.sales.map((sale) => ({ ...sale, invoice: null })),
+      },
+      ['stock.view', 'orders.view', 'invoices.view'],
+    );
+
+    const section = await screen.findByRole('region', {
+      name: 'Sales reported',
+    });
+    const rows = within(within(section).getByRole('table'))
+      .getAllByRole('row')
+      .slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/3 eachStill to make$/),
+      expect.stringMatching(/2 each—$/),
+    ]);
+  });
+
   it('lists the sales reported, the newest first, each with its report number, day, quantity and invoice, a voided one greyed and undone; History says each report and its undo (CS9a; words.md’s ⑦)', async () => {
     renderPage(CONSIGNED, ['stock.view', 'orders.view', 'invoices.view']);
 

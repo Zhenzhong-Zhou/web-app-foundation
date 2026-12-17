@@ -281,13 +281,15 @@ kept is in the [README](README.md).
   invoices,** of exactly what was reported, at the prices given, with no
   tax code; nothing is issued. Anyone else who may report sold gets the
   sale and its shipment alone: Report sold's read and its answer name
-  up to three members who may, those who joined first first. Whatever
-  the draft refuses refuses the whole report, in the invoice's words,
-  and nothing of it is kept.
+  up to three members who may, those who joined first first, and Sales
+  reported reads Still to make where the invoice is. Whatever the draft
+  refuses refuses the whole report, in the invoice's words, and nothing
+  of it is kept.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "says Still to make for a reported sale with no invoice yet, and — for a voided one"
 - **A report number recorded before for the store is said, never
   refused:** Report sold's read names the day it was recorded, its sale
   and its record, on any of the store's records, while that sale's
@@ -1129,11 +1131,15 @@ kept is in the [README](README.md).
   once to the base currency's places. A record to hand over, closed or cancelled has nothing with a
   holder, so has none; nor has an organization with no base currency.
   It is Provisional while any of those pools waits for a cost, by the
-  one rule Stock value reads.
+  one rule Stock value reads. A consignment record names it Value on
+  consignment, at cost, and On consignment's total says "of what is
+  still with the stores".
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../server/test/lent-value.e2e-spec.ts) "is what is still with the holder at its pool’s cost, 4 of 20 at 5.50 to the cent, falling as goods come back and nothing before hand-over or once closed (R14, E9)" ·
   [test](../../server/test/lent-value.e2e-spec.ts) "counts equipment lent at its cost too, which Stock value leaves out (R14, E9; ADR-092)" ·
   [test](../../server/test/lent-value.e2e-spec.ts) "says it is provisional while the lent stock waits for a cost, and is absent without a base currency (R14, ADR-048)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "names a consignment record’s value Value on consignment, at cost, for whoever may see costs" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "shows the tab’s total as Value on consignment, at cost, of what is still with the stores" ·
   [Help](../../client/src/help/guides/en/loans.md#read-the-list-list) ·
   MC-4640
 - **Lent's total is the value lent of every record the filters keep,**

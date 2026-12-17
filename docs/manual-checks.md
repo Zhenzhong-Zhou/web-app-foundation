@@ -7678,7 +7678,10 @@ sold, numbered by a series of their own.
   Held by, Sent on —, Sent "12 each to hand over", Sold, Back and Still
   with them —, its Next report due and To hand over. Hand it over and
   come back: Sent on is today, Sent the figure, Still with them the
-  same, the status On consignment. Press Sent on: the longest at a store
+  same, the status On consignment; for a role that may see costs, the
+  tab's total reads "Value on consignment, at cost, of what is still
+  with the stores on every record listed: …". Press Sent on: the
+  longest at a store
   first, the address keeping sort=sentOn; again, the latest first. Late
   and Due within 7 days each count their records. Export downloads
   consignment-records.csv. At 390 px each record is a card: its number
@@ -7706,7 +7709,11 @@ sold, numbered by a series of their own.
   "Reported sold 3 each, SO-… · name". Void that sale's shipment and come back: the report is
   greyed with "· undone", its line in History too, and a line "Report
   sold undone, SO-…: “why” · name". Under More, Undo hand-over is greyed,
-  "Not once goods are sold". At 390 px each sale is a card. Under More,
+  "Not once goods are sold". As the Owner, Value on consignment, at
+  cost, under its fields; a sale reported by a role that may not create
+  invoices reads Still to make under Invoice. Before handing over
+  CSG-000002, Edit it and Save: "Consignment record saved.". At 390 px each sale is
+  a card. Under More,
   Move the report day…, never Move the day…: the dialog "Move the report
   day · CSG-000001", its field New day the next report is due, "Next
   report due on {day} until now." under it; press Move the day with
@@ -11647,3 +11654,6 @@ first.
 - 2026-12-17: ADR-099 amended, a sale a loan's holder bought reads Sold
   by the holder, nothing sent, and Report sold's refusal on a loan names
   the holder (review 19): MC-4724 changed.
+- 2026-12-17: ADR-099 amended, a consignment record's value, a sale
+  still to invoice and Edit's saved message each checked (review 23):
+  MC-4703 and MC-4704 changed.

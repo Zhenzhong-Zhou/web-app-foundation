@@ -564,6 +564,28 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
 describe('Lent and borrowed, On consignment (ADR-099, amended, R9)', () => {
   beforeEach(() => setOrganizationTimeZone('America/Vancouver'));
 
+  // Review 23: the tab's total in its own words.
+  it('shows the tab’s total as Value on consignment, at cost, of what is still with the stores', async () => {
+    server.use(
+      http.get('/api/v1/lent-records', () =>
+        HttpResponse.json({
+          entries: [CONSIGNED],
+          nextCursor: null,
+          counts: COUNTS,
+          valueLent: { currency: 'CAD', amount: '412.00', provisional: false },
+        }),
+      ),
+    );
+    renderAt('/lent-records?tab=consignment', ['stock.view', 'costs.view']);
+    expect(
+      await screen.findByText(
+        'Value on consignment, at cost, of what is still with the stores on every record listed:',
+        { exact: false },
+      ),
+    ).toHaveTextContent('CA$412.00');
+    expect(screen.queryByText(/Value lent, at cost/)).not.toBeInTheDocument();
+  });
+
   it('lists its kind alone, each with Sent on, Sent, Sold, Back, Still with them, the next report due and On consignment, its export by its kind', async () => {
     const asked = answer([CONSIGNED]);
     renderAt('/lent-records?tab=consignment', ['stock.view', 'stock.move']);
