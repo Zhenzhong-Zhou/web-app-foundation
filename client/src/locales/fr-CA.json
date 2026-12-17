@@ -1484,7 +1484,7 @@
   "loans.handOver.notProposedForStore": "Non proposé : {lot} a {left, plural, one {# jour restant} other {# jours restants}}, moins que les {days} qu’exige le magasin.",
   "loans.handOver.nothingAnywhere": "Rien sur ce prêt ne peut être remis : aucun emplacement n’en contient.",
   "loans.handOver.nothingAnywhere.consignment": "Rien sur ce bon de consignation ne peut être remis : aucun emplacement n’en contient.",
-  "loans.handOver.nothingProposed": "Aucun lot ne peut être proposé pour ce prêt. Choisissez un emplacement et les lots à la main.",
+  "loans.handOver.nothingProposed": "Aucun lot ne peut être proposé pour ce bon. Choisissez un emplacement et les lots à la main.",
   "loans.handOver.onShelf": "Sur la tablette",
   "loans.handOver.open": "Remettre…",
   "loans.handOver.pending": "Remise…",

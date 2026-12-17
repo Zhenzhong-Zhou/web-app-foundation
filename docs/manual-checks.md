@@ -7711,7 +7711,10 @@ sold, numbered by a series of their own.
   say 交出 and 寄售单, never 借出; a loan's keep 借出单. Cancel CSG-000002,
   then Hand over… it from its address: the refusal reads "…请用“寄售…”开
   一张新的寄售单。", and in Français "… « Mettre en consignation… »
-  établit un nouveau bon.", never « Prêter… ».
+  établit un nouveau bon.", never « Prêter… ». Where every place
+  holding its items is By hand only, Hand over… in Français says under
+  Take from « Aucun lot ne peut être proposé pour ce bon. … », never
+  « ce prêt ».
   Hand over… on CSG-000002: under Take from, "The store needs 120 days
   left: a lot with fewer is not taken unless you choose it."; above the
   proposal, once for AG-2609, "Not proposed: AG-2609 has {n} days left,
@@ -11772,3 +11775,6 @@ first.
   is named by its number alone, never 借出单 in 中文 nor "lent on" in
   English, and a record that does not exist is No such record (second
   review 2-15): MC-4621, MC-4625, MC-4710 and MC-4713 changed.
+- 2026-12-17: ADR-099 amended, in French Hand over on a consignment
+  record says no lot can be proposed for « ce bon », never « ce prêt »
+  (second review 2-16): MC-4704 changed.

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
@@ -13,6 +14,7 @@ import type {
   Location,
 } from '../api/types.gen';
 import { organizationToday } from '../lib/time-zone';
+import fr from '../locales/fr-CA.json';
 import { apiError, LOCATIONS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -157,6 +159,8 @@ function renderDialog(
   record: LentRecordDetail = RECORD,
   permissions = ['stock.view', 'stock.move', 'locations.view'],
   onEdit?: () => void,
+  /** Another language's catalogue, for its words. */
+  locale?: { locale: string; messages: Record<string, string> },
 ) {
   server.use(
     http.get('/api/v1/lent-records/lr-12/hand-over/places', async () =>
@@ -178,7 +182,7 @@ function renderDialog(
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  return renderWithAuth(
+  const dialog = (
     <MemoryRouter>
       <HandOverDialog
         record={record}
@@ -186,7 +190,20 @@ function renderDialog(
         onHandedOver={() => Promise.resolve()}
         onEdit={onEdit}
       />
-    </MemoryRouter>,
+    </MemoryRouter>
+  );
+  return renderWithAuth(
+    locale ? (
+      <IntlProvider
+        locale={locale.locale}
+        messages={locale.messages}
+        defaultLocale="en"
+      >
+        {dialog}
+      </IntlProvider>
+    ) : (
+      dialog
+    ),
     { permissions },
   );
 }
@@ -1286,6 +1303,33 @@ describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)',
     kind: 'consignment',
     minDaysLeft: 60,
   } as LentRecordDetail;
+
+  // In French « ce bon », never « ce prêt » (second review 2-16; Ⓘ).
+  it('says in French that no lot can be proposed for « ce bon », never « ce prêt », with places by hand only', async () => {
+    server.use(http.get('/api/v1/locations', () => HttpResponse.json(TREE)));
+    renderDialog(
+      WHOLE,
+      [],
+      placesOf(
+        byHand('shelf-1b', '12.0000', {
+          locationName: 'Shelf 1-B',
+          locationPath: ['Main Site'],
+        }),
+      ),
+      CONSIGNED,
+      undefined,
+      undefined,
+      { locale: 'fr-CA', messages: fr },
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/^Aucun lot ne peut être proposé/),
+    ).toHaveTextContent(
+      'Aucun lot ne peut être proposé pour ce bon. Choisissez un emplacement et les lots à la main.',
+    );
+    expect(dialog).not.toHaveTextContent(/ce prêt/);
+  });
 
   it('says under Take from what the store needs, never “due back”, the line short in its days, and above the proposal the lot left out with its days (words ⑤ and ㉞)', async () => {
     const sent: unknown[] = [];
