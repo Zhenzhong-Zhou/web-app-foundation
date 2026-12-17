@@ -1710,6 +1710,7 @@
   "loans.status.toHandOver": "待交出",
   "loans.stillHere": "仍在我方",
   "loans.stillWithThem": "仍在对方处",
+  "loans.storesRefused": "你看不到客户和供应商，所以选不了对方。请让能看到的同事来开这张寄售单。",
   "loans.tab.borrowed": "借入",
   "loans.tab.consignment": "寄售",
   "loans.tab.counted": "{tab}，{count} 张未结清",

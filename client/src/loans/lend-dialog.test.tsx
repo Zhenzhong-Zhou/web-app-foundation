@@ -193,6 +193,27 @@ describe('LendDialog', () => {
     ).toBeEnabled();
   });
 
+  // Review 49, words ㊱: Consign… has no Our own people, so it says only
+  // who can raise it.
+  it('says on Consign…’s Held by, where the partners are refused, that no store can be chosen and who can raise it, never Our own people', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/partners', () =>
+        apiError(403, 'You don’t have permission to do this.'),
+      ),
+    );
+    renderDialog(undefined, 'consignment');
+
+    await user.click(screen.getByRole('combobox', { name: 'Held by' }));
+    expect(
+      await screen.findByText(
+        'You can’t see customers and suppliers, so you can’t choose a store. Someone who can see them can raise this.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Our own people/)).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^Our own people/ })).toBeNull();
+  });
+
   it('from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)', async () => {
     const user = userEvent.setup();
     renderDialog({

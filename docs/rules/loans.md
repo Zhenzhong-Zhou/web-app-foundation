@@ -90,10 +90,14 @@ kept is in the [README](README.md).
   "You can’t see customers and suppliers. Someone who can see them can
   raise this, or choose Our own people." in place of "No matching
   partners", Our own people still there to choose; Record borrowed's
-  ends after "raise this", having no Our own people.
+  ends after "raise this", having no Our own people, and Consign…'s Held
+  by says "You can’t see customers and suppliers, so you can’t choose a
+  store. Someone who can see them can raise this.", a store being a
+  partner.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "refuses a missing holder, a day already past and an item twice at their fields, nothing sent (R2)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "says who can raise it where the partners are refused, Our own people still there to choose (review 36)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says on Consign…’s Held by, where the partners are refused, that no store can be chosen and who can raise it, never Our own people" ·
   [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "says who can record it where the partners are refused (review 36)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "raises items and quantities with the holder, why and the day, more than is free one amber line that does not stop it, and opens the record (R2)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "offers none of them to a role without stock.move, and says whom to ask (#851)"

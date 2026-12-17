@@ -7483,7 +7483,11 @@ them: one for each of five partners, and one for our own people.
   can’t see customers and suppliers. Someone who can see them can raise
   this, or choose Our own people."; Our own people can still be chosen.
   Record borrowed's From says the same, without "or choose Our own
-  people". As the Owner, both list the partners as before. In Français
+  people". On On consignment, Consign… and open Held by: "You can’t see
+  customers and suppliers, so you can’t choose a store. Someone who can
+  see them can raise this.", never Our own people; in 中文
+  "你看不到客户和供应商，所以选不了对方。请让能看到的同事来开这张寄售单。". As the
+  Owner, all three list the partners as before. In Français
   « Vous ne pouvez pas voir les clients et les fournisseurs. Quelqu’un
   qui peut les voir peut établir ce bon, ou choisissez Notre personnel. »;
   in 中文 "你看不到客户和供应商。请让能看到的同事来开这张单，或者选择“本公司人员”。".
@@ -11684,3 +11688,6 @@ first.
 - 2026-12-17: ADR-099 amended, Hand over names each lot left out for the
   store's minimum, marks it by hand at once, and says to check with the
   store before handing one over (review 48): MC-4704 changed.
+- 2026-12-17: ADR-099 amended, Consign…'s Held by tells a reader who may
+  not see partners that no store can be chosen, never Our own people
+  (review 49): MC-4652 changed.

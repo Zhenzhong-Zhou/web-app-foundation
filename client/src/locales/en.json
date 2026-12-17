@@ -1710,6 +1710,7 @@
   "loans.status.toHandOver": "To hand over",
   "loans.stillHere": "Still here",
   "loans.stillWithThem": "Still with them",
+  "loans.storesRefused": "You can’t see customers and suppliers, so you can’t choose a store. Someone who can see them can raise this.",
   "loans.tab.borrowed": "Borrowed",
   "loans.tab.consignment": "On consignment",
   "loans.tab.counted": "{tab}, {count, plural, one {# open} other {# open}}",

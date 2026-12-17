@@ -1710,6 +1710,7 @@
   "loans.status.toHandOver": "À remettre",
   "loans.stillHere": "Encore chez nous",
   "loans.stillWithThem": "Encore chez eux",
+  "loans.storesRefused": "Vous ne pouvez pas voir les clients et les fournisseurs, donc vous ne pouvez pas choisir de magasin. Une personne qui peut les voir peut établir ce bon.",
   "loans.tab.borrowed": "Empruntés",
   "loans.tab.consignment": "En consignation",
   "loans.tab.counted": "{tab}, {count, plural, one {# en cours} other {# en cours}}",

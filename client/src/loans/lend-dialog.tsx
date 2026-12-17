@@ -59,7 +59,7 @@ import { useVariants } from '../lib/use-variants';
 import { displayWithUnit } from '../products/units';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { HandOverDialog, type HandOverDraft } from './hand-over-dialog';
-import { partnersRefused } from './partners-refused';
+import { partnersRefused, storesRefused } from './partners-refused';
 import { lentPurposeWord } from './words';
 
 /** The fixed four, in the board's order (ADR-099, A7). */
@@ -652,7 +652,11 @@ export function LendDialog({
                 options={holders}
                 loading={!answered}
                 first="customer"
-                refused={partnersRefused(failure, intl, true)}
+                refused={
+                  consignment
+                    ? storesRefused(failure, intl)
+                    : partnersRefused(failure, intl, true)
+                }
                 value={partnerId}
                 onChange={(next) => {
                   setPartnerId(next);
