@@ -1230,6 +1230,36 @@ describe('MovementsPage', () => {
       ).toBeInTheDocument();
     });
 
+    // A consignment record says where it stands by its kind, as the top
+    // bar's search does, never a loan's Lent (second review 2-14).
+    it('finds a consignment record by its number, saying On consignment', async () => {
+      const user = userEvent.setup();
+      answer([]);
+      found([
+        {
+          kind: 'lentRecord',
+          results: [
+            result({
+              id: LENT_RECORD,
+              title: 'CSG-000003',
+              detail: 'Harbour Health',
+              status: 'lent',
+              lentKind: 'consignment',
+            }),
+          ],
+        },
+      ]);
+      renderAt('/movements');
+
+      await user.type(
+        await screen.findByRole('combobox', { name: FIND }),
+        'CSG-000003',
+      );
+      expect((await offered()).options).toEqual([
+        'CSG-000003 · Harbour Health · On consignment',
+      ]);
+    });
+
     // ADR-099, amended, R11: a consignment record's chip says its kind.
     it('names a consignment record’s chip by its kind', async () => {
       answer([

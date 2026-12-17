@@ -521,7 +521,8 @@ follow.
   orders, supplier returns and lent records alone, a supplier return by
   ours or the supplier's number with its supplier and where it stands, a
   lent record by ours or the holder's number with its holder and where
-  it stands (ADR-099, R10), never a run or a customer's return, the
+  it stands by its kind, a consignment record On consignment, never Lent
+  (ADR-099, R10; second review 2-14), never a run or a customer's return, the
   exact matches alone while any match, a lot by its code, its
   supplier's lot or a former code, the supplier's lot named on its
   option, a whole lot code, supplier's lot or former code its lot alone,
@@ -552,6 +553,7 @@ follow.
   [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a lot by the keyboard: its item and the lot, each a chip, a stock card; › an order: its chip" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "finds a supplier return, its supplier and where it stands; chosen, its chip, In and Out kept" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "finds a lent record, its holder and where it stands; chosen, its chip, In and Out kept" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "finds a consignment record by its number, saying On consignment" ·
   [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a supplier return by the supplier’s number: its chip, In and Out; the ship back to its supplier, its undo a correction, each For the return; Reason › Returned to supplier (ADR-098, R8)" ·
   [test](../../server/test/lookup.e2e-spec.ts) "says an order's direction and how much of it has come, and neither for other kinds" ·
   [test](../../client/e2e/stock.spec.ts) "Stock, a lot’s Actions › Movements, Location › its shelf, then × Lot and × Item: Movements of the shelf alone, its chip left" ·

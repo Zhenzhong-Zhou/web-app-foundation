@@ -7913,9 +7913,11 @@ sold, numbered by a series of their own.
   chip. As the demo Owner, open a consignment record, then a loan, then
   Home: Recently opened reads "CSG-… · Consignment record" under the
   store's name, and "LN-… · Lent record"; the top bar's Recently opened
-  says the same. On Movements, find the record by its CSG- number and
-  choose it: the chip reads "Consignment record: CSG-…". In 中文: 寄售单,
-  寄售单：CSG-…; in Français: Bon de consignation.
+  says the same. On Movements, find the record by its CSG- number: its
+  option reads "CSG-… · {store} · On consignment", never Lent; choose
+  it: the chip reads "Consignment record: CSG-…". In 中文: 寄售单,
+  寄售单：CSG-…, its option 寄售中, never 借出中; in Français: Bon de
+  consignation.
 - **MC-4718** *(ADR-099 amended, R14; #878)* Help on goods held. Open
   Help, Lent and borrowed, If something is refused: the line on goods
   held for a confirmed sale says to ship that order first, or edit the
@@ -11758,3 +11760,6 @@ first.
   report, at its field, its hint and its refusals, and the Activity log
   names the number Report no. for either kind (second review 2-9):
   MC-4716 and MC-4724 changed.
+- 2026-12-17: ADR-099 amended, Movements' find box says a consignment
+  record is On consignment, never Lent (second review 2-14): MC-4717
+  changed.
