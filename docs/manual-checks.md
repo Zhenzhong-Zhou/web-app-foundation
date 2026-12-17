@@ -7853,7 +7853,9 @@ sold, numbered by a series of their own.
   and move its day, then open Settings, Activity log: the rows read
   "Consignment record raised", "Consignment record handed over" and
   "Next report due moved", each for a Consignment record CSG-…; a
-  loan's rows still read "Lent record raised". Numbering lists
+  loan's rows still read "Lent record raised". Report 1 sold with
+  KNH-0412: its "Reported sold" row reads Store's report no. KNH-0412
+  (No de relevé du magasin; 对方销售清单编号). Numbering lists
   Consignment records, CSG-. Export the organization's data: README.txt
   says what lent_record_sales.csv and lent_record_sale_lots.csv hold,
   and both files are in the zip. In 中文: 寄售单已开, 下次对账日已改期; in
@@ -11576,3 +11578,5 @@ first.
   Void while an invoice stands (CS34a): MC-4732 added.
 - 2026-12-16: ADR-099 amended, an Edit of a reported sale's Reference
   changes the report's number too (review 8): MC-4723 changed.
+- 2026-12-16: ADR-099 amended, Report sold's Activity log row keeps the
+  store's report number (CS37b): MC-4716 changed.

@@ -344,7 +344,10 @@ kept is in the [README](README.md).
   without them sees no Report sold…, the nearest line saying whom to
   ask. Its
   Activity log row says the record's kind and names the sale and its
-  draft invoice, never the store's report number, and a consignment
+  draft invoice, and the store's report number as typed, named as the
+  dialog labels it, Store's report no., as an order's reference is
+  kept; an Edit of the sale's Reference keeps it before and after, as
+  any order's row does. A consignment
   record's raise, change, cancel, Hand over, Take back, Close, their
   undos and Move the day say its kind too; a loan's rows say none. So
   the Activity log names a consignment record's raise, change, cancel,
@@ -356,7 +359,9 @@ kept is in the [README](README.md).
   lent_record_sales.csv and lent_record_sale_lots.csv hold.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "offers no Report sold… where the role lacks a right it needs, the nearest line saying whom to ask (A2)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale and the store’s report number, as an order’s reference is kept (ADR-018; CS37b)" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "names the store’s report number as Report sold labels it, in each language, as typed (CS37b)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)" ·
   [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "carries the kind on the audit rows of Hand over, Take back, Close, their undos and Move the day, as a raise and Report sold do; a loan’s carry none (step 7’s leftovers)" ·
   [test](../../server/src/core/audit/audit-words.spec.ts) "names a consignment record’s raise, change, cancel, hand-over and day by its kind, a loan’s as Lent record" ·
@@ -369,13 +374,13 @@ kept is in the [README](README.md).
   the price the read proposed, the store's list's in its currency, is
   saved as the list's, as New order saves one; any other price as
   typed. The store's report number is the sale's reference too, so the
-  invoice prints it as it prints a customer's order reference, and it
-  stays out of every audit row. An Edit of the sale's Reference changes
+  invoice prints it as it prints a customer's order reference, and
+  Report sold's audit row keeps it. An Edit of the sale's Reference changes
   the report's number in the same save, so Sales reported and the
   same-number line read what the sale prints; cleared, the report has
   none.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, in no audit row; refuses a Sold through after today, nothing written (step 7’s leftovers)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sold through after today, nothing written (step 7’s leftovers; CS37b)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)"
 - **The sale's History starts as a sale made by hand starts:** Order
   created, its confirmation as Order updated, and Shipped, each as its

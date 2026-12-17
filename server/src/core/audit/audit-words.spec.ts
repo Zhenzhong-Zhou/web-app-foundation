@@ -499,6 +499,25 @@ describe('wordEntry, a consignment record', () => {
     );
   });
 
+  it('names the store’s report number as Report sold labels it, in each language, as typed (CS37b)', () => {
+    expect(
+      SUPPORTED_LOCALES.map((locale: Locale) =>
+        wordEntry(
+          {
+            action: 'lent_record.sold_reported',
+            resourceType: 'lent_record',
+            payload: { reportNumber: 'KNH-0412' },
+          },
+          { ...IN_ENGLISH, locale },
+        ).details.map((detail) => [detail.field, detail.value?.text]),
+      ),
+    ).toEqual([
+      [['Store’s report no.', 'KNH-0412']],
+      [['No de relevé du magasin', 'KNH-0412']],
+      [['对方销售清单编号', 'KNH-0412']],
+    ]);
+  });
+
   it('names it in each language', () => {
     expect(
       SUPPORTED_LOCALES.map(

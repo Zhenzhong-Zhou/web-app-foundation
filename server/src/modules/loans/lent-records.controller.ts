@@ -537,7 +537,7 @@ export class LentRecordsController {
    * a member who may create invoices (CE11), and the record's figures;
    * the record closes itself at none still with the store. What it made,
    * for the message; the page reads the record again. The store's report
-   * number stays on the sale, out of the payload (ADR-018).
+   * number is in the payload, as an order's reference is (CS37b).
    */
   @Post(':id/report-sold')
   @HttpCode(HttpStatus.CREATED)
@@ -550,7 +550,7 @@ export class LentRecordsController {
     action: AUDIT_ACTIONS.LENT_RECORD_SOLD_REPORTED,
     resourceType: 'lent_record',
     resourceId: (_response, request) => request.params.id,
-    fields: ['soldThrough'],
+    fields: ['soldThrough', 'reportNumber'],
   })
   async reportSold(
     @Param('id', ParseUUIDPipe) id: string,

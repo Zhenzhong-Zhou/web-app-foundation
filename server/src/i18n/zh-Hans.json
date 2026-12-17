@@ -277,6 +277,7 @@
   "audit.field.renamedByItemsLanguage": "因选择物品名称的语言而改名",
   "audit.field.reopened": "已重新打开",
   "audit.field.reorderPoint": "库存下限",
+  "audit.field.reportNumber": "对方销售清单编号",
   "audit.field.requiredNameLanguages": "必须填写名称的语言",
   "audit.field.reset": "重新计数",
   "audit.field.resolution": "处理方式",

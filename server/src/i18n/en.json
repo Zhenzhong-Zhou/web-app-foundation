@@ -277,6 +277,7 @@
   "audit.field.renamedByItemsLanguage": "Renamed by choosing the items’ language",
   "audit.field.reopened": "Reopened",
   "audit.field.reorderPoint": "Reorder point",
+  "audit.field.reportNumber": "Store’s report no.",
   "audit.field.requiredNameLanguages": "Names required in",
   "audit.field.reset": "Restarts",
   "audit.field.resolution": "Resolution",

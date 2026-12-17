@@ -1090,11 +1090,11 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(pile).toEqual({ lotId: lot.id, quantity: '5.0000' });
   });
 
-  it('carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)', async () => {
+  it('carries the kind in a consignment record’s audit rows, and Report sold names its sale and the store’s report number, as an order’s reference is kept (ADR-018; CS37b)', async () => {
     const w = await world();
     const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
     const sale = await reported(w, record, '3', '5.50', {
-      reportNumber: 'ACME-SECRET-7',
+      reportNumber: 'ACME-R-7',
     });
     const raised = body<{ lentRecord: Record }>(
       await w.org.agent
@@ -1145,9 +1145,9 @@ describe('Consignment records: Report sold (e2e)', () => {
         label: `${sale.orderNumber} · Acme Retail`,
       },
       soldThrough: w.today,
+      reportNumber: 'ACME-R-7',
       items: ['SOAP 3'],
     });
-    expect(JSON.stringify(reportRow.payload)).not.toContain('ACME-SECRET-7');
   });
 
   it('keeps a reported sale’s report number with the report when the sale’s Reference is edited, in the same save: Sales reported, the invoice and the same-number line read the new one; cleared, none (review 8)', async () => {
@@ -1177,6 +1177,22 @@ describe('Consignment records: Report sold (e2e)', () => {
     ).toBe('KNH-0413');
     expect(await sameAs('KNH-0413')).toEqual([sale.orderId]);
     expect(await sameAs('KNH-0412')).toEqual([]);
+    // The Edit's row keeps the number before and after, as an order's
+    // reference is kept (CS37b).
+    const [edited] = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.action, 'order.updated'),
+          eq(auditLog.resourceId, sale.orderId),
+          sql`${auditLog.payload} ? 'reference'`,
+        ),
+      );
+    expect(edited.payload).toMatchObject({
+      reference: { from: 'KNH-0412', to: 'KNH-0413' },
+    });
 
     await w.org.agent
       .patch(`/v1/orders/${sale.orderId}`)
@@ -1185,7 +1201,7 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(await reportNumbers()).toEqual([null]);
   });
 
-  it('saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, in no audit row; refuses a Sold through after today, nothing written (step 7’s leftovers)', async () => {
+  it('saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, and in Report sold’s audit row; refuses a Sold through after today, nothing written (step 7’s leftovers; CS37b)', async () => {
     const w = await world();
     const sponge = await item(w.org.agent, 'SPONGE');
     await buy(
@@ -1281,11 +1297,20 @@ describe('Consignment records: Report sold (e2e)', () => {
       await w.org.agent.get(`/v1/invoices/${sale.invoiceId}`).expect(200),
     ).invoice;
     expect(invoice.orderReference).toBe('ACME-R-12');
-    const payloads = await db
-      .select({ payload: auditLog.payload })
+    const rows = await db
+      .select({ action: auditLog.action, payload: auditLog.payload })
       .from(auditLog)
       .where(eq(auditLog.organizationId, w.org.organizationId));
-    expect(JSON.stringify(payloads)).not.toContain('ACME-R-12');
+    expect(
+      rows
+        .filter((row) => JSON.stringify(row.payload).includes('ACME-R-12'))
+        .map((row) => [row.action, row.payload]),
+    ).toEqual([
+      [
+        'lent_record.sold_reported',
+        expect.objectContaining({ reportNumber: 'ACME-R-12' }),
+      ],
+    ]);
   });
 
   it('writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)', async () => {
