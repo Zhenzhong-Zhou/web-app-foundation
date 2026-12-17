@@ -19,7 +19,7 @@ import {
   Typography,
 } from '@mui/material';
 import { type FormEvent, Fragment, useMemo, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 
 import type {
   HandOverPile,
@@ -41,6 +41,7 @@ import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { placeName, placePaths } from '../inventory/stock-places';
 import { api, messageFor, withQuery } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import { isZero, sumDecimals, toScaled } from '../lib/decimal';
 import { daysUntil } from '../lib/expiry';
 import {
@@ -68,7 +69,7 @@ import {
   siteHoldingRest,
   startingPlace,
 } from './take-from';
-import { holderName } from './words';
+import { holderName, RECORD_WORDS } from './words';
 
 const pileKey = (lineId: string, pile: HandOverPile) =>
   `${lineId} ${pile.lotId ?? ''} ${pile.locationId}`;
@@ -95,6 +96,92 @@ export interface HandOverDraft {
 
 /** The proposal for a draft asked again after a refusal, by its attempt. */
 type DraftQuestion = Question & { attempt: number };
+
+/**
+ * Hand over's words that name the record or lending, each one whole
+ * message chosen by the record's kind, so a consignment record's never
+ * says 借出 in 中文 nor "lend" in English (the board's part ⑨, words ㊼ to
+ * ㊿).
+ */
+const KIND_WORDS = {
+  nothingAnywhere: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.nothingAnywhere',
+      defaultMessage:
+        'Nothing on this record can be handed over: no place holds any of it.',
+    },
+    consignment: {
+      id: 'loans.handOver.nothingAnywhere.consignment',
+      defaultMessage:
+        'Nothing on this record can be handed over: no place holds any of it.',
+    },
+  }),
+  editRecord: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.editRecord',
+      defaultMessage: 'Edit the record',
+    },
+    consignment: {
+      id: 'loans.handOver.editRecord.consignment',
+      defaultMessage: 'Edit the record',
+    },
+  }),
+  print: defineMessages<LentRecordKind>({
+    loan: { id: 'loans.handOver.print', defaultMessage: 'Print the paper' },
+    consignment: {
+      id: 'loans.handOver.print.consignment',
+      defaultMessage: 'Print the paper',
+    },
+  }),
+  tooFewThere: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.tooFewThere',
+      defaultMessage:
+        '{now, select, yes {{sku} is {short} short here. Lend less, choose another place, or wait for stock.} other {{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.}}',
+    },
+    consignment: {
+      id: 'loans.handOver.tooFewThere.consignment',
+      defaultMessage:
+        '{now, select, yes {{sku} is {short} short here. Consign less, choose another place, or wait for stock.} other {{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.}}',
+    },
+  }),
+  held: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.held',
+      defaultMessage:
+        'Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}',
+    },
+    consignment: {
+      id: 'loans.handOver.held.consignment',
+      defaultMessage:
+        'Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or hand over what can go.} other {or edit the record to what can go.}}',
+    },
+  }),
+  restAt: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.restAt',
+      defaultMessage:
+        'One hand-over takes from one site. {site} holds the rest: move it here first, or lend what is here and raise a second record.',
+    },
+    consignment: {
+      id: 'loans.handOver.restAt.consignment',
+      defaultMessage:
+        'One hand-over takes from one site. {site} holds the rest: move it here first, or hand over what is here and raise a second record.',
+    },
+  }),
+  expiredByHand: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.expiredByHand',
+      defaultMessage:
+        '{lot} has expired. Hand it over only if that is intended, such as for display.',
+    },
+    consignment: {
+      id: 'loans.handOver.expiredByHand.consignment',
+      defaultMessage:
+        '{lot} has expired. Hand it over only if that is intended, such as for display.',
+    },
+  }),
+};
 
 /**
  * Hand over (ADR-099, R3; the v2 board's right): Take from, as Ship from
@@ -167,6 +254,9 @@ export function HandOverDialog({
   // left, never its day (ADR-099, amended, R3; CS3a), in Ship's words.
   const minDays =
     record?.kind === 'consignment' ? { days: record.minDaysLeft } : null;
+  // The record's kind, for its words (the board's part ⑨): a draft, Raise
+  // and hand over now, is a loan's.
+  const kind: LentRecordKind = record?.kind ?? 'loan';
   const pdf = usePdfLinks()(`/lent-records/${record?.id ?? ''}/pdf`);
   const { locations } = useLocations(seesPlaces);
   const ours = locations.filter((place) => place.isActive);
@@ -784,10 +874,9 @@ export function HandOverDialog({
                 value={receivedBy}
                 onChange={(event) => setReceivedBy(event.target.value)}
                 onFocus={() => setInReceivedBy(true)}
-                helperText={intl.formatMessage({
-                  id: 'loans.handOver.receivedBy.help',
-                  defaultMessage: 'The name signed on the paper',
-                })}
+                helperText={intl.formatMessage(
+                  RECORD_WORDS.receivedByHelp[kind],
+                )}
                 slotProps={{ htmlInput: { maxLength: 100 } }}
               />
             </Stack>
@@ -810,11 +899,7 @@ export function HandOverDialog({
 
             {nothingAnywhere && (
               <Alert severity="warning">
-                {intl.formatMessage({
-                  id: 'loans.handOver.nothingAnywhere',
-                  defaultMessage:
-                    'Nothing on this record can be handed over: no place holds any of it.',
-                })}
+                {intl.formatMessage(KIND_WORDS.nothingAnywhere[kind])}
               </Alert>
             )}
 
@@ -964,7 +1049,7 @@ export function HandOverDialog({
                       {!picking &&
                         line.shortBy !== null &&
                         (line.heldForSales ? (
-                          <HeldLine line={line} now={!record} />
+                          <HeldLine line={line} now={!record} kind={kind} />
                         ) : (
                           <Alert severity="warning">
                             {shortWords(
@@ -979,7 +1064,7 @@ export function HandOverDialog({
                       {!picking &&
                         line.shortBy !== null &&
                         !line.heldForSales && (
-                          <RestAt site={restSite(line.lineId)} />
+                          <RestAt site={restSite(line.lineId)} kind={kind} />
                         )}
                     </Stack>
                   );
@@ -1031,10 +1116,7 @@ export function HandOverDialog({
             onEdit &&
             heldLines.length > 0 && (
               <Button variant="text" onClick={onEdit} disabled={submitting}>
-                {intl.formatMessage({
-                  id: 'loans.handOver.editRecord',
-                  defaultMessage: 'Edit the record',
-                })}
+                {intl.formatMessage(KIND_WORDS.editRecord[kind])}
               </Button>
             )
           }
@@ -1047,10 +1129,7 @@ export function HandOverDialog({
                 target="_blank"
                 rel="noopener"
               >
-                {intl.formatMessage({
-                  id: 'loans.handOver.print',
-                  defaultMessage: 'Print the paper',
-                })}
+                {intl.formatMessage(KIND_WORDS.print[kind])}
               </Button>
             )
           }
@@ -1183,11 +1262,7 @@ function shortWords(
     );
   }
   return intl.formatMessage(
-    {
-      id: 'loans.handOver.tooFewThere',
-      defaultMessage:
-        '{now, select, yes {{sku} is {short} short here. Lend less, choose another place, or wait for stock.} other {{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.}}',
-    },
+    KIND_WORDS.tooFewThere[minDays ? 'consignment' : 'loan'],
     {
       sku: line.sku,
       short: displayQuantity(line.shortBy ?? '0'),
@@ -1202,7 +1277,15 @@ function shortWords(
  * may open orders; to others the server names none, and the line says
  * confirmed orders (2nd 19, S55a).
  */
-function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
+function HeldLine({
+  line,
+  now,
+  kind,
+}: {
+  line: HandOverPlanLine;
+  now: boolean;
+  kind: LentRecordKind;
+}) {
   const intl = useIntl();
   const can = useCan();
   const held = line.heldForSales!;
@@ -1210,49 +1293,42 @@ function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
   return (
     <Alert severity="warning">
       <span id={heldLineId(line.lineId)}>
-        {intl.formatMessage(
-          {
-            id: 'loans.handOver.held',
-            defaultMessage:
-              'Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}',
-          },
-          {
-            sku: line.sku,
-            takeable: displayQuantity(held.takeable),
-            held: displayQuantity(held.held),
-            // None for a reader who may not open orders (2nd 19, S55a).
-            orders: !held.orders.length
-              ? intl.formatMessage({
-                  id: 'stock.heldForConfirmedOrders',
-                  defaultMessage: 'confirmed orders',
-                })
-              : listNameParts(
-                  intl,
-                  held.orders.map((order) => order.number),
-                  { type: 'conjunction' },
-                  (number, index) => (
-                    <Fragment key={held.orders[index]!.id}>
-                      {opensOrders ? (
-                        // In a new tab, as Ship's, so a Raise and hand
-                        // over now typed here stays (2nd 7).
-                        <Link
-                          href={`/orders/${held.orders[index]!.id}`}
-                          target="_blank"
-                          rel="noopener"
-                          underline="always"
-                        >
-                          <Reference>{number}</Reference>
-                        </Link>
-                      ) : (
+        {intl.formatMessage(KIND_WORDS.held[kind], {
+          sku: line.sku,
+          takeable: displayQuantity(held.takeable),
+          held: displayQuantity(held.held),
+          // None for a reader who may not open orders (2nd 19, S55a).
+          orders: !held.orders.length
+            ? intl.formatMessage({
+                id: 'stock.heldForConfirmedOrders',
+                defaultMessage: 'confirmed orders',
+              })
+            : listNameParts(
+                intl,
+                held.orders.map((order) => order.number),
+                { type: 'conjunction' },
+                (number, index) => (
+                  <Fragment key={held.orders[index]!.id}>
+                    {opensOrders ? (
+                      // In a new tab, as Ship's, so a Raise and hand
+                      // over now typed here stays (2nd 7).
+                      <Link
+                        href={`/orders/${held.orders[index]!.id}`}
+                        target="_blank"
+                        rel="noopener"
+                        underline="always"
+                      >
                         <Reference>{number}</Reference>
-                      )}
-                    </Fragment>
-                  ),
+                      </Link>
+                    ) : (
+                      <Reference>{number}</Reference>
+                    )}
+                  </Fragment>
                 ),
-            count: held.orders.length === 1 ? 'one' : 'other',
-            now: now ? 'yes' : 'no',
-          },
-        )}
+              ),
+          count: held.orders.length === 1 ? 'one' : 'other',
+          now: now ? 'yes' : 'no',
+        })}
       </span>
     </Alert>
   );
@@ -1262,19 +1338,14 @@ function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
  * Where another site holds what a line lacks at the place chosen (K30,
  * review 38): one grey line, since one hand-over takes from one site.
  */
-function RestAt({ site }: { site: string | null }) {
+function RestAt({ site, kind }: { site: string | null; kind: LentRecordKind }) {
   const intl = useIntl();
   if (!site) return null;
   return (
     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-      {intl.formatMessage(
-        {
-          id: 'loans.handOver.restAt',
-          defaultMessage:
-            'One hand-over takes from one site. {site} holds the rest: move it here first, or lend what is here and raise a second record.',
-        },
-        { site: <span translate="no">{site}</span> },
-      )}
+      {intl.formatMessage(KIND_WORDS.restAt[kind], {
+        site: <span translate="no">{site}</span>,
+      })}
     </Typography>
   );
 }
@@ -1419,11 +1490,7 @@ function LineNotes({
         <Alert key={pile.lotId} severity={byHand(pile) ? 'warning' : 'info'}>
           {byHand(pile) && pile.expired
             ? intl.formatMessage(
-                {
-                  id: 'loans.handOver.expiredByHand',
-                  defaultMessage:
-                    '{lot} has expired. Hand it over only if that is intended, such as for display.',
-                },
+                KIND_WORDS.expiredByHand[minDays ? 'consignment' : 'loan'],
                 { lot: <Reference>{pile.lotCode}</Reference> },
               )
             : byHand(pile) && minDays

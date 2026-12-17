@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
+import zh from '../locales/zh-Hans.json';
 import { atWidth } from '../test/at-width';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -383,6 +385,121 @@ describe('LentRecordPage', () => {
     expect(
       within(line!).getByRole('link', { name: 'SO-000031' }),
     ).toHaveAttribute('href', '/orders/order-31');
+  });
+
+  // The board's part ⑨: in 中文 a consignment record's page, its Hand over
+  // and its Cancel never call it 借出单, nor say 借出 (words ㊻ to ㊿).
+  it('never says 借出 in 中文 on a consignment record’s page, its Hand over or its Cancel', async () => {
+    const user = userEvent.setup();
+    const record: LentRecordDetail = {
+      ...TO_HAND_OVER,
+      number: 'CSG-000002',
+      kind: 'consignment',
+      purpose: null,
+      minDaysLeft: 60,
+    };
+    server.use(
+      http.get('/api/v1/lent-records/lr-12', () =>
+        HttpResponse.json({ lentRecord: record }),
+      ),
+      http.get('/api/v1/account/membership', () =>
+        HttpResponse.json({ roles: [], whomToAsk: [] }),
+      ),
+      http.get('/api/v1/lent-records/lr-12/hand-over/places', () =>
+        HttpResponse.json({
+          lines: [{ lineId: 'line-1', sku: 'VITC-100', quantity: '12.0000' }],
+          places: [
+            {
+              locationId: 'location-a',
+              locationName: 'Main Site',
+              locationCode: 'MAIN',
+              locationPath: [],
+              type: 'site',
+              hasPlacesInside: false,
+              isAvailable: true,
+              listed: true,
+              lines: [{ lineId: 'line-1', canHandOver: '12.0000' }],
+            },
+          ],
+        }),
+      ),
+      http.get('/api/v1/lent-records/lr-12/hand-over', () =>
+        HttpResponse.json({
+          handOver: {
+            fromLocationId: 'location-a',
+            expectedBack: '2099-12-19',
+            lines: [
+              {
+                lineId: 'line-1',
+                variantId: 'variant-lotted',
+                sku: 'VITC-100',
+                quantity: '12.0000',
+                tracksLots: true,
+                piles: [
+                  {
+                    lotId: 'lot-402',
+                    lotCode: 'VC-0402',
+                    expiresAt: '2100-03-01',
+                    expiry: 'date',
+                    locationId: 'shelf-1a',
+                    locationName: 'Shelf 1-A',
+                    locationCode: null,
+                    locationPath: ['Main Site'],
+                    onHand: '40.0000',
+                    take: '12.0000',
+                    expired: false,
+                    expiresBeforeDue: false,
+                    asked: false,
+                  },
+                ],
+                askedLot: null,
+                shortBy: null,
+                lasting: '40.0000',
+                expiresBeforeDue: null,
+                expired: null,
+                heldForSales: null,
+              },
+            ],
+          } satisfies LentRecordHandOver,
+        }),
+      ),
+    );
+    renderWithAuth(
+      <IntlProvider locale="zh-Hans" messages={zh} defaultLocale="en">
+        <MemoryRouter initialEntries={['/lent-records/lr-12']}>
+          <Routes>
+            <Route path="/lent-records/:id" element={<LentRecordPage />} />
+          </Routes>
+        </MemoryRouter>
+      </IntlProvider>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    await screen.findByRole('heading', { name: 'CSG-000002' });
+    // The page's own name, 借出与借入, stays (words.md's Names).
+    const lent = /借出(?!与借入)/;
+    expect(document.body).not.toHaveTextContent(lent);
+
+    await user.click(screen.getByRole('button', { name: '交出…' }));
+    const handOver = await screen.findByRole('dialog');
+    expect(await within(handOver).findByRole('table')).toHaveTextContent(
+      'VC-0402',
+    );
+    expect(handOver).toHaveTextContent('寄售单上签的名字');
+    expect(handOver).toHaveTextContent('打印寄售单');
+    expect(handOver).not.toHaveTextContent(lent);
+    await user.click(within(handOver).getByRole('button', { name: '取消' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(screen.getByRole('button', { name: '取消寄售单' }));
+    const cancel = await screen.findByRole('dialog');
+    expect(
+      within(cancel).getByRole('button', { name: '保留寄售单' }),
+    ).toBeVisible();
+    expect(
+      within(cancel).getByRole('button', { name: '取消寄售单' }),
+    ).toBeVisible();
+    expect(cancel).not.toHaveTextContent(lent);
   });
 
   // Review 14: a record's moves on Movements, as an order's page links
@@ -984,7 +1101,9 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
       screen.getByRole('link', { name: 'Lent and borrowed' }),
     ).toHaveAttribute('href', '/lent-records?tab=consignment');
 
-    const lines = screen.getByRole('table', { name: 'What is lent' });
+    const lines = screen.getByRole('table', {
+      name: 'What is on consignment',
+    });
     expect(
       within(lines)
         .getAllByRole('columnheader')

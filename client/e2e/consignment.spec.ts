@@ -986,7 +986,7 @@ test('a reported sale, returned by its customer while its record is open: Take a
   await expect(titleOf(page, record.number)).toBeVisible();
   await expect(
     page
-      .getByRole('table', { name: 'What is lent' })
+      .getByRole('table', { name: 'What is on consignment' })
       .getByRole('row')
       .filter({ hasText: 'E2E-CAP' })
       .getByRole('cell'),

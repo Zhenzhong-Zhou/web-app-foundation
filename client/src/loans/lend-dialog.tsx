@@ -19,7 +19,7 @@ import {
   Typography,
 } from '@mui/material';
 import { type FormEvent, useMemo, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import type {
@@ -127,6 +127,20 @@ function daysTo(day: string, today: string): number {
   const ms = Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`);
   return Math.round(ms / 86_400_000);
 }
+
+/** An item twice, in the record's own word (the board's part ⑨). */
+const ITEM_TWICE = defineMessages<LentRecordKind>({
+  loan: {
+    id: 'loans.lend.itemTwice',
+    defaultMessage:
+      '{sku} is on this record already. Put all of it on one line.',
+  },
+  consignment: {
+    id: 'loans.lend.itemTwice.consignment',
+    defaultMessage:
+      '{sku} is on this record already. Put all of it on one line.',
+  },
+});
 
 /**
  * Lend… (ADR-099, R2; the v2 board's middle): who holds the goods, a
@@ -399,11 +413,7 @@ export function LendDialog({
         });
       } else if (seen.has(line.variantId)) {
         lineFound[itemId(line.key)] = intl.formatMessage(
-          {
-            id: 'loans.lend.itemTwice',
-            defaultMessage:
-              '{sku} is on this record already. Put all of it on one line.',
-          },
+          ITEM_TWICE[consignment ? 'consignment' : 'loan'],
           { sku: line.sku },
         );
       }

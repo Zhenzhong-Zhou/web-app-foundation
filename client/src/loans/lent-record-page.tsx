@@ -80,6 +80,7 @@ import {
   lentPurposeWord,
   lentStatusWord,
   quantitiesOf,
+  RECORD_WORDS,
 } from './words';
 
 /** The items' figures, heads in the table and labels on a phone's card. */
@@ -94,17 +95,43 @@ const LINE_WORDS = defineMessages({
   still: { id: 'loans.stillWithThem', defaultMessage: 'Still with them' },
 });
 
-/** Where Hand over…, Edit and Cancel would be, to a role without stock.move. */
-const NO_LEND = defineMessages({
-  ask: {
-    id: 'loans.noLend.ask',
-    defaultMessage:
-      'Your role does not include lending goods or handing them over. To do more, ask {names}.',
-  },
-  none: {
-    id: 'loans.noLend.none',
-    defaultMessage:
-      'Your role does not include lending goods or handing them over.',
+/**
+ * Where Hand over…, Edit and Cancel would be, to a role without stock.move,
+ * a consignment record's in its own word (the board's part ⑨).
+ */
+const NO_LEND = {
+  loan: defineMessages({
+    ask: {
+      id: 'loans.noLend.ask',
+      defaultMessage:
+        'Your role does not include lending goods or handing them over. To do more, ask {names}.',
+    },
+    none: {
+      id: 'loans.noLend.none',
+      defaultMessage:
+        'Your role does not include lending goods or handing them over.',
+    },
+  }),
+  consignment: defineMessages({
+    ask: {
+      id: 'loans.noLend.ask.consignment',
+      defaultMessage:
+        'Your role does not include consigning goods or handing them over. To do more, ask {names}.',
+    },
+    none: {
+      id: 'loans.noLend.none.consignment',
+      defaultMessage:
+        'Your role does not include consigning goods or handing them over.',
+    },
+  }),
+};
+
+/** The items table's name, by the record's kind (the board's part ⑨). */
+const LINES_NAME = defineMessages<LentRecordKind>({
+  loan: { id: 'loans.lines', defaultMessage: 'What is lent' },
+  consignment: {
+    id: 'loans.lines.consignment',
+    defaultMessage: 'What is on consignment',
   },
 });
 
@@ -420,10 +447,7 @@ export function LentRecordPage() {
                 color="error"
                 onClick={openDialog(() => setActing('cancel'))}
               >
-                {intl.formatMessage({
-                  id: 'loans.cancel.action',
-                  defaultMessage: 'Cancel record',
-                })}
+                {intl.formatMessage(RECORD_WORDS.cancel[record.kind])}
               </Button>
             )}
             {toHandOver && canMove && (
@@ -467,7 +491,7 @@ export function LentRecordPage() {
         }
       />
 
-      {toHandOver && !canMove && <WhomToAskRead {...NO_LEND} />}
+      {toHandOver && !canMove && <WhomToAskRead {...NO_LEND[record.kind]} />}
       {lent && !canMove && (
         <WhomToAskRead
           {...(consignment ? NO_TAKE_BACK_CONSIGNMENT : NO_TAKE_BACK)}
@@ -925,10 +949,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
   const label = (id: keyof typeof LINE_WORDS) =>
     intl.formatMessage(LINE_WORDS[id]);
   // The table's name, and the cards' on a phone (2nd 18).
-  const named = intl.formatMessage({
-    id: 'loans.lines',
-    defaultMessage: 'What is lent',
-  });
+  const named = intl.formatMessage(LINES_NAME[record.kind]);
   // The lot asked for, under its item, while to hand over (S18a).
   const askedLot = (line: LentRecordDetail['lines'][number]) =>
     toHandOver &&

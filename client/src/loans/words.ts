@@ -179,3 +179,35 @@ export function quantitiesOf(
     ),
   );
 }
+
+/**
+ * Words a consignment record's screens share with a loan's, each one whole
+ * message chosen by the record's kind, so 中文 never calls a consignment
+ * record 借出单 (the board's part ⑨, words ㊻ and ㊼).
+ */
+export const RECORD_WORDS = {
+  cancel: defineMessages<LentRecordKind>({
+    loan: { id: 'loans.cancel.action', defaultMessage: 'Cancel record' },
+    consignment: {
+      id: 'loans.cancel.action.consignment',
+      defaultMessage: 'Cancel record',
+    },
+  }),
+  keep: defineMessages<LentRecordKind>({
+    loan: { id: 'loans.cancel.keep', defaultMessage: 'Keep the record' },
+    consignment: {
+      id: 'loans.cancel.keep.consignment',
+      defaultMessage: 'Keep the record',
+    },
+  }),
+  receivedByHelp: defineMessages<LentRecordKind>({
+    loan: {
+      id: 'loans.handOver.receivedBy.help',
+      defaultMessage: 'The name signed on the paper',
+    },
+    consignment: {
+      id: 'loans.handOver.receivedBy.help.consignment',
+      defaultMessage: 'The name signed on the paper',
+    },
+  }),
+};

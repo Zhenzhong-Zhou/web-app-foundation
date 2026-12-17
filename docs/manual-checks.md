@@ -7705,6 +7705,10 @@ sold, numbered by a series of their own.
   consignment. Each lot reads Sent, Sold, Back, Closed and Still with
   them; AG-2609, which has fewer days left than the store asks, reads
   "Fewer than 120 days left", never "Expires before it is due back".
+  In 中文, CSG-000002, still to hand over: no 借出 on its page but the
+  trail's 借出与借入; Cancel reads 取消寄售单 and its dialog 保留寄售单;
+  Hand over… reads 寄售单上签的名字 and 打印寄售单, and its lines' notes
+  say 交出 and 寄售单, never 借出; a loan's keep 借出单.
   Hand over… on CSG-000002: under Take from, "The store needs 120 days
   left: a lot with fewer is not taken unless you choose it."; above the
   proposal, once for AG-2609, "Not proposed: AG-2609 has {n} days left,
@@ -11719,3 +11723,6 @@ first.
   sold's moved-day hint comes into view, and a cancelled reported sale
   shows nothing still to ship (review 54): MC-4706, MC-4707, MC-4719 and
   MC-4720 changed.
+- 2026-12-17: ADR-099 amended, a consignment record's page, Hand over,
+  Cancel and Edit take their words from the record's kind, never 借出 in
+  中文 nor lend in English (the board's part ⑨): MC-4704 changed.
