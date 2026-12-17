@@ -63,6 +63,7 @@ function renderList(
   } | null = null,
   canVoid = false,
   canEditDetails = false,
+  canViewInvoices = false,
 ) {
   render(
     <MemoryRouter>
@@ -76,7 +77,7 @@ function renderList(
           orderClosed={false}
           reportedFrom={reported?.reportedFrom}
           storeName={reported?.storeName}
-          canViewInvoices={false}
+          canViewInvoices={canViewInvoices}
           canInvoice={false}
           onVoided={() => undefined}
         />
@@ -383,5 +384,96 @@ describe('ShipmentsList', () => {
     expect(
       within(ordinary).getByRole('link', { name: 'Packing slip' }),
     ).toBeVisible();
+  });
+
+  // ADR-099, amended, CS34a: why Void is not offered, in the server's words.
+  describe('why a shipment offers no Void', () => {
+    function invoiced(
+      invoice: { number: string | null; status: string } | null,
+    ) {
+      server.use(
+        http.get('/api/v1/invoices', () =>
+          HttpResponse.json({
+            entries: invoice
+              ? [
+                  {
+                    id: 'invoice-1',
+                    shipmentId: 'shipment-1',
+                    orderId: 'order-1',
+                    ...invoice,
+                  },
+                ]
+              : [],
+            nextCursor: null,
+          }),
+        ),
+      );
+    }
+
+    it('says a draft invoice is deleted first, to a person who may void', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced({ number: null, status: 'draft' });
+      renderList(null, null, true, false, true);
+
+      expect(
+        await screen.findByText(
+          'This shipment has a draft invoice. Delete it first to void the shipment.',
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: 'Void' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('says an issued invoice is voided first, naming it', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced({ number: 'INV-000007', status: 'issued' });
+      renderList(null, null, true, false, true);
+
+      expect(
+        await screen.findByText(
+          'This shipment is billed on INV-000007. Void the invoice first to void the shipment.',
+        ),
+      ).toBeVisible();
+    });
+
+    it('offers Void and says nothing with no invoice standing', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced(null);
+      renderList(null, null, true, false, true);
+
+      expect(await screen.findByRole('button', { name: 'Void' })).toBeVisible();
+      expect(
+        screen.queryByText(/to void the shipment/),
+      ).not.toBeInTheDocument();
+    });
+
+    it('says nothing to a person who may not void', async () => {
+      serve([shipment('shipment-1', null)]);
+      invoiced({ number: null, status: 'draft' });
+      renderList(null, null, false, false, true);
+      expect(
+        await screen.findByRole('link', { name: 'Draft invoice' }),
+      ).toBeVisible();
+      expect(
+        screen.queryByText(/to void the shipment/),
+      ).not.toBeInTheDocument();
+    });
+
+    it('says nothing on a voided shipment', async () => {
+      serve([
+        {
+          ...shipment('shipment-1', null),
+          voidedAt: '2026-12-04T18:00:00.000Z',
+          voidReason: 'Counted twice',
+        },
+      ]);
+      invoiced({ number: 'INV-000007', status: 'voided' });
+      renderList(null, null, true, false, true);
+      expect(await screen.findByText(/Counted twice/)).toBeVisible();
+      expect(
+        screen.queryByText(/to void the shipment/),
+      ).not.toBeInTheDocument();
+    });
   });
 });

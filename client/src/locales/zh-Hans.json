@@ -2201,6 +2201,8 @@
   "orders.shipments.soldAtStore": "{date} · 在对方处售出，没有发货",
   "orders.shipments.title": "发货记录",
   "orders.shipments.void": "作废",
+  "orders.shipments.voidBilled": "这次发货已开具发票 {number}。要作废发货，请先作废发票。",
+  "orders.shipments.voidDraftInvoice": "这次发货有一张发票草稿。要作废发货，请先删除草稿。",
   "orders.shipments.voided": "已作废",
   "orders.shipments.voidedNote": "作废于 {date}：{reason}。其中所有货物已退回原处。",
   "orders.signedNames.checkedBy": "{optional, select, yes {复核人（可选）} other {复核人}}",

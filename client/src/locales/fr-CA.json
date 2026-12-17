@@ -2201,6 +2201,8 @@
   "orders.shipments.soldAtStore": "{date} · Vendu chez le magasin, rien n’a été expédié",
   "orders.shipments.title": "Expéditions",
   "orders.shipments.void": "Annuler",
+  "orders.shipments.voidBilled": "Cette expédition figure sur la facture {number}. Annulez d’abord la facture pour annuler l’expédition.",
+  "orders.shipments.voidDraftInvoice": "Cette expédition a un brouillon de facture. Supprimez-le d’abord pour annuler l’expédition.",
   "orders.shipments.voided": "Annulée",
   "orders.shipments.voidedNote": "Annulée le {date} : {reason}. Tous les articles ont été remis à leur emplacement d’origine.",
   "orders.signedNames.checkedBy": "{optional, select, yes {Vérifié par (facultatif)} other {Vérifié par}}",

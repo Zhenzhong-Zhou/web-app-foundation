@@ -2201,6 +2201,8 @@
   "orders.shipments.soldAtStore": "{date} · Sold at the store, nothing sent",
   "orders.shipments.title": "Shipments",
   "orders.shipments.void": "Void",
+  "orders.shipments.voidBilled": "This shipment is billed on {number}. Void the invoice first to void the shipment.",
+  "orders.shipments.voidDraftInvoice": "This shipment has a draft invoice. Delete it first to void the shipment.",
   "orders.shipments.voided": "Voided",
   "orders.shipments.voidedNote": "Voided {date}: {reason}. Everything on it went back where it came from.",
   "orders.signedNames.checkedBy": "{optional, select, yes {Checked by (optional)} other {Checked by}}",

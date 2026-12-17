@@ -8024,6 +8024,17 @@ sold, numbered by a series of their own.
   the holder still has some of. Open CSG-000001, late, with the
   browser's console open: no warning "`<div>` cannot be a descendant of
   `<p>`" beside Next report due's late chip; the same on a late loan.
+- **MC-4732** *(ADR-099 amended, CS34a)* Why a shipment offers no Void.
+  As the demo Owner, open a sale a report made on CSG-000001, with its
+  draft invoice: under the shipment's heading, "This shipment has a
+  draft invoice. Delete it first to void the shipment.", and no Void.
+  Issue an ordinary sale's draft invoice: its shipment reads "This
+  shipment is billed on INV-…. Void the invoice first to void the
+  shipment." Delete the draft, or void the invoice: Void is back and the
+  line gone. As a member who may not ship: no such line. A voided
+  shipment: none. In 中文: "这次发货有一张发票草稿。要作废发货，请先删除草稿。", "这次发货已开具发票 INV-…。要作废发货，请先作废发票。";
+  in Français: « Cette expédition a un brouillon de facture. Supprimez-le
+  d’abord pour annuler l’expédition. »
 
 ## Regressions
 
@@ -11558,3 +11569,5 @@ first.
 - 2026-12-16: ADR-099 amended, a lot's flag only while the holder still
   has some, and the late chip in a record's day no longer inside a
   paragraph as a div (#873's 28): MC-4731 added.
+- 2026-12-16: ADR-099 amended, a shipment's card says why it offers no
+  Void while an invoice stands (CS34a): MC-4732 added.

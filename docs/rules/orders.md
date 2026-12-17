@@ -799,9 +799,19 @@ follows is what the order itself allows.
   [test](../../server/test/shipments.e2e-spec.ts) "refuses once a lot from it has been returned, and moves nothing" ·
   [test](../../server/test/shipments.e2e-spec.ts) "refuses once an untracked item from it has been returned"
 - **A void is refused while an invoice stands on the shipment,** a draft
-  or an issued one: delete the draft, or void the invoice, first.
+  or an issued one: delete the draft, or void the invoice, first. The
+  shipment's card then offers no Void and says why, to a person who may
+  void, in the refusal's words: "This shipment has a draft invoice.
+  Delete it first to void the shipment." or "This shipment is billed on
+  {number}. Void the invoice first to void the shipment."; a voided
+  shipment says nothing.
   [ADR-046](../adr/0046-invoicing.md#decision--void-shipment-is-refused-while-an-invoice-stands-not-while-the-order-is-closed) ·
-  [test](../../server/test/invoices.e2e-spec.ts) "is refused while an issued invoice stands, and allowed once it is voided"
+  [test](../../server/test/invoices.e2e-spec.ts) "is refused while an issued invoice stands, and allowed once it is voided" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says a draft invoice is deleted first, to a person who may void" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says an issued invoice is voided first, naming it" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "offers Void and says nothing with no invoice standing" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says nothing to a person who may not void" ·
+  MC-4732
 - **Voiding a shipment of a closed order reopens it,** since it was closed
   on the understanding that the goods had left. A draft or a cancelled
   order has no shipments to void.
