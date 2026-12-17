@@ -531,10 +531,11 @@ const SERIES_OF = {
  */
 function purposeOf(
   kind: LentRecordKind,
-  purpose: LentPurpose | undefined,
+  purpose: LentPurpose | null | undefined,
 ): LentPurpose | null {
+  // Sent as null is left out: `@IsOptional` lets null through.
   if (kind === 'consignment') {
-    if (purpose === undefined) return null;
+    if (purpose == null) return null;
     throw new BadRequestException(
       t({
         id: 'loans.consignmentNoPurpose',
@@ -543,7 +544,7 @@ function purposeOf(
       }),
     );
   }
-  if (purpose === undefined) {
+  if (purpose == null) {
     throw new BadRequestException(
       t({
         id: 'loans.purposeNeeded',

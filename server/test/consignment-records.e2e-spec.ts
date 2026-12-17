@@ -324,6 +324,23 @@ describe('Consignment records (e2e)', () => {
     expect(none).toBeUndefined();
   });
 
+  it('reads a why sent as null as left out: a loan asks for one, a consignment record takes none (review 3’s sweep)', async () => {
+    const w = await world();
+    const raise = (fields: object) =>
+      w.org.agent.post('/v1/lent-records').send({
+        partnerId: w.acme,
+        expectedBack: dayFrom(w.today, 5),
+        lines: [{ variantId: w.stand, quantity: '1' }],
+        purpose: null,
+        ...fields,
+      });
+
+    expect(body<Refusal>(await raise({}).expect(400)).message).toBe(
+      'Choose why the goods go.',
+    );
+    await raise({ kind: 'consignment' }).expect(201);
+  });
+
   it('keeps every read of Lent to loans: a consignment record in each state, late too, beside a late loan, changes none of them (CS2a)', async () => {
     const w = await world();
     const notices = app.get(LateNoticesService);
