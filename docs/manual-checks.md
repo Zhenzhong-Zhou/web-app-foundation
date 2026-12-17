@@ -8016,6 +8016,14 @@ sold, numbered by a series of their own.
   "已选 70，应为 50：多了 20", "已选 0，应为 20：还差 20"; in Français:
   « 70 sur 50 choisis : 20 de trop », « 0 sur 20 choisis : encore 20 à
   choisir ».
+- **MC-4731** *(ADR-099 amended; #873's 28)* A lot's flag, and the late
+  chip. As the demo Owner, open a consignment record with a lot flagged
+  "Fewer than {days} days left" and report all of that lot sold, or a
+  loan with a lot flagged "Expires before it is due back" and take all
+  of it back: the flag is gone from that lot's row, and stays on a lot
+  the holder still has some of. Open CSG-000001, late, with the
+  browser's console open: no warning "`<div>` cannot be a descendant of
+  `<p>`" beside Next report due's late chip; the same on a late loan.
 
 ## Regressions
 
@@ -11547,3 +11555,6 @@ first.
   carrier, tracking number or packing slip (CS30a): MC-4729 added.
 - 2026-12-16: ADR-099 amended, Hand over's count says how many too many
   or too few (CS32a): MC-4730 added.
+- 2026-12-16: ADR-099 amended, a lot's flag only while the holder still
+  has some, and the late chip in a record's day no longer inside a
+  paragraph as a div (#873's 28): MC-4731 added.

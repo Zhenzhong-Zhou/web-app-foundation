@@ -814,6 +814,73 @@ describe('LentRecordPage', () => {
   });
 });
 
+describe('LentRecordPage, a lot’s flag and the late chip (#873’s 28)', () => {
+  const flagged = (
+    record: LentRecordDetail,
+    lot: Partial<LentRecordDetail['lines'][number]['lots'][number]>,
+  ): LentRecordDetail => ({
+    ...record,
+    lines: [
+      {
+        ...record.lines[0]!,
+        lots: record.lines[0]!.lots.map((each) =>
+          each.lotCode === 'VC-0410' || each.lotCode === 'VC-0402'
+            ? { ...each, ...lot }
+            : each,
+        ),
+      },
+    ],
+  });
+
+  it('flags a consignment record’s lot short of the store’s days only while the store still holds some of it', async () => {
+    renderPage(
+      flagged(CONSIGNED, {
+        expiresBeforeDue: true,
+        sold: '5.0000',
+        stillWithThem: '0.0000',
+      }),
+      ['stock.view'],
+    );
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(
+      screen.queryByText(/^Fewer than 60 days left$/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('flags a loan’s lot that expires before the day back only while the holder still has some of it', async () => {
+    const { unmount } = renderPage(
+      flagged(LENT, { expiresBeforeDue: true, stillWithThem: '4.0000' }),
+      ['stock.view'],
+    );
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(screen.getByText('Expires before it is due back')).toBeVisible();
+    unmount();
+
+    renderPage(
+      flagged(LENT, {
+        expiresBeforeDue: true,
+        back: '7.0000',
+        stillWithThem: '0.0000',
+      }),
+      ['stock.view'],
+    );
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(
+      screen.queryByText('Expires before it is due back'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('draws a late record’s page with no element where the browser refuses it: the late chip inside the day’s paragraph is a span, no div inside a paragraph', async () => {
+    renderPage(LENT, ['stock.view']);
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    // The title's chip and the day's.
+    expect(screen.getAllByText('3 days late')).toHaveLength(2);
+    // React's "<div> cannot be a descendant of <p>" is said once a run, so
+    // the page's own markup is what is checked.
+    expect(document.body.querySelectorAll('p div')).toHaveLength(0);
+  });
+});
+
 describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
   it('reads On consignment: Next report due, no why, each lot with Sent and Sold, a lot short of the store’s days flagged in Ship’s words, and the way back to its own tab', async () => {
     renderPage(CONSIGNED, ['stock.view', 'orders.view', 'invoices.view']);

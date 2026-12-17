@@ -1102,7 +1102,9 @@ function Lines({ record }: { record: LentRecordDetail }) {
 /**
  * A lot of a line: its link, its expiry, and whether it outlasts the day;
  * a consignment record's, whether it has the days left the store needs,
- * in Ship's own words (CS3a).
+ * in Ship's own words (CS3a). Either only while some of the lot is still
+ * with the holder: one sold, back or closed whole needs no warning (#873's
+ * 28).
  */
 function LotCell({
   lot,
@@ -1123,6 +1125,7 @@ function LotCell({
       {/* An expired lot's own chip says so; a consignment record's is
           flagged only by the store's minimum (CS3a). */}
       {lot.expiresBeforeDue &&
+        !isZero(lot.stillWithThem) &&
         !(
           record.kind === 'consignment' &&
           (lot.expired || minDays === null)

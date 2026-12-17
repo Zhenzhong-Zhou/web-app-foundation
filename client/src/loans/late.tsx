@@ -15,7 +15,8 @@ export function LateChip({ days }: { days: number | null }) {
   if (days === null || days <= 0) return null;
   return (
     <Box component="span" sx={{ display: 'inline-flex', ml: 1 }}>
-      <StatusChip tone="critical" label={lateWords(days, intl)} />
+      {/* A span: the chip stands in a record's day, a paragraph. */}
+      <StatusChip tone="critical" label={lateWords(days, intl)} inline />
     </Box>
   );
 }
