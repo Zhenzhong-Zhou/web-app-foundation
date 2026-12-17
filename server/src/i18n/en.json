@@ -968,6 +968,7 @@
   "loans.purposeNeeded": "Choose why the goods go.",
   "loans.receivedBy.notHandedOver": "{status, select, to_hand_over {{number} has not been handed over yet. Received by is given at Hand over.} other {{number} is cancelled, so its Received by can no longer be changed.}}",
   "loans.reportSold.currencyNeeded": "Say which currency the price of {sku} is in.",
+  "loans.reportSold.dayPassed": "{day} has passed. Choose the next report’s day.",
   "loans.reportSold.lineTwice": "{sku} is reported twice. Give it once, with all that was sold.",
   "loans.reportSold.loanNoDay": "A loan’s day back is not moved by a report. Leave Next report due out, and use Move the day… instead.",
   "loans.reportSold.lotOfLine": "{tracked, select, yes {Choose lots of {sku} that {number} has at the store.} other {{sku} has no lots, so report it sold without one.}}",

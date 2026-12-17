@@ -1650,6 +1650,7 @@
   "loans.recordBorrowed.whatMissing": "Say in a few words what it is.",
   "loans.reportSold.action": "Report sold",
   "loans.reportSold.dayChanged": "It was {day}. The change is kept in History.",
+  "loans.reportSold.dayPassed": "{day} has passed. Choose the next report’s day.",
   "loans.reportSold.done": "{number}: {what} reported sold. Sale {order} is shipped, and a draft invoice is made.",
   "loans.reportSold.doneAsk": "{number}: {what} reported sold. Sale {order} is shipped. An invoice is still to make: ask {names}.",
   "loans.reportSold.doneNone": "{number}: {what} reported sold. Sale {order} is shipped. An invoice is still to make.",

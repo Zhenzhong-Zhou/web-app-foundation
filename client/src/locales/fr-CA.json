@@ -1650,6 +1650,7 @@
   "loans.recordBorrowed.whatMissing": "Dites en quelques mots ce que c’est.",
   "loans.reportSold.action": "Déclarer les ventes",
   "loans.reportSold.dayChanged": "C’était le {day}. Le changement est gardé dans l’historique.",
+  "loans.reportSold.dayPassed": "Le {day} est passé. Choisissez la date du prochain relevé.",
   "loans.reportSold.done": "{number} : ventes déclarées, {what}. La vente {order} est expédiée et un brouillon de facture est créé.",
   "loans.reportSold.doneAsk": "{number} : ventes déclarées, {what}. La vente {order} est expédiée. La facture reste à faire : demandez à {names}.",
   "loans.reportSold.doneNone": "{number} : ventes déclarées, {what}. La vente {order} est expédiée. La facture reste à faire.",

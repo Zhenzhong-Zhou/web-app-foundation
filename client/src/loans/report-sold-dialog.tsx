@@ -151,7 +151,11 @@ export function ReportSoldDialog({
 
   const [reportNumber, setReportNumber] = useState('');
   const [soldThrough, setSoldThrough] = useState(today);
-  const [next, setNext] = useState(record.expectedBack);
+  // The day chosen; until then the record's, or none once it has passed
+  // (CS31a), which the read says.
+  const [chosenNext, setNext] = useState<string | null>(null);
+  const passed = hasDay && plan?.dayPassed === true;
+  const next = chosenNext ?? (passed ? '' : record.expectedBack);
   const [typed, setTyped] = useState<Record<string, Typed>>({});
   // Each lot's figure, once Choose the lots by hand is pressed.
   const [picking, setPicking] = useState<Record<string, string> | null>(null);
@@ -228,6 +232,24 @@ export function ReportSoldDialog({
 
   const valueOf = (row: Row): Typed =>
     typed[row.line.lineId] ?? { sold: '', price: null };
+  // Its day passed, the report names the next one unless it sells all
+  // that is with the store, which closes the record (CS31a).
+  const sellsAll =
+    rows.length > 0 &&
+    rows.every(
+      (row) =>
+        toScaled(valueOf(row).sold.trim() || '0') ===
+        toScaled(row.line.stillWithThem),
+    );
+  const asksNext =
+    passed && !sellsAll && (!next || next === record.expectedBack);
+  const passedWords = intl.formatMessage(
+    {
+      id: 'loans.reportSold.dayPassed',
+      defaultMessage: '{day} has passed. Choose the next report’s day.',
+    },
+    { day: formatDay(record.expectedBack) },
+  );
   const priceOf = (row: Row): string =>
     valueOf(row).price ??
     (row.line.unitPrice === null ? '' : fieldQuantity(row.line.unitPrice));
@@ -389,11 +411,15 @@ export function ReportSoldDialog({
       // No day to check.
     } else if (unreadableEntry(FIELD.next)) {
       found[FIELD.next] = intl.formatMessage(WORDS.dayUnreadable);
+    } else if (asksNext) {
+      found[FIELD.next] = passedWords;
     } else if (!next) {
-      found[FIELD.next] = intl.formatMessage({
-        id: 'loans.consign.dayMissing',
-        defaultMessage: 'Choose the day the store’s next report is due.',
-      });
+      if (!passed) {
+        found[FIELD.next] = intl.formatMessage({
+          id: 'loans.consign.dayMissing',
+          defaultMessage: 'Choose the day the store’s next report is due.',
+        });
+      }
     } else if (next !== record.expectedBack && next < today) {
       found[FIELD.next] = intl.formatMessage({
         id: 'loans.lend.dayPast',
@@ -421,6 +447,7 @@ export function ReportSoldDialog({
             ...(asked && { reportNumber: asked }),
             soldThrough,
             ...(hasDay &&
+              next &&
               next !== record.expectedBack && { expectedBack: next }),
             lines,
           }),
@@ -759,7 +786,7 @@ export function ReportSoldDialog({
               <TextField
                 id={FIELD.next}
                 type="date"
-                required
+                required={!passed || !sellsAll}
                 label={intl.formatMessage({
                   id: 'loans.nextReportDue',
                   defaultMessage: 'Next report due',
@@ -772,16 +799,18 @@ export function ReportSoldDialog({
                 error={!!errors[FIELD.next]}
                 helperText={
                   errors[FIELD.next] ??
-                  (next !== record.expectedBack
-                    ? intl.formatMessage(
-                        {
-                          id: 'loans.reportSold.dayChanged',
-                          defaultMessage:
-                            'It was {day}. The change is kept in History.',
-                        },
-                        { day: formatDay(record.expectedBack) },
-                      )
-                    : undefined)
+                  (asksNext
+                    ? passedWords
+                    : next && next !== record.expectedBack
+                      ? intl.formatMessage(
+                          {
+                            id: 'loans.reportSold.dayChanged',
+                            defaultMessage:
+                              'It was {day}. The change is kept in History.',
+                          },
+                          { day: formatDay(record.expectedBack) },
+                        )
+                      : undefined)
                 }
                 slotProps={{
                   inputLabel: { shrink: true },

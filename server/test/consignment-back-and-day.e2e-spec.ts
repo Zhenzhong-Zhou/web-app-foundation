@@ -14,6 +14,7 @@ import {
 } from '../src/database/schema';
 import { calendarDay } from '../src/i18n/translate';
 import { holdersApart } from '../src/modules/loans/holders-apart';
+import { LateNoticesService } from '../src/modules/loans/late-notices.service';
 import { todayFor } from './utils/code-facts';
 import {
   body,
@@ -33,6 +34,11 @@ function dayFrom(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+/** Noon in Vancouver on a day, as the hourly check would run then. */
+function noonOn(day: string): Date {
+  return new Date(`${day}T20:00:00Z`);
 }
 
 function message(res: { body: unknown }): string {
@@ -415,7 +421,7 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
     expect((await read(w, record.id)).dayMoves).toHaveLength(1);
   });
 
-  it('moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, or a report that closes it, moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)', async () => {
+  it('moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, once past, refused for want of the next (CS31a), and a report that closes it moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)', async () => {
     const w = await world();
     const record = await handedOver(w, [{ variantId: w.soap, quantity: '10' }]);
     const twoDaysAgo = dayFrom(w.today, -2);
@@ -433,8 +439,14 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
     expect(await sales()).toEqual([]);
     expect(await books(w)).toEqual(['20.0000', '110.00']);
 
-    // The day it has: no move and no error, though that day is past.
-    await report(w, record, '2', twoDaysAgo).expect(201);
+    // The day it has, past: no next report named, refused (CS31a).
+    const same = await report(w, record, '2', twoDaysAgo).expect(400);
+    expect(message(same)).toBe(
+      said('en', 'loans.reportSold.dayPassed', {
+        day: calendarDay(twoDaysAgo),
+      }),
+    );
+    expect(await sales()).toEqual([]);
     expect(await read(w, record.id)).toMatchObject({
       expectedBack: twoDaysAgo,
       daysLate: 2,
@@ -472,7 +484,7 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
       rows.map(
         (row) => (row.payload as { expectedBack?: unknown }).expectedBack,
       ),
-    ).toEqual([undefined, { from: twoDaysAgo, to: newDay }]);
+    ).toEqual([{ from: twoDaysAgo, to: newDay }]);
 
     // Its void leaves the day where it is; History keeps the move.
     await w.org.agent.delete(`/v1/invoices/${moving.invoiceId}`).expect(204);
@@ -486,12 +498,74 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
 
     // A report that closes the record moves no day: none is due.
     const closing = body<{ reportedSale: Reported }>(
-      await report(w, record, '8', dayFrom(w.today, 40)).expect(201),
+      await report(w, record, '10', dayFrom(w.today, 40)).expect(201),
     ).reportedSale;
     expect(closing.recordClosed).toBe(true);
     const closed = await read(w, record.id);
     expect(closed).toMatchObject({ status: 'closed', expectedBack: newDay });
     expect(closed.dayMoves).toHaveLength(1);
+  });
+
+  it('asks for the next report’s day once its day has passed: refused without one, nothing written; saved with one, late no more on the list, Home and the bell; a report that closes the record asks for none; a day not yet passed may stay (CS31a)', async () => {
+    const w = await world();
+    const notices = app.get(LateNoticesService);
+    const record = await handedOver(w, [{ variantId: w.soap, quantity: '10' }]);
+    const plan = async () =>
+      body<{ reportSold: { dayPassed: boolean } }>(
+        await w.org.agent
+          .get(`/v1/lent-records/${record.id}/report-sold`)
+          .expect(200),
+      ).reportSold.dayPassed;
+    const late = async () => ({
+      list: body<{ entries: { id: string }[] }>(
+        await w.org.agent
+          .get('/v1/lent-records?kind=consignment&due=late')
+          .expect(200),
+      ).entries.map((entry) => entry.id),
+      home: body<{ cards: { kind: string; late: number | null }[] }>(
+        await w.org.agent.get('/v1/home').expect(200),
+      ).cards.find((card) => card.kind === 'consignment')?.late,
+    });
+
+    // Not yet passed: the day may stay, as before.
+    expect(await plan()).toBe(false);
+    await report(w, record, '1').expect(201);
+
+    const yesterday = dayFrom(w.today, -1);
+    await setDay(record.id, yesterday);
+    expect(await plan()).toBe(true);
+    expect(await late()).toEqual({ list: [record.id], home: 1 });
+
+    // Left out, refused at the field in ⑮'s words: nothing written.
+    const refused = await report(w, record, '2').expect(400);
+    expect(message(refused)).toBe(
+      said('en', 'loans.reportSold.dayPassed', {
+        day: calendarDay(yesterday),
+      }),
+    );
+    expect(await atStore(w)).toBe('9.0000');
+
+    // With one: late no more, and the bell tells it not.
+    const next = dayFrom(w.today, 14);
+    await report(w, record, '2', next).expect(201);
+    expect(await read(w, record.id)).toMatchObject({
+      expectedBack: next,
+      daysLate: null,
+    });
+    expect(await late()).toEqual({ list: [], home: 0 });
+    expect(await notices.check(noonOn(w.today))).toBe(0);
+
+    // Passed again, a report of all that is left closes the record and
+    // asks for no day.
+    await setDay(record.id, yesterday);
+    const closing = body<{ reportedSale: Reported }>(
+      await report(w, record, '7').expect(201),
+    ).reportedSale;
+    expect(closing.recordClosed).toBe(true);
+    expect(await read(w, record.id)).toMatchObject({
+      status: 'closed',
+      expectedBack: yesterday,
+    });
   });
 
   it('carries the kind on the audit rows of Hand over, Take back, Close, their undos and Move the day, as a raise and Report sold do; a loan’s carry none (step 7’s leftovers)', async () => {

@@ -24,7 +24,7 @@ import {
   shipments,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
-import { t } from '../../i18n/translate';
+import { calendarDay, t } from '../../i18n/translate';
 import { InvoiceDraftsService } from '../invoices/invoice-drafts.service';
 import { holderPlace, isHolderPlaceOf } from '../locations/holder-places';
 import { orderSeries, takeNumber } from '../numbering/document-numbers';
@@ -254,6 +254,9 @@ export class ReportSoldService {
         placeName: rows[0]?.place_name ?? '',
         currency: list?.currency ?? rows[0]?.base_currency ?? null,
         lines: [...lines.values()],
+        // The next report's day passed: the dialog asks for the next one
+        // (CS31a).
+        dayPassed: row.kind === 'consignment' && row.expectedBack < today,
         sameReports: reportNumber
           ? await sameReports(tx, organizationId, store, reportNumber, timeZone)
           : null,
@@ -280,7 +283,8 @@ export class ReportSoldService {
    * many are (409, at its line); and whatever the draft refuses, in the
    * invoice's words. A next report due sent moves a consignment record's
    * day in the same save (CS8a): a day before today refused, by Move the
-   * day's check.
+   * day's check; and where the day has passed, one is required unless the
+   * report closes the record (CS31a, 400, nothing written).
    */
   async report(
     lentRecordId: string,
@@ -452,6 +456,19 @@ export class ReportSoldService {
       const closed = await nothingWithThem(tx, organizationId, row.id);
       if (closed) await setStatus(tx, organizationId, row.id, 'closed');
 
+      // Its day passed, a report that leaves goods with the store names
+      // the next one (CS31a), held to Move the day's check above; refused
+      // at its field, the transaction writing nothing. One that closes the
+      // record has no next report.
+      if (
+        row.kind === 'consignment' &&
+        row.expectedBack < today &&
+        !newDay &&
+        !closed
+      ) {
+        throw new BadRequestException(dayPassed(row.expectedBack));
+      }
+
       // The day moves in this save, kept as a move at this report (CS8a);
       // a record the report closed has no next report, so its day stays.
       const dayMoved =
@@ -540,6 +557,20 @@ export class ReportSoldService {
  * Why a loan our own people hold has no Report sold: only a partner buys
  * what it holds (CQ6a).
  */
+/**
+ * A consignment record's next report due already passed, and the report
+ * names no next one (CS31a): words.md's ⑮, at the field.
+ */
+function dayPassed(day: string) {
+  return t(
+    {
+      id: 'loans.reportSold.dayPassed',
+      defaultMessage: '{day} has passed. Choose the next report’s day.',
+    },
+    { day: calendarDay(day) },
+  );
+}
+
 function notPartner(row: Locked) {
   return new ConflictException(
     t(

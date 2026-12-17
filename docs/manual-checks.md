@@ -7984,6 +7984,18 @@ sold, numbered by a series of their own.
   line. In 中文: "{lot} 剩余不足对方要求的 120 天", and on the paper in the
   store's 中文 "不足贵方要求的 120 天"; in Français: "{lot} sous les 120
   jours restants qu’exige le magasin", « Sous vos 120 jours restants ».
+- **MC-4728** *(ADR-099 amended, CS31a)* Report sold on a record whose
+  day has passed. As the demo Owner, open CSG-000001, late, and press
+  Report sold…: Next report due is empty, required, and reads under it
+  "{day} has passed. Choose the next report’s day." Type 1 sold of a
+  line and press Report sold: the dialog stops at Next report due,
+  nothing saved. Choose a day two weeks ahead and save: the record is
+  late no more on On consignment, its Late filter and Home's tile, and
+  the bell tells it not again. Open CSG-000004, due in 5 days: Report
+  sold… keeps its day, which may stay. On a late record, report all
+  that is with the store sold: no day is asked, and the record closes.
+  In 中文: "{day} 已过。请选择下一次对账日。"; in Français: « Le {day}
+  est passé. Choisissez la date du prochain relevé. »
 
 ## Regressions
 
@@ -11509,3 +11521,5 @@ first.
 - 2026-12-16: ADR-099 amended, a hand-over of a lot under the store's
   minimum days left kept in History and on the paper (CS29a): MC-4727
   added.
+- 2026-12-16: ADR-099 amended, Report sold on a record whose day has
+  passed asks for the next report's day (CS31a): MC-4728 added.

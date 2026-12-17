@@ -5079,6 +5079,7 @@ export type ReportSoldPlan = {
   placeName: string;
   currency: string | null;
   lines: Array<ReportSoldPlanLine>;
+  dayPassed: boolean;
   sameReport: ReportSoldSameReport | null;
   sameReports: ReportSoldSameReports | null;
   invoiceMakers: Array<string> | null;

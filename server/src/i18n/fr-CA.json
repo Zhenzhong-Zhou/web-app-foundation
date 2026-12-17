@@ -968,6 +968,7 @@
   "loans.purposeNeeded": "Choisissez pourquoi les marchandises partent.",
   "loans.receivedBy.notHandedOver": "{status, select, to_hand_over {{number} n’est pas encore remis. « Reçu par » se donne à la remise.} other {{number} est annulé : son « Reçu par » ne peut plus être modifié.}}",
   "loans.reportSold.currencyNeeded": "Indiquez la devise du prix de {sku}.",
+  "loans.reportSold.dayPassed": "Le {day} est passé. Choisissez la date du prochain relevé.",
   "loans.reportSold.lineTwice": "{sku} est déclaré deux fois. Indiquez-le une seule fois, avec tout ce qui a été vendu.",
   "loans.reportSold.loanNoDay": "Une déclaration ne déplace pas la date de retour d’un prêt. Laissez Prochain relevé prévu vide et utilisez plutôt Déplacer la date…",
   "loans.reportSold.lotOfLine": "{tracked, select, yes {Choisissez des lots de {sku} que {number} a au magasin.} other {{sku} n’a pas de lots : déclarez-le vendu sans lot.}}",

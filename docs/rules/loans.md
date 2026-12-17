@@ -415,14 +415,28 @@ kept is in the [README](README.md).
   place of why, worded in the reader's language. The day is held to Move
   the day's own check: a day before today is refused, "Choose today or a
   later day.", nothing written. The day the record already has moves
-  nothing and is no error; a report that closes the record moves no day;
-  the report's void leaves the day where it is, History keeping the move.
+  nothing and is no error while it has not passed; a report that closes
+  the record moves no day; the report's void leaves the day where it is,
+  History keeping the move.
   A move at a report is not counted as moved, on the list, its export or
   the record's page, and Report sold's audit row carries the day's from
   and to.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
-  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, or a report that closes it, moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)" ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, once past, refused for want of the next (CS31a), and a report that closes it moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "words a day moved at a report in History with its sale a link, and counts it not as moved (CS8a)"
+- **Once the next report due has passed, Report sold asks for the next
+  one,** unless the report sells all that is with the store, which
+  closes the record. The read before the dialog says the day has passed;
+  the field starts empty, under it "{day} has passed. Choose the next
+  report's day."; saved empty, the report is refused at that field,
+  nothing written, the server refusing it in the same words. Saved with
+  a day, held to Move the day's check, the record is late no more on the
+  list, Home and the bell. A day not yet passed may stay as it is.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "asks for the next report’s day once its day has passed: refused without one, nothing written; saved with one, late no more on the list, Home and the bell; a report that closes the record asks for none; a day not yet passed may stay (CS31a)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "asks for the next report’s day once the day has passed, the field empty and saying so; saved empty, it stops there, nothing sent; a report of all that is with the store asks for none (CS31a; words.md’s ⑮)" ·
+  [test](../../client/src/loans/report-sold-dialog.test.tsx) "sends the next report’s day chosen once the day has passed (CS31a)" ·
+  MC-4728
 
 ## A consignment record, read
 

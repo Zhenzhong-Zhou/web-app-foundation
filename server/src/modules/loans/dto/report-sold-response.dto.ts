@@ -68,6 +68,13 @@ export class ReportSoldPlan {
   currency!: string | null;
   lines!: ReportSoldPlanLine[];
   /**
+   * A consignment record whose next report due is before the
+   * organization's today (ADR-099, amended, CS31a): the report then asks
+   * for the next day, unless it closes the record. False for a loan,
+   * whose day a report never moves.
+   */
+  dayPassed!: boolean;
+  /**
    * The first of `sameReports`' sales, kept for a tab that reads it alone;
    * null where no report number was asked of, or none was recorded.
    */

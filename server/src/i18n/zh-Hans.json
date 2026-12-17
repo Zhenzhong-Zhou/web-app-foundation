@@ -968,6 +968,7 @@
   "loans.purposeNeeded": "请选择借出用途。",
   "loans.receivedBy.notHandedOver": "{status, select, to_hand_over {{number} 还没有交出。签收人在交出时填写。} other {{number} 已取消，签收人不能再修改。}}",
   "loans.reportSold.currencyNeeded": "请说明 {sku} 的价格用哪种货币。",
+  "loans.reportSold.dayPassed": "{day} 已过。请选择下一次对账日。",
   "loans.reportSold.lineTwice": "{sku} 登记了两次。请只写一次，填上全部售出的数量。",
   "loans.reportSold.loanNoDay": "登记售出不改借出单的取回日。请不要填下次对账日，改用“改期…”。",
   "loans.reportSold.lotOfLine": "{tracked, select, yes {请选 {number} 放在对方店里的 {sku} 批次。} other {{sku} 不按批次跟踪，登记售出时不要选批次。}}",

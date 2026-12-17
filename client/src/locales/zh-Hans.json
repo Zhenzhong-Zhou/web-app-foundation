@@ -1650,6 +1650,7 @@
   "loans.recordBorrowed.whatMissing": "请用几个字说明是什么。",
   "loans.reportSold.action": "登记售出",
   "loans.reportSold.dayChanged": "原来是 {day}。改了会记在历史里。",
+  "loans.reportSold.dayPassed": "{day} 已过。请选择下一次对账日。",
   "loans.reportSold.done": "{number} 已登记售出 {what}。销售单 {order} 已发货，发票草稿已生成。",
   "loans.reportSold.doneAsk": "{number} 已登记售出 {what}。销售单 {order} 已发货，还没有发票；需要的话请找 {names}。",
   "loans.reportSold.doneNone": "{number} 已登记售出 {what}。销售单 {order} 已发货，还没有发票。",

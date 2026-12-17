@@ -62,6 +62,7 @@ const PLAN: ReportSoldPlan = {
   sameReport: null,
   sameReports: null,
   invoiceMakers: null,
+  dayPassed: false,
   lines: [
     {
       lineId: 'line-2',
@@ -288,6 +289,54 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     ).toBeVisible();
     expect(through).toHaveFocus();
     expect(sent).toEqual([]);
+  });
+
+  it('asks for the next report’s day once the day has passed, the field empty and saying so; saved empty, it stops there, nothing sent; a report of all that is with the store asks for none (CS31a; words.md’s ⑮)', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderDialog({ plan: { ...PLAN, dayPassed: true } });
+    const dialog = await opened();
+    const next = within(dialog).getByLabelText(/Next report due/);
+    expect(next).toHaveValue('');
+    expect(next).toBeRequired();
+    const passed = 'Dec 1, 2099 has passed. Choose the next report’s day.';
+    expect(dialog).toHaveTextContent(passed);
+
+    await user.type(field(dialog, 'Sold of FOCUS-60CT'), '4');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Report sold' }),
+    );
+    expect(next).toHaveFocus();
+    expect(next).toHaveAccessibleDescription(passed);
+    expect(sent).toEqual([]);
+
+    // All that is with the store sold: the record closes, no day asked.
+    await user.clear(field(dialog, 'Sold of FOCUS-60CT'));
+    await user.type(field(dialog, 'Sold of FOCUS-60CT'), '6');
+    await user.type(field(dialog, 'Sold of SLEEP-60CT'), '6');
+    await user.type(field(dialog, 'Sold of STAND-01'), '3');
+    await user.type(field(dialog, 'Unit price of STAND-01'), '0');
+    expect(next).not.toBeRequired();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Report sold' }),
+    );
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).not.toHaveProperty('expectedBack');
+  });
+
+  it('sends the next report’s day chosen once the day has passed (CS31a)', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderDialog({ plan: { ...PLAN, dayPassed: true } });
+    const dialog = await opened();
+    await user.type(field(dialog, 'Sold of FOCUS-60CT'), '4');
+    await user.type(
+      within(dialog).getByLabelText(/Next report due/),
+      '2100-01-15',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Report sold' }),
+    );
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ expectedBack: '2100-01-15' });
   });
 
   it('sends what is typed, a price as the list proposed it or as typed, the next report due where it moved, and says what it made; the page reads again (R4, CS8a; the table’s row 7)', async () => {
