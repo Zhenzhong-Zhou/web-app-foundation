@@ -25,13 +25,15 @@ import {
 } from './support/loans';
 import { confirmEmailInDatabase } from './support/mail';
 import { saidOn } from './support/said';
-import { receive } from './support/stock';
+import { orderOf, receive } from './support/stock';
 
 /**
  * Goods on consignment through the browser (ADR-099, amended, R6, R9):
  * the amendment's interaction table, a test named for each of its twenty
  * rows, from Consign… to Home's late line; then R6's walk, a customer's
- * return and its credit from a reported sale. Seeded through the API in
+ * return and its credit from a reported sale, back to the store while its
+ * record is open, and the store not offered for an ordinary sale nor once
+ * the record is closed (CE6, CE13). Seeded through the API in
  * an organization of the test's own, since numbers are read from
  * CSG-000001 and figures from its own stock; a record made late, or a
  * lot expired at the store, in the e2e database, since no route takes a
@@ -886,7 +888,27 @@ test('Home, what is late, its line for consignment records: On consignment with 
   ).toBeVisible();
 });
 
-test('a reported sale, returned by its customer: Take a return puts the goods on a shelf of ours, never the store’s place, and the invoice is credited for them (R6)', async ({
+/**
+ * Take a return opened on a sale's page, Put it in's list open: its
+ * places listed once Main, a shelf of ours, is among them.
+ */
+async function putItInOpened(page: Page, orderId: string) {
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Take a return' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Take a return' });
+  const putIn = dialog.getByRole('combobox', { name: /^Put it in/ });
+  await putIn.click();
+  await expect(
+    page.getByRole('listbox').getByRole('option', { name: /Main/ }),
+  ).toBeVisible();
+  return { dialog, putIn };
+}
+
+/** Any option of the open list naming the store. */
+const storeOptions = (page: Page) =>
+  page.getByRole('listbox').getByRole('option', { name: /Harbour Health/ });
+
+test('a reported sale, returned by its customer while its record is open: Take a return offers the store by its record, the goods go back to it, Sold falls and Still with them rises, the record’s Movements lists the return, and the invoice is credited for them (R6; CE6)', async ({
   page,
   freshOrg,
 }) => {
@@ -895,6 +917,7 @@ test('a reported sale, returned by its customer: Take a return puts the goods on
   const record = await atStore(api, scene, [
     { product: scene.caps, quantity: '8' },
   ]);
+  // Sold 6, so 2 still with them.
   const sale = await reportSold(api, record, [
     { quantity: '6', unitPrice: '5.50' },
   ]);
@@ -934,37 +957,119 @@ test('a reported sale, returned by its customer: Take a return puts the goods on
     }),
   );
   await signInAs(page, api);
-  await page.goto(`/orders/${sale.orderId}`);
 
-  await page.getByRole('button', { name: 'Take a return' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Take a return' });
-  await dialog.getByLabel('Put it in').click();
-  await expect(page.getByRole('option', { name: /Main/ })).toBeVisible();
-  await expect(
-    page.getByRole('option', { name: /Harbour Health/ }),
-  ).toHaveCount(0);
-  await page.getByRole('option', { name: /Main/ }).click();
-  await dialog.getByLabel('Return E2E-CAP').fill('2');
+  // The store last, by its record, never its place (CE6).
+  const { dialog, putIn } = await putItInOpened(page, sale.orderId);
+  const toStore = saidOn('en', 'orders.return.withStore', {
+    store: 'Harbour Health',
+    number: record.number,
+  });
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
+    /Main/,
+    toStore,
+  ]);
+  await choose(page, putIn, toStore);
+  await dialog.getByLabel('Return E2E-CAP').fill('1');
   await dialog.getByRole('button', { name: 'Receive return' }).click();
   await expect(dialog).toBeHidden();
 
-  // On a shelf of ours; the store's figures as they were.
+  // Back at the store's place: on hand rises by 1, free as it was.
   expect(await figures(api, scene.caps)).toEqual({
-    onHand: '46.0000',
-    free: '44.0000',
+    onHand: '45.0000',
+    free: '42.0000',
   });
-  const read = await lentRecord(api, record.id);
-  expect(read.lines[0]).toMatchObject({
-    sold: '6.0000',
-    stillWithThem: '2.0000',
-  });
+
+  // The record's page: Sent, Sold, Back, Closed, Still with them.
+  await page.goto(`/lent-records/${record.id}`);
+  await expect(titleOf(page, record.number)).toBeVisible();
+  await expect(
+    page
+      .getByRole('table', { name: 'What is lent' })
+      .getByRole('row')
+      .filter({ hasText: 'E2E-CAP' })
+      .getByRole('cell'),
+  ).toHaveText([/E2E-CAP/, /.*/, '8', '5', '0', '0', '3']);
+
+  // The record's Movements, by its address: the return's row, into the
+  // store's place (CS28a).
+  await page.goto(`/movements?lentRecordId=${record.id}`);
+  await expect(
+    page.getByRole('button', {
+      name: `Remove filter: Consignment record: ${record.number}`,
+    }),
+  ).toBeVisible();
+  const returned = page.getByRole('row').filter({ hasText: 'Returned' });
+  await expect(returned).toHaveCount(1);
+  await expect(returned).toContainText('Harbour Health');
 
   await page.goto(`/invoices/${sale.invoiceId}`);
   await page.getByRole('button', { name: 'Credit', exact: true }).click();
   const credit = page.getByRole('dialog');
-  await credit.getByLabel('Credit quantity for E2E-CAP').fill('2');
+  await credit.getByLabel('Credit quantity for E2E-CAP').fill('1');
   await credit.getByLabel('Reason').fill('Returned by its customer');
   await credit.getByRole('button', { name: 'Issue credit note' }).click();
   await expect(credit).toBeHidden();
   await expect(page.getByRole('link', { name: 'CN-000001' })).toBeVisible();
+});
+
+test('a sale to the same store reported from no record: Take a return offers no place naming the store, though a record of it is open (CE6)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await storeScene(api);
+  await atStore(api, scene, [{ product: scene.caps, quantity: '8' }]);
+  // An ordinary sale to the store, shipped from Main.
+  const order = await orderOf(api, scene.store, 'sale', scene.caps, '3');
+  const { lines } = await created<{ lines: { id: string }[] }>(
+    await api.get(`/v1/orders/${order.id}`),
+  );
+  await created(
+    await api.post(`/v1/orders/${order.id}/shipments`, {
+      data: {
+        fromLocationId: scene.main.id,
+        lines: [{ lineId: lines[0]!.id, quantity: '3' }],
+      },
+    }),
+  );
+  await signInAs(page, api);
+
+  await putItInOpened(page, order.id);
+  await expect(storeOptions(page)).toHaveCount(0);
+});
+
+test('a sale reported from a record since closed: Take a return offers no place naming the store, the goods land on a shelf of ours and the record stays closed (CE13)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await storeScene(api);
+  const record = await atStore(api, scene, [
+    { product: scene.caps, quantity: '8' },
+  ]);
+  // All 8 sold: the record closes at the report.
+  const sale = await reportSold(api, record, [
+    { quantity: '8', unitPrice: '5.50' },
+  ]);
+  expect(sale.recordClosed).toBe(true);
+  await signInAs(page, api);
+
+  const { dialog, putIn } = await putItInOpened(page, sale.orderId);
+  await expect(storeOptions(page)).toHaveCount(0);
+  await choose(page, putIn, /Main/);
+  await dialog.getByLabel('Return E2E-CAP').fill('2');
+  await dialog.getByRole('button', { name: 'Receive return' }).click();
+  await expect(dialog).toBeHidden();
+
+  // On a shelf of ours, free again; the record as it was.
+  expect(await figures(api, scene.caps)).toEqual({
+    onHand: '44.0000',
+    free: '44.0000',
+  });
+  const read = await lentRecord(api, record.id);
+  expect(read.status).toBe('closed');
+  expect(read.lines[0]).toMatchObject({
+    sold: '8.0000',
+    stillWithThem: '0.0000',
+  });
 });
