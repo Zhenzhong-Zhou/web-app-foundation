@@ -40,7 +40,7 @@ export interface LentRecordPrintLine {
   expiresAt: string | null;
   /** What the record lends before hand-over; what left, after. */
   quantity: string;
-  /** Null before hand-over; none on a loan. */
+  /** Null before hand-over; on a loan, what the partner holding it bought. */
   sold: string | null;
   /** Null before hand-over. */
   back: string | null;

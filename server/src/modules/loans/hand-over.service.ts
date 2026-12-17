@@ -800,11 +800,9 @@ async function assertNothingBack(
     );
   }
 
-  // Only a consignment record is sold (ADR-099, amended).
-  const { rows: sold } =
-    row.kind !== 'consignment'
-      ? { rows: [] }
-      : await tx.execute(sql`
+  // A consignment record's goods are sold, and a loan's where the
+  // partner holding it bought some (ADR-099, amended, CQ6a).
+  const { rows: sold } = await tx.execute(sql`
     select 1
     from lent_record_sales s
     join shipments sh

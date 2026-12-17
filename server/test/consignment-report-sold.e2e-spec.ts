@@ -2364,6 +2364,34 @@ describe('Consignment records: Report sold (e2e)', () => {
       return read(w, raised.id);
     }
 
+    it('refuses Undo hand-over on a loan once its partner bought some, as on a consignment record, though the partner holds the item on a consignment record too; allows it once that sale is voided (CQ6a, review 2)', async () => {
+      const w = await world();
+      // The same item at the same partner's place on a consignment record,
+      // whose goods an undo let through would have taken.
+      await consigned(w, [{ variantId: w.soap, quantity: '6' }]);
+      const loan = await lent(w, '4');
+      const sale = await reported(w, loan, '1');
+
+      const refused = await w.org.agent
+        .post(`/v1/lent-records/${loan.id}/undo-hand-over`)
+        .send({ reason: 'Wrong partner' })
+        .expect(409);
+      expect(message(refused)).toBe(
+        said('en', 'loans.undoHandOver.sold', { number: loan.number }),
+      );
+      expect((await read(w, loan.id)).status).toBe('lent');
+      expect(await atStore(w, w.soap)).toBe('9.0000');
+      expect(await apart(w)).toEqual([]);
+
+      await undo(w, sale);
+      await w.org.agent
+        .post(`/v1/lent-records/${loan.id}/undo-hand-over`)
+        .send({ reason: 'Wrong partner' })
+        .expect(204);
+      expect(await atStore(w, w.soap)).toBe('6.0000');
+      expect(await apart(w)).toEqual([]);
+    });
+
     it('makes the same sale, shipment and draft invoice as a store’s report, from the partner’s place: Sold rises and Still with them falls on the loan, the books to the cent, the walk agreeing; the sale names the loan by its kind; its void puts the goods back and opens a loan it closed, Lent', async () => {
       const w = await world();
       const loan = await lent(w, '8');

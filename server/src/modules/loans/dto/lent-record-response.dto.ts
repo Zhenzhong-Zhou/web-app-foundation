@@ -36,7 +36,8 @@ export class LentRecordLot {
   closed!: string;
   /**
    * How many of it a store reported sold, a voided sale's left out
-   * (ADR-099, amended, R4, R5); "0" on a loan.
+   * (ADR-099, amended, R4, R5); on a loan, what the partner holding it
+   * bought (CQ6a).
    */
   sold!: string;
   /**
@@ -97,7 +98,8 @@ export class LentRecordLine {
   closed!: string;
   /**
    * How many of it a store reported sold, its lots' together (ADR-099,
-   * amended, R4); "0" before, and on a loan.
+   * amended, R4), or the partner holding a loan bought (CQ6a); "0"
+   * before.
    */
   sold!: string;
   /**
@@ -631,7 +633,10 @@ export class LentRecordQuantity {
   quantity!: string;
   /** How many left at Hand over: none before (ADR-099, amended, R9). */
   handedOver!: string;
-  /** How many a store reported sold, a voided sale's left out; none on a loan. */
+  /**
+   * How many a store reported sold, a voided sale's left out; on a loan,
+   * what the partner holding it bought (CQ6a).
+   */
   sold!: string;
   /** How many are back, by the take-backs still standing. */
   back!: string;

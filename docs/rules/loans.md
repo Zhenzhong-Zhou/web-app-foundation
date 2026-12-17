@@ -299,14 +299,15 @@ kept is in the [README](README.md).
   record's Sold falls, and a record the report had closed reads On
   consignment again. Its draft invoice is deleted first, since a void
   is refused while an invoice stands, as every void is. Undo hand-over
-  is refused while anything is reported sold,
-  and Edit keeps a line a voided sale names.
+  is refused while anything is reported sold, on a loan whose partner
+  bought some too (CQ6a), and Edit keeps a line a voided sale names.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the cost, then the report, then its void" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then the cost, then its void" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then its void, then the cost" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over on a loan once its partner bought some, as on a consignment record, though the partner holds the item on a consignment record too; allows it once that sale is voided (CQ6a, review 2)" ·
   [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
 - **A customer's return on a reported sale may go back to the store**
   while its record is open: Take a return's Put it in offers the store
