@@ -231,6 +231,19 @@ export class TenantDb {
     } as T['$inferInsert']);
   }
 
+  /** Several rows in one statement, each stamped as `insert` stamps one. */
+  insertAll<T extends TenantTable>(
+    table: T,
+    rows: Omit<T['$inferInsert'], 'organizationId'>[],
+  ) {
+    return this.db.insert(table).values(
+      rows.map((values) => ({
+        ...values,
+        organizationId: this.organizationId,
+      })) as T['$inferInsert'][],
+    );
+  }
+
   update<T extends TenantTable>(
     table: T,
     values: Partial<Omit<T['$inferInsert'], 'organizationId' | 'id'>>,

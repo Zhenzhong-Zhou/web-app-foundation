@@ -91,26 +91,60 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
+/**
+ * How a row's names are read: each as asked, or once for several rows
+ * written together (`namerOnce`, AuditService.recordAll), so a record
+ * four rows name is read once.
+ */
+export interface Namer {
+  label(
+    type: string | undefined,
+    id: string | undefined,
+  ): Promise<string | undefined>;
+  shipment(id: string): ReturnType<typeof resolveShipment>;
+}
+
+export function namer(db: TenantDb): Namer {
+  return {
+    label: (type, id) => resolveLabel(db, type, id),
+    shipment: (id) => resolveShipment(db, id),
+  };
+}
+
+/** A namer that reads each name once, however many rows name it. */
+export function namerOnce(db: TenantDb): Namer {
+  const asked = new Map<string, Promise<unknown>>();
+  const once = <T>(key: string, read: () => Promise<T>): Promise<T> => {
+    if (!asked.has(key)) asked.set(key, read());
+    return asked.get(key) as Promise<T>;
+  };
+  return {
+    label: (type, id) =>
+      once(`${type}:${id}`, () => resolveLabel(db, type, id)),
+    shipment: (id) => once(`shipment:${id}`, () => resolveShipment(db, id)),
+  };
+}
+
 async function name(
-  db: TenantDb,
+  names: Namer,
   kind: ReferenceKind,
   value: unknown,
 ): Promise<unknown> {
   if (typeof value !== 'string' || !UUID.test(value)) return value;
   if (kind === 'shipment') {
-    const shipment = await resolveShipment(db, value);
+    const shipment = await names.shipment(value);
     return {
       id: value,
       label: shipment?.label ?? null,
       orderId: shipment?.orderId ?? null,
     } satisfies NamedReference;
   }
-  const label = await resolveLabel(db, kind, value);
+  const label = await names.label(kind, value);
   return { id: value, label: label ?? null } satisfies NamedReference;
 }
 
 async function named(
-  db: TenantDb,
+  names: Namer,
   key: string | null,
   value: unknown,
 ): Promise<unknown> {
@@ -121,17 +155,17 @@ async function named(
 
   if (isChange(value)) {
     return {
-      from: await named(db, key, value.from),
-      to: await named(db, key, value.to),
+      from: await named(names, key, value.from),
+      to: await named(names, key, value.to),
     };
   }
   if (Array.isArray(value)) {
-    return Promise.all(value.map((item) => named(db, key, item)));
+    return Promise.all(value.map((item) => named(names, key, item)));
   }
   if (isPlainObject(value)) {
-    return nameReferences(db, value);
+    return nameReferences(names, value);
   }
-  return kind ? name(db, kind, value) : value;
+  return kind ? name(names, kind, value) : value;
 }
 
 /**
@@ -144,13 +178,13 @@ async function named(
  * lookup never costs the row, as resolveLabel never throws.
  */
 export async function nameReferences(
-  db: TenantDb,
+  names: Namer,
   payload: Record<string, unknown> | undefined,
 ): Promise<Record<string, unknown> | undefined> {
   if (!payload) return payload;
   const entries = await Promise.all(
     Object.entries(payload).map(
-      async ([key, value]) => [key, await named(db, key, value)] as const,
+      async ([key, value]) => [key, await named(names, key, value)] as const,
     ),
   );
   return Object.fromEntries(entries);

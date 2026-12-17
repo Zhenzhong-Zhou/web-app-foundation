@@ -618,13 +618,9 @@ export class LentRecordsController {
         : []),
     ];
     try {
-      for (const row of rows) {
-        await this.audit.record({
-          ...row,
-          ip: user.ip,
-          userAgent: user.userAgent,
-        });
-      }
+      await this.audit.recordAll(
+        rows.map((row) => ({ ...row, ip: user.ip, userAgent: user.userAgent })),
+      );
     } catch (error) {
       this.logger.error(`Audit write failed: ${String(error)}`);
       reportFault(error, { failed: 'an audit write' });

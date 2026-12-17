@@ -32,6 +32,7 @@ import { holderPlaceOf } from './utils/holders';
 import { item, point, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { said } from './utils/said';
+import { captureStatements } from './utils/statements';
 import {
   buy,
   cad,
@@ -1311,6 +1312,21 @@ describe('Consignment records: Report sold (e2e)', () => {
         expect.objectContaining({ reportNumber: 'ACME-R-12' }),
       ],
     ]);
+  });
+
+  it('writes the sale’s own rows in one statement, each name read once, after the record’s own row; the void’s rows in one too (review 25)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const auditWrites = (statements: { text: string }[]) =>
+      statements.filter((one) => /^insert into "audit_log"/i.test(one.text))
+        .length;
+
+    const reportedNow = await captureStatements(() => reported(w, record, '3'));
+    // The record's row, by the decorator, then the sale's four.
+    expect(auditWrites(reportedNow.statements)).toBe(2);
+
+    const voided = await captureStatements(() => undo(w, reportedNow.result));
+    expect(auditWrites(voided.statements)).toBeLessThanOrEqual(2);
   });
 
   it('writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)', async () => {

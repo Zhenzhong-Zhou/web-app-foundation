@@ -273,7 +273,7 @@ export async function addConsignment(
         type: 'lent_record',
         id,
         body: input,
-        fields: ['soldThrough'],
+        fields: ['soldThrough', 'reportNumber'],
       },
       () => reports.report(id, input, actor, membership.id),
     );
@@ -308,7 +308,7 @@ export async function addConsignment(
           ]
         : []),
     ];
-    for (const row of rows) await audit.record({ actorId: actor, ...row });
+    await audit.recordAll(rows.map((row) => ({ actorId: actor, ...row })));
     return done;
   }
 
