@@ -28,7 +28,10 @@ import type {
   LentRecordDetail,
   ReportedSale,
   ReportedSaleEnvelope,
+  ReportSoldDto,
+  ReportSoldLineDto,
   ReportSoldLot,
+  ReportSoldLotDto,
   ReportSoldPlanEnvelope,
   ReportSoldPlanLine,
   ReportSoldSameReports,
@@ -317,7 +320,7 @@ export function ReportSoldDialog({
 
     /** A line's lots typed by hand, each at its field, adding up to Sold. */
     function pickedLots(row: Row, sold: string) {
-      const taken: { lotId: string; quantity: string }[] = [];
+      const taken: ReportSoldLotDto[] = [];
       let bad = false;
       row.line.lots.forEach((lot, position) => {
         const at = lotId(row.index, position);
@@ -353,13 +356,8 @@ export function ReportSoldDialog({
       return taken;
     }
 
-    const lines: {
-      lineId: string;
-      quantity: string;
-      unitPrice: string;
-      currency?: string;
-      lots?: { lotId: string; quantity: string }[];
-    }[] = [];
+    // The generated body's types (CLAUDE.md, "Client types"; review 30).
+    const lines: ReportSoldLineDto[] = [];
     for (const row of rows) {
       const read = readQuantity(valueOf(row).sold);
       if (read.error) {
@@ -451,7 +449,7 @@ export function ReportSoldDialog({
               next &&
               next !== record.expectedBack && { expectedBack: next }),
             lines,
-          }),
+          } satisfies ReportSoldDto),
         });
         return { reportedSale, what };
       } catch (caught) {
