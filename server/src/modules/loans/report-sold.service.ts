@@ -302,7 +302,7 @@ export class ReportSoldService {
       const store = row.partnerId;
       // A loan's day is the day expected back, which a report leaves to
       // Move the day… (CQ6a: the same dialog without the day).
-      if (row.kind === 'loan' && input.expectedBack !== undefined) {
+      if (row.kind === 'loan' && input.expectedBack != null) {
         throw new BadRequestException(
           t({
             id: 'loans.reportSold.loanNoDay',
@@ -316,8 +316,7 @@ export class ReportSoldService {
       // Move the day's own check; the day it already has is no move and
       // no error.
       const newDay =
-        input.expectedBack !== undefined &&
-        input.expectedBack !== row.expectedBack
+        input.expectedBack != null && input.expectedBack !== row.expectedBack
           ? input.expectedBack
           : null;
       if (newDay) await assertMovable(tx, organizationId, row, newDay);
@@ -639,7 +638,8 @@ function heldToLines(
       );
     }
     seen.add(line.id);
-    if (one.unitPrice === undefined) {
+    // Sent as null is left out: `@IsOptional` lets null through (review 3).
+    if (one.unitPrice == null) {
       throw new BadRequestException(
         atLine(
           t(
@@ -654,7 +654,7 @@ function heldToLines(
         ),
       );
     }
-    if (one.currency === undefined) {
+    if (one.currency == null) {
       throw new BadRequestException(
         atLine(
           t(

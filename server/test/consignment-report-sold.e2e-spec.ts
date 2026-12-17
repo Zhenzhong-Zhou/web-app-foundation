@@ -54,7 +54,8 @@ interface Record {
   id: string;
   number: string;
   status: string;
-  lines: { id: string; variantId: string; quantity: string }[];
+  expectedBack: string;
+  lines: { id: string; variantId: string; quantity: string; sold: string }[];
 }
 
 interface Plan {
@@ -1684,6 +1685,71 @@ describe('Consignment records: Report sold (e2e)', () => {
           .from(invoices)
           .where(eq(invoices.organizationId, w.org.organizationId)),
       ).toEqual([{ status: 'draft', number: null }]);
+    });
+
+    it('refuses a price or a currency sent as null at its line, as left out, for a member who may not create invoices, nothing written; a day sent as null on a loan is no day (review 3)', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+      await customRole(app, w.org.organizationId, 'Counter', [
+        'stock.view',
+        'stock.move',
+        'orders.create',
+        'orders.ship',
+      ]);
+      const counter = await addMember(
+        app,
+        w.org,
+        'counter@alpha.test',
+        'Counter',
+      );
+      const line = (fields: object) =>
+        counter.post(`/v1/lent-records/${record.id}/report-sold`).send({
+          soldThrough: w.today,
+          lines: [{ lineId: record.lines[0].id, quantity: '2', ...fields }],
+        });
+
+      const noPrice = await line({ unitPrice: null, currency: 'CAD' }).expect(
+        400,
+      );
+      expect(message(noPrice)).toBe(
+        said('en', 'loans.reportSold.priceNeeded', { sku: 'SOAP' }),
+      );
+      const noCurrency = await line({
+        unitPrice: '5.50',
+        currency: null,
+      }).expect(400);
+      expect(message(noCurrency)).toBe(
+        said('en', 'loans.reportSold.currencyNeeded', { sku: 'SOAP' }),
+      );
+      expect(
+        await db
+          .select({ id: lentRecordSales.id })
+          .from(lentRecordSales)
+          .where(eq(lentRecordSales.lentRecordId, record.id)),
+      ).toEqual([]);
+      expect((await read(w, record.id)).lines[0].sold).toBe('0.0000');
+
+      // A loan's report with its day sent as null moves no day, as one
+      // that leaves it out.
+      const loan = body<{ lentRecord: Record }>(
+        await w.org.agent
+          .post('/v1/lent-records')
+          .send({
+            partnerId: w.acme,
+            purpose: 'show',
+            expectedBack: dayFrom(w.today, 10),
+            lines: [{ variantId: w.soap, quantity: '2' }],
+          })
+          .expect(201),
+      ).lentRecord;
+      await w.org.agent
+        .post(`/v1/lent-records/${loan.id}/hand-over`)
+        .send({ fromLocationId: w.main })
+        .expect(204);
+      await reported(w, await read(w, loan.id), '1', '5.50', {
+        expectedBack: null,
+      });
+      expect((await read(w, loan.id)).expectedBack).toBe(dayFrom(w.today, 10));
     });
 
     it('makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment', async () => {
