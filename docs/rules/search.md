@@ -291,10 +291,14 @@ leave how it matches to this file. How this file is kept is in the
   the same search:** Orders, Invoices, Credit notes, Inventory for lots,
   Items for items, Partners, Production and Returns, and Lent and
   borrowed for a lent record, on its Borrowed tab for a borrowed one.
+  Lent records found of both kinds end with a Show all each: a loan's
+  opens the Lent tab, a consignment record's On consignment.
   Close matches offer none, since the list finds only what matches as
   typed.
   [ADR-056](../adr/0056-search.md#decision--order-of-results) ·
   [test](../../client/src/search/lookup-kinds.test.ts) "opens its own page, and Show all in Lent and borrowed, Lent, with the search (ADR-099, R8)" ·
+  [test](../../client/src/search/lookup-kinds.test.ts) "opens Show all in On consignment for a consignment record, by its kind (ADR-099, amended, R9)" ·
+  [test](../../client/src/search/lookup-box.test.tsx) "words a consignment record by its kind, On consignment, a Show all for each kind found, each opening its own tab (ADR-099, amended, R9)" ·
   [test](../../client/src/search/lookup-kinds.test.ts) "opens its own page, and Show all in Lent and borrowed, Borrowed, with the search (ADR-099, R7, R8)" ·
   [test](../../client/src/products/products-page.test.tsx) "follows the address while open, and writes what is typed there without adding to the history" ·
   [test](../../client/src/products/products-page.test.tsx) "asks with the address’s search, and lists the answer in its order" ·
@@ -493,9 +497,10 @@ leave how it matches to this file. How this file is kept is in the
   found by their number or the supplier's own, the supplier and where it
   stands on their second line, "Pacific Extracts · Waiting for the
   supplier"; lent records with See what is on hand and where, found by
-  their number or the holder's own, such as a repair shop's ticket, the
-  holder and where it stands on their second line, "Acme Retail · Lent",
-  a partner or our own people's words; and borrowed records with See
+  their number, LN- or CSG-, or the holder's own, such as a repair
+  shop's ticket, the holder and where it stands on their second line,
+  "Acme Retail · Lent", a partner or our own people's words, and a
+  consignment record "Kerrisdale Natural Health · On consignment"; and borrowed records with See
   what is on hand and where, found by their number or the owner's own,
   the owner and where it stands on their second line, a status this
   build does not know saying nothing. A
