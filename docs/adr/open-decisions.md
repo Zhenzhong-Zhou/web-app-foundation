@@ -802,6 +802,27 @@ report page, an export to a spreadsheet, or both. The data for most exists
 already. Trigger: the first question somebody asks twice. *A dashboard
 at `/`*, above, would show the answers that need watching daily.
 
+**What exists, and how a Reports page would start** (asked on 15
+December 2026, read on `main` at 4842c1c4; written here on 17
+December, in place of an issue). Every main list downloads as CSV:
+stock, the Lot view, Movements, orders, invoices, partners, items,
+price lists, Stock value, supplier returns, and lent and borrowed
+records. Ten papers print as PDF, an organization exports whole, and
+some pages answer one question each: Stock value, Reorder, the Lot
+view by expiry, a lot's trace with its recall list, Home's tiles and
+its panel of what is late, and the Activity log. There is no Reports
+page: no report over a period, sell-through by store among them, none
+saved or sent on a schedule, no chart and no Excel file. The trigger
+has not come, since nobody uses the application for real work yet, so
+it waits for after the handover.
+
+When it comes, an ADR of its own: the five questions above first, each
+a read over a period with a CSV download beside it, on one Reports
+page, which a simpler menu (#921) gives a place; each timed against
+ADR-051's budgets; stock on a past date, such as a month's end, with
+it (ADR-093's Deferred); and a report sent on a schedule or by email
+only after mail to a typed address is settled.
+
 ## When someone is away
 
 Approvals and notifications go to one person
