@@ -1335,8 +1335,9 @@ On 17 December 2026:
 - **17 December:** Playwright 1.66.0 is seven days old, with a Linux
   Firefox build other than the one that crashes, so [#521]'s trigger
   fires: it is tried in a pull request of its own.
-- **17 or 18 December:** the staff see the application, by the plan
-  (The handover, "The staff's way in").
+- **Before branch 5's build starts:** the staff see the application
+  (The handover, "The staff's way in"). The plan's days were 17 or 18
+  December, and it was not held on the 17th.
 - **19 December:** [#553] is decided, and with it which of the plan's
   rows 7 to 10 fit, in the order under Still to do, in code. The
   rename starts only if its second deploy can land by 23 December;
@@ -1883,8 +1884,9 @@ to three days; the days are a guess, corrected as branches finish.
   planning skill's lessons from [#918], a pull request of their own;
   Playwright 1.66.0 ([#521]), a pull request of its own; [#920]'s
   small branch, by 22 December; [#917]'s two fix runs; and the count
-  sheet's playback. By the plan's own rule the count sheet is the
-  first to fall off if the days run short.
+  sheet's playback. The staff see the application before the count
+  sheet's build starts (The handover). By the plan's own rule the
+  count sheet is the first to fall off if the days run short.
 - **Left out of December:** the data import ([#552]), consignment in,
   reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
   rebuilt to the design language, the audit log ([#133], [#168]) and
@@ -2018,8 +2020,19 @@ feature's own playback asks it again.
 
 ### After the handover
 
-In this order unless a trigger brings one forward. Each names its
-issue, or the place that holds it:
+In this order (A1a, 17 December) unless a trigger brings one forward.
+Each names its issue, or the place that holds it. The list is where
+to start, not a promise: whoever picks the work up orders it again by
+what the first people who use the application ask for. At the freeze
+week's triage its issues go into one milestone, After the handover,
+so the order is read on GitHub as well as here.
+
+Before any real customer's data, whatever the order: the list in
+[`render.md`, "Before real customers' data"](runbooks/render.md#before-real-customers-data)
+and
+[Open decisions, "A security review before real customers"](adr/open-decisions.md#a-security-review-before-real-customers).
+
+Then:
 
 1. **Whatever of rows 5 to 10 December left,** in the order of 19
    December: the count sheet first if it fell off, then [#869],
@@ -2234,16 +2247,19 @@ written as one, with its options.
 
 ### The staff's way in
 
-- **Shown in person** (H1a, 9 December): about 15 minutes, on 17 or 18
-  December by the plan (L3a), after branch 4's merge has deployed, on
-  the live site at the build of the last merge, with no merge that
-  morning. Three tasks from the staff's own day, not a tour of every
+- **Shown in person** (H1a, 9 December): about 15 minutes, on the live
+  site at the build of the last merge, with no merge that morning. A
+  thing done by hand, about an hour to make ready, and no branch. The
+  plan's days were 17 or 18 December (L3a); not held on the 17th, it
+  comes before branch 5's build starts, by the maintainer's word of
+  that day. Three tasks from the staff's own day, not a tour of every
   screen, walked there the day before: proposed, a purchase received,
   a sale shipped by its pick list, and a lot found. One page is left
   behind: the link, three things to try, what the application does not
-  do (no scanning, [#441]), the day it stops, and whom to ask. A new
-  password needs 15 characters or more (ADR-096), a sentence of four
-  words being enough.
+  do (no scanning, [#441]), the day it stops, and whom to ask. Until
+  [#917] is fixed it also says to add an item's images one at a time.
+  A new password needs 15 characters or more (ADR-096), a sentence of
+  four words being enough.
 - **Made-up data** (P1a, 9 December): the laptop's full demo, since
   `seed:demo` refuses a production database, and a small set typed on
   the live site, one purchase received and one sale shipped, which is
