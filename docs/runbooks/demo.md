@@ -62,8 +62,9 @@ rest as listed below. The set is `scripts/demo-set.json`:
   `DEMO-R3`, 100 bottles of tablets, released and left in progress. What
   the first two made sits at `MAIN/PROD`, left to be put away, with the
   components `DEMO-R3` holds;
-- a customer's return on `DEMO-S2`, two `FO-90` to be credited: authorized,
-  its goods received into `RTN` and left open; and a return to a supplier
+- a customer's return on `DEMO-S2`, two `FO-90` to be credited, its
+  reason ending "(demo)": authorized, its goods received into `RTN` and
+  left open; and a return to a supplier
   on `DEMO-P2`, ten damaged `BOX-S` with a credit wanted, number
   `DEMO-SR1`: shipped back, with no answer yet;
 - goods lent, `DEMO-L1` and `DEMO-L2`, both handed over from `MAIN`: six
@@ -230,7 +231,8 @@ holds stock at that place, and a reorder point already set. The wider
 set's rows are found as well: a tax code by its name, an invoice by its
 shipment, a licence by its number, a bill of materials by the item it
 makes, a production run by its reference, a customer's return by its
-sale, a return to a supplier by its number, goods lent, borrowed or on
+sale and its reason, so a return a person raised on `DEMO-S2` is left as
+it is, a return to a supplier by its number, goods lent, borrowed or on
 consignment by the reference they carry, and a report of what a store
 sold by its number. It makes what is missing, so it also goes on where a
 run stopped:

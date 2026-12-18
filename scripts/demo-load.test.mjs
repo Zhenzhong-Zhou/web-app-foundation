@@ -1715,6 +1715,7 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
             id: rma.id,
             number: rma.number,
             status: rma.status,
+            reason: rma.reason,
           }))
           .reverse(),
         nextCursor: null,
@@ -2967,7 +2968,7 @@ test("a first run makes everything in the set's order, through the routes the sc
   assert.deepEqual(api.sent("POST /v1/return-authorizations"), [
     {
       orderId: s2.id,
-      reason: "Two bottles arrived with broken seals",
+      reason: "Two bottles arrived with broken seals (demo)",
       expectsGoods: true,
       lines: [{ lineId: fo90, quantity: "2", resolution: "credit" }],
     },
@@ -3252,6 +3253,53 @@ test("a customer holding a shipping address alone gains the set's billing addres
   assert.deepEqual(
     app.invoices("DEMO-S1").map((i) => i.status),
     ["issued"],
+  );
+});
+
+test("a return a person raised on DEMO-S2 is left as it is, and the set's own, found by its reason, is made beside it (W8)", async (t) => {
+  const app = fakeApp();
+  const before = JSON.parse(readFileSync(SET, "utf8"));
+  delete before.customerReturns;
+  const first = await loadSet(
+    t,
+    await standIn(t, app.routes),
+    setFile(t, before),
+    ["--yes"],
+  );
+  assert.equal(first.last, "DONE", first.errors);
+
+  // Between the two fills, someone in the demo raises a return on DEMO-S2.
+  const s2 = app.order("DEMO-S2");
+  const theirs = {
+    id: "rma-theirs",
+    number: "RMA-THEIRS",
+    status: "open",
+    orderId: s2.id,
+    reason: "Wrong flavour",
+    expectsGoods: true,
+    lines: [
+      {
+        id: "rma-line-theirs",
+        orderLineId: s2.lines.find((line) => line.sku === "FO-90").id,
+        quantity: 1,
+        resolution: "replace",
+        received: 0,
+      },
+    ],
+  };
+  app.state.rmas.push(theirs);
+  const snapshot = structuredClone(theirs);
+
+  const run = await loadSet(t, await standIn(t, app.routes), SET, ["--yes"]);
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(
+    app.state.rmas.find((rma) => rma.id === "rma-theirs"),
+    snapshot,
+  );
+  const ours = app.state.rmas.filter((rma) => rma.id !== "rma-theirs");
+  assert.deepEqual(
+    ours.map((rma) => [rma.reason, rma.lines.map((line) => line.received)]),
+    [["Two bottles arrived with broken seals (demo)", [2]]],
   );
 });
 

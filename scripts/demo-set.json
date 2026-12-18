@@ -346,7 +346,7 @@
   "customerReturns": [
     {
       "sale": "DEMO-S2",
-      "reason": "Two bottles arrived with broken seals",
+      "reason": "Two bottles arrived with broken seals (demo)",
       "to": "MAIN/RTN",
       "lines": [{ "item": "FO-90", "quantity": "2", "resolution": "credit" }]
     }

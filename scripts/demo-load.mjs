@@ -41,8 +41,8 @@
  * production run by their code or reference; a tax code by its name; an
  * invoice by the file's closed sale whose shipment it bills; a licence by
  * its number; a recipe by the item it makes; a customer's return by the
- * file's closed sale, a return to a supplier by its number on the file's
- * closed purchase; a loan, a consignment and borrowed goods by the
+ * file's closed sale and its reason, a return to a supplier by its number
+ * on the file's closed purchase; a loan, a consignment and borrowed goods by the
  * reference they carry as their partner's, a store's report by its number.
  * A run is of an item the file's recipes make, at a place with nothing
  * inside it (ADR-024), its components picked from one place and each
@@ -80,8 +80,9 @@
  * reorder point already set, an order by its reference, an invoice by its
  * shipment, a licence by its number, a recipe by the item it makes, the
  * one in use or else a draft, which is promoted, a run by its reference, a
- * customer's return by its sale, the latest not cancelled, a return to a
- * supplier by its number, a lent or borrowed record by the reference it
+ * customer's return by its sale and its reason whole, the latest not
+ * cancelled, so a return a person raised on the sale is never taken for
+ * it, a return to a supplier by its number, a lent or borrowed record by the reference it
  * carries, a report by its number. A run found goes on from its status, as
  * an order does: one planned is released, its components moved to where it
  * is made, each from its place, the lots as the server takes them,
@@ -2442,19 +2443,26 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
   const linesLabel = (lines) =>
     lines.map((line) => `${line.quantity} ${line.item}`).join(", ");
 
-  // The customers' returns, each by its sale (W8): authorized, its goods
-  // received where the file says and joined to it, left open.
+  // The customers' returns, each by its sale and its reason (W8):
+  // authorized, its goods received where the file says and joined to it,
+  // left open.
   for (const row of set.customerReturns) {
     const order = await orderOf("sale", row.sale);
-    /** The sale's return authorization, the latest not cancelled first, in full; or undefined. */
+    /**
+     * The sale's return authorization carrying the file's reason whole, the
+     * latest not cancelled first, in full; or undefined. A return a person
+     * raised on the sale, by any other reason, is never taken for it.
+     */
     const rmaOf = async () => {
-      const same = order
-        ? await everyEntry(
-            "/v1/return-authorizations",
-            {},
-            { orderId: order.id },
-          )
-        : [];
+      const same = (
+        order
+          ? await everyEntry(
+              "/v1/return-authorizations",
+              {},
+              { orderId: order.id },
+            )
+          : []
+      ).filter((rma) => rma.reason === row.reason);
       const found = same.find((rma) => rma.status !== "cancelled") ?? same[0];
       return found
         ? (
