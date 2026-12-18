@@ -57,6 +57,33 @@
       "name": "Nitrile gloves, medium",
       "type": "supply",
       "unit": "box"
+    },
+    {
+      "code": "ZN-PWD",
+      "name": "Zinc powder",
+      "type": "material",
+      "unit": "kg",
+      "lots": true
+    },
+    {
+      "code": "BOTTLE-M",
+      "name": "Empty bottle, medium",
+      "type": "packaging",
+      "unit": "each"
+    },
+    {
+      "code": "ZN-100",
+      "name": "Zinc 25 mg, 100 tablets",
+      "type": "good",
+      "unit": "bottle",
+      "lots": true
+    },
+    {
+      "code": "KIT-3",
+      "name": "Wellness kit: vitamin C, fish oil and magnesium",
+      "type": "good",
+      "unit": "each",
+      "lots": true
     }
   ],
   "partners": [
@@ -173,6 +200,33 @@
       "status": "confirmed",
       "expectedInDays": 7,
       "lines": [{ "item": "VC-60", "quantity": "120", "price": "4.20" }]
+    },
+    {
+      "reference": "DEMO-P4",
+      "supplier": "DEMO-SUP-1",
+      "status": "closed",
+      "expectedInDays": -7,
+      "lines": [
+        {
+          "item": "ZN-PWD",
+          "quantity": "10",
+          "price": "38.00",
+          "receive": [
+            {
+              "place": "MAIN/A-03",
+              "quantity": "10",
+              "lot": "ZNPWD-A",
+              "expiresInDays": 540
+            }
+          ]
+        },
+        {
+          "item": "BOTTLE-M",
+          "quantity": "500",
+          "price": "0.18",
+          "receive": [{ "place": "MAIN/A-03", "quantity": "500" }]
+        }
+      ]
     }
   ],
   "sales": [
@@ -215,5 +269,33 @@
   "invoices": [
     { "sale": "DEMO-S1", "taxCode": "GST 5% (demo)", "status": "issued" },
     { "sale": "DEMO-S2", "status": "draft" }
+  ],
+  "licences": [
+    {
+      "number": "DEMO-NPN-0001",
+      "authority": "Demo Licensing Authority",
+      "expiresInDays": 30
+    }
+  ],
+  "recipes": [
+    {
+      "item": "ZN-100",
+      "quantity": "100",
+      "licence": "DEMO-NPN-0001",
+      "lines": [
+        { "item": "ZN-PWD", "quantity": "2.5" },
+        { "item": "BOTTLE-M", "quantity": "100" }
+      ]
+    },
+    {
+      "item": "KIT-3",
+      "quantity": "1",
+      "lines": [
+        { "item": "VC-60", "quantity": "1" },
+        { "item": "FO-90", "quantity": "1" },
+        { "item": "MAG-120", "quantity": "1" },
+        { "item": "BOX-S", "quantity": "1" }
+      ]
+    }
   ]
 }

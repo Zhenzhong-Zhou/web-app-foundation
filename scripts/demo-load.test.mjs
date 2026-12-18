@@ -828,10 +828,13 @@ const TODAY = "2027-01-15";
  * sent: the organization's base currency, registered address and tax
  * number, its tax codes, places, items, partners and their addresses,
  * stock and what of it waits for a cost, reorder points, orders, with
- * their receipts, pick lists and shipments, and invoices. Its refusals
- * are the API's that the writes could meet: a code or a name twice, a
- * status that cannot follow, more than was ordered, a shipment invoiced
- * twice, an invoice issued without its papers. refuse, drop and lose
+ * their receipts, pick lists and shipments, invoices, licences and
+ * recipes. Its refusals are the API's that the writes could meet: a code
+ * or a name twice, a status that cannot follow, more than was ordered, a
+ * shipment invoiced twice, an invoice issued without its papers, a
+ * licence's number twice for its authority, a recipe promoted that is not
+ * a draft; a second recipe for an item is its next version, as the API
+ * numbers them, nothing refusing it. refuse, drop and lose
  * name, for a route, which of its calls is refused with a 409, made and
  * its connection dropped, or made and answered 504 as a proxy that lost
  * the answer would; holds, what the organization holds before the run.
@@ -850,6 +853,8 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
     points: [],
     orders: [],
     invoices: [],
+    licences: [],
+    boms: [],
     ...holds,
   };
   let next = 0;
@@ -1346,6 +1351,85 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
         body: { invoice: { ...invoiceOf(invoice), lines: invoice.lines } },
       };
     },
+    "GET /v1/product-licences": () => ({ body: state.licences }),
+    "POST /v1/product-licences": ({ body }) => {
+      if (
+        state.licences.some(
+          (l) => l.number === body.number && l.authority === body.authority,
+        )
+      ) {
+        return refused("That number is already recorded for that authority");
+      }
+      const licence = {
+        id: id("licence"),
+        number: body.number,
+        authority: body.authority,
+        isActive: true,
+        issuedAt: body.issuedAt ?? null,
+        expiresAt: body.expiresAt ?? null,
+        notes: body.notes ?? null,
+      };
+      state.licences.push(licence);
+      return { status: 201, body: { licence } };
+    },
+    // Newest version first, as the API lists them.
+    "GET /v1/boms": ({ query }) => ({
+      body: state.boms
+        .filter((b) => b.outputVariantId === query.outputVariantId)
+        .map(({ lines, ...bom }) => bom)
+        .reverse(),
+    }),
+    "POST /v1/boms": ({ body }) => {
+      if (
+        body.licenceId &&
+        !state.licences.some((l) => l.id === body.licenceId)
+      ) {
+        return {
+          status: 400,
+          body: {
+            message: "That licence no longer exists. Choose another one.",
+          },
+        };
+      }
+      const bom = {
+        id: id("bom"),
+        outputVariantId: body.outputVariantId,
+        outputQuantity: four(Number(body.outputQuantity)),
+        version:
+          state.boms.filter((b) => b.outputVariantId === body.outputVariantId)
+            .length + 1,
+        status: "draft",
+        licenceId: body.licenceId ?? null,
+        notes: null,
+        lines: body.lines.map((line) => ({
+          id: id("bom-line"),
+          componentVariantId: line.componentVariantId,
+          quantity: four(Number(line.quantity)),
+          supplyType: "stocked",
+          notes: null,
+        })),
+      };
+      state.boms.push(bom);
+      return { status: 201, body: { bom: { ...bom, licenceLocked: false } } };
+    },
+    "POST /v1/boms/{id}/promote": ({ params }) => {
+      const bom = state.boms.find((b) => b.id === params.id);
+      if (bom.status !== "draft") {
+        return refused(
+          `A ${bom.status} BOM cannot be promoted — create a new version instead`,
+        );
+      }
+      for (const other of state.boms) {
+        if (
+          other.outputVariantId === bom.outputVariantId &&
+          other.status === "active"
+        ) {
+          other.status = "archived";
+        }
+      }
+      bom.status = "active";
+      return { status: 204 };
+    },
   };
 
   const calls = new Map();
@@ -1389,16 +1473,18 @@ function setFile(t, set) {
 const loadSet = (t, api, file, args = [], options = {}) =>
   load(t, api, ["--data", file, ...args], { ...options, fill: null });
 
-/** The places, items and partners, in the order a first run makes them. */
-const PLACES_ITEMS_PARTNERS = [
+/** The places, #925's items, the wider set's and the partners, in the order a first run makes them. */
+const PLACE_WRITES = [
   ...Array(5).fill("POST /v1/locations"),
   "PATCH /v1/locations/{id}",
-  ...Array(5).fill("POST /v1/products"),
-  ...Array(4).fill("POST /v1/partners"),
 ];
+const ITEMS_925 = Array(5).fill("POST /v1/products");
+// The powder, the bottles, the tablets and the kit (W5, W6).
+const MADE_ITEMS = Array(4).fill("POST /v1/products");
+const PARTNERS = Array(4).fill("POST /v1/partners");
 
-/** The purchases' and the sales' writes, in the order a first run makes them. */
-const ORDER_WRITES = [
+/** The purchases of #925's set, in the order a first run makes them. */
+const PURCHASES_925 = [
   // DEMO-P1 and DEMO-P2: made, confirmed, received by each planned lot, closed.
   "POST /v1/orders",
   "PATCH /v1/orders/{id}",
@@ -1411,6 +1497,18 @@ const ORDER_WRITES = [
   // DEMO-P3: made and confirmed.
   "POST /v1/orders",
   "PATCH /v1/orders/{id}",
+];
+
+/** DEMO-P4, the powder and the bottles: made, confirmed, received, closed (W5). */
+const P4 = [
+  "POST /v1/orders",
+  "PATCH /v1/orders/{id}",
+  ...Array(2).fill("POST /v1/orders/{id}/lines/{lineId}/receipts"),
+  "PATCH /v1/orders/{id}",
+];
+
+/** The sales' writes, in the order a first run makes them. */
+const SALES = [
   // DEMO-S1 and DEMO-S2: made, confirmed, a pick list printed, shipped by it, closed.
   ...["S1", "S2"].flatMap(() => [
     "POST /v1/orders",
@@ -1428,10 +1526,13 @@ const ORDER_WRITES = [
 /** The writes, in order, of a first run of #925's set into an empty organization. */
 const FIRST_RUN_925 = [
   "PATCH /v1/organization",
-  ...PLACES_ITEMS_PARTNERS,
+  ...PLACE_WRITES,
+  ...ITEMS_925,
+  ...PARTNERS,
   "POST /v1/stock/movements",
   "POST /v1/stock/reorder-points/{variantId}",
-  ...ORDER_WRITES,
+  ...PURCHASES_925,
+  ...SALES,
 ];
 
 /** The writes of the wider set's papers, invoices and cost (W2, W3, W4), in the order they come. */
@@ -1451,17 +1552,32 @@ const INVOICES = [
   "POST /v1/invoices",
 ];
 
+/** The licence, then each recipe made and promoted: the tablets', the kit's (W5 to W7). */
+const LICENCE_AND_RECIPES = [
+  "POST /v1/product-licences",
+  "POST /v1/boms",
+  "POST /v1/boms/{id}/promote",
+  "POST /v1/boms",
+  "POST /v1/boms/{id}/promote",
+];
+
 /** The writes, in order, of a first run of the whole set into an empty organization. */
 const FIRST_RUN = [
   "PATCH /v1/organization",
   ...PAPERS,
-  ...PLACES_ITEMS_PARTNERS,
+  ...PLACE_WRITES,
+  ...ITEMS_925,
+  ...MADE_ITEMS,
+  ...PARTNERS,
   ...BILLING_ADDRESSES,
   "POST /v1/stock/movements",
   COST,
   "POST /v1/stock/reorder-points/{variantId}",
-  ...ORDER_WRITES,
+  ...PURCHASES_925,
+  ...P4,
+  ...SALES,
   ...INVOICES,
+  ...LICENCE_AND_RECIPES,
 ];
 
 /** The kinds the wider set adds to the run's counts. */
@@ -1473,7 +1589,13 @@ const WIDER_KINDS = [
   "cost",
   "invoice",
   "issue",
+  "licence",
+  "recipe",
+  "promotion",
 ];
+
+/** The items the wider set adds for what is made (W5, W6). */
+const MADE_CODES = ["ZN-PWD", "BOTTLE-M", "ZN-100", "KIT-3"];
 
 /** #925's own file, at 4cf2e781, read as JSON and written again: its SHA-256. */
 const SET_925_SHA256 =
@@ -1491,12 +1613,16 @@ function set925() {
   delete set.taxNumber;
   delete set.taxCodes;
   delete set.invoices;
+  delete set.licences;
+  delete set.recipes;
   for (const partner of set.partners) delete partner.billingAddress;
   for (const row of set.openingStock) delete row.cost;
+  set.items = set.items.filter((item) => !MADE_CODES.includes(item.code));
+  set.purchases = set.purchases.filter((p) => p.reference !== "DEMO-P4");
   return set;
 }
 
-test("the set itself is right: the papers, places, five items, four partners, stock, three purchases, four sales and two invoices", () => {
+test("the set itself is right: the papers, places, nine items, four partners, stock, four purchases, four sales, two invoices, a licence and two recipes", () => {
   const set = JSON.parse(readFileSync(SET, "utf8"));
   assert.deepEqual(setWrong(set), []);
 
@@ -1519,9 +1645,39 @@ test("the set itself is right: the papers, places, five items, four partners, st
     set.invoices.map((i) => `${i.sale} ${i.status} ${i.taxCode ?? "-"}`),
     ["DEMO-S1 issued GST 5% (demo)", "DEMO-S2 draft -"],
   );
+  // A raw material and packaging, the product made from them, and a kit
+  // of three of #925's products in a box, each made tracked by lot (W5, W6).
   assert.deepEqual(
-    set.items.map((item) => item.code),
-    ["VC-60", "FO-90", "MAG-120", "BOX-S", "GLOVE-M"],
+    set.items.map((item) => `${item.code} ${item.type} ${!!item.lots}`),
+    [
+      "VC-60 good true",
+      "FO-90 good true",
+      "MAG-120 good true",
+      "BOX-S packaging false",
+      "GLOVE-M supply false",
+      "ZN-PWD material true",
+      "BOTTLE-M packaging false",
+      "ZN-100 good true",
+      "KIT-3 good true",
+    ],
+  );
+  // The licence, made-up and plainly so, expiring within Home's notice (W7).
+  assert.deepEqual(set.licences, [
+    {
+      number: "DEMO-NPN-0001",
+      authority: "Demo Licensing Authority",
+      expiresInDays: 30,
+    },
+  ]);
+  assert.deepEqual(
+    set.recipes.map(
+      (r) =>
+        `${r.item} ${r.licence ?? "-"}: ${r.lines.map((l) => l.item).join(" ")}`,
+    ),
+    [
+      "ZN-100 DEMO-NPN-0001: ZN-PWD BOTTLE-M",
+      "KIT-3 -: VC-60 FO-90 MAG-120 BOX-S",
+    ],
   );
   assert.equal(set.partners.length, 4);
   for (const partner of set.partners) {
@@ -1534,6 +1690,7 @@ test("the set itself is right: the papers, places, five items, four partners, st
       "DEMO-P1 closed",
       "DEMO-P2 closed",
       "DEMO-P3 confirmed",
+      "DEMO-P4 closed",
       "DEMO-S1 closed",
       "DEMO-S2 closed",
       "DEMO-S3 confirmed",
@@ -1574,10 +1731,20 @@ test("a dry run of the set lists every write in order, a step of an order each, 
     "Would make pick list DEMO-S1 from MAIN",
     "Would make shipment DEMO-S1 from MAIN",
     "Would make sale DEMO-S4",
+    "Would make item ZN-PWD, Zinc powder",
+    "Would make receipt DEMO-P4 ZN-PWD lot ZNPWD-A, 10 at MAIN/A-03",
+    "Would make close DEMO-P4",
+    "Would make licence DEMO-NPN-0001, Demo Licensing Authority, expiring 2027-02-14",
+    "Would make recipe ZN-100, under DEMO-NPN-0001",
+    "Would make promotion ZN-100's recipe",
+    "Would make recipe KIT-3",
+    "Would make promotion KIT-3's recipe",
   ]) {
     assert.ok(would.includes(line), line);
   }
-  assert.match(dry.output, /^receipt: 5 to make, 0 passed over$/m);
+  assert.match(dry.output, /^receipt: 7 to make, 0 passed over$/m);
+  // Nothing of what a dry run would make is read.
+  assert.ok(!api.routes().includes("GET /v1/boms"));
 });
 
 test("a first run makes everything in the set's order, through the routes the screens use", async (t) => {
@@ -1608,6 +1775,10 @@ test("a first run makes everything in the set's order, through the routes the sc
       "MAG-120 good true",
       "BOX-S packaging false",
       "GLOVE-M supply false",
+      "ZN-PWD material true",
+      "BOTTLE-M packaging false",
+      "ZN-100 good true",
+      "KIT-3 good true",
     ],
   );
 
@@ -1632,6 +1803,7 @@ test("a first run makes everything in the set's order, through the routes the sc
       "DEMO-P1 purchase fulfilled",
       "DEMO-P2 purchase fulfilled",
       "DEMO-P3 purchase confirmed",
+      "DEMO-P4 purchase fulfilled",
       "DEMO-S1 sale fulfilled",
       "DEMO-S2 sale fulfilled",
       "DEMO-S3 sale confirmed",
@@ -1675,8 +1847,22 @@ test("a first run makes everything in the set's order, through the routes the sc
     first.output,
     /^Made receipt DEMO-P1 VC-60 lot VC60-A, 60 at MAIN\/A-01$/m,
   );
-  assert.match(first.output, /^purchase: 3 made, 0 passed over$/m);
-  assert.match(first.output, /^close: 4 made, 0 passed over$/m);
+  assert.match(first.output, /^purchase: 4 made, 0 passed over$/m);
+  assert.match(first.output, /^close: 5 made, 0 passed over$/m);
+
+  // DEMO-P4: the powder in one lot and the bottles, at one shelf (W5).
+  assert.deepEqual(
+    app
+      .order("DEMO-P4")
+      .receipts.map(
+        (r) =>
+          `${r.currentSku} ${r.lotCode} ${r.received} ${r.lotExpiresAt} ${r.toLocationId}`,
+      ),
+    [
+      `ZN-PWD ZNPWD-A 10.0000 2028-07-08 ${app.state.places.find((p) => p.code === "A-03").id}`,
+      `BOTTLE-M null 500.0000 null ${app.state.places.find((p) => p.code === "A-03").id}`,
+    ],
+  );
 
   // The organization's papers, made-up, and its tax code (W2).
   assert.deepEqual(app.state.address, {
@@ -1730,6 +1916,43 @@ test("a first run makes everything in the set's order, through the routes the sc
   );
   assert.match(first.output, /^invoice: 2 made, 0 passed over$/m);
   assert.match(first.output, /^issue: 1 made, 0 passed over$/m);
+
+  // The licence, expiring 30 days after the run's day (W7).
+  assert.deepEqual(api.sent("POST /v1/product-licences"), [
+    {
+      number: "DEMO-NPN-0001",
+      authority: "Demo Licensing Authority",
+      expiresAt: "2027-02-14",
+    },
+  ]);
+  // Each recipe made with its lines, the tablets' naming the licence, and
+  // promoted, so a run can use it (W5, W6, W7).
+  const variantOf = (sku) => app.state.variants.find((v) => v.sku === sku).id;
+  assert.deepEqual(api.sent("POST /v1/boms"), [
+    {
+      outputVariantId: variantOf("ZN-100"),
+      outputQuantity: "100",
+      licenceId: app.state.licences[0].id,
+      lines: [
+        { componentVariantId: variantOf("ZN-PWD"), quantity: "2.5" },
+        { componentVariantId: variantOf("BOTTLE-M"), quantity: "100" },
+      ],
+    },
+    {
+      outputVariantId: variantOf("KIT-3"),
+      outputQuantity: "1",
+      lines: ["VC-60", "FO-90", "MAG-120", "BOX-S"].map((sku) => ({
+        componentVariantId: variantOf(sku),
+        quantity: "1",
+      })),
+    },
+  ]);
+  assert.deepEqual(
+    app.state.boms.map((b) => `${b.version} ${b.status}`),
+    ["1 active", "1 active"],
+  );
+  assert.match(first.output, /^recipe: 2 made, 0 passed over$/m);
+  assert.match(first.output, /^promotion: 2 made, 0 passed over$/m);
 });
 
 test("a second run makes nothing, and says each row passed over", async (t) => {
@@ -1758,6 +1981,10 @@ test("a second run makes nothing, and says each row passed over", async (t) => {
     "Passed over cost GLOVE-M, 8 at MAIN/A-03: it exists",
     "Passed over invoice DEMO-S1 (issued): it exists",
     "Passed over invoice DEMO-S2 (draft): it exists",
+    "Passed over purchase DEMO-P4 (fulfilled): it exists",
+    "Passed over licence DEMO-NPN-0001: it exists",
+    "Passed over recipe ZN-100 (active): it exists",
+    "Passed over recipe KIT-3 (active): it exists",
   ]) {
     assert.ok(again.output.split("\n").includes(line), line);
   }
@@ -1848,6 +2075,7 @@ test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, mak
   assert.deepEqual(api.writes(), [
     "POST /v1/invoices/{id}/issue",
     "POST /v1/invoices",
+    ...LICENCE_AND_RECIPES,
   ]);
   for (const line of [
     "Passed over invoice DEMO-S1 (draft): it exists",
@@ -1880,7 +2108,9 @@ test("the set of #925 is this set's, unchanged, and loads alone, making and read
     api
       .routes()
       .filter((route) =>
-        /tax-codes|addresses|needs-cost|invoices|\/shipments$/.test(route),
+        /tax-codes|addresses|needs-cost|invoices|\/shipments$|licences|boms/.test(
+          route,
+        ),
       )
       .filter((route) => route.startsWith("GET ")),
     [],
@@ -1905,18 +2135,19 @@ test("an organization filled by #925's set gains the wider set's rows alone, pas
   assert.equal(wider.last, "DONE", wider.errors);
   assert.deepEqual(api.writes(), [
     ...PAPERS,
+    ...MADE_ITEMS,
     ...BILLING_ADDRESSES,
     COST,
+    ...P4,
     ...INVOICES,
+    ...LICENCE_AND_RECIPES,
   ]);
   for (const kind of [
     "base currency",
     "place",
-    "item",
     "partner",
     "opening stock",
     "reorder point",
-    "purchase",
     "sale",
   ]) {
     assert.match(
@@ -1925,6 +2156,10 @@ test("an organization filled by #925's set gains the wider set's rows alone, pas
       kind,
     );
   }
+  // #925's five items and three purchases passed over; the wider set's
+  // four items and DEMO-P4 made (W5, W6).
+  assert.match(wider.output, /^item: 4 made, 5 passed over$/m);
+  assert.match(wider.output, /^purchase: 1 made, 3 passed over$/m);
   assert.deepEqual(
     app.invoices("DEMO-S1").map((i) => i.status),
     ["issued"],
@@ -2005,9 +2240,10 @@ const UNKEYED = [
   "POST /v1/orders",
   "POST /v1/stock/movements",
   "POST /v1/partners/{partnerId}/addresses",
+  "POST /v1/boms",
 ];
 
-test("a 504 on a create no unique key protects, an order, opening stock or a partner's address, stops the run unsent again, and the same command passes over what landed", async (t) => {
+test("a 504 on a create no unique key protects, an order, opening stock, a partner's address or a recipe, stops the run unsent again, and the same command passes over what landed", async (t) => {
   const clean = fakeApp();
   const first = await loadSet(t, await standIn(t, clean.routes), SET, [
     "--yes",
@@ -2024,6 +2260,8 @@ test("a 504 on a create no unique key protects, an order, opening stock or a par
       "POST /v1/partners/{partnerId}/addresses",
       "Passed over billing address DEMO-CUS-1: it exists",
     ],
+    // The draft that landed goes on to its promotion, no second version made.
+    ["POST /v1/boms", "Passed over recipe ZN-100 (draft): it exists"],
   ]) {
     // Its first call made, then answered 504, as a proxy that stopped waiting would.
     const app = fakeApp({ lose: { [route]: [1] } });
@@ -2177,6 +2415,34 @@ test("a file with a wrong field stops before any request, each named with its pl
     assert.match(wider.errors, wrong);
   }
 
+  const made = JSON.parse(readFileSync(SET, "utf8"));
+  made.licences[0].expiresAt = "2027-02-14";
+  delete made.licences[0].authority;
+  made.recipes[0].quantity = "0";
+  made.recipes[1].lines = [];
+  const madeWrong = await loadSet(t, api, setFile(t, made), ["--yes"]);
+  for (const wrong of [
+    /licences\[0\]\.expiresAt: not a field here, of number, authority, expiresInDays/,
+    /licences\[0\]\.authority: missing/,
+    /recipes\[0\]\.quantity: not a quantity above 0/,
+    /recipes\[1\]\.lines: not a list of one row or more/,
+  ]) {
+    assert.match(madeWrong.errors, wrong);
+  }
+
+  const twice = JSON.parse(readFileSync(SET, "utf8"));
+  twice.licences.push({ ...twice.licences[0] });
+  twice.recipes[1].item = "ZN-100";
+  twice.recipes[0].lines[1].item = "ZN-100";
+  const twiceWrong = await loadSet(t, api, setFile(t, twice), ["--yes"]);
+  for (const wrong of [
+    /licences\[1\]: the licence DEMO-NPN-0001 a second time/,
+    /recipes\[1\]: the item ZN-100 a second time/,
+    /recipes\[0\]\.lines\[1\]\.item: ZN-100 is the item the recipe makes/,
+  ]) {
+    assert.match(twiceWrong.errors, wrong);
+  }
+
   const billed = JSON.parse(readFileSync(SET, "utf8"));
   billed.invoices[0].sale = "DEMO-S3";
   billed.invoices[1].status = "issued";
@@ -2225,4 +2491,56 @@ test("a name neither the file nor the organization holds stops it after the read
     /invoices\[0\]\.taxCode: the tax code GST 5% \(demo\) is neither in the file nor in the organization/,
   );
   assert.deepEqual(codes.writes(), []);
+
+  // A recipe's licence and its line's item, as the file names them.
+  const unlicensed = JSON.parse(readFileSync(SET, "utf8"));
+  delete unlicensed.licences;
+  unlicensed.recipes[1].lines[0].item = "VC-90";
+  const recipes = await standIn(t, fakeApp().routes);
+  const named = await loadSet(t, recipes, setFile(t, unlicensed), ["--yes"]);
+  assert.match(
+    named.last,
+    /recipes\[0\]\.licence: the licence DEMO-NPN-0001 is neither in the file nor in the organization/,
+  );
+  assert.match(
+    named.last,
+    /recipes\[1\]\.lines\[0\]\.item: the item VC-90 is neither/,
+  );
+  assert.deepEqual(recipes.writes(), []);
+});
+
+test("a run stopped after a recipe was made goes on to promote it, making no second version (W5)", async (t) => {
+  const app = fakeApp({ refuse: { "POST /v1/boms/{id}/promote": [1] } });
+  const stopped = await loadSet(t, await standIn(t, app.routes), SET, [
+    "--yes",
+  ]);
+  assert.match(
+    stopped.last,
+    /^STOPPED: POST \/v1\/boms\/\{id\}\/promote answered 409/,
+  );
+  assert.deepEqual(
+    app.state.boms.map((b) => `${b.version} ${b.status}`),
+    ["1 draft"],
+  );
+
+  const api = await standIn(t, app.routes);
+  const done = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(done.last, "DONE", done.errors);
+  assert.deepEqual(api.writes(), [
+    "POST /v1/boms/{id}/promote",
+    "POST /v1/boms",
+    "POST /v1/boms/{id}/promote",
+  ]);
+  for (const line of [
+    "Passed over licence DEMO-NPN-0001: it exists",
+    "Passed over recipe ZN-100 (draft): it exists",
+    "Made promotion ZN-100's recipe",
+    "Made recipe KIT-3",
+  ]) {
+    assert.ok(done.output.split("\n").includes(line), line);
+  }
+  assert.deepEqual(
+    app.state.boms.map((b) => `${b.version} ${b.status}`),
+    ["1 active", "1 active"],
+  );
 });

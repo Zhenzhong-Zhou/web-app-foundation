@@ -32,14 +32,15 @@
  * The set, scripts/demo-set.json or the file --data names (R9): a
  * currency, a registered address and a tax number, and lists of tax
  * codes, places, items, partners, opening stock, reorder points,
- * purchases, sales and invoices, each optional, so a company's file of
- * items, places, partners and opening stock alone loads too (W1). A
- * partner may carry a billing address, and an opening stock's row its
- * cost. A place is named by its path, its code after its parent's
+ * purchases, sales, invoices, licences and recipes, each optional, so a
+ * company's file of items, places, partners and opening stock alone loads
+ * too (W1). A partner may carry a billing address, and an opening stock's
+ * row its cost. A place is named by its path, its code after its parent's
  * (MAIN/A-01); an item, a partner and an order by their code or
  * reference; a tax code by its name; an invoice by the file's closed sale
- * whose shipment it bills. Days are counted from the run's day, the
- * organization's (expiresInDays, expectedInDays); a lot's "soon" is half
+ * whose shipment it bills; a licence by its number; a recipe by the item
+ * it makes. Days are counted from the run's day, the organization's
+ * (expiresInDays, expectedInDays); a lot's "soon" is half
  * the organization's Expiring soon days, so Home counts it. The file's
  * shape is checked whole before the first request, each wrong field named
  * with its place in the file (setWrong); a name the file uses that
@@ -53,11 +54,14 @@
  * partner the file gives one, where it has no address; the opening
  * stock, as Receive stock with no order and Opening stock its reason,
  * each row's cost after it (W4); the reorder points; the purchases; the
- * sales; the invoices (W3). Each is passed over where it exists (R4): a
- * tax code by its name, a place by its path, an item and a partner by
- * their code, opening stock where the item holds stock at that place, a
- * cost where the stock no longer waits for one, a reorder point already
- * set, an order by its reference, an invoice by its shipment. An order
+ * sales; the invoices (W3); the licences (W7); the recipes, each
+ * promoted, naming its licence where the file gives one (W5, W6). Each is
+ * passed over where it exists (R4): a tax code by its name, a place by
+ * its path, an item and a partner by their code, opening stock where the
+ * item holds stock at that place, a cost where the stock no longer waits
+ * for one, a reorder point already set, an order by its reference, an
+ * invoice by its shipment, a licence by its number, a recipe by the item
+ * it makes, the one in use or else a draft, which is promoted. An order
  * found goes on from its status: a draft is confirmed; a confirmed
  * purchase receives what each planned lot still lacks, never twice; a
  * sale ships, where nothing has shipped, by its latest pick list,
@@ -69,9 +73,10 @@
  * found going on to it. Every write tried again after a dropped
  * connection or a 502, 503 or 504 first reads its row again, by the
  * look-up a second run uses, and sends only what is still missing
- * (again); a 429 is sent again as it is. But an order's, opening stock's
- * or a partner's address's create answered 504 stops the run, saying to
- * run it again in a minute: no unique key stops a second one, and the
+ * (again); a 429 is sent again as it is. But an order's, opening stock's,
+ * a partner's address's or a recipe's create answered 504 stops the run,
+ * saying to run it again in a minute: no unique key stops a second one
+ * (a second recipe is its item's next version), and the
  * server may still be making the first when the look-up reads (unkeyed,
  * W13).
  *
@@ -476,10 +481,10 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
    * uses, and answers { found }, an answer to take in place of the
    * write's when nothing is missing; { body }, what is still missing, to
    * send instead; or {}, to send the write again as it is. A create that
-   * no unique key protects, an order, opening stock or a partner's
-   * address, gives unkeyed: a 504 on it stops the run, since the server
-   * may still be making it and
-   * a look-up that reads before it lands would send a second one.
+   * no unique key protects, an order, opening stock, a partner's address
+   * or a recipe, gives unkeyed: a 504 on it stops the run, since the
+   * server may still be making it and a look-up that reads before it
+   * lands would send a second one.
    */
   async function send(
     method,
@@ -897,6 +902,28 @@ const SET_SHAPE = {
       },
     },
   ],
+  licences: [
+    {
+      rows: {
+        number: [text(100), true],
+        authority: [text(100), true],
+        expiresInDays: [days],
+      },
+    },
+  ],
+  recipes: [
+    {
+      rows: {
+        item: [text(64), true],
+        quantity: [quantity, true],
+        licence: [text(100)],
+        lines: [
+          { rows: { item: [text(64), true], quantity: [quantity, true] } },
+          true,
+        ],
+      },
+    },
+  ],
 };
 
 /** A field's place in the file, as purchases[0].lines[1].price. */
@@ -953,6 +980,8 @@ const setOf = (data) => ({
   purchases: data.purchases ?? [],
   sales: data.sales ?? [],
   invoices: data.invoices ?? [],
+  licences: data.licences ?? [],
+  recipes: data.recipes ?? [],
 });
 
 /** An address in a line of the run's output: its first line and its city. */
@@ -1019,6 +1048,21 @@ export function setWrong(data) {
         `invoices[${n}].taxCode: missing, since an issued invoice has a tax code on every line`,
       );
     }
+  });
+
+  // A licence by its number, a recipe by the item it makes, each once; a
+  // recipe's line never the item it makes.
+  twice(set.licences, "licences", "the licence", (licence) => licence.number);
+  twice(set.recipes, "recipes", "the item", (recipe) => recipe.item);
+  set.recipes.forEach((recipe, n) => {
+    twice(recipe.lines, `recipes[${n}].lines`, "the item", (line) => line.item);
+    recipe.lines.forEach((line, l) => {
+      if (line.item === recipe.item) {
+        wrong.push(
+          `recipes[${n}].lines[${l}].item: ${line.item} is the item the recipe makes`,
+        );
+      }
+    });
   });
 
   // A lot where the file's item tracks lots, and none where it does not.
@@ -1122,6 +1166,8 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     set.partners,
     set.openingStock,
     set.reorderPoints,
+    set.licences,
+    set.recipes,
   ];
   const papers = set.currency || set.registeredAddress || set.taxNumber;
   if (!papers && orders.length === 0 && lists.every((l) => !l.length)) {
@@ -1148,6 +1194,11 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     (await read("/v1/partners"))
       .filter((partner) => partner.code)
       .map((partner) => [partner.code, partner]),
+  );
+  const heldLicences = new Map(
+    set.licences.length > 0 || set.recipes.some((recipe) => recipe.licence)
+      ? (await read("/v1/product-licences")).map((held) => [held.number, held])
+      : [],
   );
 
   // Every name the file uses is the file's or the organization's.
@@ -1203,6 +1254,18 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
   set.invoices.forEach(
     (row, n) => row.taxCode && taxCode(row.taxCode, `invoices[${n}].taxCode`),
   );
+  const licence = known(
+    new Set(set.licences.map((row) => row.number)),
+    heldLicences,
+    "the licence",
+  );
+  set.recipes.forEach((row, n) => {
+    item(row.item, `recipes[${n}].item`);
+    if (row.licence) licence(row.licence, `recipes[${n}].licence`);
+    row.lines.forEach((line, l) =>
+      item(line.item, `recipes[${n}].lines[${l}].item`),
+    );
+  });
   const currency = organization?.baseCurrency ?? set.currency;
   if ((orders.length > 0 || costed) && !currency) {
     missing.push(
@@ -1771,6 +1834,97 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             (await invoiceOn(order.id, shipment.id))?.status === "issued"
               ? { found: {} }
               : {},
+        },
+      );
+    }
+  }
+
+  // The licences, by their number (W7); null for one a dry run would make.
+  const licences = new Map(
+    [...heldLicences].map(([number, held]) => [number, held.id]),
+  );
+  /** The licence of a number, read again, as heldLicences was. */
+  const licenceOf = async (number) =>
+    (await read("/v1/product-licences")).find((held) => held.number === number);
+  for (const row of set.licences) {
+    if (heldLicences.has(row.number)) {
+      passOver("licence", row.number);
+      continue;
+    }
+    const expiresAt =
+      row.expiresInDays === undefined
+        ? undefined
+        : daysAfter(today, row.expiresInDays);
+    const made = await make(
+      "licence",
+      `${row.number}, ${row.authority}${expiresAt ? `, expiring ${expiresAt}` : ""}`,
+      "POST",
+      "/v1/product-licences",
+      {
+        body: {
+          number: row.number,
+          authority: row.authority,
+          ...(expiresAt ? { expiresAt } : {}),
+        },
+        again: async () => {
+          const held = await licenceOf(row.number);
+          return held ? { found: { licence: held } } : {};
+        },
+      },
+    );
+    licences.set(row.number, made?.licence.id ?? null);
+  }
+
+  // The recipes, each by the item it makes, promoted (W5, W6): the one in
+  // use is passed over, a draft found goes on to its promotion.
+  for (const row of set.recipes) {
+    const outputVariantId = items.get(row.item);
+    /** The item's recipe in use, or else its newest draft; or undefined. */
+    const recipeOf = async () => {
+      const held = await read("/v1/boms", { query: { outputVariantId } });
+      return (
+        held.find((recipe) => recipe.status === "active") ??
+        held.find((recipe) => recipe.status === "draft")
+      );
+    };
+    let recipe = outputVariantId ? await recipeOf() : undefined;
+    if (recipe) {
+      passOver("recipe", `${row.item} (${recipe.status})`);
+    } else {
+      const made = await make(
+        "recipe",
+        `${row.item}${row.licence ? `, under ${row.licence}` : ""}`,
+        "POST",
+        "/v1/boms",
+        {
+          body: {
+            outputVariantId,
+            outputQuantity: row.quantity,
+            ...(row.licence ? { licenceId: licences.get(row.licence) } : {}),
+            lines: row.lines.map((line) => ({
+              componentVariantId: items.get(line.item),
+              quantity: line.quantity,
+            })),
+          },
+          again: async () => {
+            const found = await recipeOf();
+            return found ? { found: { bom: found } } : {};
+          },
+          unkeyed: true,
+        },
+      );
+      recipe = made?.bom;
+    }
+    if (recipe?.status !== "active") {
+      await make(
+        "promotion",
+        `${row.item}'s recipe`,
+        "POST",
+        "/v1/boms/{id}/promote",
+        {
+          params: { id: recipe?.id },
+          again: async () =>
+            (await recipeOf())?.status === "active" ? { found: {} } : {},
         },
       );
     }
