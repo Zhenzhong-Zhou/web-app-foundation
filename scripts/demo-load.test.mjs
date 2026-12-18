@@ -19,6 +19,7 @@
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
@@ -824,29 +825,48 @@ const TODAY = "2027-01-15";
 
 /**
  * A stand-in for the routes the set's writes use, keeping what it is
- * sent: the organization's base currency, its places, items, partners,
- * stock, reorder points and orders, with their receipts, pick lists and
- * shipments. Its refusals are the API's that the writes could meet: a
- * code twice, a status that cannot follow, more than was ordered.
- * refuse, drop and lose name, for a route, which of its calls is refused
- * with a 409, made and its connection dropped, or made and answered 504
- * as a proxy that lost the answer would.
+ * sent: the organization's base currency, registered address and tax
+ * number, its tax codes, places, items, partners and their addresses,
+ * stock and what of it waits for a cost, reorder points, orders, with
+ * their receipts, pick lists and shipments, and invoices. Its refusals
+ * are the API's that the writes could meet: a code or a name twice, a
+ * status that cannot follow, more than was ordered, a shipment invoiced
+ * twice, an invoice issued without its papers. refuse, drop and lose
+ * name, for a route, which of its calls is refused with a 409, made and
+ * its connection dropped, or made and answered 504 as a proxy that lost
+ * the answer would; holds, what the organization holds before the run.
  */
-function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
+function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
   const state = {
     baseCurrency: null,
+    address: null,
+    taxNumber: null,
+    taxCodes: [],
     places: [],
     variants: [],
     partners: [],
+    addresses: [],
     stock: [],
     points: [],
     orders: [],
+    invoices: [],
+    ...holds,
   };
   let next = 0;
   const id = (kind) => `${kind}-${++next}`;
   const four = (amount) => amount.toFixed(4);
   const refused = (message) => ({ status: 409, body: { message } });
   const orderOf = (params) => state.orders.find((o) => o.id === params.id);
+  const invoiceOf = (invoice) => ({
+    id: invoice.id,
+    number: invoice.number,
+    status: invoice.status,
+    orderId: invoice.orderId,
+    shipmentId: invoice.shipmentId,
+    partnerId: invoice.partnerId,
+    currency: invoice.currency,
+    invoiceDate: invoice.invoiceDate,
+  });
   const detail = (order) => ({
     id: order.id,
     number: order.number,
@@ -875,14 +895,50 @@ function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
         organization: {
           id: "o1",
           name: "Acme Demo",
+          taxRegistrationNumber: state.taxNumber,
+          address: state.address,
           baseCurrency: state.baseCurrency,
           expiryWarningDays: 90,
         },
       },
     }),
     "PATCH /v1/organization": ({ body }) => {
-      state.baseCurrency = body.baseCurrency;
+      if (body.baseCurrency !== undefined) {
+        state.baseCurrency = body.baseCurrency;
+      }
+      if (body.taxRegistrationNumber !== undefined) {
+        state.taxNumber = body.taxRegistrationNumber;
+      }
       return { status: 204 };
+    },
+    "PUT /v1/organization/address": ({ body }) => {
+      state.address = {
+        line1: body.line1,
+        line2: body.line2 ?? null,
+        city: body.city ?? null,
+        region: body.region ?? null,
+        postalCode: body.postalCode ?? null,
+        country: body.country,
+      };
+      return { status: 204 };
+    },
+    "GET /v1/tax-codes": () => ({ body: { taxCodes: state.taxCodes } }),
+    "POST /v1/tax-codes": ({ body }) => {
+      if (state.taxCodes.some((code) => code.name === body.name)) {
+        return refused("A tax code with that name already exists.");
+      }
+      const taxCode = {
+        id: id("tax-code"),
+        name: body.name,
+        isActive: true,
+        components: body.components.map((tax) => ({
+          id: id("tax"),
+          name: tax.name,
+          rate: tax.rate,
+        })),
+      };
+      state.taxCodes.push(taxCode);
+      return { status: 201, body: { taxCode } };
     },
     "GET /v1/locations": () => ({ body: state.places }),
     "POST /v1/locations": ({ body }) => {
@@ -944,6 +1000,28 @@ function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
       state.partners.push(partner);
       return { status: 201, body: { partner } };
     },
+    "GET /v1/partners/{partnerId}/addresses": ({ params }) => ({
+      body: state.addresses.filter((a) => a.partnerId === params.partnerId),
+    }),
+    "POST /v1/partners/{partnerId}/addresses": ({ params, body }) => {
+      const address = {
+        id: id("address"),
+        partnerId: params.partnerId,
+        label: body.label ?? null,
+        line1: body.line1,
+        line2: body.line2 ?? null,
+        city: body.city ?? null,
+        region: body.region ?? null,
+        postalCode: body.postalCode ?? null,
+        country: body.country,
+        isBilling: !!body.isBilling,
+        isShipping: !!body.isShipping,
+        isDefault: !!body.isDefault,
+        isActive: true,
+      };
+      state.addresses.push(address);
+      return { status: 201, body: { address } };
+    },
     "GET /v1/stock/by-code/{variantId}/places": ({ params, query }) => {
       const here = new Map();
       for (const pile of state.stock) {
@@ -963,7 +1041,10 @@ function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
         },
       };
     },
+    // Opening stock arrives with no cost, so it waits for one (W4).
     "POST /v1/stock/movements": ({ body }) => {
+      const opening =
+        body.reason === "receipt" && body.reasonDetail === "opening";
       state.stock.push({
         variantId: body.variantId,
         locationId: body.toLocationId,
@@ -971,8 +1052,51 @@ function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
         quantity: Number(body.quantity),
         reason: body.reason,
         reasonDetail: body.reasonDetail,
+        ...(opening ? { valuationId: id("valuation"), cost: null } : {}),
       });
-      return { status: 201, body: { movement: { id: id("movement") } } };
+      return {
+        status: 201,
+        body: {
+          movement: { id: id("movement") },
+          needsCost: opening,
+          lotCode: body.lot?.code ?? null,
+        },
+      };
+    },
+    "GET /v1/costs/needs-cost": () => ({
+      body: {
+        entries: state.stock
+          .filter((pile) => pile.valuationId && !pile.cost)
+          .map((pile) => ({
+            id: pile.valuationId,
+            kind: "movement",
+            reason: pile.reason,
+            reasonDetail: pile.reasonDetail,
+            sku: state.variants.find((v) => v.id === pile.variantId).sku,
+            variantId: pile.variantId,
+            lotCode: pile.lot,
+            quantity: four(pile.quantity),
+            takesCost: true,
+          }))
+          .reverse(),
+        nextCursor: null,
+      },
+    }),
+    "PUT /v1/costs/valuations/{id}": ({ params, body }) => {
+      const pile = state.stock.find((p) => p.valuationId === params.id);
+      if (!pile) return { status: 404, body: { message: "No such valuation" } };
+      pile.cost = { unitPrice: body.unitPrice, currency: body.currency };
+      return {
+        body: {
+          cost: {
+            valuationId: pile.valuationId,
+            value: four(pile.quantity * Number(body.unitPrice)),
+            held: four(pile.quantity),
+            issued: "0.0000",
+            followed: [],
+          },
+        },
+      };
     },
     "GET /v1/stock/reorder-points": ({ query }) => ({
       body: {
@@ -1108,13 +1232,118 @@ function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
           sent.quantity,
         );
       }
-      order.shipments.push(body);
+      const shipment = { id: id("shipment"), ...body };
+      order.shipments.push(shipment);
       return {
         status: 201,
         body: {
           counts: { orderLines: body.lines.length, shelves: 1 },
-          shipment: { id: id("shipment") },
+          shipment: { id: shipment.id },
         },
+      };
+    },
+    // Newest first, as the API lists them.
+    "GET /v1/orders/{id}/shipments": ({ params }) => ({
+      body: orderOf(params)
+        .shipments.map((shipment) => ({
+          id: shipment.id,
+          fromLocationId: shipment.fromLocationId,
+          voidedAt: null,
+          pickedBy: shipment.pickedBy,
+        }))
+        .reverse(),
+    }),
+    "GET /v1/invoices": ({ query }) => ({
+      body: {
+        entries: state.invoices
+          .filter((i) => !query.orderId || i.orderId === query.orderId)
+          .map(invoiceOf),
+        nextCursor: null,
+      },
+    }),
+    "POST /v1/invoices": ({ body }) => {
+      const order = state.orders.find((o) =>
+        o.shipments.some((s) => s.id === body.shipmentId),
+      );
+      if (!order) return { status: 404, body: { message: "No such shipment" } };
+      if (
+        state.invoices.some(
+          (i) => i.shipmentId === body.shipmentId && i.status !== "voided",
+        )
+      ) {
+        return refused("That shipment already has an invoice.");
+      }
+      if (
+        body.taxCodeId &&
+        !state.taxCodes.some((c) => c.id === body.taxCodeId && c.isActive)
+      ) {
+        return { status: 404, body: { message: "No such tax code" } };
+      }
+      const shipment = order.shipments.find((s) => s.id === body.shipmentId);
+      const invoice = {
+        id: id("invoice"),
+        number: null,
+        status: "draft",
+        orderId: order.id,
+        shipmentId: shipment.id,
+        partnerId: order.partnerId,
+        currency: order.lines[0].currency,
+        invoiceDate: null,
+        lines: shipment.lines.map((sent) => {
+          const line = order.lines.find((l) => l.id === sent.lineId);
+          return {
+            orderLineId: line.id,
+            sku: line.sku,
+            quantity: sent.quantity,
+            unitPrice: line.unitPrice,
+            taxCodeId: body.taxCodeId ?? null,
+          };
+        }),
+      };
+      state.invoices.push(invoice);
+      return {
+        status: 201,
+        body: { invoice: { ...invoiceOf(invoice), lines: invoice.lines } },
+      };
+    },
+    // Refused as the API refuses it: a tax code on every line, the
+    // organization's address, the customer's billing address, and the
+    // tax number where it charges tax.
+    "POST /v1/invoices/{id}/issue": ({ params, body }) => {
+      const invoice = state.invoices.find((i) => i.id === params.id);
+      if (invoice.status !== "draft") {
+        return refused("Only a draft invoice can be issued.");
+      }
+      if (invoice.lines.some((line) => !line.taxCodeId)) {
+        return refused("A line has no tax code — choose one, or Exempt");
+      }
+      if (!state.address) {
+        return refused(
+          "Set the organization’s registered address before issuing — every invoice prints it",
+        );
+      }
+      if (
+        !state.addresses.some(
+          (a) => a.partnerId === invoice.partnerId && a.isBilling && a.isActive,
+        )
+      ) {
+        return refused("The customer has no billing address — add one");
+      }
+      const charges = invoice.lines.some((line) =>
+        state.taxCodes
+          .find((code) => code.id === line.taxCodeId)
+          .components.some((tax) => Number(tax.rate) > 0),
+      );
+      if (charges && !state.taxNumber) {
+        return refused(
+          "Set the organization’s tax number before issuing — an invoice that charges tax prints it",
+        );
+      }
+      invoice.status = "issued";
+      invoice.number = `INV-${state.invoices.filter((i) => i.number).length + 1}`;
+      invoice.invoiceDate = body.invoiceDate;
+      return {
+        body: { invoice: { ...invoiceOf(invoice), lines: invoice.lines } },
       };
     },
   };
@@ -1137,10 +1366,15 @@ function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
       },
     ]),
   );
+  const order = (reference) =>
+    state.orders.find((o) => o.reference === reference);
   return {
     state,
     routes,
-    order: (reference) => state.orders.find((o) => o.reference === reference),
+    order,
+    /** The invoices of the sale holding the reference. */
+    invoices: (reference) =>
+      state.invoices.filter((i) => i.orderId === order(reference)?.id),
   };
 }
 
@@ -1155,15 +1389,16 @@ function setFile(t, set) {
 const loadSet = (t, api, file, args = [], options = {}) =>
   load(t, api, ["--data", file, ...args], { ...options, fill: null });
 
-/** The writes, in order, of a first run of the whole set into an empty organization. */
-const FIRST_RUN = [
-  "PATCH /v1/organization",
+/** The places, items and partners, in the order a first run makes them. */
+const PLACES_ITEMS_PARTNERS = [
   ...Array(5).fill("POST /v1/locations"),
   "PATCH /v1/locations/{id}",
   ...Array(5).fill("POST /v1/products"),
   ...Array(4).fill("POST /v1/partners"),
-  "POST /v1/stock/movements",
-  "POST /v1/stock/reorder-points/{variantId}",
+];
+
+/** The purchases' and the sales' writes, in the order a first run makes them. */
+const ORDER_WRITES = [
   // DEMO-P1 and DEMO-P2: made, confirmed, received by each planned lot, closed.
   "POST /v1/orders",
   "PATCH /v1/orders/{id}",
@@ -1190,9 +1425,100 @@ const FIRST_RUN = [
   "POST /v1/orders",
 ];
 
-test("the set itself is right: places, five items, four partners, stock, three purchases and four sales", () => {
+/** The writes, in order, of a first run of #925's set into an empty organization. */
+const FIRST_RUN_925 = [
+  "PATCH /v1/organization",
+  ...PLACES_ITEMS_PARTNERS,
+  "POST /v1/stock/movements",
+  "POST /v1/stock/reorder-points/{variantId}",
+  ...ORDER_WRITES,
+];
+
+/** The writes of the wider set's papers, invoices and cost (W2, W3, W4), in the order they come. */
+const PAPERS = [
+  "PUT /v1/organization/address",
+  "PATCH /v1/organization",
+  "POST /v1/tax-codes",
+];
+const BILLING_ADDRESSES = Array(2).fill(
+  "POST /v1/partners/{partnerId}/addresses",
+);
+const COST = "PUT /v1/costs/valuations/{id}";
+const INVOICES = [
+  // DEMO-S1's made with the tax code and issued; DEMO-S2's made, a draft.
+  "POST /v1/invoices",
+  "POST /v1/invoices/{id}/issue",
+  "POST /v1/invoices",
+];
+
+/** The writes, in order, of a first run of the whole set into an empty organization. */
+const FIRST_RUN = [
+  "PATCH /v1/organization",
+  ...PAPERS,
+  ...PLACES_ITEMS_PARTNERS,
+  ...BILLING_ADDRESSES,
+  "POST /v1/stock/movements",
+  COST,
+  "POST /v1/stock/reorder-points/{variantId}",
+  ...ORDER_WRITES,
+  ...INVOICES,
+];
+
+/** The kinds the wider set adds to the run's counts. */
+const WIDER_KINDS = [
+  "registered address",
+  "tax number",
+  "tax code",
+  "billing address",
+  "cost",
+  "invoice",
+  "issue",
+];
+
+/** #925's own file, at 4cf2e781, read as JSON and written again: its SHA-256. */
+const SET_925_SHA256 =
+  "d1dba59b6054980e1cc46ed8e4a78142d0a568c73486c79ae0d256c6d635907d";
+
+/**
+ * The set of #925 (W1, W14), kept as this set with what the wider set
+ * added taken out. Its hash is that of #925's own file, so #925's rows
+ * are as they were, and what is taken out is the wider set's alone: a
+ * step that adds to the set takes its own additions out here too.
+ */
+function set925() {
+  const set = JSON.parse(readFileSync(SET, "utf8"));
+  delete set.registeredAddress;
+  delete set.taxNumber;
+  delete set.taxCodes;
+  delete set.invoices;
+  for (const partner of set.partners) delete partner.billingAddress;
+  for (const row of set.openingStock) delete row.cost;
+  return set;
+}
+
+test("the set itself is right: the papers, places, five items, four partners, stock, three purchases, four sales and two invoices", () => {
   const set = JSON.parse(readFileSync(SET, "utf8"));
   assert.deepEqual(setWrong(set), []);
+
+  // Made-up, and plainly so (W2).
+  assert.equal(set.registeredAddress.line1, "1 Demo Street");
+  assert.match(set.taxNumber, /DEMO/);
+  assert.deepEqual(set.taxCodes, [
+    { name: "GST 5% (demo)", taxes: [{ name: "GST", rate: "5" }] },
+  ]);
+  const streets = set.partners
+    .filter((partner) => partner.customer)
+    .map((partner) => partner.billingAddress.line1);
+  for (const street of streets) assert.match(street, /^\d+ Demo Street$/);
+  // Each a number of its own.
+  assert.equal(
+    new Set([set.registeredAddress.line1, ...streets]).size,
+    streets.length + 1,
+  );
+  assert.deepEqual(
+    set.invoices.map((i) => `${i.sale} ${i.status} ${i.taxCode ?? "-"}`),
+    ["DEMO-S1 issued GST 5% (demo)", "DEMO-S2 draft -"],
+  );
   assert.deepEqual(
     set.items.map((item) => item.code),
     ["VC-60", "FO-90", "MAG-120", "BOX-S", "GLOVE-M"],
@@ -1229,6 +1555,14 @@ test("a dry run of the set lists every write in order, a step of an order each, 
   assert.equal(would.length, FIRST_RUN.length);
   for (const line of [
     "Would make base currency CAD",
+    "Would make registered address 1 Demo Street, Vancouver",
+    "Would make tax number DEMO 000000000 RT0001",
+    "Would make tax code GST 5% (demo)",
+    "Would make billing address DEMO-CUS-1, 12 Demo Street, Vancouver",
+    "Would make cost GLOVE-M, 8 at MAIN/A-03, 9.50 CAD a unit",
+    "Would make invoice DEMO-S1",
+    `Would make issue DEMO-S1's invoice on ${TODAY}`,
+    "Would make invoice DEMO-S2",
     "Would make place MAIN/A-01",
     "Would make place not for picking MAIN/RTN",
     "Would make item VC-60, Vitamin C 500 mg, 60 tablets",
@@ -1331,6 +1665,7 @@ test("a first run makes everything in the set's order, through the routes the sc
   );
   assert.deepEqual(s1.shipments, [
     {
+      id: s1.shipments[0].id,
       fromLocationId: main.id,
       lines: [{ lineId: s1.lines[0].id, quantity: "24.0000" }],
       pickedBy: "Pat Example",
@@ -1342,6 +1677,59 @@ test("a first run makes everything in the set's order, through the routes the sc
   );
   assert.match(first.output, /^purchase: 3 made, 0 passed over$/m);
   assert.match(first.output, /^close: 4 made, 0 passed over$/m);
+
+  // The organization's papers, made-up, and its tax code (W2).
+  assert.deepEqual(app.state.address, {
+    line1: "1 Demo Street",
+    line2: null,
+    city: "Vancouver",
+    region: "BC",
+    postalCode: "V0V 0V0",
+    country: "CA",
+  });
+  assert.equal(app.state.taxNumber, "DEMO 000000000 RT0001");
+  assert.deepEqual(api.sent("PATCH /v1/organization"), [
+    { baseCurrency: "CAD" },
+    { taxRegistrationNumber: "DEMO 000000000 RT0001" },
+  ]);
+  assert.deepEqual(api.sent("POST /v1/tax-codes"), [
+    { name: "GST 5% (demo)", components: [{ name: "GST", rate: "5" }] },
+  ]);
+
+  // A billing address of its own on each customer, and on no supplier.
+  const codeOf = (partnerId) =>
+    app.state.partners.find((p) => p.id === partnerId).code;
+  assert.deepEqual(
+    app.state.addresses.map(
+      (a) => `${codeOf(a.partnerId)} ${a.line1} ${a.isBilling}`,
+    ),
+    ["DEMO-CUS-1 12 Demo Street true", "DEMO-CUS-2 34 Demo Street true"],
+  );
+
+  // The opening stock's cost, in the base currency (W4).
+  assert.deepEqual(api.sent(COST), [{ unitPrice: "9.50", currency: "CAD" }]);
+  assert.deepEqual(
+    app.state.stock.find((pile) => pile.reasonDetail === "opening").cost,
+    { unitPrice: "9.50", currency: "CAD" },
+  );
+
+  // DEMO-S1's shipment invoiced with the tax code and issued on the run's
+  // day; DEMO-S2's a draft (W3).
+  assert.deepEqual(api.sent("POST /v1/invoices"), [
+    { shipmentId: s1.shipments[0].id, taxCodeId: app.state.taxCodes[0].id },
+    { shipmentId: app.order("DEMO-S2").shipments[0].id },
+  ]);
+  assert.deepEqual(api.sent("POST /v1/invoices/{id}/issue"), [
+    { invoiceDate: TODAY },
+  ]);
+  assert.deepEqual(
+    ["DEMO-S1", "DEMO-S2"].map((sale) =>
+      app.invoices(sale).map((i) => `${i.status} ${i.invoiceDate}`),
+    ),
+    [[`issued ${TODAY}`], ["draft null"]],
+  );
+  assert.match(first.output, /^invoice: 2 made, 0 passed over$/m);
+  assert.match(first.output, /^issue: 1 made, 0 passed over$/m);
 });
 
 test("a second run makes nothing, and says each row passed over", async (t) => {
@@ -1363,12 +1751,184 @@ test("a second run makes nothing, and says each row passed over", async (t) => {
     "Passed over purchase DEMO-P1 (fulfilled): it exists",
     "Passed over sale DEMO-S3 (confirmed): it exists",
     "Passed over sale DEMO-S4 (draft): it exists",
+    "Passed over registered address 1 Demo Street, Vancouver: it exists",
+    "Passed over tax number DEMO 000000000 RT0001: it exists",
+    "Passed over tax code GST 5% (demo): it exists",
+    "Passed over billing address DEMO-CUS-2: it exists",
+    "Passed over cost GLOVE-M, 8 at MAIN/A-03: it exists",
+    "Passed over invoice DEMO-S1 (issued): it exists",
+    "Passed over invoice DEMO-S2 (draft): it exists",
   ]) {
     assert.ok(again.output.split("\n").includes(line), line);
   }
   assert.doesNotMatch(again.output, /^Made /m);
   assert.match(again.output, /^place: 0 made, 5 passed over$/m);
   assert.match(again.output, /^sale: 0 made, 4 passed over$/m);
+  assert.match(again.output, /^invoice: 0 made, 2 passed over$/m);
+});
+
+test("an organization's own registered address, tax number and customer's address are kept, and the invoice issues with them (W2)", async (t) => {
+  const own = {
+    line1: "500 Example Road",
+    line2: null,
+    city: "Burnaby",
+    region: "BC",
+    postalCode: null,
+    country: "CA",
+  };
+  const app = fakeApp({
+    holds: {
+      address: own,
+      taxNumber: "EXAMPLE RT0001",
+      partners: [
+        {
+          id: "partner-own",
+          code: "DEMO-CUS-1",
+          name: "Harbour Health Store (demo)",
+          isCustomer: true,
+          isSupplier: false,
+        },
+      ],
+      addresses: [
+        {
+          id: "address-own",
+          partnerId: "partner-own",
+          line1: "9 Example Lane",
+          isBilling: true,
+          isActive: true,
+        },
+      ],
+    },
+  });
+  const api = await standIn(t, app.routes);
+  const run = await loadSet(t, api, SET, ["--yes"]);
+
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(app.state.address, own);
+  assert.equal(app.state.taxNumber, "EXAMPLE RT0001");
+  assert.ok(!api.writes().includes("PUT /v1/organization/address"));
+  assert.deepEqual(api.sent("PATCH /v1/organization"), [
+    { baseCurrency: "CAD" },
+  ]);
+  assert.deepEqual(
+    app.state.addresses.map((a) => a.line1),
+    ["9 Example Lane", "34 Demo Street"],
+  );
+  for (const line of [
+    "Passed over registered address 500 Example Road, Burnaby: it exists",
+    "Passed over tax number EXAMPLE RT0001: it exists",
+    "Passed over billing address DEMO-CUS-1: it exists",
+  ]) {
+    assert.ok(run.output.split("\n").includes(line), line);
+  }
+  assert.deepEqual(
+    app.invoices("DEMO-S1").map((i) => i.status),
+    ["issued"],
+  );
+});
+
+test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, making no second invoice (W3)", async (t) => {
+  const app = fakeApp({ refuse: { "POST /v1/invoices/{id}/issue": [1] } });
+  const stopped = await loadSet(t, await standIn(t, app.routes), SET, [
+    "--yes",
+  ]);
+  assert.match(
+    stopped.last,
+    /^STOPPED: POST \/v1\/invoices\/\{id\}\/issue answered 409/,
+  );
+  assert.deepEqual(
+    app.invoices("DEMO-S1").map((i) => i.status),
+    ["draft"],
+  );
+  assert.deepEqual(app.invoices("DEMO-S2"), []);
+
+  const api = await standIn(t, app.routes);
+  const done = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(done.last, "DONE", done.errors);
+  assert.deepEqual(api.writes(), [
+    "POST /v1/invoices/{id}/issue",
+    "POST /v1/invoices",
+  ]);
+  for (const line of [
+    "Passed over invoice DEMO-S1 (draft): it exists",
+    `Made issue DEMO-S1's invoice on ${TODAY}`,
+    "Made invoice DEMO-S2",
+  ]) {
+    assert.ok(done.output.split("\n").includes(line), line);
+  }
+  assert.deepEqual(
+    ["DEMO-S1", "DEMO-S2"].map((sale) =>
+      app.invoices(sale).map((i) => `${i.status} ${i.invoiceDate}`),
+    ),
+    [[`issued ${TODAY}`], ["draft null"]],
+  );
+});
+
+test("the set of #925 is this set's, unchanged, and loads alone, making and reading none of the wider set's kinds (W1)", async (t) => {
+  const set = set925();
+  assert.equal(
+    createHash("sha256").update(JSON.stringify(set)).digest("hex"),
+    SET_925_SHA256,
+  );
+
+  const app = fakeApp();
+  const api = await standIn(t, app.routes);
+  const run = await loadSet(t, api, setFile(t, set), ["--yes"]);
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(api.writes(), FIRST_RUN_925);
+  assert.deepEqual(
+    api
+      .routes()
+      .filter((route) =>
+        /tax-codes|addresses|needs-cost|invoices|\/shipments$/.test(route),
+      )
+      .filter((route) => route.startsWith("GET ")),
+    [],
+  );
+  for (const kind of WIDER_KINDS) {
+    assert.doesNotMatch(run.output, new RegExp(`^${kind}: `, "m"), kind);
+  }
+});
+
+test("an organization filled by #925's set gains the wider set's rows alone, passing over every row of #925's (W14)", async (t) => {
+  const app = fakeApp();
+  const before = await loadSet(
+    t,
+    await standIn(t, app.routes),
+    setFile(t, set925()),
+    ["--yes"],
+  );
+  assert.equal(before.last, "DONE", before.errors);
+
+  const api = await standIn(t, app.routes);
+  const wider = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(wider.last, "DONE", wider.errors);
+  assert.deepEqual(api.writes(), [
+    ...PAPERS,
+    ...BILLING_ADDRESSES,
+    COST,
+    ...INVOICES,
+  ]);
+  for (const kind of [
+    "base currency",
+    "place",
+    "item",
+    "partner",
+    "opening stock",
+    "reorder point",
+    "purchase",
+    "sale",
+  ]) {
+    assert.match(
+      wider.output,
+      new RegExp(`^${kind}: 0 made, \\d+ passed over$`, "m"),
+      kind,
+    );
+  }
+  assert.deepEqual(
+    app.invoices("DEMO-S1").map((i) => i.status),
+    ["issued"],
+  );
 });
 
 test("a run stopped after DEMO-P1 was made goes on to confirm and receive it, receiving nothing twice", async (t) => {
@@ -1440,7 +2000,14 @@ test("an order made though its answer was lost is found again, not made twice", 
   assert.equal(app.order("DEMO-P1").status, "fulfilled");
 });
 
-test("a 504 on a create no unique key protects, an order or opening stock, stops the run unsent again, and the same command passes over what landed", async (t) => {
+/** The creates no unique key protects, which a 504 stops (unkeyed, W13). */
+const UNKEYED = [
+  "POST /v1/orders",
+  "POST /v1/stock/movements",
+  "POST /v1/partners/{partnerId}/addresses",
+];
+
+test("a 504 on a create no unique key protects, an order, opening stock or a partner's address, stops the run unsent again, and the same command passes over what landed", async (t) => {
   const clean = fakeApp();
   const first = await loadSet(t, await standIn(t, clean.routes), SET, [
     "--yes",
@@ -1452,6 +2019,10 @@ test("a 504 on a create no unique key protects, an order or opening stock, stops
     [
       "POST /v1/stock/movements",
       "Passed over opening stock GLOVE-M, 8 at MAIN/A-03: it exists",
+    ],
+    [
+      "POST /v1/partners/{partnerId}/addresses",
+      "Passed over billing address DEMO-CUS-1: it exists",
     ],
   ]) {
     // Its first call made, then answered 504, as a proxy that stopped waiting would.
@@ -1489,16 +2060,13 @@ test("every write whose answer is lost after it was done is looked for again, an
     (route) => !route.startsWith("GET "),
   );
   // Each write route's first call made, then its connection dropped;
-  // its second made, then answered 504, but an order's and opening
-  // stock's creates, which a 504 stops (above).
+  // its second made, then answered 504, but the creates no unique key
+  // protects, which a 504 stops (above).
   const app = fakeApp({
     drop: Object.fromEntries(writes.map((route) => [route, [1]])),
     lose: Object.fromEntries(
       writes
-        .filter(
-          (route) =>
-            route !== "POST /v1/orders" && route !== "POST /v1/stock/movements",
-        )
+        .filter((route) => !UNKEYED.includes(route))
         .map((route) => [route, [2]]),
     ),
   });
@@ -1590,6 +2158,37 @@ test("a file with a wrong field stops before any request, each named with its pl
     together.errors,
     /purchases\[0\]\.lines\[1\]\.receive\[0\]\.lot: missing, since FO-90 tracks lots/,
   );
+
+  // The wider set's fields (W1).
+  const papers = JSON.parse(readFileSync(SET, "utf8"));
+  papers.registeredAddress.country = "Canada";
+  papers.partners[2].billingAddress.street = "12 Demo Street";
+  papers.taxCodes[0].taxes[0].rate = "105";
+  papers.openingStock[0].cost = 9.5;
+  papers.invoices[1].status = "sent";
+  const wider = await loadSet(t, api, setFile(t, papers), ["--yes"]);
+  for (const wrong of [
+    /registeredAddress\.country: not a country's two capitals/,
+    /partners\[2\]\.billingAddress\.street: not a field here, of line1, line2, city, region, postalCode, country/,
+    /taxCodes\[0\]\.taxes\[0\]\.rate: not a rate from 0 to 100 percent/,
+    /openingStock\[0\]\.cost: not a price as text/,
+    /invoices\[1\]\.status: not one of draft, issued/,
+  ]) {
+    assert.match(wider.errors, wrong);
+  }
+
+  const billed = JSON.parse(readFileSync(SET, "utf8"));
+  billed.invoices[0].sale = "DEMO-S3";
+  billed.invoices[1].status = "issued";
+  const unbilled = await loadSet(t, api, setFile(t, billed), ["--yes"]);
+  assert.match(
+    unbilled.errors,
+    /invoices\[0\]\.sale: DEMO-S3 is not a closed sale of the file, so it has no shipment to invoice/,
+  );
+  assert.match(
+    unbilled.errors,
+    /invoices\[1\]\.taxCode: missing, since an issued invoice has a tax code on every line/,
+  );
   assert.deepEqual(api.routes(), []);
 });
 
@@ -1615,4 +2214,15 @@ test("a name neither the file nor the organization holds stops it after the read
   );
   assert.match(run.last, /Nothing was written\.$/);
   assert.deepEqual(api.writes(), []);
+
+  // An invoice's tax code, as the file names it.
+  const untaxed = JSON.parse(readFileSync(SET, "utf8"));
+  delete untaxed.taxCodes;
+  const codes = await standIn(t, fakeApp().routes);
+  const coded = await loadSet(t, codes, setFile(t, untaxed), ["--yes"]);
+  assert.match(
+    coded.last,
+    /invoices\[0\]\.taxCode: the tax code GST 5% \(demo\) is neither in the file nor in the organization/,
+  );
+  assert.deepEqual(codes.writes(), []);
 });

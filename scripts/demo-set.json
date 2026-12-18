@@ -1,5 +1,16 @@
 {
   "currency": "CAD",
+  "registeredAddress": {
+    "line1": "1 Demo Street",
+    "city": "Vancouver",
+    "region": "BC",
+    "postalCode": "V0V 0V0",
+    "country": "CA"
+  },
+  "taxNumber": "DEMO 000000000 RT0001",
+  "taxCodes": [
+    { "name": "GST 5% (demo)", "taxes": [{ "name": "GST", "rate": "5" }] }
+  ],
   "places": [
     { "code": "MAIN", "name": "Main warehouse", "type": "site" },
     { "code": "A-01", "name": "Shelf A-01", "type": "shelf", "in": "MAIN" },
@@ -62,16 +73,30 @@
     {
       "code": "DEMO-CUS-1",
       "name": "Harbour Health Store (demo)",
-      "customer": true
+      "customer": true,
+      "billingAddress": {
+        "line1": "12 Demo Street",
+        "city": "Vancouver",
+        "region": "BC",
+        "postalCode": "V0V 0V0",
+        "country": "CA"
+      }
     },
     {
       "code": "DEMO-CUS-2",
       "name": "Mountain Pharmacy (demo)",
-      "customer": true
+      "customer": true,
+      "billingAddress": {
+        "line1": "34 Demo Street",
+        "city": "Vancouver",
+        "region": "BC",
+        "postalCode": "V0V 0V0",
+        "country": "CA"
+      }
     }
   ],
   "openingStock": [
-    { "item": "GLOVE-M", "place": "MAIN/A-03", "quantity": "8" }
+    { "item": "GLOVE-M", "place": "MAIN/A-03", "quantity": "8", "cost": "9.50" }
   ],
   "reorderPoints": [{ "item": "GLOVE-M", "point": "10" }],
   "purchases": [
@@ -186,5 +211,9 @@
       "status": "draft",
       "lines": [{ "item": "MAG-120", "quantity": "12", "price": "14.25" }]
     }
+  ],
+  "invoices": [
+    { "sale": "DEMO-S1", "taxCode": "GST 5% (demo)", "status": "issued" },
+    { "sale": "DEMO-S2", "status": "draft" }
   ]
 }

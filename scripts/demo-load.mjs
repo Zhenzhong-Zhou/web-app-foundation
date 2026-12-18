@@ -30,38 +30,50 @@
  * sign-out. With --yes it makes each row, a line each.
  *
  * The set, scripts/demo-set.json or the file --data names (R9): a
- * currency and lists of places, items, partners, opening stock, reorder
- * points, purchases and sales, each list optional, so a company's file
- * of items, places, partners and opening stock alone loads too. A place
- * is named by its path, its code after its parent's (MAIN/A-01); an
- * item, a partner and an order by their code or reference. Days are
- * counted from the run's day, the organization's (expiresInDays,
- * expectedInDays); a lot's "soon" is half the organization's Expiring
- * soon days, so Home counts it. The file's shape is checked whole before
- * the first request, each wrong field named with its place in the file
- * (setWrong); a name the file uses that neither it nor the organization
- * holds stops the run after the reads, before its first write.
+ * currency, a registered address and a tax number, and lists of tax
+ * codes, places, items, partners, opening stock, reorder points,
+ * purchases, sales and invoices, each optional, so a company's file of
+ * items, places, partners and opening stock alone loads too (W1). A
+ * partner may carry a billing address, and an opening stock's row its
+ * cost. A place is named by its path, its code after its parent's
+ * (MAIN/A-01); an item, a partner and an order by their code or
+ * reference; a tax code by its name; an invoice by the file's closed sale
+ * whose shipment it bills. Days are counted from the run's day, the
+ * organization's (expiresInDays, expectedInDays); a lot's "soon" is half
+ * the organization's Expiring soon days, so Home counts it. The file's
+ * shape is checked whole before the first request, each wrong field named
+ * with its place in the file (setWrong); a name the file uses that
+ * neither it nor the organization holds stops the run after the reads,
+ * before its first write.
  *
  * The writes, in this order, through the routes the screens use (R6):
- * the base currency, only where none is set; the places, a parent before
- * what is inside it; the items; the partners; the opening stock, as
- * Receive stock with no order and Opening stock its reason; the reorder
- * points; the purchases; the sales. Each is passed over where it exists
- * (R4): a place by its path, an item and a partner by their code,
- * opening stock where the item holds stock at that place, a reorder
- * point already set, an order by its reference. An order found goes on
- * from its status: a draft is confirmed; a confirmed purchase receives
- * what each planned lot still lacks, never twice; a sale ships, where
- * nothing has shipped, by its latest pick list, printing one first, with
- * the signed-in person's name as Picked by; an order received or shipped
- * in full is closed. An order whose status in the file is draft or
- * confirmed goes no further. Every write tried again after a dropped
+ * the base currency, the registered address and the tax number, each
+ * only where none is set (W2); the tax codes; the places, a parent before
+ * what is inside it; the items; the partners; a billing address on each
+ * partner the file gives one, where it has no address; the opening
+ * stock, as Receive stock with no order and Opening stock its reason,
+ * each row's cost after it (W4); the reorder points; the purchases; the
+ * sales; the invoices (W3). Each is passed over where it exists (R4): a
+ * tax code by its name, a place by its path, an item and a partner by
+ * their code, opening stock where the item holds stock at that place, a
+ * cost where the stock no longer waits for one, a reorder point already
+ * set, an order by its reference, an invoice by its shipment. An order
+ * found goes on from its status: a draft is confirmed; a confirmed
+ * purchase receives what each planned lot still lacks, never twice; a
+ * sale ships, where nothing has shipped, by its latest pick list,
+ * printing one first, with the signed-in person's name as Picked by; an
+ * order received or shipped in full is closed. An order whose status in
+ * the file is draft or confirmed goes no further. An invoice is made from
+ * the sale's first shipment that stands, with the file's tax code on
+ * every line; one issued in the file is issued on the run's day, a draft
+ * found going on to it. Every write tried again after a dropped
  * connection or a 502, 503 or 504 first reads its row again, by the
  * look-up a second run uses, and sends only what is still missing
- * (again); a 429 is sent again as it is. But an order's or opening
- * stock's create answered 504 stops the run, saying to run it again in a
- * minute: no unique key stops a second one, and the server may still be
- * making the first when the look-up reads (unkeyed).
+ * (again); a 429 is sent again as it is. But an order's, opening stock's
+ * or a partner's address's create answered 504 stops the run, saying to
+ * run it again in a minute: no unique key stops a second one, and the
+ * server may still be making the first when the look-up reads (unkeyed,
+ * W13).
  *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
@@ -464,8 +476,9 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
    * uses, and answers { found }, an answer to take in place of the
    * write's when nothing is missing; { body }, what is still missing, to
    * send instead; or {}, to send the write again as it is. A create that
-   * no unique key protects, an order or opening stock, gives unkeyed: a
-   * 504 on it stops the run, since the server may still be making it and
+   * no unique key protects, an order, opening stock or a partner's
+   * address, gives unkeyed: a 504 on it stops the run, since the server
+   * may still be making it and
    * a look-up that reads before it lands would send a second one.
    */
   async function send(
@@ -745,16 +758,45 @@ const currencyCode = (value) =>
   typeof value === "string" && /^[A-Z]{3}$/.test(value)
     ? null
     : 'not a currency\'s three capitals, as "CAD"';
+const countryCode = (value) =>
+  typeof value === "string" && /^[A-Z]{2}$/.test(value)
+    ? null
+    : 'not a country\'s two capitals, as "CA"';
+const rate = (value) =>
+  typeof value === "string" &&
+  /^\d{1,3}(?:\.\d{1,4})?$/.test(value) &&
+  units(value) <= units("100")
+    ? null
+    : 'not a rate from 0 to 100 percent as text, as "5" or "7.5"';
 
-/** Each field of a row: its check, and whether it is needed. */
+/** Each field of a row: its check, and whether it is needed; a list's is { rows }, an object's { fields }. */
 const RECEIPT = {
   place: [text(200), true],
   quantity: [quantity, true],
   lot: [text(64)],
   expiresInDays: [expiry],
 };
+/** An address, as both the organization's and a partner's take it. */
+const ADDRESS = {
+  line1: [text(200), true],
+  line2: [text(200)],
+  city: [text(100)],
+  region: [text(100)],
+  postalCode: [text(32)],
+  country: [countryCode, true],
+};
 const SET_SHAPE = {
   currency: [currencyCode],
+  registeredAddress: [{ fields: ADDRESS }],
+  taxNumber: [text(50)],
+  taxCodes: [
+    {
+      rows: {
+        name: [text(100), true],
+        taxes: [{ rows: { name: [text(50), true], rate: [rate, true] } }],
+      },
+    },
+  ],
   places: [
     {
       rows: {
@@ -794,10 +836,13 @@ const SET_SHAPE = {
         name: [text(200), true],
         customer: [yesNo],
         supplier: [yesNo],
+        billingAddress: [{ fields: ADDRESS }],
       },
     },
   ],
-  openingStock: [{ rows: { item: [text(64), true], ...RECEIPT } }],
+  openingStock: [
+    { rows: { item: [text(64), true], ...RECEIPT, cost: [price] } },
+  ],
   reorderPoints: [
     { rows: { item: [text(64), true], point: [quantity, true] } },
   ],
@@ -843,6 +888,15 @@ const SET_SHAPE = {
       },
     },
   ],
+  invoices: [
+    {
+      rows: {
+        sale: [text(100), true],
+        taxCode: [text(100)],
+        status: [oneOf(["draft", "issued"]), true],
+      },
+    },
+  ],
 };
 
 /** A field's place in the file, as purchases[0].lines[1].price. */
@@ -873,6 +927,8 @@ function shapeWrong(value, fields, where, wrong) {
           shapeWrong(row, check.rows, `${at}[${n}]`, wrong),
         );
       }
+    } else if (check.fields) {
+      shapeWrong(field, check.fields, at, wrong);
     } else {
       const problem = check(field);
       if (problem) wrong.push(`${at}: ${problem}`);
@@ -886,6 +942,9 @@ const pathOf = (place) => (place.in ? `${place.in}/${place.code}` : place.code);
 /** The set's lists, an empty one for each the file leaves out. */
 const setOf = (data) => ({
   currency: data.currency,
+  registeredAddress: data.registeredAddress,
+  taxNumber: data.taxNumber,
+  taxCodes: data.taxCodes ?? [],
   places: data.places ?? [],
   items: data.items ?? [],
   partners: data.partners ?? [],
@@ -893,7 +952,12 @@ const setOf = (data) => ({
   reorderPoints: data.reorderPoints ?? [],
   purchases: data.purchases ?? [],
   sales: data.sales ?? [],
+  invoices: data.invoices ?? [],
 });
+
+/** An address in a line of the run's output: its first line and its city. */
+const addressLine = (address) =>
+  [address.line1, address.city].filter(Boolean).join(", ");
 
 /**
  * Everything wrong with the set, each at its place in the file, read
@@ -927,6 +991,35 @@ export function setWrong(data) {
     "the reference",
     (order) => order.reference,
   );
+  twice(set.taxCodes, "taxCodes", "the tax code", (code) => code.name);
+  set.taxCodes.forEach((code, n) =>
+    twice(
+      code.taxes ?? [],
+      `taxCodes[${n}].taxes`,
+      "the tax",
+      (tax) => tax.name,
+    ),
+  );
+
+  // An invoice bills a closed sale's shipment; one issued has a tax code on every line.
+  twice(set.invoices, "invoices", "the sale", (invoice) => invoice.sale);
+  const shipped = new Set(
+    set.sales
+      .filter((sale) => sale.status === "closed")
+      .map((sale) => sale.reference),
+  );
+  set.invoices.forEach((invoice, n) => {
+    if (!shipped.has(invoice.sale)) {
+      wrong.push(
+        `invoices[${n}].sale: ${invoice.sale} is not a closed sale of the file, so it has no shipment to invoice`,
+      );
+    }
+    if (invoice.status === "issued" && invoice.taxCode === undefined) {
+      wrong.push(
+        `invoices[${n}].taxCode: missing, since an issued invoice has a tax code on every line`,
+      );
+    }
+  });
 
   // A lot where the file's item tracks lots, and none where it does not.
   const tracks = new Map(set.items.map((item) => [item.code, !!item.lots]));
@@ -1023,22 +1116,30 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     ...set.sales.map((order) => ["sale", order]),
   ];
   const lists = [
+    set.taxCodes,
     set.places,
     set.items,
     set.partners,
     set.openingStock,
     set.reorderPoints,
   ];
-  if (!set.currency && orders.length === 0 && lists.every((l) => !l.length)) {
+  const papers = set.currency || set.registeredAddress || set.taxNumber;
+  if (!papers && orders.length === 0 && lists.every((l) => !l.length)) {
     return;
   }
   const soon = Math.max(1, Math.floor(me.expiryWarningDays / 2));
+  const costed = set.openingStock.some((row) => row.cost !== undefined);
 
   // What the organization holds, read before any write.
   const organization =
-    set.currency || orders.length > 0
+    papers || orders.length > 0 || costed
       ? (await read("/v1/organization")).organization
       : null;
+  const heldTaxCodes = new Map(
+    set.taxCodes.length > 0 || set.invoices.length > 0
+      ? (await read("/v1/tax-codes")).taxCodes.map((code) => [code.name, code])
+      : [],
+  );
   const heldPlaces = heldPaths(await read("/v1/locations"));
   const heldItems = new Map(
     (await read("/v1/products/variants")).map((item) => [item.sku, item]),
@@ -1094,10 +1195,18 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       });
     });
   }
+  const taxCode = known(
+    new Set(set.taxCodes.map((row) => row.name)),
+    heldTaxCodes,
+    "the tax code",
+  );
+  set.invoices.forEach(
+    (row, n) => row.taxCode && taxCode(row.taxCode, `invoices[${n}].taxCode`),
+  );
   const currency = organization?.baseCurrency ?? set.currency;
-  if (orders.length > 0 && !currency) {
+  if ((orders.length > 0 || costed) && !currency) {
     missing.push(
-      "currency: missing, and the organization has no base currency for the orders' prices",
+      "currency: missing, and the organization has no base currency for the orders' prices and the opening stock's costs",
     );
   }
   if (missing.length > 0) {
@@ -1146,6 +1255,60 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         },
       });
     }
+  }
+
+  // The organization's papers, each only where none is set (W2): its own are kept.
+  /** The organization read again, as a second run reads it. */
+  const heldOrganization = async () =>
+    (await read("/v1/organization")).organization;
+  if (set.registeredAddress) {
+    if (organization.address) {
+      passOver("registered address", addressLine(organization.address));
+    } else {
+      await make(
+        "registered address",
+        addressLine(set.registeredAddress),
+        "PUT",
+        "/v1/organization/address",
+        {
+          body: set.registeredAddress,
+          again: async () =>
+            (await heldOrganization()).address ? { found: {} } : {},
+        },
+      );
+    }
+  }
+  if (set.taxNumber) {
+    if (organization.taxRegistrationNumber) {
+      passOver("tax number", organization.taxRegistrationNumber);
+    } else {
+      await make("tax number", set.taxNumber, "PATCH", "/v1/organization", {
+        body: { taxRegistrationNumber: set.taxNumber },
+        again: async () =>
+          (await heldOrganization()).taxRegistrationNumber ? { found: {} } : {},
+      });
+    }
+  }
+
+  // The tax codes, by their name; null for one a dry run would make.
+  const taxCodes = new Map(
+    [...heldTaxCodes].map(([name, held]) => [name, held.id]),
+  );
+  for (const row of set.taxCodes) {
+    if (heldTaxCodes.has(row.name)) {
+      passOver("tax code", row.name);
+      continue;
+    }
+    const made = await make("tax code", row.name, "POST", "/v1/tax-codes", {
+      body: { name: row.name, components: row.taxes ?? [] },
+      again: async () => {
+        const held = (await read("/v1/tax-codes")).taxCodes.find(
+          (code) => code.name === row.name,
+        );
+        return held ? { found: { taxCode: held } } : {};
+      },
+    });
+    taxCodes.set(row.name, made?.taxCode.id ?? null);
   }
 
   // The places, a parent before what is inside it; null for one a dry run would make.
@@ -1254,7 +1417,50 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     partners.set(row.code, made?.partner.id ?? null);
   }
 
-  // The opening stock, as Receive stock with no order, Opening stock its reason.
+  // A billing address on each partner the file gives one, where it has no address (W2).
+  for (const row of set.partners) {
+    if (!row.billingAddress) continue;
+    const partnerId = partners.get(row.code);
+    const hasOne = async () =>
+      (
+        await read("/v1/partners/{partnerId}/addresses", {
+          params: { partnerId },
+        })
+      ).some((address) => address.isActive);
+    if (partnerId && (await hasOne())) {
+      passOver("billing address", row.code);
+      continue;
+    }
+    await make(
+      "billing address",
+      `${row.code}, ${addressLine(row.billingAddress)}`,
+      "POST",
+      "/v1/partners/{partnerId}/addresses",
+      {
+        params: { partnerId },
+        body: { ...row.billingAddress, isBilling: true },
+        again: async () => ((await hasOne()) ? { found: {} } : {}),
+        unkeyed: true,
+      },
+    );
+  }
+
+  /**
+   * What an opening stock's row received that still waits for a cost: a
+   * receipt of Opening stock, of its item, lot and quantity; or undefined.
+   */
+  const waitingCost = async (row) =>
+    (await everyEntry("/v1/costs/needs-cost", {})).find(
+      (entry) =>
+        entry.variantId === items.get(row.item) &&
+        entry.reason === "receipt" &&
+        entry.reasonDetail === "opening" &&
+        (entry.lotCode ?? undefined) === row.lot &&
+        units(entry.quantity) === units(row.quantity) &&
+        entry.takesCost,
+    );
+
+  // The opening stock, as Receive stock with no order, Opening stock its reason; then its cost (W4).
   for (const row of set.openingStock) {
     const variantId = items.get(row.item);
     const placeId = places.get(row.place);
@@ -1268,22 +1474,42 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       ).places.some(
         (held) => held.locationId === placeId && positive(held.onHand),
       );
-    if (variantId && placeId && (await holds())) {
+    const received = !(variantId && placeId && (await holds()));
+    if (received) {
+      await make("opening stock", label, "POST", "/v1/stock/movements", {
+        body: {
+          reason: "receipt",
+          reasonDetail: "opening",
+          variantId,
+          toLocationId: placeId,
+          quantity: row.quantity,
+          ...(row.lot ? { lot: lotOf(row) } : {}),
+        },
+        again: async () => ((await holds()) ? { found: {} } : {}),
+        unkeyed: true,
+      });
+    } else {
       passOver("opening stock", label);
+    }
+    if (row.cost === undefined) continue;
+
+    // What a dry run would receive waits, unread; anything else is read.
+    const waiting = dryRun && received ? {} : await waitingCost(row);
+    if (!waiting) {
+      passOver("cost", label);
       continue;
     }
-    await make("opening stock", label, "POST", "/v1/stock/movements", {
-      body: {
-        reason: "receipt",
-        reasonDetail: "opening",
-        variantId,
-        toLocationId: placeId,
-        quantity: row.quantity,
-        ...(row.lot ? { lot: lotOf(row) } : {}),
+    await make(
+      "cost",
+      `${label}, ${row.cost} ${currency} a unit`,
+      "PUT",
+      "/v1/costs/valuations/{id}",
+      {
+        params: { id: waiting.id },
+        body: { unitPrice: row.cost, currency },
+        again: async () => ((await waitingCost(row)) ? {} : { found: {} }),
       },
-      again: async () => ((await holds()) ? { found: {} } : {}),
-      unkeyed: true,
-    });
+    );
   }
 
   // The reorder points, bought, just enough.
@@ -1493,6 +1719,60 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         body: { status: "fulfilled" },
         again: past("confirmed"),
       });
+    }
+  }
+
+  /** The invoice standing on a shipment, a draft or issued; or undefined. */
+  const invoiceOn = async (orderId, shipmentId) =>
+    (await everyEntry("/v1/invoices", {}, { orderId })).find(
+      (invoice) =>
+        invoice.shipmentId === shipmentId && invoice.status !== "voided",
+    );
+
+  // The invoices, each of its sale's first shipment that stands, on from its status (W3).
+  for (const row of set.invoices) {
+    const order = await orderOf("sale", row.sale);
+    const shipment = order
+      ? (await read("/v1/orders/{id}/shipments", { params: { id: order.id } }))
+          .filter((held) => !held.voidedAt)
+          .at(-1)
+      : undefined;
+    if (!shipment && !dryRun) {
+      throw new Stop(
+        `${row.sale} has no shipment that stands, so there is nothing to invoice: ship it in the app, or take its invoice out of the file.`,
+      );
+    }
+    let invoice = shipment && (await invoiceOn(order.id, shipment.id));
+    if (invoice) {
+      passOver("invoice", `${row.sale} (${invoice.status})`);
+    } else {
+      const made = await make("invoice", row.sale, "POST", "/v1/invoices", {
+        body: {
+          shipmentId: shipment?.id,
+          ...(row.taxCode ? { taxCodeId: taxCodes.get(row.taxCode) } : {}),
+        },
+        again: async () => {
+          const found = await invoiceOn(order.id, shipment.id);
+          return found ? { found: { invoice: found } } : {};
+        },
+      });
+      invoice = made?.invoice;
+    }
+    if (row.status === "issued" && invoice?.status !== "issued") {
+      await make(
+        "issue",
+        `${row.sale}'s invoice on ${today}`,
+        "POST",
+        "/v1/invoices/{id}/issue",
+        {
+          params: { id: invoice?.id },
+          body: { invoiceDate: today },
+          again: async () =>
+            (await invoiceOn(order.id, shipment.id))?.status === "issued"
+              ? { found: {} }
+              : {},
+        },
+      );
     }
   }
 }
