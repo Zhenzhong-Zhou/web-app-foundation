@@ -33,7 +33,8 @@ Their home is `docs/engineering.md`, "How code is delivered" and
 - A patch Bob's copy refuses is made again from a fresh clone, under a
   new name ending `-v2`, never mended by hand.
 - A patch that uses a reference link, `[#797]`, defines it in the same
-  patch: the docs check passed the handoff with one left undefined.
+  patch: left undefined, it reaches the page as plain text in
+  brackets.
 
 ## Downloads
 
@@ -70,7 +71,7 @@ Their home is `docs/engineering.md`, "How code is delivered" and
   which zsh would read.
 - Text for GitHub, an issue's or a comment's, comes as a file Bob passes
   with `--body-file`, never inside a script's `$( )`, which macOS's bash
-  3.2 reads wrongly (ADR-090's as-built).
+  3.2 ends at a parenthesis in the text.
 - Merging, from the terminal, never the button, which offers the method
   used last: a cloud session's or the runner's pull request with
   `gh pr merge <PR> --squash --delete-branch`, the runner's after the
@@ -80,7 +81,7 @@ Their home is `docs/engineering.md`, "How code is delivered" and
 - A commit command, a Claude Code prompt or a slash command is never
   indented in the reply: a code block inside a list carries the list's
   indent, which git keeps in a commit's message and which makes Claude
-  Code read a slash command as plain text (ADR-089's build).
+  Code read a slash command as plain text.
 - `scripts/verify.sh --docs` before a commit of only `scripts/` and
   Markdown outside `client/` and `docs/tables/`; `--quick` otherwise, a
   Help guide's Markdown included; in full before a push.
