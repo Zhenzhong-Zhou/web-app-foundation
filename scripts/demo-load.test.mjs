@@ -829,17 +829,23 @@ const TODAY = "2027-01-15";
  * number, its tax codes, places, items, partners and their addresses,
  * stock and what of it waits for a cost, reorder points, orders, with
  * their receipts, pick lists and shipments, invoices, licences, recipes
- * and production runs, with what each run was issued and made. Its
- * refusals are the API's that the writes could meet: a code or a name
- * twice, a status that cannot follow, more than was ordered, a shipment
- * invoiced twice, an invoice issued without its papers, a licence's
- * number twice for its authority, a recipe promoted that is not a draft,
- * a run released at or from a place with places inside it or from one
- * short of a component, a batch expiring after the run's earliest lot; a
- * second recipe for an item is its next version, as the API numbers
- * them, and a second output adds to the first, nothing refusing either.
- * refuse, drop and lose
- * name, for a route, which of its calls is refused with a 409, made and
+ * and production runs, with what each run was issued and made, a sale's
+ * return authorizations and the goods back on it, returns to suppliers
+ * and what each shipped back from where, lent records with each
+ * hand-over and report sold, and borrowed records. Its refusals are the
+ * API's that the writes could meet: a code or a name twice, a status
+ * that cannot follow, more than was ordered, a shipment invoiced twice,
+ * an invoice issued without its papers, a licence's number twice for its
+ * authority, a recipe promoted that is not a draft, a run released at or
+ * from a place with places inside it or from one short of a component, a
+ * batch expiring after the run's earliest lot, more back than the
+ * customer holds or the purchase received, a tracked line returned by
+ * its quantity, a return shipped back twice, a day already past, a
+ * record handed over twice or short, a report of more than is with the
+ * store or with no price; a second recipe for an item is its next
+ * version, as the API numbers them, and a second output, return, record
+ * or report adds to the first, nothing refusing it. refuse, drop and
+ * lose name, for a route, which of its calls is refused with a 409, made and
  * its connection dropped, or made and answered 504 as a proxy that lost
  * the answer would; holds, what the organization holds before the run.
  */
@@ -860,6 +866,10 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
     licences: [],
     boms: [],
     runs: [],
+    rmas: [],
+    supplierReturns: [],
+    lent: [],
+    borrowed: [],
     ...holds,
   };
   let next = 0;
@@ -900,6 +910,73 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
   });
 
   const runOf = (params) => state.runs.find((r) => r.id === params.id);
+  const rmaOf = (params) => state.rmas.find((r) => r.id === params.id);
+  const rmaDetail = (rma) => ({
+    id: rma.id,
+    number: rma.number,
+    status: rma.status,
+    orderId: rma.orderId,
+    reason: rma.reason,
+    expectsGoods: rma.expectsGoods,
+    lines: rma.lines.map((line) => ({
+      id: line.id,
+      orderLineId: line.orderLineId,
+      quantity: four(line.quantity),
+      resolution: line.resolution,
+      quantityReceived: four(line.received),
+      quantityCredited: "0.0000",
+    })),
+  });
+  /** What came back of a sale's line, on every return. */
+  const returnedOf = (order, line) =>
+    order.returns
+      .flatMap((r) => r.lines)
+      .filter((l) => l.lineId === line.id)
+      .reduce((sum, l) => sum + l.quantity, 0);
+  /** What a purchase's returns not cancelled hold of an item. */
+  const onReturns = (order, variantId) =>
+    state.supplierReturns
+      .filter((r) => r.orderId === order.id && r.status !== "cancelled")
+      .flatMap((r) => r.lines)
+      .filter((l) => l.variantId === variantId)
+      .reduce((sum, l) => sum + l.quantity, 0);
+  const supplierReturnOf = (held) => ({
+    id: held.id,
+    number: held.number,
+    status: held.status,
+    partnerId: held.partnerId,
+    orderId: held.orderId,
+    supplierReturnNumber: held.supplierReturnNumber,
+  });
+  /** 0 for a place marked not available, 1 for one available: the former first. */
+  const placeAvailable = (placeId) =>
+    state.places.find((p) => p.id === placeId).isAvailable ? 1 : 0;
+  const lentOf = (params) => state.lent.find((r) => r.id === params.id);
+  const lentDetail = (record) => ({
+    id: record.id,
+    number: record.number,
+    kind: record.kind,
+    status: record.status,
+    partnerId: record.partnerId,
+    purpose: record.purpose,
+    expectedBack: record.expectedBack,
+    theirReference: record.theirReference,
+    fromLocationId: record.fromLocationId,
+    lines: record.lines.map((line) => ({
+      id: line.id,
+      variantId: line.variantId,
+      sku: line.sku,
+      quantity: four(line.quantity),
+      sold: four(line.sold),
+    })),
+    sales: record.sales.map((sale) => ({
+      orderId: sale.orderId,
+      reportNumber: sale.reportNumber,
+      soldThrough: sale.soldThrough,
+      invoice: sale.invoice,
+      voidedAt: sale.voidedAt,
+    })),
+  });
   /** A released run's latest day for a new batch: its earliest lot issued. */
   const runExpiry = (run) => {
     const [lot] = run.issued
@@ -1189,6 +1266,7 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
         receipts: [],
         pickLists: [],
         shipments: [],
+        returns: [],
       };
       state.orders.push(order);
       return { status: 201, body: { order: detail(order) } };
@@ -1628,6 +1706,466 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
       run.closed = body;
       return { body: { variances: [], outputVariance: null } };
     },
+    // Newest first, as the API lists them.
+    "GET /v1/return-authorizations": ({ query }) => ({
+      body: {
+        entries: state.rmas
+          .filter((rma) => rma.orderId === query.orderId)
+          .map((rma) => ({
+            id: rma.id,
+            number: rma.number,
+            status: rma.status,
+          }))
+          .reverse(),
+        nextCursor: null,
+      },
+    }),
+    "GET /v1/return-authorizations/{id}": ({ params }) => ({
+      body: { returnAuthorization: rmaDetail(rmaOf(params)) },
+    }),
+    // Refused as the API refuses it: more than the customer holds.
+    "POST /v1/return-authorizations": ({ body }) => {
+      const order = state.orders.find((o) => o.id === body.orderId);
+      for (const sent of body.lines) {
+        const line = order.lines.find((l) => l.id === sent.lineId);
+        if (Number(sent.quantity) > line.fulfilled - returnedOf(order, line)) {
+          return refused("More than the customer holds.");
+        }
+      }
+      const rma = {
+        id: id("rma"),
+        number: `RMA-${state.rmas.length + 1}`,
+        status: "open",
+        orderId: order.id,
+        reason: body.reason,
+        expectsGoods: body.expectsGoods ?? true,
+        lines: body.lines.map((sent) => ({
+          id: id("rma-line"),
+          orderLineId: sent.lineId,
+          quantity: Number(sent.quantity),
+          resolution: sent.resolution,
+          received: 0,
+        })),
+      };
+      state.rmas.push(rma);
+      return { status: 201, body: { returnAuthorization: rmaDetail(rma) } };
+    },
+    // The lot each tracked line shipped, the stand-in keeping one: its
+    // item's earliest.
+    "GET /v1/orders/{id}/returns/returnable": ({ params }) => {
+      const order = orderOf(params);
+      return {
+        body: order.lines.map((line) => {
+          const variant = state.variants.find((v) => v.id === line.variantId);
+          const [lot] = state.stock
+            .filter((p) => p.variantId === line.variantId && p.lot)
+            .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
+          return {
+            lineId: line.id,
+            sku: line.sku,
+            tracksLots: variant.tracksLots,
+            quantityFulfilled: four(line.fulfilled),
+            quantityReturned: four(returnedOf(order, line)),
+            lots: variant.tracksLots
+              ? [
+                  {
+                    lotId: `lot-${lot.lot}`,
+                    code: lot.lot,
+                    expiresAt: lot.expiresAt,
+                    shipped: four(line.fulfilled),
+                    returned: four(returnedOf(order, line)),
+                  },
+                ]
+              : [],
+          };
+        }),
+      };
+    },
+    // Refused as the API refuses it: a tracked line by its quantity, or
+    // more than was shipped less returned.
+    "POST /v1/orders/{id}/returns": ({ params, body }) => {
+      const order = orderOf(params);
+      const rma = state.rmas.find((r) => r.id === body.returnAuthorizationId);
+      const back = [];
+      for (const sent of body.lines) {
+        const line = order.lines.find((l) => l.id === sent.lineId);
+        const variant = state.variants.find((v) => v.id === line.variantId);
+        if (variant.tracksLots && !sent.lots) {
+          return {
+            status: 400,
+            body: {
+              message: `${line.sku} is tracked by lot: send the lots that came back, not a quantity`,
+            },
+          };
+        }
+        const quantity = sent.lots
+          ? sent.lots.reduce((sum, lot) => sum + Number(lot.quantity), 0)
+          : Number(sent.quantity);
+        if (quantity > line.fulfilled - returnedOf(order, line)) {
+          return refused("More than was shipped less returned.");
+        }
+        back.push({ line, variant, quantity, lots: sent.lots });
+      }
+      const orderReturn = {
+        id: id("return"),
+        toLocationId: body.toLocationId,
+        returnAuthorizationId: rma?.id ?? null,
+        lines: back.map(({ line, quantity }) => ({
+          lineId: line.id,
+          quantity,
+        })),
+      };
+      order.returns.push(orderReturn);
+      for (const { line, quantity, lots } of back) {
+        const authorized = rma?.lines.find((l) => l.orderLineId === line.id);
+        if (authorized) authorized.received += quantity;
+        for (const lot of lots ?? [{ quantity }]) {
+          state.stock.push({
+            variantId: line.variantId,
+            locationId: body.toLocationId,
+            lot: lot.lotId?.replace(/^lot-/, "") ?? null,
+            expiresAt: null,
+            quantity: Number(lot.quantity),
+          });
+        }
+      }
+      return {
+        status: 201,
+        body: {
+          orderReturn: { id: orderReturn.id, toLocationId: body.toLocationId },
+        },
+      };
+    },
+    "GET /v1/supplier-returns": ({ query }) => ({
+      body: {
+        entries: state.supplierReturns
+          .filter((r) =>
+            [r.number, r.supplierReturnNumber ?? ""].some((n) =>
+              n.includes(query.search ?? ""),
+            ),
+          )
+          .map(supplierReturnOf)
+          .reverse(),
+        nextCursor: null,
+        counts: null,
+      },
+    }),
+    "GET /v1/supplier-returns/returnable/{orderId}": ({ params }) => {
+      const order = state.orders.find((o) => o.id === params.orderId);
+      return {
+        body: {
+          purchase: {
+            orderId: order.id,
+            lines: order.lines.map((line) => {
+              const variant = state.variants.find(
+                (v) => v.id === line.variantId,
+              );
+              const going = onReturns(order, line.variantId);
+              return {
+                orderLineId: line.id,
+                variantId: line.variantId,
+                sku: line.sku,
+                tracksLots: variant.tracksLots,
+                received: four(line.fulfilled),
+                onReturns: four(going),
+                canStillGo: four(line.fulfilled - going),
+                lots: order.receipts
+                  .filter((r) => r.currentSku === line.sku && r.lotCode)
+                  .map((r) => ({
+                    lotId: `lot-${r.lotCode}`,
+                    code: r.lotCode,
+                    expiresAt: r.lotExpiresAt,
+                    came: r.received,
+                    canStillGo: r.received,
+                  })),
+              };
+            }),
+          },
+        },
+      };
+    },
+    // Refused as the API refuses it: more of a line than the purchase
+    // received, less what other returns hold.
+    "POST /v1/supplier-returns": ({ body }) => {
+      const order = state.orders.find((o) => o.id === body.orderId);
+      for (const sent of body.lines) {
+        const line = order.lines.find((l) => l.variantId === sent.variantId);
+        const quantity = sent.lots
+          ? sent.lots.reduce((sum, lot) => sum + Number(lot.quantity), 0)
+          : Number(sent.quantity);
+        if (quantity > line.fulfilled - onReturns(order, sent.variantId)) {
+          return refused(
+            "More than the purchase received, less other returns.",
+          );
+        }
+      }
+      const held = {
+        id: id("supplier-return"),
+        number: `SR-${state.supplierReturns.length + 1}`,
+        status: "open",
+        orderId: order.id,
+        partnerId: order.partnerId,
+        supplierReturnNumber: body.supplierReturnNumber ?? null,
+        lines: body.lines.map((sent) => ({
+          id: id("supplier-return-line"),
+          variantId: sent.variantId,
+          quantity: sent.lots
+            ? sent.lots.reduce((sum, lot) => sum + Number(lot.quantity), 0)
+            : Number(sent.quantity),
+          reason: sent.reason,
+          answerWanted: sent.answerWanted,
+        })),
+        shippedFrom: [],
+      };
+      state.supplierReturns.push(held);
+      return { status: 201, body: { supplierReturn: supplierReturnOf(held) } };
+    },
+    // Refused as the API refuses it: a return not open. The goods leave
+    // as the server proposes: places not available first, then the fullest.
+    "POST /v1/supplier-returns/{id}/ship-back": ({ params }) => {
+      const held = state.supplierReturns.find((r) => r.id === params.id);
+      if (held.status !== "open") {
+        return refused("Only an open return is shipped back.");
+      }
+      for (const line of held.lines) {
+        let left = line.quantity;
+        const piles = state.stock
+          .filter(
+            (p) =>
+              p.variantId === line.variantId &&
+              p.quantity > 0 &&
+              state.places.some((place) => place.id === p.locationId),
+          )
+          .sort(
+            (a, b) =>
+              placeAvailable(a.locationId) - placeAvailable(b.locationId) ||
+              b.quantity - a.quantity,
+          );
+        for (const pile of piles) {
+          const take = Math.min(left, pile.quantity);
+          pile.quantity -= take;
+          left -= take;
+          held.shippedFrom.push({
+            locationId: pile.locationId,
+            quantity: take,
+          });
+          if (left === 0) break;
+        }
+      }
+      held.status = "sent";
+      return { body: { supplierReturn: supplierReturnOf(held) } };
+    },
+    // Newest first, as the API lists them; found by number or reference.
+    "GET /v1/lent-records": ({ query }) => ({
+      body: {
+        entries: state.lent
+          .filter(
+            (r) =>
+              r.kind === (query.kind ?? r.kind) &&
+              [r.number, r.theirReference ?? ""].some((n) =>
+                n.includes(query.search ?? ""),
+              ),
+          )
+          .map((r) => ({
+            id: r.id,
+            number: r.number,
+            kind: r.kind,
+            status: r.status,
+          }))
+          .reverse(),
+        nextCursor: null,
+        counts: null,
+      },
+    }),
+    "GET /v1/lent-records/{id}": ({ params }) => ({
+      body: { lentRecord: lentDetail(lentOf(params)) },
+    }),
+    // Refused as the API refuses it: a day already past (assertNotPast).
+    "POST /v1/lent-records": ({ body }) => {
+      if (body.expectedBack < TODAY) {
+        return {
+          status: 400,
+          body: { message: "Choose today or a later day." },
+        };
+      }
+      const record = {
+        id: id("lent"),
+        number: `${body.kind === "consignment" ? "CSG" : "LN"}-${state.lent.length + 1}`,
+        kind: body.kind ?? "loan",
+        status: "to_hand_over",
+        partnerId: body.partnerId,
+        purpose: body.purpose ?? null,
+        expectedBack: body.expectedBack,
+        theirReference: body.theirReference ?? null,
+        lines: body.lines.map((line) => ({
+          id: id("lent-line"),
+          variantId: line.variantId,
+          sku: state.variants.find((v) => v.id === line.variantId).sku,
+          quantity: Number(line.quantity),
+          sold: 0,
+        })),
+        fromLocationId: null,
+        handedOver: [],
+        sales: [],
+      };
+      state.lent.push(record);
+      return { status: 201, body: { lentRecord: lentDetail(record) } };
+    },
+    // Refused as the API refuses it: a record not to hand over, or a
+    // place short. Each line from the place given and the places inside
+    // it marked available, earliest expiry first, to the holder's place.
+    "POST /v1/lent-records/{id}/hand-over": ({ params, body }) => {
+      const record = lentOf(params);
+      if (record.status !== "to_hand_over") {
+        return refused(`${record.number} is not to hand over.`);
+      }
+      const within = new Set([body.fromLocationId]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const place of state.places) {
+          if (
+            within.has(place.parentId) &&
+            !within.has(place.id) &&
+            place.isAvailable
+          ) {
+            within.add(place.id);
+            grew = true;
+          }
+        }
+      }
+      const piles = (line) =>
+        state.stock
+          .filter(
+            (p) =>
+              p.variantId === line.variantId &&
+              within.has(p.locationId) &&
+              p.quantity > 0,
+          )
+          .sort((a, b) =>
+            (a.expiresAt ?? "9999").localeCompare(b.expiresAt ?? "9999"),
+          );
+      for (const line of record.lines) {
+        const held = piles(line).reduce((sum, p) => sum + p.quantity, 0);
+        if (held < line.quantity) {
+          return refused(`Not enough ${line.sku} at that place.`);
+        }
+      }
+      for (const line of record.lines) {
+        let left = line.quantity;
+        for (const pile of piles(line)) {
+          const take = Math.min(left, pile.quantity);
+          pile.quantity -= take;
+          left -= take;
+          const moved = {
+            variantId: line.variantId,
+            locationId: `with-${record.partnerId}`,
+            lot: pile.lot,
+            expiresAt: pile.expiresAt,
+            quantity: take,
+          };
+          state.stock.push(moved);
+          record.handedOver.push({ ...moved, from: pile.locationId });
+          if (left === 0) break;
+        }
+      }
+      record.status = "lent";
+      record.fromLocationId = body.fromLocationId;
+      return { status: 204 };
+    },
+    // Refused as the API refuses it: a record not lent, a day not yet
+    // come, no price or currency, more than is still with the store.
+    "POST /v1/lent-records/{id}/report-sold": ({ params, body }) => {
+      const record = lentOf(params);
+      if (record.status !== "lent") {
+        return refused(`${record.number} is not on consignment.`);
+      }
+      if (body.soldThrough > TODAY) {
+        return { status: 400, body: { message: "Today or an earlier day." } };
+      }
+      for (const sent of body.lines) {
+        const line = record.lines.find((l) => l.id === sent.lineId);
+        if (sent.unitPrice == null || sent.currency == null) {
+          return {
+            status: 400,
+            body: { message: `Give ${line.sku} a price.` },
+          };
+        }
+        if (Number(sent.quantity) > line.quantity - line.sold) {
+          return refused(`More ${line.sku} than is still with the store.`);
+        }
+      }
+      for (const sent of body.lines) {
+        record.lines.find((l) => l.id === sent.lineId).sold += Number(
+          sent.quantity,
+        );
+      }
+      const sale = {
+        orderId: id("order"),
+        reportNumber: body.reportNumber ?? null,
+        soldThrough: body.soldThrough,
+        lines: body.lines,
+        invoice: { id: id("invoice"), number: null, status: "draft" },
+        voidedAt: null,
+      };
+      record.sales.push(sale);
+      return {
+        status: 201,
+        body: {
+          reportedSale: {
+            orderId: sale.orderId,
+            invoiceId: sale.invoice.id,
+            recordClosed: false,
+          },
+        },
+      };
+    },
+    // Newest first, as the API lists them; found by number or reference.
+    "GET /v1/borrowed-records": ({ query }) => ({
+      body: {
+        entries: state.borrowed
+          .filter((r) =>
+            [r.number, r.theirReference ?? ""].some((n) =>
+              n.includes(query.search ?? ""),
+            ),
+          )
+          .map((r) => ({ id: r.id, number: r.number, status: r.status }))
+          .reverse(),
+        nextCursor: null,
+        counts: null,
+      },
+    }),
+    "GET /v1/borrowed-records/{id}": ({ params }) => ({
+      body: {
+        borrowedRecord: state.borrowed.find((r) => r.id === params.id),
+      },
+    }),
+    // Refused as the API refuses it: a day already past (assertNotPast).
+    "POST /v1/borrowed-records": ({ body }) => {
+      if (body.giveBackBy < TODAY) {
+        return {
+          status: 400,
+          body: { message: "Choose today or a later day." },
+        };
+      }
+      const record = {
+        id: id("borrowed"),
+        number: `BR-${state.borrowed.length + 1}`,
+        status: "borrowed",
+        partnerId: body.partnerId,
+        purpose: body.purpose,
+        giveBackBy: body.giveBackBy,
+        theirReference: body.theirReference ?? null,
+        lines: body.lines.map((line) => ({
+          id: id("borrowed-line"),
+          variantId: line.variantId ?? null,
+          description: line.description ?? null,
+          quantity: line.quantity,
+          locationId: line.locationId,
+        })),
+      };
+      state.borrowed.push(record);
+      return { status: 201, body: { borrowedRecord: record } };
+    },
   };
 
   const calls = new Map();
@@ -1682,6 +2220,8 @@ const ITEMS_925 = Array(5).fill("POST /v1/products");
 // The powder, the bottles, the tablets and the kit (W5, W6).
 const MADE_ITEMS = Array(4).fill("POST /v1/products");
 const PARTNERS = Array(4).fill("POST /v1/partners");
+// DEMO-CUS-3, the store goods are consigned to (W12).
+const STORE = "POST /v1/partners";
 
 /** The purchases of #925's set, in the order a first run makes them. */
 const PURCHASES_925 = [
@@ -1741,7 +2281,7 @@ const PAPERS = [
   "PATCH /v1/organization",
   "POST /v1/tax-codes",
 ];
-const BILLING_ADDRESSES = Array(2).fill(
+const BILLING_ADDRESSES = Array(3).fill(
   "POST /v1/partners/{partnerId}/addresses",
 );
 const COST = "PUT /v1/costs/valuations/{id}";
@@ -1774,6 +2314,27 @@ const RUNS = [
   "POST /v1/production-orders/{id}/release",
 ];
 
+/** The returns, then the goods with others, in the order a first run makes them (W8 to W12). */
+const WITH_OTHERS = [
+  // DEMO-S2's return authorized, its goods received into MAIN/RTN.
+  "POST /v1/return-authorizations",
+  "POST /v1/orders/{id}/returns",
+  // DEMO-SR1 raised on DEMO-P2 and shipped back.
+  "POST /v1/supplier-returns",
+  "POST /v1/supplier-returns/{id}/ship-back",
+  // DEMO-L1 and DEMO-L2, each raised and handed over.
+  ...["DEMO-L1", "DEMO-L2"].flatMap(() => [
+    "POST /v1/lent-records",
+    "POST /v1/lent-records/{id}/hand-over",
+  ]),
+  // DEMO-B1 recorded.
+  "POST /v1/borrowed-records",
+  // DEMO-C1 raised, handed over, then its store's report DEMO-C1-1.
+  "POST /v1/lent-records",
+  "POST /v1/lent-records/{id}/hand-over",
+  "POST /v1/lent-records/{id}/report-sold",
+];
+
 /** The writes, in order, of a first run of the whole set into an empty organization. */
 const FIRST_RUN = [
   "PATCH /v1/organization",
@@ -1783,6 +2344,7 @@ const FIRST_RUN = [
   ...ITEMS_925,
   ...MADE_ITEMS,
   ...PARTNERS,
+  STORE,
   ...BILLING_ADDRESSES,
   "POST /v1/stock/movements",
   COST,
@@ -1793,6 +2355,7 @@ const FIRST_RUN = [
   ...INVOICES,
   ...LICENCE_AND_RECIPES,
   ...RUNS,
+  ...WITH_OTHERS,
 ];
 
 /** The kinds the wider set adds to the run's counts. */
@@ -1811,7 +2374,20 @@ const WIDER_KINDS = [
   "release",
   "output",
   "run close",
+  "customer return",
+  "return received",
+  "supplier return",
+  "ship back",
+  "loan",
+  "hand-over",
+  "borrowed",
+  "consignment",
+  "report sold",
 ];
+
+/** A row's lines, as "2 FO-90 1 BOX-S". */
+const linesOf = (row) =>
+  row.lines.map((line) => `${line.quantity} ${line.item}`).join(" ");
 
 /** The items the wider set adds for what is made (W5, W6). */
 const MADE_CODES = ["ZN-PWD", "BOTTLE-M", "ZN-100", "KIT-3"];
@@ -1835,7 +2411,13 @@ function set925() {
   delete set.licences;
   delete set.recipes;
   delete set.runs;
+  delete set.customerReturns;
+  delete set.supplierReturns;
+  delete set.loans;
+  delete set.borrowed;
+  delete set.consignments;
   set.places = set.places.filter((place) => place.code !== "PROD");
+  set.partners = set.partners.filter((p) => p.code !== "DEMO-CUS-3");
   for (const partner of set.partners) delete partner.billingAddress;
   for (const row of set.openingStock) delete row.cost;
   set.items = set.items.filter((item) => !MADE_CODES.includes(item.code));
@@ -1843,7 +2425,7 @@ function set925() {
   return set;
 }
 
-test("the set itself is right: the papers, places, nine items, four partners, stock, four purchases, four sales, two invoices, a licence, two recipes and three runs", () => {
+test("the set itself is right: the papers, places, nine items, five partners, stock, four purchases, four sales, two invoices, a licence, two recipes, three runs, two returns, two loans, a borrowed record and a consignment", () => {
   const set = JSON.parse(readFileSync(SET, "utf8"));
   assert.deepEqual(setWrong(set), []);
 
@@ -1947,7 +2529,50 @@ test("the set itself is right: the papers, places, nine items, four partners, st
       run.reference,
     );
   }
-  assert.equal(set.partners.length, 4);
+  // A customer's return on DEMO-S2 into the bin not for picking, and ten
+  // damaged boxes back to DEMO-P2's supplier (W8, W9).
+  assert.deepEqual(
+    set.customerReturns.map(
+      (r) => `${r.sale} ${linesOf(r)} ${r.lines[0].resolution} to ${r.to}`,
+    ),
+    ["DEMO-S2 2 FO-90 credit to MAIN/RTN"],
+  );
+  assert.deepEqual(
+    set.supplierReturns.map(
+      (r) =>
+        `${r.number} ${r.purchase} ${linesOf(r)} ${r.lines[0].reason} ${r.lines[0].answerWanted}`,
+    ),
+    ["DEMO-SR1 DEMO-P2 10 BOX-S damaged credit"],
+  );
+  // Two loans from MAIN, one due in 14 days, one on the run's day; one
+  // label printer borrowed in words, kept at a shelf; twelve VC-60 at a
+  // store, four reported sold (W10 to W12).
+  assert.deepEqual(
+    set.loans.map(
+      (r) =>
+        `${r.reference} ${r.partner} ${r.purpose} ${r.backInDays} ${r.from} ${linesOf(r)}`,
+    ),
+    [
+      "DEMO-L1 DEMO-CUS-2 show 14 MAIN 6 MAG-120",
+      "DEMO-L2 DEMO-CUS-1 try_or_use 0 MAIN 2 VC-60",
+    ],
+  );
+  assert.deepEqual(
+    set.borrowed.map(
+      (r) =>
+        `${r.reference} ${r.partner} ${r.backInDays} ${r.lines.map((l) => `${l.quantity} ${l.description} at ${l.place}`)}`,
+    ),
+    ["DEMO-B1 DEMO-SUP-2 7 1 Label printer at MAIN/A-01"],
+  );
+  assert.deepEqual(
+    set.consignments.map(
+      (r) =>
+        `${r.reference} ${r.partner} ${r.from} ${linesOf(r)}: ${r.reports.map((report) => `${report.number} ${linesOf(report)} at ${report.lines[0].price}`)}`,
+    ),
+    ["DEMO-C1 DEMO-CUS-3 MAIN 12 VC-60: DEMO-C1-1 4 VC-60 at 11.00"],
+  );
+  assert.ok(set.consignments[0].reportInDays > 0);
+  assert.equal(set.partners.length, 5);
   for (const partner of set.partners) {
     assert.match(partner.name, / \(demo\)$/);
     assert.match(partner.code, /^DEMO-/);
@@ -2015,12 +2640,26 @@ test("a dry run of the set lists every write in order, a step of an order each, 
     "Would make release DEMO-R2 from MAIN/A-02, VC-60 from MAIN/A-01, BOX-S from MAIN/A-03",
     "Would make output DEMO-R2, 10 into lot KIT3-A",
     "Would make run DEMO-R3, 100 ZN-100 at MAIN/PROD",
+    "Would make partner DEMO-CUS-3, Corner Wellness Store (demo)",
+    "Would make billing address DEMO-CUS-3, 56 Demo Street, Vancouver",
+    "Would make customer return DEMO-S2, 2 FO-90",
+    "Would make return received DEMO-S2 into MAIN/RTN",
+    "Would make supplier return DEMO-SR1 on DEMO-P2, 10 BOX-S",
+    "Would make ship back DEMO-SR1",
+    "Would make loan DEMO-L1 with DEMO-CUS-2, 6 MAG-120, back 2027-01-29",
+    "Would make loan DEMO-L2 with DEMO-CUS-1, 2 VC-60, back 2027-01-15",
+    "Would make hand-over DEMO-L2 from MAIN",
+    "Would make borrowed DEMO-B1 from DEMO-SUP-2, 1 Label printer at MAIN/A-01, give back by 2027-01-22",
+    "Would make consignment DEMO-C1 with DEMO-CUS-3, 12 VC-60, report due 2027-02-14",
+    "Would make hand-over DEMO-C1 from MAIN",
+    "Would make report sold DEMO-C1 DEMO-C1-1, 4 VC-60 sold through 2027-01-15",
   ]) {
     assert.ok(would.includes(line), line);
   }
   assert.match(dry.output, /^receipt: 7 to make, 0 passed over$/m);
   assert.match(dry.output, /^release: 3 to make, 0 passed over$/m);
   assert.match(dry.output, /^run close: 2 to make, 0 passed over$/m);
+  assert.match(dry.output, /^hand-over: 3 to make, 0 passed over$/m);
   // Nothing of what a dry run would make is read.
   assert.ok(!api.routes().includes("GET /v1/boms"));
 });
@@ -2167,7 +2806,11 @@ test("a first run makes everything in the set's order, through the routes the sc
     app.state.addresses.map(
       (a) => `${codeOf(a.partnerId)} ${a.line1} ${a.isBilling}`,
     ),
-    ["DEMO-CUS-1 12 Demo Street true", "DEMO-CUS-2 34 Demo Street true"],
+    [
+      "DEMO-CUS-1 12 Demo Street true",
+      "DEMO-CUS-2 34 Demo Street true",
+      "DEMO-CUS-3 56 Demo Street true",
+    ],
   );
 
   // The opening stock's cost, in the base currency (W4).
@@ -2316,6 +2959,149 @@ test("a first run makes everything in the set's order, through the routes the sc
   assert.match(first.output, /^run: 3 made, 0 passed over$/m);
   assert.match(first.output, /^output: 2 made, 0 passed over$/m);
   assert.match(first.output, /^run close: 2 made, 0 passed over$/m);
+
+  // DEMO-S2's return: two FO-90 to be credited, goods expected, received
+  // into MAIN/RTN by the lot that shipped and joined to it; left open (W8).
+  const s2 = app.order("DEMO-S2");
+  const fo90 = s2.lines.find((line) => line.sku === "FO-90").id;
+  assert.deepEqual(api.sent("POST /v1/return-authorizations"), [
+    {
+      orderId: s2.id,
+      reason: "Two bottles arrived with broken seals",
+      expectsGoods: true,
+      lines: [{ lineId: fo90, quantity: "2", resolution: "credit" }],
+    },
+  ]);
+  const [rma] = app.state.rmas;
+  assert.deepEqual(api.sent("POST /v1/orders/{id}/returns"), [
+    {
+      toLocationId: placeOf("RTN"),
+      returnAuthorizationId: rma.id,
+      lines: [{ lineId: fo90, lots: [{ lotId: "lot-FO90-A", quantity: "2" }] }],
+    },
+  ]);
+  assert.deepEqual([rma.status, rma.lines[0].received], ["open", 2]);
+  // DEMO-SR1: ten damaged BOX-S on DEMO-P2, a credit wanted, shipped back
+  // from A-03, where they are, waiting for the supplier (W9).
+  assert.deepEqual(api.sent("POST /v1/supplier-returns"), [
+    {
+      orderId: app.order("DEMO-P2").id,
+      supplierReturnNumber: "DEMO-SR1",
+      lines: [
+        {
+          variantId: variantOf("BOX-S"),
+          quantity: "10",
+          reason: "damaged",
+          answerWanted: "credit",
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(api.sent("POST /v1/supplier-returns/{id}/ship-back"), [{}]);
+  const [sr] = app.state.supplierReturns;
+  assert.equal(sr.status, "sent");
+  assert.deepEqual(sr.shippedFrom, [
+    { locationId: placeOf("A-03"), quantity: 10 },
+  ]);
+  // The loans, the store's record and the goods borrowed, each carrying
+  // the reference a second run finds it by (W10 to W12).
+  const partnerOf = (code) =>
+    app.state.partners.find((p) => p.code === code).id;
+  assert.deepEqual(api.sent("POST /v1/lent-records"), [
+    {
+      kind: "loan",
+      partnerId: partnerOf("DEMO-CUS-2"),
+      purpose: "show",
+      expectedBack: "2027-01-29",
+      theirReference: "DEMO-L1",
+      lines: [{ variantId: variantOf("MAG-120"), quantity: "6" }],
+    },
+    {
+      kind: "loan",
+      partnerId: partnerOf("DEMO-CUS-1"),
+      purpose: "try_or_use",
+      expectedBack: TODAY,
+      theirReference: "DEMO-L2",
+      lines: [{ variantId: variantOf("VC-60"), quantity: "2" }],
+    },
+    {
+      kind: "consignment",
+      partnerId: partnerOf("DEMO-CUS-3"),
+      expectedBack: "2027-02-14",
+      theirReference: "DEMO-C1",
+      lines: [{ variantId: variantOf("VC-60"), quantity: "12" }],
+    },
+  ]);
+  // Each handed over from MAIN, the lots earliest expiry first, from the
+  // shelves inside it.
+  assert.deepEqual(
+    api.sent("POST /v1/lent-records/{id}/hand-over"),
+    Array(3).fill({ fromLocationId: main.id }),
+  );
+  assert.deepEqual(
+    app.state.lent.map(
+      (r) =>
+        `${r.theirReference} ${r.status} ${r.handedOver.map((m) => `${m.quantity} ${m.lot} ${shelfOf(m.from)}`).join(" ")}`,
+    ),
+    [
+      "DEMO-L1 lent 6 MAG120-A A-02",
+      "DEMO-L2 lent 2 VC60-A A-01",
+      "DEMO-C1 lent 12 VC60-A A-01",
+    ],
+  );
+  // Four reported sold through the run's day, at the file's price: a
+  // draft invoice made with the store's sale (W12).
+  const c1 = app.state.lent.find((r) => r.theirReference === "DEMO-C1");
+  assert.deepEqual(api.sent("POST /v1/lent-records/{id}/report-sold"), [
+    {
+      reportNumber: "DEMO-C1-1",
+      soldThrough: TODAY,
+      lines: [
+        {
+          lineId: c1.lines[0].id,
+          quantity: "4",
+          unitPrice: "11.00",
+          currency: "CAD",
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    c1.sales.map((sale) => `${sale.reportNumber} ${sale.invoice.status}`),
+    ["DEMO-C1-1 draft"],
+  );
+  assert.equal(c1.lines[0].quantity - c1.lines[0].sold, 8);
+  assert.deepEqual(api.sent("POST /v1/borrowed-records"), [
+    {
+      partnerId: partnerOf("DEMO-SUP-2"),
+      purpose: "to_use",
+      giveBackBy: "2027-01-22",
+      theirReference: "DEMO-B1",
+      lines: [
+        {
+          description: "Label printer",
+          quantity: "1",
+          locationId: placeOf("A-01"),
+        },
+      ],
+    },
+  ]);
+  for (const kind of [
+    "customer return",
+    "supplier return",
+    "ship back",
+    "borrowed",
+    "consignment",
+    "report sold",
+  ]) {
+    assert.match(
+      first.output,
+      new RegExp(`^${kind}: 1 made, 0 passed over$`, "m"),
+      kind,
+    );
+  }
+  assert.match(first.output, /^loan: 2 made, 0 passed over$/m);
+  assert.match(first.output, /^hand-over: 3 made, 0 passed over$/m);
 });
 
 test("a second run makes nothing, and says each row passed over", async (t) => {
@@ -2352,6 +3138,14 @@ test("a second run makes nothing, and says each row passed over", async (t) => {
     "Passed over run DEMO-R1 (completed): it exists",
     "Passed over run DEMO-R2 (completed): it exists",
     "Passed over run DEMO-R3 (released): it exists",
+    "Passed over customer return DEMO-S2 (open): it exists",
+    "Passed over return received DEMO-S2 into MAIN/RTN: it exists",
+    "Passed over supplier return DEMO-SR1 (sent): it exists",
+    "Passed over loan DEMO-L1 (lent): it exists",
+    "Passed over loan DEMO-L2 (lent): it exists",
+    "Passed over borrowed DEMO-B1 (borrowed): it exists",
+    "Passed over consignment DEMO-C1 (lent): it exists",
+    "Passed over report sold DEMO-C1 DEMO-C1-1: it exists",
   ]) {
     assert.ok(again.output.split("\n").includes(line), line);
   }
@@ -2407,7 +3201,7 @@ test("an organization's own registered address, tax number and customer's addres
   ]);
   assert.deepEqual(
     app.state.addresses.map((a) => a.line1),
-    ["9 Example Lane", "34 Demo Street"],
+    ["9 Example Lane", "34 Demo Street", "56 Demo Street"],
   );
   for (const line of [
     "Passed over registered address 500 Example Road, Burnaby: it exists",
@@ -2445,6 +3239,7 @@ test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, mak
     "POST /v1/invoices",
     ...LICENCE_AND_RECIPES,
     ...RUNS,
+    ...WITH_OTHERS,
   ]);
   for (const line of [
     "Passed over invoice DEMO-S1 (draft): it exists",
@@ -2477,7 +3272,7 @@ test("the set of #925 is this set's, unchanged, and loads alone, making and read
     api
       .routes()
       .filter((route) =>
-        /tax-codes|addresses|needs-cost|invoices|\/shipments$|licences|boms|production-orders/.test(
+        /tax-codes|addresses|needs-cost|invoices|\/shipments$|licences|boms|production-orders|return|lent-records|borrowed-records/.test(
           route,
         ),
       )
@@ -2506,16 +3301,17 @@ test("an organization filled by #925's set gains the wider set's rows alone, pas
     ...PAPERS,
     PROD,
     ...MADE_ITEMS,
+    STORE,
     ...BILLING_ADDRESSES,
     COST,
     ...P4,
     ...INVOICES,
     ...LICENCE_AND_RECIPES,
     ...RUNS,
+    ...WITH_OTHERS,
   ]);
   for (const kind of [
     "base currency",
-    "partner",
     "opening stock",
     "reorder point",
     "sale",
@@ -2531,6 +3327,8 @@ test("an organization filled by #925's set gains the wider set's rows alone, pas
   assert.match(wider.output, /^place: 1 made, 5 passed over$/m);
   assert.match(wider.output, /^item: 4 made, 5 passed over$/m);
   assert.match(wider.output, /^purchase: 1 made, 3 passed over$/m);
+  // The store made, #925's four partners passed over (W12).
+  assert.match(wider.output, /^partner: 1 made, 4 passed over$/m);
   assert.deepEqual(
     app.invoices("DEMO-S1").map((i) => i.status),
     ["issued"],
@@ -2614,9 +3412,15 @@ const UNKEYED = [
   "POST /v1/boms",
   "POST /v1/production-orders",
   "POST /v1/production-orders/{id}/output",
+  "POST /v1/return-authorizations",
+  "POST /v1/orders/{id}/returns",
+  "POST /v1/supplier-returns",
+  "POST /v1/lent-records",
+  "POST /v1/borrowed-records",
+  "POST /v1/lent-records/{id}/report-sold",
 ];
 
-test("a 504 on a create no unique key protects, an order, opening stock, a partner's address, a recipe, a run or a run's output, stops the run unsent again, and the same command passes over what landed", async (t) => {
+test("a 504 on a create no unique key protects, an order, opening stock, a partner's address, a recipe, a run or its output, a return or its goods, a lent or borrowed record or a report, stops the run unsent again, and the same command passes over what landed", async (t) => {
   const clean = fakeApp();
   const first = await loadSet(t, await standIn(t, clean.routes), SET, [
     "--yes",
@@ -2644,6 +3448,35 @@ test("a 504 on a create no unique key protects, an order, opening stock, a partn
     [
       "POST /v1/production-orders/{id}/output",
       "Passed over output DEMO-R1: it exists",
+    ],
+    // The authorization that landed goes on to its goods; the goods that
+    // landed are not received again (W8).
+    [
+      "POST /v1/return-authorizations",
+      "Passed over customer return DEMO-S2 (open): it exists",
+    ],
+    [
+      "POST /v1/orders/{id}/returns",
+      "Passed over return received DEMO-S2 into MAIN/RTN: it exists",
+    ],
+    // The return that landed goes on to be shipped back (W9).
+    [
+      "POST /v1/supplier-returns",
+      "Passed over supplier return DEMO-SR1 (open): it exists",
+    ],
+    // The record that landed goes on to its hand-over (W10).
+    [
+      "POST /v1/lent-records",
+      "Passed over loan DEMO-L1 (to_hand_over): it exists",
+    ],
+    [
+      "POST /v1/borrowed-records",
+      "Passed over borrowed DEMO-B1 (borrowed): it exists",
+    ],
+    // The report that landed is not reported again (W12).
+    [
+      "POST /v1/lent-records/{id}/report-sold",
+      "Passed over report sold DEMO-C1 DEMO-C1-1: it exists",
     ],
   ]) {
     // Its first call made, then answered 504, as a proxy that stopped waiting would.
@@ -2875,6 +3708,54 @@ test("a file with a wrong field stops before any request, each named with its pl
   ]) {
     assert.match(runRowsWrong.errors, wrong);
   }
+
+  // The returns' and the goods with others' fields (W1), then what their
+  // rows say together (W8 to W12).
+  const othersShape = JSON.parse(readFileSync(SET, "utf8"));
+  othersShape.customerReturns[0].lines[0].resolution = "refund";
+  othersShape.supplierReturns[0].lines[0].reason = "other";
+  othersShape.loans[1].backInDays = -1;
+  othersShape.loans[0].purpose = "for a show";
+  delete othersShape.borrowed[0].lines[0].place;
+  othersShape.consignments[0].reports[0].lines[0].price = 11;
+  const othersShapeWrong = await loadSet(t, api, setFile(t, othersShape), [
+    "--yes",
+  ]);
+  for (const wrong of [
+    /customerReturns\[0\]\.lines\[0\]\.resolution: not one of credit, replace, none/,
+    /supplierReturns\[0\]\.lines\[0\]\.reason: not one of damaged, wrong_item, too_many, expired_or_quality, recalled/,
+    /loans\[1\]\.backInDays: not a whole number of days after the run's day, from 0 to 3650/,
+    /loans\[0\]\.purpose: not one of try_or_use, show, repair/,
+    /borrowed\[0\]\.lines\[0\]\.place: missing/,
+    /consignments\[0\]\.reports\[0\]\.lines\[0\]\.price: not a price as text/,
+  ]) {
+    assert.match(othersShapeWrong.errors, wrong);
+  }
+  const othersRows = JSON.parse(readFileSync(SET, "utf8"));
+  othersRows.customerReturns[0].sale = "DEMO-S3";
+  othersRows.customerReturns.push({
+    ...othersRows.customerReturns[0],
+    sale: "DEMO-S1",
+    to: "MAIN",
+  });
+  othersRows.supplierReturns[0].lines[0].item = "VC-60";
+  othersRows.loans[1].reference = "DEMO-C1";
+  othersRows.borrowed[0].lines[0].item = "BOX-S";
+  othersRows.consignments[0].reports[0].lines[0].item = "MAG-120";
+  const othersRowsWrong = await loadSet(t, api, setFile(t, othersRows), [
+    "--yes",
+  ]);
+  for (const wrong of [
+    /customerReturns\[0\]\.sale: DEMO-S3 is not a closed sale of the file, so nothing of it can go back/,
+    /customerReturns\[1\]\.lines\[0\]\.item: FO-90 is not a line of DEMO-S1/,
+    /customerReturns\[1\]\.to: MAIN has places inside it/,
+    /supplierReturns\[0\]\.lines\[0\]\.item: VC-60 is not a line of DEMO-P2/,
+    /lent\[2\]: the reference DEMO-C1 a second time/,
+    /borrowed\[0\]\.lines\[0\]: an item or a description, one of the two/,
+    /consignments\[0\]\.reports\[0\]\.lines\[0\]\.item: MAG-120 is not a line of DEMO-C1/,
+  ]) {
+    assert.match(othersRowsWrong.errors, wrong);
+  }
   assert.deepEqual(api.routes(), []);
 });
 
@@ -2945,6 +3826,25 @@ test("a name neither the file nor the organization holds stops it after the read
     /runs\[1\]\.overrides\[0\]\.from: the place MAIN\/B-01 is neither/,
   );
   assert.deepEqual(runs.writes(), []);
+
+  // The partners, items and places of the goods with others, as the file
+  // names them.
+  const unheld = JSON.parse(readFileSync(SET, "utf8"));
+  unheld.loans[0].partner = "DEMO-CUS-9";
+  unheld.consignments[0].from = "STORE";
+  unheld.borrowed[0].lines[0].place = "MAIN/B-01";
+  unheld.customerReturns[0].to = "MAIN/RTN-2";
+  const others = await standIn(t, fakeApp().routes);
+  const held = await loadSet(t, others, setFile(t, unheld), ["--yes"]);
+  for (const wrong of [
+    /loans\[0\]\.partner: the partner DEMO-CUS-9 is neither/,
+    /consignments\[0\]\.from: the place STORE is neither/,
+    /borrowed\[0\]\.lines\[0\]\.place: the place MAIN\/B-01 is neither/,
+    /customerReturns\[0\]\.to: the place MAIN\/RTN-2 is neither/,
+  ]) {
+    assert.match(held.last, wrong);
+  }
+  assert.deepEqual(others.writes(), []);
 });
 
 test("a run stopped after a recipe was made goes on to promote it, making no second version (W5)", async (t) => {
@@ -2969,6 +3869,7 @@ test("a run stopped after a recipe was made goes on to promote it, making no sec
     "POST /v1/boms",
     "POST /v1/boms/{id}/promote",
     ...RUNS,
+    ...WITH_OTHERS,
   ]);
   for (const line of [
     "Passed over licence DEMO-NPN-0001: it exists",
@@ -3027,6 +3928,7 @@ test("a run stopped after DEMO-R1's release goes on to its output and its close,
   assert.deepEqual(api.writes(), [
     "POST /v1/production-orders/{id}/close",
     ...RUNS.slice(4),
+    ...WITH_OTHERS,
   ]);
   for (const line of [
     "Passed over run DEMO-R1 (released): it exists",
@@ -3045,4 +3947,51 @@ test("a run stopped after DEMO-R1's release goes on to its output and its close,
     ["100 ZN100-A"],
   );
   assert.equal(r1().produced, 100);
+});
+
+test("a run stopped after DEMO-C1's hand-over goes on to its report, reporting nothing twice (W12)", async (t) => {
+  const app = fakeApp({
+    refuse: { "POST /v1/lent-records/{id}/report-sold": [1] },
+  });
+  const handed = await loadSet(t, await standIn(t, app.routes), SET, ["--yes"]);
+  assert.match(
+    handed.last,
+    /^STOPPED: POST \/v1\/lent-records\/\{id\}\/report-sold answered 409/,
+  );
+  const c1 = () =>
+    app.state.lent.find((record) => record.theirReference === "DEMO-C1");
+  assert.equal(c1().status, "lent");
+  assert.deepEqual(c1().sales, []);
+
+  // Its report made; the record and its hand-over passed over.
+  const api = await standIn(t, app.routes);
+  const done = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(done.last, "DONE", done.errors);
+  assert.deepEqual(api.writes(), ["POST /v1/lent-records/{id}/report-sold"]);
+  for (const line of [
+    "Passed over consignment DEMO-C1 (lent): it exists",
+    `Made report sold DEMO-C1 DEMO-C1-1, 4 VC-60 sold through ${TODAY}`,
+  ]) {
+    assert.ok(done.output.split("\n").includes(line), line);
+  }
+  assert.doesNotMatch(done.output, /^Made hand-over/m);
+
+  // Run again, the report is found by its number, never sent twice.
+  const again = await standIn(t, app.routes);
+  const once = await loadSet(t, again, SET, ["--yes"]);
+  assert.equal(once.last, "DONE", once.errors);
+  assert.deepEqual(again.writes(), []);
+  assert.match(
+    once.output,
+    /^Passed over report sold DEMO-C1 DEMO-C1-1: it exists$/m,
+  );
+  assert.equal(
+    app.state.lent.filter((r) => r.kind === "consignment").length,
+    1,
+  );
+  assert.deepEqual(
+    c1().sales.map((sale) => sale.reportNumber),
+    ["DEMO-C1-1"],
+  );
+  assert.equal(c1().lines[0].sold, 4);
 });

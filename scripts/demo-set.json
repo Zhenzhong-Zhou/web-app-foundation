@@ -121,6 +121,18 @@
         "postalCode": "V0V 0V0",
         "country": "CA"
       }
+    },
+    {
+      "code": "DEMO-CUS-3",
+      "name": "Corner Wellness Store (demo)",
+      "customer": true,
+      "billingAddress": {
+        "line1": "56 Demo Street",
+        "city": "Vancouver",
+        "region": "BC",
+        "postalCode": "V0V 0V0",
+        "country": "CA"
+      }
     }
   ],
   "openingStock": [
@@ -329,6 +341,76 @@
       "at": "MAIN/PROD",
       "from": "MAIN/A-03",
       "status": "released"
+    }
+  ],
+  "customerReturns": [
+    {
+      "sale": "DEMO-S2",
+      "reason": "Two bottles arrived with broken seals",
+      "to": "MAIN/RTN",
+      "lines": [{ "item": "FO-90", "quantity": "2", "resolution": "credit" }]
+    }
+  ],
+  "supplierReturns": [
+    {
+      "number": "DEMO-SR1",
+      "purchase": "DEMO-P2",
+      "lines": [
+        {
+          "item": "BOX-S",
+          "quantity": "10",
+          "reason": "damaged",
+          "answerWanted": "credit"
+        }
+      ]
+    }
+  ],
+  "loans": [
+    {
+      "reference": "DEMO-L1",
+      "partner": "DEMO-CUS-2",
+      "purpose": "show",
+      "backInDays": 14,
+      "from": "MAIN",
+      "lines": [{ "item": "MAG-120", "quantity": "6" }]
+    },
+    {
+      "reference": "DEMO-L2",
+      "partner": "DEMO-CUS-1",
+      "purpose": "try_or_use",
+      "backInDays": 0,
+      "from": "MAIN",
+      "lines": [{ "item": "VC-60", "quantity": "2" }]
+    }
+  ],
+  "borrowed": [
+    {
+      "reference": "DEMO-B1",
+      "partner": "DEMO-SUP-2",
+      "purpose": "to_use",
+      "backInDays": 7,
+      "lines": [
+        {
+          "description": "Label printer",
+          "quantity": "1",
+          "place": "MAIN/A-01"
+        }
+      ]
+    }
+  ],
+  "consignments": [
+    {
+      "reference": "DEMO-C1",
+      "partner": "DEMO-CUS-3",
+      "reportInDays": 30,
+      "from": "MAIN",
+      "lines": [{ "item": "VC-60", "quantity": "12" }],
+      "reports": [
+        {
+          "number": "DEMO-C1-1",
+          "lines": [{ "item": "VC-60", "quantity": "4", "price": "11.00" }]
+        }
+      ]
     }
   ]
 }

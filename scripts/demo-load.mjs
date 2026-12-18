@@ -30,66 +30,84 @@
  * sign-out. With --yes it makes each row, a line each.
  *
  * The set, scripts/demo-set.json or the file --data names (R9): a
- * currency, a registered address and a tax number, and lists of tax
- * codes, places, items, partners, opening stock, reorder points,
- * purchases, sales, invoices, licences, recipes and production runs, each
+ * currency, a registered address and a tax number, and lists of tax codes,
+ * places, items, partners, opening stock, reorder points, purchases,
+ * sales, invoices, licences, recipes, production runs, customers' returns,
+ * returns to suppliers, loans, borrowed goods and consignments, each
  * optional, so a company's file of items, places, partners and opening
  * stock alone loads too (W1). A partner may carry a billing address, and
  * an opening stock's row its cost. A place is named by its path, its code
  * after its parent's (MAIN/A-01); an item, a partner, an order and a
  * production run by their code or reference; a tax code by its name; an
  * invoice by the file's closed sale whose shipment it bills; a licence by
- * its number; a recipe by the item it makes. A run is of an item the
- * file's recipes make, at a place with nothing inside it (ADR-024), its
- * components picked from one place and each override's item from its
- * own. Days are counted from the run's day, the organization's
- * (expiresInDays, expectedInDays); a lot's "soon" is half
- * the organization's Expiring soon days, so Home counts it. The file's
- * shape is checked whole before the first request, each wrong field named
- * with its place in the file (setWrong); a name the file uses that
- * neither it nor the organization holds stops the run after the reads,
- * before its first write.
+ * its number; a recipe by the item it makes; a customer's return by the
+ * file's closed sale, a return to a supplier by its number on the file's
+ * closed purchase; a loan, a consignment and borrowed goods by the
+ * reference they carry as their partner's, a store's report by its number.
+ * A run is of an item the file's recipes make, at a place with nothing
+ * inside it (ADR-024), its components picked from one place and each
+ * override's item from its own. Days are counted from the run's day, the
+ * organization's (expiresInDays, expectedInDays, backInDays,
+ * reportInDays), a day back or a report's never before it, since the
+ * server refuses a past day; a lot's "soon" is half the organization's
+ * Expiring soon days, so Home counts it. The file's shape is checked whole
+ * before the first request, each wrong field named with its place in the
+ * file (setWrong); a name the file uses that neither it nor the
+ * organization holds stops the run after the reads, before its first
+ * write.
  *
- * The writes, in this order, through the routes the screens use (R6):
- * the base currency, the registered address and the tax number, each
- * only where none is set (W2); the tax codes; the places, a parent before
- * what is inside it; the items; the partners; a billing address on each
- * partner the file gives one, where it has no address; the opening
- * stock, as Receive stock with no order and Opening stock its reason,
- * each row's cost after it (W4); the reorder points; the purchases; the
- * sales; the invoices (W3); the licences (W7); the recipes, each
- * promoted, naming its licence where the file gives one (W5, W6); the
- * production runs (W5, W6). Each is
- * passed over where it exists (R4): a tax code by its name, a place by
- * its path, an item and a partner by their code, opening stock where the
- * item holds stock at that place, a cost where the stock no longer waits
- * for one, a reorder point already set, an order by its reference, an
- * invoice by its shipment, a licence by its number, a recipe by the item
- * it makes, the one in use or else a draft, which is promoted, a run by
- * its reference. A run found goes on from its status, as an order does:
- * one planned is released, its components moved to where it is made, each
- * from its place, the lots as the server takes them, earliest expiry
- * first; one released that the file closes records what its output still
- * lacks into the file's lot, by the latest day the server gives a new
- * batch, never twice, then closes with what was planned as used. An order
- * found goes on from its status: a draft is confirmed; a confirmed
- * purchase receives what each planned lot still lacks, never twice; a
- * sale ships, where nothing has shipped, by its latest pick list,
+ * The writes, in this order, through the routes the screens use (R6): the
+ * base currency, the registered address and the tax number, each only
+ * where none is set (W2); the tax codes; the places, a parent before what
+ * is inside it; the items; the partners; a billing address on each partner
+ * the file gives one, where it has no address; the opening stock, as
+ * Receive stock with no order and Opening stock its reason, each row's
+ * cost after it (W4); the reorder points; the purchases; the sales; the
+ * invoices (W3); the licences (W7); the recipes, each promoted, naming its
+ * licence where the file gives one (W5, W6); the production runs (W5, W6);
+ * the customers' returns, each authorized, its goods received where the
+ * file says and joined to it, left open (W8); the returns to suppliers,
+ * each raised and shipped back from where the goods are, as the server
+ * proposes, no answer recorded (W9); the loans, each raised and handed
+ * over from its place, the lots as the server proposes them (W10); the
+ * goods borrowed, never in stock (W11); the consignments, each raised and
+ * handed over as a loan is, then each report of what its store sold
+ * through the run's day, at the file's prices (W12). Each is passed over
+ * where it exists (R4): a tax code by its name, a place by its path, an
+ * item and a partner by their code, opening stock where the item holds
+ * stock at that place, a cost where the stock no longer waits for one, a
+ * reorder point already set, an order by its reference, an invoice by its
+ * shipment, a licence by its number, a recipe by the item it makes, the
+ * one in use or else a draft, which is promoted, a run by its reference, a
+ * customer's return by its sale, the latest not cancelled, a return to a
+ * supplier by its number, a lent or borrowed record by the reference it
+ * carries, a report by its number. A run found goes on from its status, as
+ * an order does: one planned is released, its components moved to where it
+ * is made, each from its place, the lots as the server takes them,
+ * earliest expiry first; one released that the file closes records what
+ * its output still lacks into the file's lot, by the latest day the server
+ * gives a new batch, never twice, then closes with what was planned as
+ * used. An order found goes on from its status: a draft is confirmed; a
+ * confirmed purchase receives what each planned lot still lacks, never
+ * twice; a sale ships, where nothing has shipped, by its latest pick list,
  * printing one first, with the signed-in person's name as Picked by; an
  * order received or shipped in full is closed. An order whose status in
  * the file is draft or confirmed goes no further. An invoice is made from
- * the sale's first shipment that stands, with the file's tax code on
- * every line; one issued in the file is issued on the run's day, a draft
- * found going on to it. Every write tried again after a dropped
- * connection or a 502, 503 or 504 first reads its row again, by the
- * look-up a second run uses, and sends only what is still missing
+ * the sale's first shipment that stands, with the file's tax code on every
+ * line; one issued in the file is issued on the run's day, a draft found
+ * going on to it. A customer's return found open receives what each line
+ * still lacks, a tracked line by the lots that shipped, earliest expiry
+ * first; a return to a supplier found open is shipped back; a lent record
+ * found to hand over is handed over. Every write tried again after a
+ * dropped connection or a 502, 503 or 504 first reads its row again, by
+ * the look-up a second run uses, and sends only what is still missing
  * (again); a 429 is sent again as it is. But an order's, opening stock's,
- * a partner's address's, a recipe's or a run's create, or a run's output,
- * answered 504 stops the run, saying to run it again in a minute: no
- * unique key stops a second one (a second recipe is its item's next
- * version, a second output adds to the first), and the
- * server may still be making the first when the look-up reads (unkeyed,
- * W13).
+ * a partner's address's, a recipe's, a run's, a return's or a lent or
+ * borrowed record's create, a run's output, a customer's goods received or
+ * a store's report answered 504 stops the run, saying to run it again in a
+ * minute: no unique key stops a second one (a second recipe is its item's
+ * next version, a second output adds to the first), and the server may
+ * still be making the first when the look-up reads (unkeyed, W13).
  *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
@@ -493,9 +511,10 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
    * write's when nothing is missing; { body }, what is still missing, to
    * send instead; or {}, to send the write again as it is. A create that
    * no unique key protects, an order, opening stock, a partner's address,
-   * a recipe, a run or a run's output, gives unkeyed: a 504 on it stops
-   * the run, since the server may still be making it and a look-up that
-   * reads before it lands would send a second one.
+   * a recipe, a run or a run's output, a return, the goods it brings, a
+   * lent or borrowed record, or a store's report, gives unkeyed: a 504 on
+   * it stops the run, since the server may still be making it and a
+   * look-up that reads before it lands would send a second one.
    */
   async function send(
     method,
@@ -770,6 +789,11 @@ const expiry = (value) =>
   value === "soon" || days(value) === null
     ? null
     : `not a whole number of days from the run's day, or "soon"`;
+/** A day the server takes as not past: the run's or later (assertNotPast). */
+const ahead = (value) =>
+  Number.isInteger(value) && value >= 0 && value <= 3650
+    ? null
+    : "not a whole number of days after the run's day, from 0 to 3650";
 const currencyCode = (value) =>
   typeof value === "string" && /^[A-Z]{3}$/.test(value)
     ? null
@@ -800,6 +824,10 @@ const ADDRESS = {
   region: [text(100)],
   postalCode: [text(32)],
   country: [countryCode, true],
+};
+/** The items lent or consigned, each once, as a lent record takes them. */
+const LENT_LINES = {
+  rows: { item: [text(64), true], quantity: [quantity, true] },
 };
 const SET_SHAPE = {
   currency: [currencyCode],
@@ -951,6 +979,114 @@ const SET_SHAPE = {
       },
     },
   ],
+  customerReturns: [
+    {
+      rows: {
+        sale: [text(100), true],
+        reason: [text(500), true],
+        to: [text(200), true],
+        lines: [
+          {
+            rows: {
+              item: [text(64), true],
+              quantity: [quantity, true],
+              resolution: [oneOf(["credit", "replace", "none"]), true],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
+  supplierReturns: [
+    {
+      rows: {
+        number: [text(100), true],
+        purchase: [text(100), true],
+        lines: [
+          {
+            rows: {
+              item: [text(64), true],
+              quantity: [quantity, true],
+              reason: [
+                oneOf([
+                  "damaged",
+                  "wrong_item",
+                  "too_many",
+                  "expired_or_quality",
+                  "recalled",
+                ]),
+                true,
+              ],
+              answerWanted: [oneOf(["credit", "replace", "none"]), true],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
+  loans: [
+    {
+      rows: {
+        reference: [text(100), true],
+        partner: [text(64), true],
+        purpose: [oneOf(["try_or_use", "show", "repair"]), true],
+        backInDays: [ahead, true],
+        from: [text(200), true],
+        lines: [LENT_LINES, true],
+      },
+    },
+  ],
+  borrowed: [
+    {
+      rows: {
+        reference: [text(100), true],
+        partner: [text(64), true],
+        purpose: [oneOf(["to_use", "repair_or_test", "to_show"]), true],
+        backInDays: [ahead, true],
+        lines: [
+          {
+            rows: {
+              item: [text(64)],
+              description: [text(200)],
+              quantity: [quantity, true],
+              place: [text(200), true],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
+  consignments: [
+    {
+      rows: {
+        reference: [text(100), true],
+        partner: [text(64), true],
+        reportInDays: [ahead, true],
+        from: [text(200), true],
+        lines: [LENT_LINES, true],
+        reports: [
+          {
+            rows: {
+              number: [text(100), true],
+              lines: [
+                {
+                  rows: {
+                    item: [text(64), true],
+                    quantity: [quantity, true],
+                    price: [price, true],
+                  },
+                },
+                true,
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
 };
 
 /** A field's place in the file, as purchases[0].lines[1].price. */
@@ -1010,6 +1146,11 @@ const setOf = (data) => ({
   licences: data.licences ?? [],
   recipes: data.recipes ?? [],
   runs: data.runs ?? [],
+  customerReturns: data.customerReturns ?? [],
+  supplierReturns: data.supplierReturns ?? [],
+  loans: data.loans ?? [],
+  borrowed: data.borrowed ?? [],
+  consignments: data.consignments ?? [],
 });
 
 /** An address in a line of the run's output: its first line and its city. */
@@ -1160,6 +1301,103 @@ export function setWrong(data) {
     }
   });
 
+  // A customer's return by its sale, a closed one of the file, received
+  // at a place with nothing inside it; a return to a supplier by its
+  // number, on a closed purchase of the file; each line one of the
+  // order's (W8, W9).
+  const ordered = (orders) =>
+    new Map(
+      orders
+        .filter((order) => order.status === "closed")
+        .map((order) => [order.reference, order]),
+    );
+  const closedSales = ordered(set.sales);
+  const closedPurchases = ordered(set.purchases);
+  for (const [kind, list, key, orders, what] of [
+    ["customerReturns", set.customerReturns, "sale", closedSales, "sale"],
+    [
+      "supplierReturns",
+      set.supplierReturns,
+      "purchase",
+      closedPurchases,
+      "purchase",
+    ],
+  ]) {
+    list.forEach((row, n) => {
+      const where = `${kind}[${n}]`;
+      const order = orders.get(row[key]);
+      if (!order) {
+        wrong.push(
+          `${where}.${key}: ${row[key]} is not a closed ${what} of the file, so nothing of it can go back`,
+        );
+      }
+      twice(row.lines, `${where}.lines`, "the item", (line) => line.item);
+      row.lines.forEach((line, l) => {
+        if (order && !order.lines.some((each) => each.item === line.item)) {
+          wrong.push(
+            `${where}.lines[${l}].item: ${line.item} is not a line of ${row[key]}`,
+          );
+        }
+      });
+    });
+  }
+  twice(set.customerReturns, "customerReturns", "the sale", (row) => row.sale);
+  twice(set.supplierReturns, "supplierReturns", "the number", (r) => r.number);
+  set.customerReturns.forEach((row, n) => {
+    if (holdPlaces.has(row.to)) {
+      wrong.push(
+        `customerReturns[${n}].to: ${row.to} has places inside it, and stock sits only at a place with nothing inside it`,
+      );
+    }
+  });
+
+  // A lent record, a loan or a consignment, by the reference it carries,
+  // each once; a consignment's report by its number, of its own lines;
+  // a borrowed line an item or words, not both (W10 to W12).
+  twice(
+    [...set.loans, ...set.consignments],
+    "lent",
+    "the reference",
+    (row) => row.reference,
+  );
+  twice(set.borrowed, "borrowed", "the reference", (row) => row.reference);
+  for (const [kind, list] of [
+    ["loans", set.loans],
+    ["consignments", set.consignments],
+  ]) {
+    list.forEach((row, n) =>
+      twice(row.lines, `${kind}[${n}].lines`, "the item", (line) => line.item),
+    );
+  }
+  set.consignments.forEach((row, n) => {
+    const where = `consignments[${n}]`;
+    twice(row.reports ?? [], `${where}.reports`, "the number", (r) => r.number);
+    (row.reports ?? []).forEach((report, r) => {
+      twice(
+        report.lines,
+        `${where}.reports[${r}].lines`,
+        "the item",
+        (line) => line.item,
+      );
+      report.lines.forEach((line, l) => {
+        if (!row.lines.some((each) => each.item === line.item)) {
+          wrong.push(
+            `${where}.reports[${r}].lines[${l}].item: ${line.item} is not a line of ${row.reference}`,
+          );
+        }
+      });
+    });
+  });
+  set.borrowed.forEach((row, n) =>
+    row.lines.forEach((line, l) => {
+      if ((line.item === undefined) === (line.description === undefined)) {
+        wrong.push(
+          `borrowed[${n}].lines[${l}]: an item or a description, one of the two`,
+        );
+      }
+    }),
+  );
+
   for (const [kind, orders] of [
     ["purchases", set.purchases],
     ["sales", set.sales],
@@ -1246,6 +1484,11 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     set.licences,
     set.recipes,
     set.runs,
+    set.customerReturns,
+    set.supplierReturns,
+    set.loans,
+    set.borrowed,
+    set.consignments,
   ];
   const papers = set.currency || set.registeredAddress || set.taxNumber;
   if (!papers && orders.length === 0 && lists.every((l) => !l.length)) {
@@ -1253,10 +1496,12 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
   }
   const soon = Math.max(1, Math.floor(me.expiryWarningDays / 2));
   const costed = set.openingStock.some((row) => row.cost !== undefined);
+  // A store's report of what it sold is a sale, priced in the base currency.
+  const reported = set.consignments.some((row) => row.reports?.length);
 
   // What the organization holds, read before any write.
   const organization =
-    papers || orders.length > 0 || costed
+    papers || orders.length > 0 || costed || reported
       ? (await read("/v1/organization")).organization
       : null;
   const heldTaxCodes = new Map(
@@ -1352,10 +1597,33 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       place(line.from, `runs[${n}].overrides[${l}].from`),
     );
   });
+  // A return's lines are its order's, named above.
+  set.customerReturns.forEach((row, n) =>
+    place(row.to, `customerReturns[${n}].to`),
+  );
+  for (const [kind, list] of [
+    ["loans", set.loans],
+    ["consignments", set.consignments],
+  ]) {
+    list.forEach((row, n) => {
+      partner(row.partner, `${kind}[${n}].partner`);
+      place(row.from, `${kind}[${n}].from`);
+      row.lines.forEach((line, l) =>
+        item(line.item, `${kind}[${n}].lines[${l}].item`),
+      );
+    });
+  }
+  set.borrowed.forEach((row, n) => {
+    partner(row.partner, `borrowed[${n}].partner`);
+    row.lines.forEach((line, l) => {
+      if (line.item) item(line.item, `borrowed[${n}].lines[${l}].item`);
+      place(line.place, `borrowed[${n}].lines[${l}].place`);
+    });
+  });
   const currency = organization?.baseCurrency ?? set.currency;
-  if ((orders.length > 0 || costed) && !currency) {
+  if ((orders.length > 0 || costed || reported) && !currency) {
     missing.push(
-      "currency: missing, and the organization has no base currency for the orders' prices and the opening stock's costs",
+      "currency: missing, and the organization has no base currency for the orders' prices, the opening stock's costs and the stores' reports",
     );
   }
   if (missing.length > 0) {
@@ -1376,14 +1644,18 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         }),
   });
 
-  /** Every entry of a list read page by page, its cursor sent as before. */
-  async function everyEntry(pattern, params, query = {}) {
+  /** Every entry of a list read page by page, its cursor sent as before, or as the list names it. */
+  async function everyEntry(pattern, params, query = {}, cursor = "before") {
     const entries = [];
     let before = null;
     do {
       const page = await read(pattern, {
         params,
-        query: { ...query, limit: "100", ...(before ? { before } : {}) },
+        query: {
+          ...query,
+          limit: "100",
+          ...(before ? { [cursor]: before } : {}),
+        },
       });
       entries.push(...page.entries);
       before = page.nextCursor;
@@ -2148,6 +2420,422 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       body: {},
       again: past("released"),
     });
+  }
+
+  /**
+   * A tracked line's lots for a quantity, earliest expiry first, each
+   * taking what it can: [{ lotId, expiresAt, can }] to [{ lotId, quantity }].
+   */
+  const earliestLots = (lots, quantity) => {
+    let left = quantity;
+    const taken = [];
+    for (const lot of [...lots].sort((a, b) =>
+      (a.expiresAt ?? "9999").localeCompare(b.expiresAt ?? "9999"),
+    )) {
+      if (left <= 0n) break;
+      const take = lot.can < left ? lot.can : left;
+      if (take <= 0n) continue;
+      taken.push({ lotId: lot.lotId, quantity: decimal(take) });
+      left -= take;
+    }
+    return taken;
+  };
+  /** A list of the lines, as "2 FO-90, 6 MAG-120". */
+  const linesLabel = (lines) =>
+    lines.map((line) => `${line.quantity} ${line.item}`).join(", ");
+
+  // The customers' returns, each by its sale (W8): authorized, its goods
+  // received where the file says and joined to it, left open.
+  for (const row of set.customerReturns) {
+    const order = await orderOf("sale", row.sale);
+    /** The sale's return authorization, the latest not cancelled first, in full; or undefined. */
+    const rmaOf = async () => {
+      const same = order
+        ? await everyEntry(
+            "/v1/return-authorizations",
+            {},
+            { orderId: order.id },
+          )
+        : [];
+      const found = same.find((rma) => rma.status !== "cancelled") ?? same[0];
+      return found
+        ? (
+            await read("/v1/return-authorizations/{id}", {
+              params: { id: found.id },
+            })
+          ).returnAuthorization
+        : undefined;
+    };
+    const lineOf = (code) => {
+      const line = order?.lines.find(
+        (each) => each.variantId === items.get(code),
+      );
+      if (order && !line) {
+        throw new Stop(
+          `${row.sale} has no line for ${code}, so it cannot be returned as the file plans: take the return out of the file.`,
+        );
+      }
+      return line?.id;
+    };
+    let rma = await rmaOf();
+    if (rma) {
+      passOver("customer return", `${row.sale} (${rma.status})`);
+    } else {
+      const made = await make(
+        "customer return",
+        `${row.sale}, ${linesLabel(row.lines)}`,
+        "POST",
+        "/v1/return-authorizations",
+        {
+          body: {
+            orderId: order?.id,
+            reason: row.reason,
+            expectsGoods: true,
+            lines: row.lines.map((line) => ({
+              lineId: lineOf(line.item),
+              quantity: line.quantity,
+              resolution: line.resolution,
+            })),
+          },
+          again: async () => {
+            const found = await rmaOf();
+            return found ? { found: { returnAuthorization: found } } : {};
+          },
+          unkeyed: true,
+        },
+      );
+      rma = made?.returnAuthorization;
+    }
+    if (rma && rma.status !== "open") continue;
+
+    // What is still to come of each line, by the sale's line; all of the
+    // file's where a dry run would make the authorization.
+    const toCome = (found) =>
+      found
+        ? found.lines
+            .map((line) => [
+              line.orderLineId,
+              units(line.quantity) - units(line.quantityReceived),
+            ])
+            .filter(([, quantity]) => quantity > 0n)
+        : row.lines.map((line) => [lineOf(line.item), units(line.quantity)]);
+    /** The return's body: each tracked line by the lots that shipped, earliest expiry first. */
+    const returned = async (found) => {
+      const returnable = order
+        ? await read("/v1/orders/{id}/returns/returnable", {
+            params: { id: order.id },
+          })
+        : [];
+      return {
+        toLocationId: places.get(row.to),
+        returnAuthorizationId: found?.id,
+        lines: toCome(found).map(([lineId, quantity]) => {
+          const held = returnable.find((line) => line.lineId === lineId);
+          return held?.tracksLots
+            ? {
+                lineId,
+                lots: earliestLots(
+                  held.lots.map((lot) => ({
+                    lotId: lot.lotId,
+                    expiresAt: lot.expiresAt,
+                    can: units(lot.shipped) - units(lot.returned),
+                  })),
+                  quantity,
+                ),
+              }
+            : { lineId, quantity: decimal(quantity) };
+        }),
+      };
+    };
+    const label = `${row.sale} into ${row.to}`;
+    if (toCome(rma).length === 0) {
+      passOver("return received", label);
+      continue;
+    }
+    await make("return received", label, "POST", "/v1/orders/{id}/returns", {
+      params: { id: order?.id },
+      body: dryRun ? {} : await returned(rma),
+      again: async () => {
+        const found = await rmaOf();
+        return toCome(found).length === 0
+          ? { found: {} }
+          : { body: await returned(found) };
+      },
+      unkeyed: true,
+    });
+  }
+
+  // The returns to suppliers, each by its number (W9): raised on the
+  // purchase, then shipped back from where the goods are, as the server
+  // proposes; no answer recorded.
+  for (const row of set.supplierReturns) {
+    /** The return carrying the number, the latest not cancelled first; or undefined. */
+    const returnOf = async () => {
+      const same = (
+        await everyEntry(
+          "/v1/supplier-returns",
+          {},
+          { search: row.number },
+          "cursor",
+        )
+      ).filter((held) => held.supplierReturnNumber === row.number);
+      return same.find((held) => held.status !== "cancelled") ?? same[0];
+    };
+    let held = await returnOf();
+    if (held) {
+      passOver("supplier return", `${row.number} (${held.status})`);
+    } else {
+      const order = await orderOf("purchase", row.purchase);
+      const returnable = order
+        ? (
+            await read("/v1/supplier-returns/returnable/{orderId}", {
+              params: { orderId: order.id },
+            })
+          ).purchase.lines
+        : [];
+      const made = await make(
+        "supplier return",
+        `${row.number} on ${row.purchase}, ${linesLabel(row.lines)}`,
+        "POST",
+        "/v1/supplier-returns",
+        {
+          body: {
+            orderId: order?.id,
+            supplierReturnNumber: row.number,
+            lines: row.lines.map((line) => {
+              const variantId = items.get(line.item);
+              const lots = returnable.find(
+                (each) => each.variantId === variantId,
+              );
+              return {
+                variantId,
+                ...(lots?.tracksLots
+                  ? {
+                      lots: earliestLots(
+                        lots.lots.map((lot) => ({
+                          lotId: lot.lotId,
+                          expiresAt: lot.expiresAt,
+                          can: units(lot.canStillGo),
+                        })),
+                        units(line.quantity),
+                      ),
+                    }
+                  : { quantity: line.quantity }),
+                reason: line.reason,
+                answerWanted: line.answerWanted,
+              };
+            }),
+          },
+          again: async () => {
+            const found = await returnOf();
+            return found ? { found: { supplierReturn: found } } : {};
+          },
+          unkeyed: true,
+        },
+      );
+      held = made?.supplierReturn;
+    }
+    if (held && held.status !== "open") continue;
+    await make(
+      "ship back",
+      row.number,
+      "POST",
+      "/v1/supplier-returns/{id}/ship-back",
+      {
+        params: { id: held?.id },
+        body: {},
+        again: async () =>
+          (await returnOf())?.status !== "open" ? { found: {} } : {},
+      },
+    );
+  }
+
+  /** The lent record of a kind carrying the reference as theirs, the latest not cancelled first, in full; or undefined. */
+  async function lentOf(kind, reference) {
+    const same = [];
+    for (const entry of await everyEntry(
+      "/v1/lent-records",
+      {},
+      { kind, search: reference },
+      "cursor",
+    )) {
+      const { lentRecord } = await read("/v1/lent-records/{id}", {
+        params: { id: entry.id },
+      });
+      if (lentRecord.theirReference === reference) same.push(lentRecord);
+    }
+    return same.find((held) => held.status !== "cancelled") ?? same[0];
+  }
+
+  /**
+   * A lent record, a loan or a consignment, by the reference it carries,
+   * raised and handed over from its place, the lots as the server
+   * proposes them (W10, W12); on from its status. The record, or null
+   * for one a dry run would raise.
+   */
+  async function lend(kind, row, day, fields) {
+    let record = await lentOf(kind, row.reference);
+    if (record) {
+      passOver(kind, `${row.reference} (${record.status})`);
+    } else {
+      const made = await make(
+        kind,
+        `${row.reference} with ${row.partner}, ${linesLabel(row.lines)}, ${kind === "loan" ? "back" : "report due"} ${day}`,
+        "POST",
+        "/v1/lent-records",
+        {
+          body: {
+            kind,
+            partnerId: partners.get(row.partner),
+            ...fields,
+            expectedBack: day,
+            theirReference: row.reference,
+            lines: row.lines.map((line) => ({
+              variantId: items.get(line.item),
+              quantity: line.quantity,
+            })),
+          },
+          again: async () => {
+            const found = await lentOf(kind, row.reference);
+            return found ? { found: { lentRecord: found } } : {};
+          },
+          unkeyed: true,
+        },
+      );
+      record = made?.lentRecord ?? null;
+    }
+    if (record && record.status !== "to_hand_over") return record;
+    await make(
+      "hand-over",
+      `${row.reference} from ${row.from}`,
+      "POST",
+      "/v1/lent-records/{id}/hand-over",
+      {
+        params: { id: record?.id },
+        body: { fromLocationId: places.get(row.from) },
+        again: async () =>
+          (await lentOf(kind, row.reference))?.status !== "to_hand_over"
+            ? { found: {} }
+            : {},
+      },
+    );
+    return record;
+  }
+
+  // The loans, each handed over, due back the file's days after the run's
+  // day; one due on it reads late from the next (W10).
+  for (const row of set.loans) {
+    await lend("loan", row, daysAfter(today, row.backInDays), {
+      purpose: row.purpose,
+    });
+  }
+
+  // The goods borrowed, each by the reference it carries, kept at a place
+  // of ours and never in stock (W11).
+  /** The borrowed record carrying the reference, the latest not cancelled first; or undefined. */
+  async function borrowedOf(reference) {
+    const same = [];
+    for (const entry of await everyEntry(
+      "/v1/borrowed-records",
+      {},
+      { search: reference },
+      "cursor",
+    )) {
+      const { borrowedRecord } = await read("/v1/borrowed-records/{id}", {
+        params: { id: entry.id },
+      });
+      if (borrowedRecord.theirReference === reference) {
+        same.push(borrowedRecord);
+      }
+    }
+    return same.find((held) => held.status !== "cancelled") ?? same[0];
+  }
+  for (const row of set.borrowed) {
+    const found = await borrowedOf(row.reference);
+    if (found) {
+      passOver("borrowed", `${row.reference} (${found.status})`);
+      continue;
+    }
+    const day = daysAfter(today, row.backInDays);
+    await make(
+      "borrowed",
+      `${row.reference} from ${row.partner}, ${row.lines.map((line) => `${line.quantity} ${line.item ?? line.description} at ${line.place}`).join(", ")}, give back by ${day}`,
+      "POST",
+      "/v1/borrowed-records",
+      {
+        body: {
+          partnerId: partners.get(row.partner),
+          purpose: row.purpose,
+          giveBackBy: day,
+          theirReference: row.reference,
+          lines: row.lines.map((line) => ({
+            ...(line.item
+              ? { variantId: items.get(line.item) }
+              : { description: line.description }),
+            quantity: line.quantity,
+            locationId: places.get(line.place),
+          })),
+        },
+        again: async () =>
+          (await borrowedOf(row.reference)) ? { found: {} } : {},
+        unkeyed: true,
+      },
+    );
+  }
+
+  // The consignments, each handed over to its store, its next report due
+  // the file's days after the run's day; then each report of what the
+  // store sold through the run's day, by its number, at the file's prices
+  // (W12).
+  for (const row of set.consignments) {
+    const record = await lend(
+      "consignment",
+      row,
+      daysAfter(today, row.reportInDays),
+      {},
+    );
+    if (record && !["to_hand_over", "lent"].includes(record.status)) continue;
+    /** Whether the record holds a report of the number, not undone. */
+    const reportedOn = (found, number) =>
+      !!found?.sales.some(
+        (sale) => sale.reportNumber === number && !sale.voidedAt,
+      );
+    for (const report of row.reports ?? []) {
+      const label = `${row.reference} ${report.number}`;
+      if (reportedOn(record, report.number)) {
+        passOver("report sold", label);
+        continue;
+      }
+      await make(
+        "report sold",
+        `${label}, ${linesLabel(report.lines)} sold through ${today}`,
+        "POST",
+        "/v1/lent-records/{id}/report-sold",
+        {
+          params: { id: record?.id },
+          body: {
+            reportNumber: report.number,
+            soldThrough: today,
+            lines: report.lines.map((line) => ({
+              lineId: record?.lines.find(
+                (each) => each.variantId === items.get(line.item),
+              )?.id,
+              quantity: line.quantity,
+              unitPrice: line.price,
+              currency,
+            })),
+          },
+          again: async () =>
+            reportedOn(
+              await lentOf("consignment", row.reference),
+              report.number,
+            )
+              ? { found: {} }
+              : {},
+          unkeyed: true,
+        },
+      );
+    }
   }
 }
 
