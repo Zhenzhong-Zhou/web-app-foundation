@@ -95,7 +95,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-055] | The look: tokens, a side rail, tabs and a summary beside the work | accepted | 2026-10-07 | [ADR-021] | [ADR-071], [ADR-075], [ADR-081], [ADR-082], [ADR-090], [ADR-091] |
 | [ADR-056] | Search: one lookup in the top bar, and a search on every list | accepted | 2026-10-07 | | [ADR-073], [ADR-092], [ADR-094] |
 | [ADR-057] | Lists by date range, sorted where it helps, exported as CSV | accepted | 2026-10-08 | | [ADR-072], [ADR-076], [ADR-091], [ADR-093] |
-| [ADR-058] | Home: what needs attention, first | accepted | 2026-10-08 | | [ADR-072], [ADR-079], [ADR-085], [ADR-091] |
+| [ADR-058] | Home: what needs attention, first | accepted | 2026-10-08 | | [ADR-072], [ADR-079], [ADR-085], [ADR-091], [ADR-100] |
 | [ADR-059] | Files: one store for every file, on R2, served through the app | accepted | 2026-10-08 | | [ADR-070] |
 | [ADR-060] | Branding: each organization's logo, colour and expiry days | accepted | 2026-10-09 | | [ADR-082] |
 | [ADR-061] | The Organization page in tabs, and a name that can change | accepted | 2026-10-09 | | |
@@ -137,6 +137,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-097] | Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf | accepted | 2026-12-02 | [ADR-032], [ADR-039], [ADR-041], [ADR-052], [ADR-054], [ADR-071] | [ADR-098], [ADR-099] |
 | [ADR-098] | Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded | accepted | 2026-12-04 | [ADR-027], [ADR-043], [ADR-047], [ADR-048], [ADR-071], [ADR-073], [ADR-080], [ADR-091], [ADR-094], [ADR-097] | |
 | [ADR-099] | Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock | accepted | 2026-12-09 | [ADR-027], [ADR-030], [ADR-042], [ADR-046], [ADR-071], [ADR-073], [ADR-091], [ADR-093], [ADR-097] | |
+| [ADR-100] | A demo organization: filled through the application's own API by one script, run again at will | accepted | 2026-12-17 | [ADR-058] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md
@@ -237,6 +238,7 @@ decided is in [Open decisions](open-decisions.md).
 [ADR-097]: 0097-expired-lots-and-the-pick-list.md
 [ADR-098]: 0098-returns-to-a-supplier.md
 [ADR-099]: 0099-goods-with-another-party.md
+[ADR-100]: 0100-a-demo-organization.md
 
 <!-- adr-index:end -->
 
@@ -282,10 +284,10 @@ same names. An area no ADR names has no line.
 - `mail`: [ADR-005], [ADR-017], [ADR-037], [ADR-054], [ADR-069], [ADR-070], [ADR-077], [ADR-078], [ADR-082], [ADR-083]
 - `api`: [ADR-001], [ADR-013], [ADR-014], [ADR-052], [ADR-057], [ADR-068], [ADR-081], [ADR-084]
 - `database`: [ADR-002], [ADR-003], [ADR-009], [ADR-010], [ADR-012], [ADR-025], [ADR-028], [ADR-051], [ADR-052], [ADR-056], [ADR-081], [ADR-089], [ADR-095]
-- `docs`: [ADR-086], [ADR-087], [ADR-088], [ADR-089], [ADR-090]
+- `docs`: [ADR-086], [ADR-087], [ADR-088], [ADR-089], [ADR-090], [ADR-100]
 - `help`: [ADR-079]
 - `i18n`: [ADR-054], [ADR-056], [ADR-072], [ADR-076], [ADR-090], [ADR-092]
-- `ops`: [ADR-005], [ADR-008], [ADR-019], [ADR-051], [ADR-053], [ADR-059], [ADR-067], [ADR-070], [ADR-081], [ADR-084], [ADR-088], [ADR-089]
+- `ops`: [ADR-005], [ADR-008], [ADR-019], [ADR-051], [ADR-053], [ADR-059], [ADR-067], [ADR-070], [ADR-081], [ADR-084], [ADR-088], [ADR-089], [ADR-100]
 - `ui`: [ADR-007], [ADR-020], [ADR-021], [ADR-055], [ADR-056], [ADR-057], [ADR-060], [ADR-075], [ADR-082], [ADR-084], [ADR-090], [ADR-091], [ADR-092], [ADR-093]
 
 <!-- adr-areas:end -->
