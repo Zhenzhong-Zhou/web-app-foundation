@@ -1507,13 +1507,11 @@ test("every write whose answer is lost after it was done is looked for again, an
 
   assert.equal(run.last, "DONE", run.errors);
   assert.deepEqual(app.state, clean.state);
+  const lines = run.output.split("\n");
   for (const route of writes) {
-    assert.match(
-      run.output,
-      new RegExp(
-        `^${route.replace(/[{}/]/g, "\\$&")}: the connection dropped`,
-        "m",
-      ),
+    const said = `${route}: the connection dropped`;
+    assert.ok(
+      lines.some((line) => line.startsWith(said)),
       route,
     );
   }
