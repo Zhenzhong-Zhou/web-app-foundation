@@ -58,7 +58,10 @@
  * confirmed goes no further. Every write tried again after a dropped
  * connection or a 502, 503 or 504 first reads its row again, by the
  * look-up a second run uses, and sends only what is still missing
- * (again); a 429 is sent again as it is.
+ * (again); a 429 is sent again as it is. But an order's or opening
+ * stock's create answered 504 stops the run, saying to run it again in a
+ * minute: no unique key stops a second one, and the server may still be
+ * making the first when the look-up reads (unkeyed).
  *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
@@ -460,12 +463,15 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
    * again, which reads the row after the wait by the look-up a second run
    * uses, and answers { found }, an answer to take in place of the
    * write's when nothing is missing; { body }, what is still missing, to
-   * send instead; or {}, to send the write again as it is.
+   * send instead; or {}, to send the write again as it is. A create that
+   * no unique key protects, an order or opening stock, gives unkeyed: a
+   * 504 on it stops the run, since the server may still be making it and
+   * a look-up that reads before it lands would send a second one.
    */
   async function send(
     method,
     pattern,
-    { params = {}, query, body, again } = {},
+    { params = {}, query, body, again, unkeyed = false } = {},
   ) {
     const route = `${method} ${pattern}`;
     const path = pattern.replace(/\{(\w+)\}/g, (_, name) => {
@@ -552,6 +558,12 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
         say(`Waiting ${wait} s: the site asked to slow down, on ${route}.`);
         await clock.sleep(wait * 1000);
         continue;
+      }
+      if (response.status === 504 && unkeyed) {
+        await response.body?.cancel();
+        throw new Stop(
+          `${route} answered 504: the server may still be making it, and nothing stops a second one, so it is not sent again. Run the same command again in a minute: it passes over what was made.`,
+        );
       }
       if (TRIED_AGAIN.has(response.status) && failed < BACKOFF.length) {
         await response.body?.cancel();
@@ -1270,6 +1282,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         ...(row.lot ? { lot: lotOf(row) } : {}),
       },
       again: async () => ((await holds()) ? { found: {} } : {}),
+      unkeyed: true,
     });
   }
 
@@ -1445,6 +1458,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           const found = await orderOf(direction, ref);
           return found ? { found: { order: found } } : {};
         },
+        unkeyed: true,
       });
       order = made?.order ?? null;
     }

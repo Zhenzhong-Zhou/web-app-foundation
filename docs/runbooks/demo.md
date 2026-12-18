@@ -261,7 +261,10 @@ run the same command again: it passes over what was made and goes on.
   and waits 2, 4, 8, 16 and 32 seconds, then stops. Wait a minute, open
   the site once, and run it again. Before trying a write again, it
   reads what the first try may have done, as a second run would, and
-  sends only what is still missing, so nothing is done twice.
+  sends only what is still missing, so nothing is done twice. An order
+  or opening stock answered 504 stops the run instead, since the server
+  may still be making it and nothing stops a second one: run the same
+  command again in a minute.
 - **A sign-in whose answer was lost** leaves a session that ends by
   itself after 2 idle hours. Nothing needs doing.
 - **The guard,** `The guard refused the organization: …`, with

@@ -1440,6 +1440,44 @@ test("an order made though its answer was lost is found again, not made twice", 
   assert.equal(app.order("DEMO-P1").status, "fulfilled");
 });
 
+test("a 504 on a create no unique key protects, an order or opening stock, stops the run unsent again, and the same command passes over what landed", async (t) => {
+  const clean = fakeApp();
+  const first = await loadSet(t, await standIn(t, clean.routes), SET, [
+    "--yes",
+  ]);
+  assert.equal(first.last, "DONE", first.errors);
+
+  for (const [route, passedOver] of [
+    ["POST /v1/orders", "Passed over purchase DEMO-P1 (draft): it exists"],
+    [
+      "POST /v1/stock/movements",
+      "Passed over opening stock GLOVE-M, 8 at MAIN/A-03: it exists",
+    ],
+  ]) {
+    // Its first call made, then answered 504, as a proxy that stopped waiting would.
+    const app = fakeApp({ lose: { [route]: [1] } });
+    const api = await standIn(t, app.routes);
+    const stopped = await loadSet(t, api, SET, ["--yes"]);
+
+    assert.equal(stopped.code, 1, route);
+    assert.ok(
+      stopped.last.startsWith(`STOPPED: ${route} answered 504: `),
+      stopped.last,
+    );
+    assert.match(stopped.last, /Run the same command again in a minute/);
+    assert.equal(api.writes().filter((sent) => sent === route).length, 1);
+    assert.deepEqual(stopped.waits, [], route);
+    assert.equal(api.routes().at(-1), SIGN_OUT);
+
+    const again = await loadSet(t, await standIn(t, app.routes), SET, [
+      "--yes",
+    ]);
+    assert.equal(again.last, "DONE", again.errors);
+    assert.ok(again.output.split("\n").includes(passedOver), passedOver);
+    assert.deepEqual(app.state, clean.state, route);
+  }
+});
+
 test("every write whose answer is lost after it was done is looked for again, and nothing is done twice", async (t) => {
   const clean = fakeApp();
   const first = await loadSet(t, await standIn(t, clean.routes), SET, [
@@ -1451,10 +1489,18 @@ test("every write whose answer is lost after it was done is looked for again, an
     (route) => !route.startsWith("GET "),
   );
   // Each write route's first call made, then its connection dropped;
-  // its second made, then answered 504.
+  // its second made, then answered 504, but an order's and opening
+  // stock's creates, which a 504 stops (above).
   const app = fakeApp({
     drop: Object.fromEntries(writes.map((route) => [route, [1]])),
-    lose: Object.fromEntries(writes.map((route) => [route, [2]])),
+    lose: Object.fromEntries(
+      writes
+        .filter(
+          (route) =>
+            route !== "POST /v1/orders" && route !== "POST /v1/stock/movements",
+        )
+        .map((route) => [route, [2]]),
+    ),
   });
   const api = await standIn(t, app.routes);
   const run = await loadSet(t, api, SET, ["--yes"]);
