@@ -252,9 +252,9 @@ run the same command again: it passes over what was made and goes on.
 - **The free instance waking,** or a dropped connection. On a 502, 503
   or 504, or a lost connection, it prints `trying again in 2 s, 1 of 5`
   and waits 2, 4, 8, 16 and 32 seconds, then stops. Wait a minute, open
-  the site once, and run it again. A create, a receipt or a shipment
-  that may have gone through before the connection dropped is looked for
-  first, so nothing is made twice.
+  the site once, and run it again. Before trying a write again, it
+  reads what the first try may have done, as a second run would, and
+  sends only what is still missing, so nothing is done twice.
 - **The guard,** `The guard refused the organization: …`, with
   `Nothing was written`: name the organization with Demo in the app, or
   give `--org` as the name is, exactly.

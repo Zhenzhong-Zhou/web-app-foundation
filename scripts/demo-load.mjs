@@ -52,9 +52,10 @@
  * nothing has shipped, by its latest pick list, printing one first, with
  * the signed-in person's name as Picked by; an order received or shipped
  * in full is closed. An order whose status in the file is draft or
- * confirmed goes no further. A create, a receipt or a shipment tried
- * again after a dropped connection or a 502, 503 or 504 looks first for
- * what the first try may have made (again).
+ * confirmed goes no further. Every write tried again after a dropped
+ * connection or a 502, 503 or 504 first reads its row again, by the
+ * look-up a second run uses, and sends only what is still missing
+ * (again); a 429 is sent again as it is.
  *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
@@ -440,9 +441,13 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
 
   /**
    * The request, sent as the header above says, and its answer's JSON.
-   * again, for a write the first try may have made though its answer was
-   * lost, looks after the wait for what it made: an answer to take in
-   * place of the write's, or undefined to try the write again.
+   * After a dropped connection, a 502, 503 or 504, the first try may have
+   * been done though its answer was lost; a 429 was not, and is sent
+   * again as it is. So every write but the sign-in and the sign-out gives
+   * again, which reads the row after the wait by the look-up a second run
+   * uses, and answers { found }, an answer to take in place of the
+   * write's when nothing is missing; { body }, what is still missing, to
+   * send instead; or {}, to send the write again as it is.
    */
   async function send(
     method,
@@ -465,6 +470,23 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
     if (dryRun && method !== "GET" && path !== SIGN_IN && path !== SIGN_OUT) {
       throw new Error(`${route} is a write, and a dry run sends none.`);
     }
+    if (
+      method !== "GET" &&
+      path !== SIGN_IN &&
+      path !== SIGN_OUT &&
+      again === undefined
+    ) {
+      throw new Error(
+        `${route} gives no way to look for what a lost answer made (again), so it is never sent.`,
+      );
+    }
+    /** After an unclear failure: the answer found, or undefined to send again, perhaps less. */
+    const afterUnclear = async () => {
+      const next = (await again?.()) ?? {};
+      if ("found" in next) return next;
+      if (next.body !== undefined) body = next.body;
+      return undefined;
+    };
     const address = `${base}${path}${query ? `?${new URLSearchParams(query)}` : ""}`;
 
     let slowed = 0;
@@ -503,8 +525,8 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
           `${route}: the connection dropped (${reasonOf(error)}); trying again in ${wait} s, ${failed} of ${BACKOFF.length}.`,
         );
         await clock.sleep(wait * 1000);
-        const made = await again?.();
-        if (made !== undefined) return made;
+        const found = await afterUnclear();
+        if (found) return found.found;
         continue;
       }
       keep(response);
@@ -524,8 +546,8 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
           `${route} answered ${response.status}: trying again in ${wait} s, ${failed} of ${BACKOFF.length}.`,
         );
         await clock.sleep(wait * 1000);
-        const made = await again?.();
-        if (made !== undefined) return made;
+        const found = await afterUnclear();
+        if (found) return found.found;
         continue;
       }
       return answerOf(route, response);
@@ -1092,6 +1114,10 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     } else {
       await make("base currency", set.currency, "PATCH", "/v1/organization", {
         body: { baseCurrency: set.currency },
+        again: async () => {
+          const held = (await read("/v1/organization")).organization;
+          return held.baseCurrency ? { found: { organization: held } } : {};
+        },
       });
     }
   }
@@ -1101,6 +1127,9 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     [...heldPlaces].map(([path, place]) => [path, place.id]),
   );
   const depth = (row) => pathOf(row).split("/").length;
+  /** The place at a path, read again, as heldPlaces was. */
+  const placeAt = async (path) =>
+    heldPaths(await read("/v1/locations")).get(path);
   for (const row of [...set.places].sort((a, b) => depth(a) - depth(b))) {
     const path = pathOf(row);
     const found = heldPlaces.get(path);
@@ -1115,8 +1144,8 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           ...(row.in ? { parentId: places.get(row.in) } : {}),
         },
         again: async () => {
-          const place = heldPaths(await read("/v1/locations")).get(path);
-          return place && { location: place };
+          const held = await placeAt(path);
+          return held ? { found: { location: held } } : {};
         },
       });
       places.set(path, made?.location.id ?? null);
@@ -1125,6 +1154,12 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       await make("place not for picking", path, "PATCH", "/v1/locations/{id}", {
         params: { id: places.get(path) },
         body: { isAvailable: false },
+        again: async () => {
+          const held = await placeAt(path);
+          return held?.isAvailable === false
+            ? { found: { location: held } }
+            : {};
+        },
       });
     }
   }
@@ -1154,7 +1189,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         again: async () => {
           const variants = await read("/v1/products/variants");
           const held = variants.find((variant) => variant.sku === row.code);
-          return held && { product: { variants: [held] } };
+          return held ? { found: { product: { variants: [held] } } } : {};
         },
       },
     );
@@ -1186,7 +1221,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           const held = (await read("/v1/partners")).find(
             (partner) => partner.code === row.code,
           );
-          return held && { partner: held };
+          return held ? { found: { partner: held } } : {};
         },
       },
     );
@@ -1220,7 +1255,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         quantity: row.quantity,
         ...(row.lot ? { lot: lotOf(row) } : {}),
       },
-      again: async () => ((await holds()) ? {} : undefined),
+      again: async () => ((await holds()) ? { found: {} } : {}),
     });
   }
 
@@ -1247,7 +1282,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           reorderPoint: row.point,
           rule: "just_enough",
         },
-        again: async () => ((await isSet()) ? {} : undefined),
+        again: async () => ((await isSet()) ? { found: {} } : {}),
       },
     );
   }
@@ -1301,6 +1336,11 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           continue;
         }
         any = true;
+        const receipt = (quantity) => ({
+          toLocationId: placeId,
+          quantity: decimal(quantity),
+          ...(planned.lot ? { lot: lotOf(planned) } : {}),
+        });
         await make(
           "receipt",
           `${label}, ${decimal(lack)} at ${planned.place}`,
@@ -1308,17 +1348,13 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           "/v1/orders/{id}/lines/{lineId}/receipts",
           {
             params: { id: order?.id, lineId },
-            body: {
-              toLocationId: placeId,
-              quantity: decimal(lack),
-              ...(planned.lot ? { lot: lotOf(planned) } : {}),
-            },
+            body: receipt(lack),
             again: async () => {
               held = await receipts();
-              return brought(held, line.item, planned, placeId) >=
-                units(planned.quantity)
-                ? {}
-                : undefined;
+              const still =
+                units(planned.quantity) -
+                brought(held, line.item, planned, placeId);
+              return still <= 0n ? { found: {} } : { body: receipt(still) };
             },
           },
         );
@@ -1331,36 +1367,40 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
   async function ship(row, order) {
     const from = places.get(row.from);
     const label = `${row.reference} from ${row.from}`;
-    if (order?.lines.some((line) => positive(line.quantityFulfilled))) {
+    const shipped = (found) =>
+      found?.lines.some((line) => positive(line.quantityFulfilled));
+    const picked = (found) => found?.pickList?.locationId === from;
+    if (shipped(order)) {
       passOver("shipment", label);
       return false;
     }
-    if (order?.pickList && order.pickList.locationId === from) {
+    if (picked(order)) {
       passOver("pick list", label);
     } else {
       await make("pick list", label, "POST", "/v1/orders/{id}/pick-lists", {
         params: { id: order?.id },
         body: { fromLocationId: from },
+        again: async () =>
+          picked(await orderOf("sale", row.reference)) ? { found: {} } : {},
       });
     }
+    const shipment = (found) => ({
+      fromLocationId: from,
+      lines: (found?.lines ?? [])
+        .filter((line) => positive(line.quantityOutstanding))
+        .map((line) => ({
+          lineId: line.id,
+          quantity: line.quantityOutstanding,
+        })),
+      pickedBy: me.name,
+    });
     await make("shipment", label, "POST", "/v1/orders/{id}/shipments", {
       params: { id: order?.id },
-      body: {
-        fromLocationId: from,
-        lines: (order?.lines ?? [])
-          .filter((line) => positive(line.quantityOutstanding))
-          .map((line) => ({
-            lineId: line.id,
-            quantity: line.quantityOutstanding,
-          })),
-        pickedBy: me.name,
+      body: shipment(order),
+      again: async () => {
+        const found = await orderOf("sale", row.reference);
+        return shipped(found) ? { found: {} } : { body: shipment(found) };
       },
-      again: async () =>
-        (
-          await read("/v1/orders/{id}", { params: { id: order.id } })
-        ).lines.some((line) => positive(line.quantityFulfilled))
-          ? {}
-          : undefined,
     });
     return true;
   }
@@ -1389,11 +1429,16 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         },
         again: async () => {
           const found = await orderOf(direction, ref);
-          return found ? { order: found } : undefined;
+          return found ? { found: { order: found } } : {};
         },
       });
       order = made?.order ?? null;
     }
+    /** The order read again, as a second run reads it, past the status given. */
+    const past = (status) => async () => {
+      const found = await orderOf(direction, ref);
+      return found && found.status !== status ? { found: {} } : {};
+    };
     if (row.status === "draft") continue;
     if (order?.status === "fulfilled" || order?.status === "cancelled")
       continue;
@@ -1401,6 +1446,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       await make("confirmation", ref, "PATCH", "/v1/orders/{id}", {
         params: { id: order?.id },
         body: { status: "confirmed" },
+        again: past("draft"),
       });
     }
     if (row.status === "confirmed") continue;
@@ -1417,6 +1463,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       await make("close", ref, "PATCH", "/v1/orders/{id}", {
         params: { id: order?.id },
         body: { status: "fulfilled" },
+        again: past("confirmed"),
       });
     }
   }

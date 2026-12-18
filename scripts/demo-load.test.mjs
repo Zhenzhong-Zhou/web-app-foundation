@@ -98,7 +98,15 @@ async function places({ read, make, passOver }) {
     if (items.some((place) => place.code === code)) {
       passOver("place", code);
     } else {
-      await make("place", code, "POST", "/v1/locations", { body: { code } });
+      await make("place", code, "POST", "/v1/locations", {
+        body: { code },
+        again: async () =>
+          (await read("/v1/locations")).items.some(
+            (place) => place.code === code,
+          )
+            ? { found: {} }
+            : {},
+      });
     }
   }
 }
@@ -801,10 +809,11 @@ const TODAY = "2027-01-15";
  * stock, reorder points and orders, with their receipts, pick lists and
  * shipments. Its refusals are the API's that the writes could meet: a
  * code twice, a status that cannot follow, more than was ordered.
- * refuse and drop name, for a route, which of its calls is refused with
- * a 409, or made and its connection dropped.
+ * refuse, drop and lose name, for a route, which of its calls is refused
+ * with a 409, made and its connection dropped, or made and answered 504
+ * as a proxy that lost the answer would.
  */
-function fakeApp({ refuse = {}, drop = {} } = {}) {
+function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
   const state = {
     baseCurrency: null,
     places: [],
@@ -1102,6 +1111,9 @@ function fakeApp({ refuse = {}, drop = {} } = {}) {
           return refused(`Refused as the test asks, ${route}'s call ${call}.`);
         }
         const answer = handle(request);
+        if (lose[route]?.includes(call)) {
+          return { status: 504, body: { message: "Gateway timeout." } };
+        }
         return drop[route]?.includes(call) ? { drop: true } : answer;
       },
     ]),
@@ -1407,6 +1419,55 @@ test("an order made though its answer was lost is found again, not made twice", 
     1,
   );
   assert.equal(app.order("DEMO-P1").status, "fulfilled");
+});
+
+test("every write whose answer is lost after it was done is looked for again, and nothing is done twice", async (t) => {
+  const clean = fakeApp();
+  const first = await loadSet(t, await standIn(t, clean.routes), SET, [
+    "--yes",
+  ]);
+  assert.equal(first.last, "DONE", first.errors);
+
+  const writes = Object.keys(clean.routes).filter(
+    (route) => !route.startsWith("GET "),
+  );
+  // Each write route's first call made, then its connection dropped;
+  // its second made, then answered 504.
+  const app = fakeApp({
+    drop: Object.fromEntries(writes.map((route) => [route, [1]])),
+    lose: Object.fromEntries(writes.map((route) => [route, [2]])),
+  });
+  const api = await standIn(t, app.routes);
+  const run = await loadSet(t, api, SET, ["--yes"]);
+
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(app.state, clean.state);
+  for (const route of writes) {
+    assert.match(
+      run.output,
+      new RegExp(
+        `^${route.replace(/[{}/]/g, "\\$&")}: the connection dropped`,
+        "m",
+      ),
+      route,
+    );
+  }
+  assert.doesNotMatch(run.output, /answered 409/);
+});
+
+test("a write that cannot be looked for again is refused before it is sent", async (t) => {
+  const api = await standIn(t, PLACES);
+  const bare = await load(t, api, ["--yes"], {
+    fill: ({ make }) =>
+      make("place", "RTN", "POST", "/v1/locations", { body: { code: "RTN" } }),
+  });
+
+  assert.equal(bare.code, 1);
+  assert.match(
+    bare.last,
+    /POST \/v1\/locations gives no way to look for what a lost answer made/,
+  );
+  assert.deepEqual(api.writes(), []);
 });
 
 test("a second, smaller file of a place, an item and its opening stock alone loads (R9)", async (t) => {
