@@ -1351,20 +1351,16 @@ export function setWrong(data) {
     }
   });
 
-  // A lent record, a loan or a consignment, by the reference it carries,
-  // each once; a consignment's report by its number, of its own lines;
-  // a borrowed line an item or words, not both (W10 to W12).
-  twice(
-    [...set.loans, ...set.consignments],
-    "lent",
-    "the reference",
-    (row) => row.reference,
-  );
+  // A loan, a consignment and goods borrowed, each by the reference it
+  // carries, once in its own list, since each is found again by its kind;
+  // a consignment's report by its number, of its own lines; a borrowed
+  // line an item or words, not both (W10 to W12).
   twice(set.borrowed, "borrowed", "the reference", (row) => row.reference);
   for (const [kind, list] of [
     ["loans", set.loans],
     ["consignments", set.consignments],
   ]) {
+    twice(list, kind, "the reference", (row) => row.reference);
     list.forEach((row, n) =>
       twice(row.lines, `${kind}[${n}].lines`, "the item", (line) => line.item),
     );

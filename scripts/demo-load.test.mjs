@@ -3739,6 +3739,10 @@ test("a file with a wrong field stops before any request, each named with its pl
     to: "MAIN",
   });
   othersRows.supplierReturns[0].lines[0].item = "VC-60";
+  // Both loans carry the consignment's reference: the second loan is named
+  // at its own place, and a loan beside a consignment is no clash, since
+  // each is found again by its kind.
+  othersRows.loans[0].reference = "DEMO-C1";
   othersRows.loans[1].reference = "DEMO-C1";
   othersRows.borrowed[0].lines[0].item = "BOX-S";
   othersRows.consignments[0].reports[0].lines[0].item = "MAG-120";
@@ -3750,12 +3754,17 @@ test("a file with a wrong field stops before any request, each named with its pl
     /customerReturns\[1\]\.lines\[0\]\.item: FO-90 is not a line of DEMO-S1/,
     /customerReturns\[1\]\.to: MAIN has places inside it/,
     /supplierReturns\[0\]\.lines\[0\]\.item: VC-60 is not a line of DEMO-P2/,
-    /lent\[2\]: the reference DEMO-C1 a second time/,
+    /loans\[1\]: the reference DEMO-C1 a second time/,
     /borrowed\[0\]\.lines\[0\]: an item or a description, one of the two/,
     /consignments\[0\]\.reports\[0\]\.lines\[0\]\.item: MAG-120 is not a line of DEMO-C1/,
   ]) {
     assert.match(othersRowsWrong.errors, wrong);
   }
+  assert.equal(
+    othersRowsWrong.errors.match(/DEMO-C1 a second time/g)?.length,
+    1,
+    othersRowsWrong.errors,
+  );
   assert.deepEqual(api.routes(), []);
 });
 
