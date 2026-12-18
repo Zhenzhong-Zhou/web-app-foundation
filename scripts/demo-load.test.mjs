@@ -3216,6 +3216,45 @@ test("an organization's own registered address, tax number and customer's addres
   );
 });
 
+test("a customer holding a shipping address alone gains the set's billing address, and the invoice issues (W2)", async (t) => {
+  const app = fakeApp({
+    holds: {
+      partners: [
+        {
+          id: "partner-own",
+          code: "DEMO-CUS-1",
+          name: "Harbour Health Store (demo)",
+          isCustomer: true,
+          isSupplier: false,
+        },
+      ],
+      addresses: [
+        {
+          id: "address-shipping",
+          partnerId: "partner-own",
+          line1: "9 Example Lane",
+          isBilling: false,
+          isActive: true,
+        },
+      ],
+    },
+  });
+  const api = await standIn(t, app.routes);
+  const run = await loadSet(t, api, SET, ["--yes"]);
+
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(
+    app.state.addresses
+      .filter((a) => a.partnerId === "partner-own")
+      .map((a) => `${a.line1} ${a.isBilling}`),
+    ["9 Example Lane false", "12 Demo Street true"],
+  );
+  assert.deepEqual(
+    app.invoices("DEMO-S1").map((i) => i.status),
+    ["issued"],
+  );
+});
+
 test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, making no second invoice (W3)", async (t) => {
   const app = fakeApp({ refuse: { "POST /v1/invoices/{id}/issue": [1] } });
   const stopped = await loadSet(t, await standIn(t, app.routes), SET, [

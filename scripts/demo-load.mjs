@@ -60,11 +60,12 @@
  * base currency, the registered address and the tax number, each only
  * where none is set (W2); the tax codes; the places, a parent before what
  * is inside it; the items; the partners; a billing address on each partner
- * the file gives one, where it has no address; the opening stock, as
- * Receive stock with no order and Opening stock its reason, each row's
- * cost after it (W4); the reorder points; the purchases; the sales; the
- * invoices (W3); the licences (W7); the recipes, each promoted, naming its
- * licence where the file gives one (W5, W6); the production runs (W5, W6);
+ * the file gives one, where it has no billing address, since an invoice
+ * is issued only to one; the opening stock, as Receive stock with no
+ * order and Opening stock its reason, each row's cost after it (W4); the
+ * reorder points; the purchases; the sales; the invoices (W3); the
+ * licences (W7); the recipes, each promoted, naming its licence where the
+ * file gives one (W5, W6); the production runs (W5, W6);
  * the customers' returns, each authorized, its goods received where the
  * file says and joined to it, left open (W8); the returns to suppliers,
  * each raised and shipped back from where the goods are, as the server
@@ -1834,7 +1835,8 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     partners.set(row.code, made?.partner.id ?? null);
   }
 
-  // A billing address on each partner the file gives one, where it has no address (W2).
+  // A billing address on each partner the file gives one, where it has no
+  // active billing address, the one an invoice is issued to (W2).
   for (const row of set.partners) {
     if (!row.billingAddress) continue;
     const partnerId = partners.get(row.code);
@@ -1843,7 +1845,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         await read("/v1/partners/{partnerId}/addresses", {
           params: { partnerId },
         })
-      ).some((address) => address.isActive);
+      ).some((address) => address.isActive && address.isBilling);
     if (partnerId && (await hasOne())) {
       passOver("billing address", row.code);
       continue;
