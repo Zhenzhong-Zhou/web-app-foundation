@@ -32,14 +32,17 @@
  * The set, scripts/demo-set.json or the file --data names (R9): a
  * currency, a registered address and a tax number, and lists of tax
  * codes, places, items, partners, opening stock, reorder points,
- * purchases, sales, invoices, licences and recipes, each optional, so a
- * company's file of items, places, partners and opening stock alone loads
- * too (W1). A partner may carry a billing address, and an opening stock's
- * row its cost. A place is named by its path, its code after its parent's
- * (MAIN/A-01); an item, a partner and an order by their code or
- * reference; a tax code by its name; an invoice by the file's closed sale
- * whose shipment it bills; a licence by its number; a recipe by the item
- * it makes. Days are counted from the run's day, the organization's
+ * purchases, sales, invoices, licences, recipes and production runs, each
+ * optional, so a company's file of items, places, partners and opening
+ * stock alone loads too (W1). A partner may carry a billing address, and
+ * an opening stock's row its cost. A place is named by its path, its code
+ * after its parent's (MAIN/A-01); an item, a partner, an order and a
+ * production run by their code or reference; a tax code by its name; an
+ * invoice by the file's closed sale whose shipment it bills; a licence by
+ * its number; a recipe by the item it makes. A run is of an item the
+ * file's recipes make, at a place with nothing inside it (ADR-024), its
+ * components picked from one place and each override's item from its
+ * own. Days are counted from the run's day, the organization's
  * (expiresInDays, expectedInDays); a lot's "soon" is half
  * the organization's Expiring soon days, so Home counts it. The file's
  * shape is checked whole before the first request, each wrong field named
@@ -55,13 +58,20 @@
  * stock, as Receive stock with no order and Opening stock its reason,
  * each row's cost after it (W4); the reorder points; the purchases; the
  * sales; the invoices (W3); the licences (W7); the recipes, each
- * promoted, naming its licence where the file gives one (W5, W6). Each is
+ * promoted, naming its licence where the file gives one (W5, W6); the
+ * production runs (W5, W6). Each is
  * passed over where it exists (R4): a tax code by its name, a place by
  * its path, an item and a partner by their code, opening stock where the
  * item holds stock at that place, a cost where the stock no longer waits
  * for one, a reorder point already set, an order by its reference, an
  * invoice by its shipment, a licence by its number, a recipe by the item
- * it makes, the one in use or else a draft, which is promoted. An order
+ * it makes, the one in use or else a draft, which is promoted, a run by
+ * its reference. A run found goes on from its status, as an order does:
+ * one planned is released, its components moved to where it is made, each
+ * from its place, the lots as the server takes them, earliest expiry
+ * first; one released that the file closes records what its output still
+ * lacks into the file's lot, by the latest day the server gives a new
+ * batch, never twice, then closes with what was planned as used. An order
  * found goes on from its status: a draft is confirmed; a confirmed
  * purchase receives what each planned lot still lacks, never twice; a
  * sale ships, where nothing has shipped, by its latest pick list,
@@ -74,9 +84,10 @@
  * connection or a 502, 503 or 504 first reads its row again, by the
  * look-up a second run uses, and sends only what is still missing
  * (again); a 429 is sent again as it is. But an order's, opening stock's,
- * a partner's address's or a recipe's create answered 504 stops the run,
- * saying to run it again in a minute: no unique key stops a second one
- * (a second recipe is its item's next version), and the
+ * a partner's address's, a recipe's or a run's create, or a run's output,
+ * answered 504 stops the run, saying to run it again in a minute: no
+ * unique key stops a second one (a second recipe is its item's next
+ * version, a second output adds to the first), and the
  * server may still be making the first when the look-up reads (unkeyed,
  * W13).
  *
@@ -481,10 +492,10 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
    * uses, and answers { found }, an answer to take in place of the
    * write's when nothing is missing; { body }, what is still missing, to
    * send instead; or {}, to send the write again as it is. A create that
-   * no unique key protects, an order, opening stock, a partner's address
-   * or a recipe, gives unkeyed: a 504 on it stops the run, since the
-   * server may still be making it and a look-up that reads before it
-   * lands would send a second one.
+   * no unique key protects, an order, opening stock, a partner's address,
+   * a recipe, a run or a run's output, gives unkeyed: a 504 on it stops
+   * the run, since the server may still be making it and a look-up that
+   * reads before it lands would send a second one.
    */
   async function send(
     method,
@@ -924,6 +935,22 @@ const SET_SHAPE = {
       },
     },
   ],
+  runs: [
+    {
+      rows: {
+        reference: [text(100), true],
+        item: [text(64), true],
+        quantity: [quantity, true],
+        at: [text(200), true],
+        from: [text(200), true],
+        overrides: [
+          { rows: { item: [text(64), true], from: [text(200), true] } },
+        ],
+        status: [oneOf(["released", "closed"]), true],
+        lot: [text(64)],
+      },
+    },
+  ],
 };
 
 /** A field's place in the file, as purchases[0].lines[1].price. */
@@ -982,6 +1009,7 @@ const setOf = (data) => ({
   invoices: data.invoices ?? [],
   licences: data.licences ?? [],
   recipes: data.recipes ?? [],
+  runs: data.runs ?? [],
 });
 
 /** An address in a line of the run's output: its first line and its city. */
@@ -1083,6 +1111,55 @@ export function setWrong(data) {
     lotWrong(row.item, row, `openingStock[${n}]`),
   );
 
+  // A run by its reference, of an item a recipe of the file makes, each
+  // override a line of that recipe; made and picked from places with
+  // nothing inside them (ADR-024); one closed puts its output into a lot
+  // where its item tracks lots.
+  twice(set.runs, "runs", "the reference", (run) => run.reference);
+  const recipes = new Map(set.recipes.map((recipe) => [recipe.item, recipe]));
+  const holdPlaces = new Set(set.places.map((place) => place.in));
+  set.runs.forEach((run, n) => {
+    const where = `runs[${n}]`;
+    const recipe = recipes.get(run.item);
+    const overrides = run.overrides ?? [];
+    if (!recipe) {
+      wrong.push(
+        `${where}.item: no recipe of the file makes ${run.item}, so a run of it has nothing to issue`,
+      );
+    }
+    twice(overrides, `${where}.overrides`, "the item", (line) => line.item);
+    overrides.forEach((line, l) => {
+      if (recipe && !recipe.lines.some((each) => each.item === line.item)) {
+        wrong.push(
+          `${where}.overrides[${l}].item: ${line.item} is not a line of ${run.item}'s recipe`,
+        );
+      }
+    });
+    for (const [at, path] of [
+      [`${where}.at`, run.at],
+      [`${where}.from`, run.from],
+      ...overrides.map((line, l) => [
+        `${where}.overrides[${l}].from`,
+        line.from,
+      ]),
+    ]) {
+      if (holdPlaces.has(path)) {
+        wrong.push(
+          `${at}: ${path} has places inside it, and stock sits only at a place with nothing inside it`,
+        );
+      }
+    }
+    if (run.status !== "closed") {
+      if (run.lot !== undefined) {
+        wrong.push(
+          `${where}.lot: only for a closed run, whose output it holds`,
+        );
+      }
+    } else {
+      lotWrong(run.item, run, where);
+    }
+  });
+
   for (const [kind, orders] of [
     ["purchases", set.purchases],
     ["sales", set.sales],
@@ -1168,6 +1245,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     set.reorderPoints,
     set.licences,
     set.recipes,
+    set.runs,
   ];
   const papers = set.currency || set.registeredAddress || set.taxNumber;
   if (!papers && orders.length === 0 && lists.every((l) => !l.length)) {
@@ -1264,6 +1342,14 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     if (row.licence) licence(row.licence, `recipes[${n}].licence`);
     row.lines.forEach((line, l) =>
       item(line.item, `recipes[${n}].lines[${l}].item`),
+    );
+  });
+  // A run's item and its overrides' are its recipe's, named above.
+  set.runs.forEach((row, n) => {
+    place(row.at, `runs[${n}].at`);
+    place(row.from, `runs[${n}].from`);
+    (row.overrides ?? []).forEach((line, l) =>
+      place(line.from, `runs[${n}].overrides[${l}].from`),
     );
   });
   const currency = organization?.baseCurrency ?? set.currency;
@@ -1876,7 +1962,9 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
   }
 
   // The recipes, each by the item it makes, promoted (W5, W6): the one in
-  // use is passed over, a draft found goes on to its promotion.
+  // use is passed over, a draft found goes on to its promotion. Each one's
+  // id by its item, for the runs; null for one a dry run would make.
+  const recipes = new Map();
   for (const row of set.recipes) {
     const outputVariantId = items.get(row.item);
     /** The item's recipe in use, or else its newest draft; or undefined. */
@@ -1928,6 +2016,138 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         },
       );
     }
+    recipes.set(row.item, recipe?.id ?? null);
+  }
+
+  /** The run holding the reference, the latest not cancelled first, in full; or null. */
+  async function runOf(reference) {
+    const same = (
+      await everyEntry("/v1/production-orders", {}, { search: reference })
+    ).filter((run) => run.reference === reference);
+    const found = same.find((run) => run.status !== "cancelled") ?? same[0];
+    return found
+      ? read("/v1/production-orders/{id}", { params: { id: found.id } })
+      : null;
+  }
+
+  // The runs, each by its reference, on from its status (W5, W6).
+  for (const row of set.runs) {
+    const ref = row.reference;
+    let run = await runOf(ref);
+    if (run) {
+      passOver("run", `${ref} (${run.status})`);
+    } else {
+      const made = await make(
+        "run",
+        `${ref}, ${row.quantity} ${row.item} at ${row.at}`,
+        "POST",
+        "/v1/production-orders",
+        {
+          body: {
+            outputVariantId: items.get(row.item),
+            bomId: recipes.get(row.item),
+            locationId: places.get(row.at),
+            quantityPlanned: row.quantity,
+            reference: ref,
+          },
+          again: async () => {
+            const found = await runOf(ref);
+            return found ? { found: { productionOrder: found } } : {};
+          },
+          unkeyed: true,
+        },
+      );
+      run = made?.productionOrder ?? null;
+    }
+    if (run?.status === "completed" || run?.status === "cancelled") continue;
+    /** The run read again, as a second run reads it, past the status given. */
+    const past = (status) => async () => {
+      const found = await runOf(ref);
+      return found && found.status !== status ? { found: {} } : {};
+    };
+
+    // Its components moved to where it is made, each from its place, the
+    // lots as the server takes them (ADR-032, ADR-039).
+    if (!run || run.status === "draft") {
+      const overrides = row.overrides ?? [];
+      await make(
+        "release",
+        [
+          `${ref} from ${row.from}`,
+          ...overrides.map((line) => `${line.item} from ${line.from}`),
+        ].join(", "),
+        "POST",
+        "/v1/production-orders/{id}/release",
+        {
+          params: { id: run?.id },
+          body: {
+            sourceLocationId: places.get(row.from),
+            ...(overrides.length > 0
+              ? {
+                  overrides: overrides.map((line) => ({
+                    componentVariantId: items.get(line.item),
+                    sourceLocationId: places.get(line.from),
+                  })),
+                }
+              : {}),
+          },
+          again: past("draft"),
+        },
+      );
+    }
+    if (row.status === "released") continue;
+
+    // What its output still lacks, into the file's lot, by the latest day
+    // the server gives a new batch (ADR-032, amended); read again once
+    // released, as only a released run has that day.
+    const now =
+      run && !dryRun && run.status !== "released"
+        ? await read("/v1/production-orders/{id}", { params: { id: run.id } })
+        : run;
+    const lack = (found) =>
+      units(found?.quantityPlanned ?? row.quantity) -
+      units(found?.quantityProduced ?? "0");
+    const output = (quantity, found) => ({
+      quantity: decimal(quantity),
+      ...(row.lot
+        ? {
+            lot: {
+              code: row.lot,
+              ...(found?.outputExpiry
+                ? { expiresAt: found.outputExpiry.expiresBy }
+                : {}),
+            },
+          }
+        : {}),
+    });
+    if (lack(now) <= 0n) {
+      passOver("output", ref);
+    } else {
+      const body = output(lack(now), now);
+      await make(
+        "output",
+        `${ref}, ${body.quantity}${row.lot ? ` into lot ${row.lot}` : ""}${body.lot?.expiresAt ? `, expiring ${body.lot.expiresAt}` : ""}`,
+        "POST",
+        "/v1/production-orders/{id}/output",
+        {
+          params: { id: run?.id },
+          body,
+          again: async () => {
+            const found = await runOf(ref);
+            const still = lack(found);
+            return still <= 0n ? { found: {} } : { body: output(still, found) };
+          },
+          unkeyed: true,
+        },
+      );
+    }
+
+    // Closed with what was planned as used.
+    await make("run close", ref, "POST", "/v1/production-orders/{id}/close", {
+      params: { id: run?.id },
+      body: {},
+      again: past("released"),
+    });
   }
 }
 

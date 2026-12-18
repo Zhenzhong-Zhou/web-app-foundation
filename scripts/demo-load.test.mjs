@@ -828,13 +828,17 @@ const TODAY = "2027-01-15";
  * sent: the organization's base currency, registered address and tax
  * number, its tax codes, places, items, partners and their addresses,
  * stock and what of it waits for a cost, reorder points, orders, with
- * their receipts, pick lists and shipments, invoices, licences and
- * recipes. Its refusals are the API's that the writes could meet: a code
- * or a name twice, a status that cannot follow, more than was ordered, a
- * shipment invoiced twice, an invoice issued without its papers, a
- * licence's number twice for its authority, a recipe promoted that is not
- * a draft; a second recipe for an item is its next version, as the API
- * numbers them, nothing refusing it. refuse, drop and lose
+ * their receipts, pick lists and shipments, invoices, licences, recipes
+ * and production runs, with what each run was issued and made. Its
+ * refusals are the API's that the writes could meet: a code or a name
+ * twice, a status that cannot follow, more than was ordered, a shipment
+ * invoiced twice, an invoice issued without its papers, a licence's
+ * number twice for its authority, a recipe promoted that is not a draft,
+ * a run released at or from a place with places inside it or from one
+ * short of a component, a batch expiring after the run's earliest lot; a
+ * second recipe for an item is its next version, as the API numbers
+ * them, and a second output adds to the first, nothing refusing either.
+ * refuse, drop and lose
  * name, for a route, which of its calls is refused with a 409, made and
  * its connection dropped, or made and answered 504 as a proxy that lost
  * the answer would; holds, what the organization holds before the run.
@@ -855,6 +859,7 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
     invoices: [],
     licences: [],
     boms: [],
+    runs: [],
     ...holds,
   };
   let next = 0;
@@ -892,6 +897,33 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
       quantityFulfilled: four(line.fulfilled),
       quantityOutstanding: four(line.ordered - line.fulfilled),
     })),
+  });
+
+  const runOf = (params) => state.runs.find((r) => r.id === params.id);
+  /** A released run's latest day for a new batch: its earliest lot issued. */
+  const runExpiry = (run) => {
+    const [lot] = run.issued
+      .filter((moved) => moved.expiresAt)
+      .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
+    return run.status === "released" && lot
+      ? {
+          expiresBy: lot.expiresAt,
+          lotId: `lot-${lot.lot}`,
+          code: lot.lot,
+          expiredAsMade: false,
+        }
+      : null;
+  };
+  const runDetail = (run) => ({
+    id: run.id,
+    outputVariantId: run.outputVariantId,
+    bomId: run.bomId,
+    locationId: run.locationId,
+    reference: run.reference,
+    quantityPlanned: four(run.planned),
+    quantityProduced: four(run.produced),
+    status: run.status,
+    outputExpiry: runExpiry(run),
   });
 
   const handlers = {
@@ -1054,6 +1086,7 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
         variantId: body.variantId,
         locationId: body.toLocationId,
         lot: body.lot?.code ?? null,
+        expiresAt: body.lot?.expiresAt ?? null,
         quantity: Number(body.quantity),
         reason: body.reason,
         reasonDetail: body.reasonDetail,
@@ -1199,6 +1232,7 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
         variantId: line.variantId,
         locationId: body.toLocationId,
         lot: body.lot?.code ?? null,
+        expiresAt: body.lot?.expiresAt ?? null,
         quantity,
       });
       return {
@@ -1430,6 +1464,170 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
       bom.status = "active";
       return { status: 204 };
     },
+    // Newest first, as the API lists them.
+    "GET /v1/production-orders": ({ query }) => ({
+      body: {
+        entries: state.runs
+          .filter((run) => (run.reference ?? "").includes(query.search ?? ""))
+          .map((run) => ({
+            id: run.id,
+            outputVariantId: run.outputVariantId,
+            reference: run.reference,
+            status: run.status,
+          }))
+          .reverse(),
+        nextCursor: null,
+      },
+    }),
+    "POST /v1/production-orders": ({ body }) => {
+      const bom = state.boms.find((b) => b.id === body.bomId);
+      if (bom && bom.outputVariantId !== body.outputVariantId) {
+        return {
+          status: 400,
+          body: {
+            message: "That BOM makes a different variant than this run",
+          },
+        };
+      }
+      const run = {
+        id: id("run"),
+        outputVariantId: body.outputVariantId,
+        bomId: body.bomId ?? null,
+        locationId: body.locationId,
+        reference: body.reference ?? null,
+        planned: Number(body.quantityPlanned),
+        produced: 0,
+        status: "draft",
+        released: null,
+        issued: [],
+        outputs: [],
+        closed: null,
+      };
+      state.runs.push(run);
+      return { status: 201, body: { productionOrder: runDetail(run) } };
+    },
+    "GET /v1/production-orders/{id}": ({ params }) => ({
+      body: runDetail(runOf(params)),
+    }),
+    // Refused as the API refuses it: a run not planned, a place with
+    // places inside it (ADR-024), a source short of a component. Each
+    // line moved from its source to the run's place, earliest expiry first.
+    "POST /v1/production-orders/{id}/release": ({ params, body }) => {
+      const run = runOf(params);
+      if (run.status !== "draft") {
+        return refused(
+          `A ${run.status} run cannot be released — it must be draft`,
+        );
+      }
+      const sources = [
+        body.sourceLocationId,
+        ...(body.overrides ?? []).map((o) => o.sourceLocationId),
+      ];
+      for (const placeId of [run.locationId, ...sources]) {
+        if (state.places.some((p) => p.parentId === placeId)) {
+          const { name } = state.places.find((p) => p.id === placeId);
+          return refused(
+            `${name} contains other locations. Stock belongs in one of them.`,
+          );
+        }
+      }
+      const bom = state.boms.find((b) => b.id === run.bomId);
+      const lines = bom.lines.map((line) => ({
+        variantId: line.componentVariantId,
+        quantity:
+          (Number(line.quantity) * run.planned) / Number(bom.outputQuantity),
+        from:
+          body.overrides?.find(
+            (o) => o.componentVariantId === line.componentVariantId,
+          )?.sourceLocationId ?? body.sourceLocationId,
+      }));
+      const piles = (line) =>
+        state.stock
+          .filter(
+            (p) =>
+              p.variantId === line.variantId &&
+              p.locationId === line.from &&
+              p.quantity > 0,
+          )
+          .sort((a, b) =>
+            (a.expiresAt ?? "9999").localeCompare(b.expiresAt ?? "9999"),
+          );
+      for (const line of lines) {
+        const held = piles(line).reduce((sum, p) => sum + p.quantity, 0);
+        if (held < line.quantity) {
+          const { sku } = state.variants.find((v) => v.id === line.variantId);
+          return refused(`Not enough ${sku} at that location.`);
+        }
+      }
+      for (const line of lines) {
+        let left = line.quantity;
+        for (const pile of piles(line)) {
+          const take = Math.min(left, pile.quantity);
+          if (take === 0) break;
+          pile.quantity -= take;
+          left -= take;
+          const moved = {
+            variantId: line.variantId,
+            locationId: run.locationId,
+            lot: pile.lot,
+            expiresAt: pile.expiresAt,
+            quantity: take,
+          };
+          state.stock.push(moved);
+          run.issued.push({ ...moved, from: line.from });
+        }
+      }
+      run.status = "released";
+      run.released = body;
+      return {
+        body: {
+          lines: lines.map((line) => ({
+            componentVariantId: line.variantId,
+            quantityPlanned: four(line.quantity),
+            sourceLocationId: line.from,
+          })),
+        },
+      };
+    },
+    // A new batch's day is refused later than the run's earliest lot.
+    "POST /v1/production-orders/{id}/output": ({ params, body }) => {
+      const run = runOf(params);
+      if (run.status !== "released") {
+        return refused(
+          `A ${run.status} run cannot be credited with output — it must be released`,
+        );
+      }
+      const latest = runExpiry(run);
+      if (body.lot && latest && !(body.lot.expiresAt <= latest.expiresBy)) {
+        return {
+          status: 400,
+          body: {
+            message: `Lot ${latest.code} expires on ${latest.expiresBy}, so a batch made from it can’t expire later.`,
+          },
+        };
+      }
+      run.produced += Number(body.quantity);
+      run.outputs.push(body);
+      state.stock.push({
+        variantId: run.outputVariantId,
+        locationId: run.locationId,
+        lot: body.lot?.code ?? null,
+        expiresAt: body.lot?.expiresAt ?? null,
+        quantity: Number(body.quantity),
+      });
+      return { status: 201, body: { movement: { id: id("movement") } } };
+    },
+    "POST /v1/production-orders/{id}/close": ({ params, body }) => {
+      const run = runOf(params);
+      if (run.status !== "released") {
+        return refused(
+          `A ${run.status} run cannot be closed — it must be released`,
+        );
+      }
+      run.status = "completed";
+      run.closed = body;
+      return { body: { variances: [], outputVariance: null } };
+    },
   };
 
   const calls = new Map();
@@ -1478,6 +1676,8 @@ const PLACE_WRITES = [
   ...Array(5).fill("POST /v1/locations"),
   "PATCH /v1/locations/{id}",
 ];
+// MAIN/PROD, where every run is made.
+const PROD = "POST /v1/locations";
 const ITEMS_925 = Array(5).fill("POST /v1/products");
 // The powder, the bottles, the tablets and the kit (W5, W6).
 const MADE_ITEMS = Array(4).fill("POST /v1/products");
@@ -1561,11 +1761,25 @@ const LICENCE_AND_RECIPES = [
   "POST /v1/boms/{id}/promote",
 ];
 
+/** The runs, each made and released; the first two's output recorded, then closed (W5, W6). */
+const RUNS = [
+  ...["DEMO-R1", "DEMO-R2"].flatMap(() => [
+    "POST /v1/production-orders",
+    "POST /v1/production-orders/{id}/release",
+    "POST /v1/production-orders/{id}/output",
+    "POST /v1/production-orders/{id}/close",
+  ]),
+  // DEMO-R3, left in progress.
+  "POST /v1/production-orders",
+  "POST /v1/production-orders/{id}/release",
+];
+
 /** The writes, in order, of a first run of the whole set into an empty organization. */
 const FIRST_RUN = [
   "PATCH /v1/organization",
   ...PAPERS,
   ...PLACE_WRITES,
+  PROD,
   ...ITEMS_925,
   ...MADE_ITEMS,
   ...PARTNERS,
@@ -1578,6 +1792,7 @@ const FIRST_RUN = [
   ...SALES,
   ...INVOICES,
   ...LICENCE_AND_RECIPES,
+  ...RUNS,
 ];
 
 /** The kinds the wider set adds to the run's counts. */
@@ -1592,6 +1807,10 @@ const WIDER_KINDS = [
   "licence",
   "recipe",
   "promotion",
+  "run",
+  "release",
+  "output",
+  "run close",
 ];
 
 /** The items the wider set adds for what is made (W5, W6). */
@@ -1615,6 +1834,8 @@ function set925() {
   delete set.invoices;
   delete set.licences;
   delete set.recipes;
+  delete set.runs;
+  set.places = set.places.filter((place) => place.code !== "PROD");
   for (const partner of set.partners) delete partner.billingAddress;
   for (const row of set.openingStock) delete row.cost;
   set.items = set.items.filter((item) => !MADE_CODES.includes(item.code));
@@ -1622,7 +1843,7 @@ function set925() {
   return set;
 }
 
-test("the set itself is right: the papers, places, nine items, four partners, stock, four purchases, four sales, two invoices, a licence and two recipes", () => {
+test("the set itself is right: the papers, places, nine items, four partners, stock, four purchases, four sales, two invoices, a licence, two recipes and three runs", () => {
   const set = JSON.parse(readFileSync(SET, "utf8"));
   assert.deepEqual(setWrong(set), []);
 
@@ -1679,6 +1900,53 @@ test("the set itself is right: the papers, places, nine items, four partners, st
       "KIT-3 -: VC-60 FO-90 MAG-120 BOX-S",
     ],
   );
+  // Every run made at MAIN/PROD, a place with nothing inside it (M1b):
+  // the tablets twice, one left in progress, and ten kits (W5, W6).
+  assert.deepEqual(set.places.at(-1), {
+    code: "PROD",
+    name: "Production area",
+    type: "zone",
+    in: "MAIN",
+  });
+  assert.ok(!set.places.some((place) => place.in === "MAIN/PROD"));
+  assert.deepEqual(
+    set.runs.map(
+      (r) =>
+        `${r.reference} ${r.quantity} ${r.item} at ${r.at} ${r.status} ${r.lot ?? "-"}`,
+    ),
+    [
+      "DEMO-R1 100 ZN-100 at MAIN/PROD closed ZN100-A",
+      "DEMO-R2 10 KIT-3 at MAIN/PROD closed KIT3-A",
+      "DEMO-R3 100 ZN-100 at MAIN/PROD released -",
+    ],
+  );
+  // Each component picked from the shelf the set receives it on, nothing
+  // moved first; the release's one source the shelf most lines are on.
+  const shelf = new Map(
+    set.purchases
+      .flatMap((order) => order.lines)
+      .flatMap((line) => (line.receive ?? []).map((r) => [line.item, r.place])),
+  );
+  for (const run of set.runs) {
+    const recipe = set.recipes.find((r) => r.item === run.item);
+    const from = recipe.lines.map(
+      (line) =>
+        run.overrides?.find((o) => o.item === line.item)?.from ?? run.from,
+    );
+    assert.deepEqual(
+      from,
+      recipe.lines.map((line) => shelf.get(line.item)),
+      run.reference,
+    );
+    const most = Math.max(
+      ...from.map((place) => from.filter((each) => each === place).length),
+    );
+    assert.equal(
+      from.filter((place) => place === run.from).length,
+      most,
+      run.reference,
+    );
+  }
   assert.equal(set.partners.length, 4);
   for (const partner of set.partners) {
     assert.match(partner.name, / \(demo\)$/);
@@ -1739,10 +2007,20 @@ test("a dry run of the set lists every write in order, a step of an order each, 
     "Would make promotion ZN-100's recipe",
     "Would make recipe KIT-3",
     "Would make promotion KIT-3's recipe",
+    "Would make place MAIN/PROD",
+    "Would make run DEMO-R1, 100 ZN-100 at MAIN/PROD",
+    "Would make release DEMO-R1 from MAIN/A-03",
+    "Would make output DEMO-R1, 100 into lot ZN100-A",
+    "Would make run close DEMO-R1",
+    "Would make release DEMO-R2 from MAIN/A-02, VC-60 from MAIN/A-01, BOX-S from MAIN/A-03",
+    "Would make output DEMO-R2, 10 into lot KIT3-A",
+    "Would make run DEMO-R3, 100 ZN-100 at MAIN/PROD",
   ]) {
     assert.ok(would.includes(line), line);
   }
   assert.match(dry.output, /^receipt: 7 to make, 0 passed over$/m);
+  assert.match(dry.output, /^release: 3 to make, 0 passed over$/m);
+  assert.match(dry.output, /^run close: 2 to make, 0 passed over$/m);
   // Nothing of what a dry run would make is read.
   assert.ok(!api.routes().includes("GET /v1/boms"));
 });
@@ -1761,7 +2039,7 @@ test("a first run makes everything in the set's order, through the routes the sc
   assert.equal(main.parentId, null);
   assert.deepEqual(
     app.state.places.filter((p) => p.parentId === main.id).map((p) => p.code),
-    ["A-01", "A-02", "A-03", "RTN"],
+    ["A-01", "A-02", "A-03", "RTN", "PROD"],
   );
   assert.equal(
     app.state.places.find((p) => p.code === "RTN").isAvailable,
@@ -1953,6 +2231,91 @@ test("a first run makes everything in the set's order, through the routes the sc
   );
   assert.match(first.output, /^recipe: 2 made, 0 passed over$/m);
   assert.match(first.output, /^promotion: 2 made, 0 passed over$/m);
+
+  // Each run planned at MAIN/PROD from its item's recipe, by its reference
+  // (W5, W6; M1b).
+  const placeOf = (code) => app.state.places.find((p) => p.code === code).id;
+  const prod = placeOf("PROD");
+  assert.equal(app.state.places.find((p) => p.id === prod).parentId, main.id);
+  const [tablets, kit] = app.state.boms.map((b) => b.id);
+  assert.deepEqual(
+    api.sent("POST /v1/production-orders"),
+    [
+      ["DEMO-R1", "ZN-100", tablets, "100"],
+      ["DEMO-R2", "KIT-3", kit, "10"],
+      ["DEMO-R3", "ZN-100", tablets, "100"],
+    ].map(([reference, sku, bomId, quantityPlanned]) => ({
+      outputVariantId: variantOf(sku),
+      bomId,
+      locationId: prod,
+      quantityPlanned,
+      reference,
+    })),
+  );
+  // Released from the shelf most lines are on, each other line from its
+  // own: the tablets' from A-03, where DEMO-P4 put them; the kit's from
+  // A-02, VC-60 from A-01 and BOX-S from A-03, where #925's set put them.
+  assert.deepEqual(api.sent("POST /v1/production-orders/{id}/release"), [
+    { sourceLocationId: placeOf("A-03") },
+    {
+      sourceLocationId: placeOf("A-02"),
+      overrides: [
+        {
+          componentVariantId: variantOf("VC-60"),
+          sourceLocationId: placeOf("A-01"),
+        },
+        {
+          componentVariantId: variantOf("BOX-S"),
+          sourceLocationId: placeOf("A-03"),
+        },
+      ],
+    },
+    { sourceLocationId: placeOf("A-03") },
+  ]);
+  // Each component moved to MAIN/PROD, its lots earliest expiry first.
+  const skuOf = (variantId) =>
+    app.state.variants.find((v) => v.id === variantId).sku;
+  const shelfOf = (placeId) =>
+    app.state.places.find((p) => p.id === placeId).code;
+  assert.deepEqual(
+    app.state.runs.map((run) =>
+      run.issued.map(
+        (moved) =>
+          `${skuOf(moved.variantId)} ${moved.lot ?? "-"} ${moved.quantity} ${shelfOf(moved.from)}>${shelfOf(moved.locationId)}`,
+      ),
+    ),
+    [
+      ["ZN-PWD ZNPWD-A 2.5 A-03>PROD", "BOTTLE-M - 100 A-03>PROD"],
+      [
+        "VC-60 VC60-A 10 A-01>PROD",
+        "FO-90 FO90-A 10 A-02>PROD",
+        "MAG-120 MAG120-A 10 A-02>PROD",
+        "BOX-S - 10 A-03>PROD",
+      ],
+      ["ZN-PWD ZNPWD-A 2.5 A-03>PROD", "BOTTLE-M - 100 A-03>PROD"],
+    ],
+  );
+  // The output into a lot by the day the server gives: the tablets' with
+  // the powder's, the kit's with FO90-A's, soon to expire, so Home's
+  // Expiring soon counts it too.
+  assert.deepEqual(api.sent("POST /v1/production-orders/{id}/output"), [
+    { quantity: "100", lot: { code: "ZN100-A", expiresAt: "2028-07-08" } },
+    { quantity: "10", lot: { code: "KIT3-A", expiresAt: "2027-03-01" } },
+  ]);
+  assert.deepEqual(api.sent("POST /v1/production-orders/{id}/close"), [{}, {}]);
+  assert.deepEqual(
+    app.state.runs.map(
+      (run) => `${run.reference} ${run.status} ${run.produced}`,
+    ),
+    ["DEMO-R1 completed 100", "DEMO-R2 completed 10", "DEMO-R3 released 0"],
+  );
+  assert.match(
+    first.output,
+    /^Made output DEMO-R2, 10 into lot KIT3-A, expiring 2027-03-01$/m,
+  );
+  assert.match(first.output, /^run: 3 made, 0 passed over$/m);
+  assert.match(first.output, /^output: 2 made, 0 passed over$/m);
+  assert.match(first.output, /^run close: 2 made, 0 passed over$/m);
 });
 
 test("a second run makes nothing, and says each row passed over", async (t) => {
@@ -1985,11 +2348,16 @@ test("a second run makes nothing, and says each row passed over", async (t) => {
     "Passed over licence DEMO-NPN-0001: it exists",
     "Passed over recipe ZN-100 (active): it exists",
     "Passed over recipe KIT-3 (active): it exists",
+    "Passed over place MAIN/PROD: it exists",
+    "Passed over run DEMO-R1 (completed): it exists",
+    "Passed over run DEMO-R2 (completed): it exists",
+    "Passed over run DEMO-R3 (released): it exists",
   ]) {
     assert.ok(again.output.split("\n").includes(line), line);
   }
   assert.doesNotMatch(again.output, /^Made /m);
-  assert.match(again.output, /^place: 0 made, 5 passed over$/m);
+  assert.match(again.output, /^place: 0 made, 6 passed over$/m);
+  assert.match(again.output, /^run: 0 made, 3 passed over$/m);
   assert.match(again.output, /^sale: 0 made, 4 passed over$/m);
   assert.match(again.output, /^invoice: 0 made, 2 passed over$/m);
 });
@@ -2076,6 +2444,7 @@ test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, mak
     "POST /v1/invoices/{id}/issue",
     "POST /v1/invoices",
     ...LICENCE_AND_RECIPES,
+    ...RUNS,
   ]);
   for (const line of [
     "Passed over invoice DEMO-S1 (draft): it exists",
@@ -2108,7 +2477,7 @@ test("the set of #925 is this set's, unchanged, and loads alone, making and read
     api
       .routes()
       .filter((route) =>
-        /tax-codes|addresses|needs-cost|invoices|\/shipments$|licences|boms/.test(
+        /tax-codes|addresses|needs-cost|invoices|\/shipments$|licences|boms|production-orders/.test(
           route,
         ),
       )
@@ -2135,16 +2504,17 @@ test("an organization filled by #925's set gains the wider set's rows alone, pas
   assert.equal(wider.last, "DONE", wider.errors);
   assert.deepEqual(api.writes(), [
     ...PAPERS,
+    PROD,
     ...MADE_ITEMS,
     ...BILLING_ADDRESSES,
     COST,
     ...P4,
     ...INVOICES,
     ...LICENCE_AND_RECIPES,
+    ...RUNS,
   ]);
   for (const kind of [
     "base currency",
-    "place",
     "partner",
     "opening stock",
     "reorder point",
@@ -2156,8 +2526,9 @@ test("an organization filled by #925's set gains the wider set's rows alone, pas
       kind,
     );
   }
-  // #925's five items and three purchases passed over; the wider set's
-  // four items and DEMO-P4 made (W5, W6).
+  // #925's five places, five items and three purchases passed over; the
+  // wider set's MAIN/PROD, four items and DEMO-P4 made (W5, W6).
+  assert.match(wider.output, /^place: 1 made, 5 passed over$/m);
   assert.match(wider.output, /^item: 4 made, 5 passed over$/m);
   assert.match(wider.output, /^purchase: 1 made, 3 passed over$/m);
   assert.deepEqual(
@@ -2241,9 +2612,11 @@ const UNKEYED = [
   "POST /v1/stock/movements",
   "POST /v1/partners/{partnerId}/addresses",
   "POST /v1/boms",
+  "POST /v1/production-orders",
+  "POST /v1/production-orders/{id}/output",
 ];
 
-test("a 504 on a create no unique key protects, an order, opening stock, a partner's address or a recipe, stops the run unsent again, and the same command passes over what landed", async (t) => {
+test("a 504 on a create no unique key protects, an order, opening stock, a partner's address, a recipe, a run or a run's output, stops the run unsent again, and the same command passes over what landed", async (t) => {
   const clean = fakeApp();
   const first = await loadSet(t, await standIn(t, clean.routes), SET, [
     "--yes",
@@ -2262,6 +2635,16 @@ test("a 504 on a create no unique key protects, an order, opening stock, a partn
     ],
     // The draft that landed goes on to its promotion, no second version made.
     ["POST /v1/boms", "Passed over recipe ZN-100 (draft): it exists"],
+    // The run that landed goes on to its release; the output that landed
+    // is not recorded again, and the run goes on to its close.
+    [
+      "POST /v1/production-orders",
+      "Passed over run DEMO-R1 (draft): it exists",
+    ],
+    [
+      "POST /v1/production-orders/{id}/output",
+      "Passed over output DEMO-R1: it exists",
+    ],
   ]) {
     // Its first call made, then answered 504, as a proxy that stopped waiting would.
     const app = fakeApp({ lose: { [route]: [1] } });
@@ -2455,6 +2838,43 @@ test("a file with a wrong field stops before any request, each named with its pl
     unbilled.errors,
     /invoices\[1\]\.taxCode: missing, since an issued invoice has a tax code on every line/,
   );
+
+  // The runs' fields (W1), then what their rows say together: never made
+  // or picked at a place with places inside it, as MAIN (M1b).
+  const runShape = JSON.parse(readFileSync(SET, "utf8"));
+  runShape.runs[0].status = "completed";
+  delete runShape.runs[1].overrides[0].from;
+  const runShapeWrong = await loadSet(t, api, setFile(t, runShape), ["--yes"]);
+  for (const wrong of [
+    /runs\[0\]\.status: not one of released, closed/,
+    /runs\[1\]\.overrides\[0\]\.from: missing/,
+  ]) {
+    assert.match(runShapeWrong.errors, wrong);
+  }
+  const runRows = JSON.parse(readFileSync(SET, "utf8"));
+  runRows.runs[0].at = "MAIN";
+  runRows.runs[1].overrides[0].item = "GLOVE-M";
+  runRows.runs[1].overrides[1].from = "MAIN";
+  delete runRows.runs[1].lot;
+  runRows.runs[2].lot = "ZN100-B";
+  runRows.runs[2].reference = "DEMO-R1";
+  runRows.runs.push({
+    ...runRows.runs[2],
+    reference: "DEMO-R4",
+    item: "VC-60",
+  });
+  const runRowsWrong = await loadSet(t, api, setFile(t, runRows), ["--yes"]);
+  for (const wrong of [
+    /runs\[0\]\.at: MAIN has places inside it, and stock sits only at a place with nothing inside it/,
+    /runs\[1\]\.overrides\[0\]\.item: GLOVE-M is not a line of KIT-3's recipe/,
+    /runs\[1\]\.overrides\[1\]\.from: MAIN has places inside it/,
+    /runs\[1\]\.lot: missing, since KIT-3 tracks lots/,
+    /runs\[2\]\.lot: only for a closed run, whose output it holds/,
+    /runs\[2\]: the reference DEMO-R1 a second time/,
+    /runs\[3\]\.item: no recipe of the file makes VC-60, so a run of it has nothing to issue/,
+  ]) {
+    assert.match(runRowsWrong.errors, wrong);
+  }
   assert.deepEqual(api.routes(), []);
 });
 
@@ -2496,6 +2916,8 @@ test("a name neither the file nor the organization holds stops it after the read
   const unlicensed = JSON.parse(readFileSync(SET, "utf8"));
   delete unlicensed.licences;
   unlicensed.recipes[1].lines[0].item = "VC-90";
+  // The kit run's override follows its recipe's line.
+  unlicensed.runs[1].overrides[0].item = "VC-90";
   const recipes = await standIn(t, fakeApp().routes);
   const named = await loadSet(t, recipes, setFile(t, unlicensed), ["--yes"]);
   assert.match(
@@ -2507,6 +2929,22 @@ test("a name neither the file nor the organization holds stops it after the read
     /recipes\[1\]\.lines\[0\]\.item: the item VC-90 is neither/,
   );
   assert.deepEqual(recipes.writes(), []);
+
+  // A run's places, as the file names them.
+  const unplaced = JSON.parse(readFileSync(SET, "utf8"));
+  unplaced.runs[0].at = "MAIN/PRD";
+  unplaced.runs[1].overrides[0].from = "MAIN/B-01";
+  const runs = await standIn(t, fakeApp().routes);
+  const placed = await loadSet(t, runs, setFile(t, unplaced), ["--yes"]);
+  assert.match(
+    placed.last,
+    /runs\[0\]\.at: the place MAIN\/PRD is neither in the file nor in the organization/,
+  );
+  assert.match(
+    placed.last,
+    /runs\[1\]\.overrides\[0\]\.from: the place MAIN\/B-01 is neither/,
+  );
+  assert.deepEqual(runs.writes(), []);
 });
 
 test("a run stopped after a recipe was made goes on to promote it, making no second version (W5)", async (t) => {
@@ -2530,6 +2968,7 @@ test("a run stopped after a recipe was made goes on to promote it, making no sec
     "POST /v1/boms/{id}/promote",
     "POST /v1/boms",
     "POST /v1/boms/{id}/promote",
+    ...RUNS,
   ]);
   for (const line of [
     "Passed over licence DEMO-NPN-0001: it exists",
@@ -2543,4 +2982,67 @@ test("a run stopped after a recipe was made goes on to promote it, making no sec
     app.state.boms.map((b) => `${b.version} ${b.status}`),
     ["1 active", "1 active"],
   );
+});
+
+test("a run stopped after DEMO-R1's release goes on to its output and its close, recording no output twice (W5)", async (t) => {
+  const app = fakeApp({
+    refuse: {
+      "POST /v1/production-orders/{id}/output": [1],
+      "POST /v1/production-orders/{id}/close": [1],
+    },
+  });
+  const released = await loadSet(t, await standIn(t, app.routes), SET, [
+    "--yes",
+  ]);
+  assert.match(
+    released.last,
+    /^STOPPED: POST \/v1\/production-orders\/\{id\}\/output answered 409/,
+  );
+  const r1 = () => app.state.runs.find((run) => run.reference === "DEMO-R1");
+  assert.equal(r1().status, "released");
+  assert.deepEqual(r1().outputs, []);
+
+  // Its output recorded, then its close refused once.
+  const output = await standIn(t, app.routes);
+  const recorded = await loadSet(t, output, SET, ["--yes"]);
+  assert.match(
+    recorded.last,
+    /^STOPPED: POST \/v1\/production-orders\/\{id\}\/close answered 409/,
+  );
+  assert.deepEqual(output.writes(), [
+    "POST /v1/production-orders/{id}/output",
+    "POST /v1/production-orders/{id}/close",
+  ]);
+  for (const line of [
+    "Passed over run DEMO-R1 (released): it exists",
+    "Made output DEMO-R1, 100 into lot ZN100-A, expiring 2028-07-08",
+  ]) {
+    assert.ok(recorded.output.split("\n").includes(line), line);
+  }
+
+  // Closed, its output not recorded again; then the other two runs.
+  const api = await standIn(t, app.routes);
+  const done = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(done.last, "DONE", done.errors);
+  assert.deepEqual(api.writes(), [
+    "POST /v1/production-orders/{id}/close",
+    ...RUNS.slice(4),
+  ]);
+  for (const line of [
+    "Passed over run DEMO-R1 (released): it exists",
+    "Passed over output DEMO-R1: it exists",
+    "Made run close DEMO-R1",
+  ]) {
+    assert.ok(done.output.split("\n").includes(line), line);
+  }
+  assert.equal(
+    app.state.runs.filter((run) => run.reference === "DEMO-R1").length,
+    1,
+  );
+  assert.equal(r1().status, "completed");
+  assert.deepEqual(
+    r1().outputs.map((body) => `${body.quantity} ${body.lot.code}`),
+    ["100 ZN100-A"],
+  );
+  assert.equal(r1().produced, 100);
 });

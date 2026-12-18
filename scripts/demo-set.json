@@ -22,7 +22,8 @@
       "type": "bin",
       "in": "MAIN",
       "available": false
-    }
+    },
+    { "code": "PROD", "name": "Production area", "type": "zone", "in": "MAIN" }
   ],
   "items": [
     {
@@ -296,6 +297,38 @@
         { "item": "MAG-120", "quantity": "1" },
         { "item": "BOX-S", "quantity": "1" }
       ]
+    }
+  ],
+  "runs": [
+    {
+      "reference": "DEMO-R1",
+      "item": "ZN-100",
+      "quantity": "100",
+      "at": "MAIN/PROD",
+      "from": "MAIN/A-03",
+      "status": "closed",
+      "lot": "ZN100-A"
+    },
+    {
+      "reference": "DEMO-R2",
+      "item": "KIT-3",
+      "quantity": "10",
+      "at": "MAIN/PROD",
+      "from": "MAIN/A-02",
+      "overrides": [
+        { "item": "VC-60", "from": "MAIN/A-01" },
+        { "item": "BOX-S", "from": "MAIN/A-03" }
+      ],
+      "status": "closed",
+      "lot": "KIT3-A"
+    },
+    {
+      "reference": "DEMO-R3",
+      "item": "ZN-100",
+      "quantity": "100",
+      "at": "MAIN/PROD",
+      "from": "MAIN/A-03",
+      "status": "released"
     }
   ]
 }
