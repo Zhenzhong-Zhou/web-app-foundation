@@ -69,7 +69,8 @@ Andrej Karpathy's observations on LLM coding pitfalls
 - **Before committing and pushing.** Before each commit,
   `scripts/verify.sh --docs` when it changes only `scripts/` and Markdown
   outside `client/` and `docs/tables/`, and `--quick` for anything else; `scripts/verify.sh`
-  in full before each push. It runs what CI runs, markdown included, but
+  in full before each push, but for a branch of that Markdown alone,
+  pushed after `--docs`. It runs what CI runs, markdown included, but
   for the checks its header leaves to CI, `npm audit` among them
   ([`docs/engineering.md`, Commits](docs/engineering.md#commits)).
 - **The API contract (ADR-068).** A response is a declared class in the
