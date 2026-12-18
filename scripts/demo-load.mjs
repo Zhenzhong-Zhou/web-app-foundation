@@ -1,0 +1,1597 @@
+#!/usr/bin/env node
+/**
+ * A demo organization, filled through the application's own API, signed
+ * in as its Owner as a person would be (ADR-100).
+ *
+ *     node scripts/demo-load.mjs --site https://<the site> --email <owner> --org "<its name>"
+ *     node scripts/demo-load.mjs --site https://<the site> --email <owner> --org "<its name>" --yes
+ *     node scripts/demo-load.mjs --api http://localhost:3000 --email <owner> --org "<its name>" --password-stdin
+ *
+ * --site is the address people open, the API under its /api, as the
+ * client reaches it; --api is the API itself. --data names another file
+ * in the set's shape than scripts/demo-set.json. --help says each flag.
+ *
+ * The password: typed at a hidden prompt at a terminal, or the first
+ * line of standard input with --password-stdin; never on the command
+ * line, in a file or in the environment, and never echoed, printed,
+ * logged or kept past the sign-in.
+ *
+ * It signs in (POST /v1/auth/login), the session's cookie kept in memory;
+ * reads the organization's name and the person's roles where the client
+ * reads them (GET /v1/auth/me, GET /v1/account/membership); and at the
+ * end signs out (POST /v1/auth/logout), after a stop too, closing its
+ * session. A sign-in whose answer was lost leaves a session that ends by
+ * itself after 2 idle hours: it is sent again, and the first one's cookie
+ * never came, so no sign-out can reach it (session.service.ts,
+ * UNKEPT_IDLE_MS).
+ *
+ * Without --yes it is a dry run: it reads, so its list says what exists
+ * and would be passed over, and sends no write but the sign-in and the
+ * sign-out. With --yes it makes each row, a line each.
+ *
+ * The set, scripts/demo-set.json or the file --data names (R9): a
+ * currency and lists of places, items, partners, opening stock, reorder
+ * points, purchases and sales, each list optional, so a company's file
+ * of items, places, partners and opening stock alone loads too. A place
+ * is named by its path, its code after its parent's (MAIN/A-01); an
+ * item, a partner and an order by their code or reference. Days are
+ * counted from the run's day, the organization's (expiresInDays,
+ * expectedInDays); a lot's "soon" is half the organization's Expiring
+ * soon days, so Home counts it. The file's shape is checked whole before
+ * the first request, each wrong field named with its place in the file
+ * (setWrong); a name the file uses that neither it nor the organization
+ * holds stops the run after the reads, before its first write.
+ *
+ * The writes, in this order, through the routes the screens use (R6):
+ * the base currency, only where none is set; the places, a parent before
+ * what is inside it; the items; the partners; the opening stock, as
+ * Receive stock with no order and Opening stock its reason; the reorder
+ * points; the purchases; the sales. Each is passed over where it exists
+ * (R4): a place by its path, an item and a partner by their code,
+ * opening stock where the item holds stock at that place, a reorder
+ * point already set, an order by its reference. An order found goes on
+ * from its status: a draft is confirmed; a confirmed purchase receives
+ * what each planned lot still lacks, never twice; a sale ships, where
+ * nothing has shipped, by its latest pick list, printing one first, with
+ * the signed-in person's name as Picked by; an order received or shipped
+ * in full is closed. An order whose status in the file is draft or
+ * confirmed goes no further. Every write tried again after a dropped
+ * connection or a 502, 503 or 504 first reads its row again, by the
+ * look-up a second run uses, and sends only what is still missing
+ * (again); a 429 is sent again as it is. But an order's or opening
+ * stock's create answered 504 stops the run, saying to run it again in a
+ * minute: no unique key stops a second one, and the server may still be
+ * making the first when the look-up reads (unkeyed).
+ *
+ * Every request goes one way (connect): at most 90 a minute on each
+ * route, its method and path pattern, under the live site's 100; a 429
+ * waits as its Retry-After says, 60 seconds when it says nothing, five
+ * times at most; a 502, 503, 504 or a dropped connection is tried again
+ * after 2, 4, 8, 16 and 32 seconds; any other refusal stops the run at
+ * once, printing the route, the status and the refusal's own message. A
+ * redirect stops it too, naming where it leads, so the password goes
+ * nowhere but the address given.
+ *
+ * It refuses, sending nothing, a flag missing, empty, unknown or not
+ * usable, with the usage line, plain http among them but to localhost,
+ * 127.0.0.1 and ::1, since it would carry the password unencrypted. It
+ * refuses, before its first write, an organization whose name does not
+ * hold the word Demo, in any case, or that --org does not name exactly
+ * (the guard, R2). It can call no route that makes an account or uploads
+ * a file (NEVER, R7).
+ *
+ * It ends with the counts by kind, the address to open and a last line,
+ * DONE or STOPPED: <why>, exiting 0 or 1.
+ *
+ * Node's own modules only. Its tests, in demo-load.test.mjs, run it
+ * against a stand-in API on a free port: `node --test scripts/`.
+ */
+import { readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import readline from "node:readline";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+/** The set it loads unless --data names another file. */
+const SET = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "demo-set.json",
+);
+
+export const USAGE =
+  'Usage: node scripts/demo-load.mjs (--site <address> | --api <address>) --email <owner> --org "<name>" [--yes] [--data <file>] [--password-stdin]';
+
+const HELP = `${USAGE}
+
+  --site <address>   the address people open, as https://<the site>; its API is under /api
+  --api <address>    the API itself, as http://localhost:3000
+  --email <owner>    the email the Owner signs in with
+  --org "<name>"     the organization's name, exactly; it must hold the word Demo
+  --yes              write; without it, a dry run that reads and writes nothing
+  --data <file>      another file in the set's shape than scripts/demo-set.json
+  --password-stdin   the password from standard input's first line, not a hidden prompt
+  --help             this
+`;
+
+/**
+ * The script's own name, sent with every request, the same each run: the
+ * account's sign-ins keep it, and since a sign-in is emailed only from a
+ * user agent the account has not signed in with before, a run within 90
+ * days of the last one sends no email: the server forgets a sign-in's
+ * browser after 90 days (account-event.service.ts, RETENTION_MS).
+ */
+export const USER_AGENT = "demo-load (web-app-foundation, ADR-100)";
+
+/** The requests on one route in a minute: under the live site's 100 (ADR-011). */
+export const PER_MINUTE = 90;
+const MINUTE = 60_000;
+
+/** The seconds waited before each new try after a 502, 503, 504 or a dropped connection. */
+const BACKOFF = [2, 4, 8, 16, 32];
+
+/** A 429's wait in seconds when its Retry-After says nothing, and the most waits on one request. */
+const SLOW_DOWN = 60;
+const SLOWED_AT_MOST = 5;
+
+const TRIED_AGAIN = new Set([502, 503, 504]);
+
+/** The sign-in and the sign-out: the writes a dry run sends. */
+const SIGN_IN = "/v1/auth/login";
+const SIGN_OUT = "/v1/auth/logout";
+
+/**
+ * The paths it never calls, by any method (R7): what makes an account,
+ * by registration or invitation, and what uploads a file or puts an
+ * image on an item.
+ */
+const NEVER = [
+  [/^\/v1\/auth\/register$/, "makes an account"],
+  [/^\/v1\/invitations(?:\/|$)/, "invites, which makes an account"],
+  [/^\/v1\/files(?:\/|$)/, "uploads a file"],
+  [/^\/v1\/account\/photo$/, "uploads a photo"],
+  [/^\/v1\/products\/[^/]+\/images(?:\/|$)/, "puts an image on an item"],
+];
+
+/** Why the path may never be called, or null when it may. */
+export function neverCalled(path) {
+  const found = NEVER.find(([pattern]) => pattern.test(path));
+  return found ? found[1] : null;
+}
+
+/** What ends a run before its end: its message follows STOPPED:. */
+class Stop extends Error {}
+
+/** Real time; the tests give their own, whose waits take none. */
+const REAL_TIME = { now: () => Date.now(), sleep: (ms) => delay(ms) };
+
+/** The hosts plain http may reach: this machine's own, where nothing crosses a network. */
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * An http or https address, without its trailing slashes, and whether
+ * it is plain http to another machine, which would carry the password
+ * unencrypted; or null.
+ */
+function webAddress(text) {
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  return {
+    address: `${url.origin}${url.pathname.replace(/\/+$/, "")}`,
+    unencrypted: url.protocol === "http:" && !LOOPBACK.has(url.hostname),
+  };
+}
+
+/** Whether a file is there to read. */
+function isFile(file) {
+  try {
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The run's options from its arguments, or { wrong }, each thing wrong
+ * with them a sentence, or { help }.
+ */
+function optionsFrom(argv) {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: argv,
+      strict: true,
+      options: {
+        site: { type: "string" },
+        api: { type: "string" },
+        email: { type: "string" },
+        org: { type: "string" },
+        yes: { type: "boolean" },
+        data: { type: "string" },
+        "password-stdin": { type: "boolean" },
+        help: { type: "boolean" },
+      },
+    }));
+  } catch (error) {
+    return { wrong: [error.message] };
+  }
+  if (values.help) return { help: true };
+
+  const wrong = [];
+  const given = ["site", "api"].filter((flag) => values[flag] !== undefined);
+  let address = null;
+  if (given.length === 0) {
+    wrong.push("Give the site's address with --site, or the API's with --api.");
+  } else if (given.length === 2) {
+    wrong.push("Give --site or --api, not both.");
+  } else {
+    const [flag] = given;
+    const web = webAddress(values[flag]);
+    if (!web) {
+      wrong.push(`--${flag} ${values[flag]} is not an http or https address.`);
+    } else if (web.unencrypted) {
+      wrong.push(
+        `--${flag} ${values[flag]} sends the password unencrypted: give its https address. Plain http is for localhost, 127.0.0.1 and ::1 alone.`,
+      );
+    } else {
+      address = web.address;
+    }
+  }
+  if (!values.email?.trim()) {
+    wrong.push("Give the email the Owner signs in with, by --email.");
+  }
+  if (!values.org?.trim()) {
+    wrong.push(
+      'Give the organization\'s name, exactly as it is, by --org "<name>".',
+    );
+  }
+
+  const file = values.data === undefined ? SET : path.resolve(values.data);
+  let data;
+  if (!isFile(file)) {
+    wrong.push(
+      values.data === undefined
+        ? `No set at ${path.relative(process.cwd(), SET)}: name a file by --data.`
+        : `--data ${values.data}: no such file.`,
+    );
+  } else {
+    try {
+      data = JSON.parse(readFileSync(file, "utf8"));
+      const shown = path.relative(process.cwd(), file);
+      wrong.push(...setWrong(data).map((line) => `${shown}, ${line}`));
+    } catch (error) {
+      wrong.push(`${file} is not JSON: ${error.message}`);
+    }
+  }
+  if (wrong.length > 0) return { wrong };
+
+  return {
+    api: values.site === undefined ? address : `${address}/api`,
+    open: values.site === undefined ? null : `${address}/`,
+    email: values.email.trim(),
+    org: values.org,
+    dryRun: !values.yes,
+    data,
+    passwordStdin: Boolean(values["password-stdin"]),
+  };
+}
+
+/**
+ * The password: standard input's first line with --password-stdin, or
+ * typed at a hidden prompt where there is a terminal.
+ */
+async function passwordFrom(options, { stdin, stderr }) {
+  if (options.passwordStdin) {
+    const lines = readline.createInterface({
+      input: stdin,
+      crlfDelay: Infinity,
+    });
+    let first = "";
+    for await (const line of lines) {
+      first = line;
+      break;
+    }
+    if (!first) {
+      throw new Stop(
+        "Standard input's first line holds no password, so nothing was sent.",
+      );
+    }
+    return first;
+  }
+  if (!stdin.isTTY) {
+    throw new Stop(
+      "No terminal to type the password at: give it as standard input's first line, with --password-stdin.",
+    );
+  }
+  const typed = await typedHidden(`Password for ${options.email}: `, {
+    stdin,
+    stderr,
+  });
+  if (!typed) throw new Stop("No password typed, so nothing was sent.");
+  return typed;
+}
+
+/**
+ * A line typed at the terminal with nothing echoed: the terminal raw,
+ * each key read, Backspace taking one back; Ctrl-C or Ctrl-D stops, and
+ * an arrow's escape is dropped.
+ */
+function typedHidden(prompt, { stdin, stderr }) {
+  return new Promise((resolve, reject) => {
+    let typed = "";
+    const end = (then) => {
+      stdin.off("data", key);
+      stdin.setRawMode(false);
+      stdin.pause();
+      stderr.write("\n");
+      then();
+    };
+    const key = (chunk) => {
+      for (const char of chunk) {
+        if (char === "\r" || char === "\n") return end(() => resolve(typed));
+        if (char === "\u0003" || char === "\u0004") {
+          return end(() =>
+            reject(new Stop("Stopped at the password, so nothing was sent.")),
+          );
+        }
+        if (char === "\u001b") return;
+        if (char === "\u007f" || char === "\b") {
+          typed = [...typed].slice(0, -1).join("");
+        } else if (char >= " ") {
+          typed += char;
+        }
+      }
+    };
+    stderr.write(prompt);
+    stdin.setEncoding("utf8");
+    stdin.setRawMode(true);
+    stdin.on("data", key);
+    stdin.resume();
+  });
+}
+
+/** The seconds a 429's Retry-After asks for, as seconds or a date. */
+function retryAfter(header) {
+  if (header === null) return SLOW_DOWN;
+  if (/^\d+$/.test(header.trim())) return Number(header);
+  const at = Date.parse(header);
+  return Number.isNaN(at)
+    ? SLOW_DOWN
+    : Math.max(0, Math.ceil((at - Date.now()) / 1000));
+}
+
+/** A refusal's own message, as the API's body gives it, with its reference. */
+function messageOf(body, response) {
+  const message = Array.isArray(body?.message)
+    ? body.message.join(" ")
+    : typeof body?.message === "string"
+      ? body.message
+      : response.statusText || "no message given";
+  return body?.requestId ? `${message} (reference ${body.requestId})` : message;
+}
+
+/** A failed fetch's own reason, as Node gives it. */
+const reasonOf = (error) =>
+  error.cause?.code ?? error.cause?.message ?? error.message;
+
+/**
+ * The one way every request goes, to the API at base: paced, waiting and
+ * trying again as the answer asks, the session's cookie kept in memory.
+ * A refusal throws a Stop that names the route, the status and the
+ * refusal's message. In a dry run, a write but the sign-in and the
+ * sign-out throws before it is sent.
+ */
+function connect(base, { clock = REAL_TIME, say, dryRun }) {
+  const cookies = new Map();
+  const recent = new Map();
+
+  /** Waits until the route has had fewer than PER_MINUTE requests in a minute. */
+  async function pace(route) {
+    for (;;) {
+      const times = (recent.get(route) ?? []).filter(
+        (at) => at > clock.now() - MINUTE,
+      );
+      recent.set(route, times);
+      if (times.length < PER_MINUTE) {
+        times.push(clock.now());
+        return;
+      }
+      const wait = times[0] + MINUTE - clock.now();
+      say(
+        `Waiting ${Math.ceil(wait / 1000)} s: ${PER_MINUTE} requests a minute on ${route}, under the site's limit.`,
+      );
+      await clock.sleep(wait);
+    }
+  }
+
+  /** The cookies an answer sets, kept, and those it clears, dropped. */
+  function keep(response) {
+    for (const header of response.headers.getSetCookie()) {
+      const [pair, ...attributes] = header.split(";");
+      const at = pair.indexOf("=");
+      if (at < 1) continue;
+      const name = pair.slice(0, at).trim();
+      const value = pair.slice(at + 1).trim();
+      const expires = attributes
+        .map((attribute) => /^\s*expires\s*=(.*)$/i.exec(attribute)?.[1])
+        .find(Boolean);
+      if (!value || (expires && Date.parse(expires) <= Date.now())) {
+        cookies.delete(name);
+      } else {
+        cookies.set(name, value);
+      }
+    }
+  }
+
+  /** The answer's JSON, or a Stop for a refusal, a redirect or no JSON. */
+  async function answerOf(route, response) {
+    const text = await response.text();
+    if (response.status >= 300 && response.status < 400) {
+      throw new Stop(
+        `${route} answered ${response.status}, a redirect to ${response.headers.get("location") ?? "an address it does not give"}: give that address instead.`,
+      );
+    }
+    let body;
+    try {
+      body = text ? JSON.parse(text) : undefined;
+    } catch {
+      body = null;
+    }
+    if (!response.ok) {
+      throw new Stop(
+        `${route} answered ${response.status}: ${messageOf(body, response)}`,
+      );
+    }
+    if (body === null) {
+      throw new Stop(
+        `${route} answered ${response.status} with no JSON, so ${base} may not be the API: --site takes the address people open, --api the API itself.`,
+      );
+    }
+    return body;
+  }
+
+  /**
+   * The request, sent as the header above says, and its answer's JSON.
+   * After a dropped connection, a 502, 503 or 504, the first try may have
+   * been done though its answer was lost; a 429 was not, and is sent
+   * again as it is. So every write but the sign-in and the sign-out gives
+   * again, which reads the row after the wait by the look-up a second run
+   * uses, and answers { found }, an answer to take in place of the
+   * write's when nothing is missing; { body }, what is still missing, to
+   * send instead; or {}, to send the write again as it is. A create that
+   * no unique key protects, an order or opening stock, gives unkeyed: a
+   * 504 on it stops the run, since the server may still be making it and
+   * a look-up that reads before it lands would send a second one.
+   */
+  async function send(
+    method,
+    pattern,
+    { params = {}, query, body, again, unkeyed = false } = {},
+  ) {
+    const route = `${method} ${pattern}`;
+    const path = pattern.replace(/\{(\w+)\}/g, (_, name) => {
+      if (params[name] === undefined) {
+        throw new Error(`${route} needs its ${name}.`);
+      }
+      return encodeURIComponent(params[name]);
+    });
+    const never = neverCalled(path);
+    if (never) {
+      throw new Stop(
+        `${route} ${never}, which this script never does (ADR-100, R7).`,
+      );
+    }
+    if (dryRun && method !== "GET" && path !== SIGN_IN && path !== SIGN_OUT) {
+      throw new Error(`${route} is a write, and a dry run sends none.`);
+    }
+    if (
+      method !== "GET" &&
+      path !== SIGN_IN &&
+      path !== SIGN_OUT &&
+      again === undefined
+    ) {
+      throw new Error(
+        `${route} gives no way to look for what a lost answer made (again), so it is never sent.`,
+      );
+    }
+    /** After an unclear failure: the answer found, or undefined to send again, perhaps less. */
+    const afterUnclear = async () => {
+      const next = (await again?.()) ?? {};
+      if ("found" in next) return next;
+      if (next.body !== undefined) body = next.body;
+      return undefined;
+    };
+    const address = `${base}${path}${query ? `?${new URLSearchParams(query)}` : ""}`;
+
+    let slowed = 0;
+    let failed = 0;
+    for (;;) {
+      await pace(route);
+      let response;
+      try {
+        response = await fetch(address, {
+          method,
+          redirect: "manual",
+          headers: {
+            accept: "application/json",
+            "user-agent": USER_AGENT,
+            "x-requested-with": "XMLHttpRequest",
+            ...(cookies.size > 0
+              ? {
+                  cookie: [...cookies]
+                    .map(([name, value]) => `${name}=${value}`)
+                    .join("; "),
+                }
+              : {}),
+            ...(body === undefined
+              ? {}
+              : { "content-type": "application/json" }),
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+      } catch (error) {
+        if (failed === BACKOFF.length) {
+          throw new Stop(
+            `${route} could not reach ${base}, ${failed + 1} tries: ${reasonOf(error)}`,
+          );
+        }
+        const wait = BACKOFF[failed++];
+        say(
+          `${route}: the connection dropped (${reasonOf(error)}); trying again in ${wait} s, ${failed} of ${BACKOFF.length}.`,
+        );
+        await clock.sleep(wait * 1000);
+        const found = await afterUnclear();
+        if (found) return found.found;
+        continue;
+      }
+      keep(response);
+
+      if (response.status === 429 && slowed < SLOWED_AT_MOST) {
+        slowed++;
+        await response.body?.cancel();
+        const wait = retryAfter(response.headers.get("retry-after"));
+        say(`Waiting ${wait} s: the site asked to slow down, on ${route}.`);
+        await clock.sleep(wait * 1000);
+        continue;
+      }
+      if (response.status === 504 && unkeyed) {
+        await response.body?.cancel();
+        throw new Stop(
+          `${route} answered 504: the server may still be making it, and nothing stops a second one, so it is not sent again. Run the same command again in a minute: it passes over what was made.`,
+        );
+      }
+      if (TRIED_AGAIN.has(response.status) && failed < BACKOFF.length) {
+        await response.body?.cancel();
+        const wait = BACKOFF[failed++];
+        say(
+          `${route} answered ${response.status}: trying again in ${wait} s, ${failed} of ${BACKOFF.length}.`,
+        );
+        await clock.sleep(wait * 1000);
+        const found = await afterUnclear();
+        if (found) return found.found;
+        continue;
+      }
+      return answerOf(route, response);
+    }
+  }
+
+  return {
+    read: (pattern, options) => send("GET", pattern, options),
+    write: (method, pattern, options) => send(method, pattern, options),
+    signIn: (email, password) =>
+      send("POST", SIGN_IN, {
+        body: { email, password, keepSignedIn: false },
+      }),
+    /** Signs out where a session is held; whether one was. */
+    async signOut() {
+      if (cookies.size === 0) return false;
+      try {
+        await send("POST", SIGN_OUT);
+      } finally {
+        cookies.clear();
+      }
+      return true;
+    },
+  };
+}
+
+/** The word Demo, in any case, on its own: not inside another word. */
+const DEMO = /(?<![\p{L}\p{N}])demo(?![\p{L}\p{N}])/iu;
+
+/**
+ * Each part of the guard (R2) the organization fails: its name holds the
+ * word Demo, and --org gives that name exactly.
+ */
+function guardFails(name, org) {
+  const fails = [];
+  if (!DEMO.test(name)) {
+    fails.push(
+      `its name, "${name}", does not hold the word Demo: if it is a demo, give its name the word in the app first`,
+    );
+  }
+  if (org !== name) {
+    fails.push(
+      `--org "${org}" is not its name, "${name}", exactly: give it as it is`,
+    );
+  }
+  return fails;
+}
+
+/** Who is signed in, where, and with which roles, as the client reads them. */
+async function signedIn(api) {
+  const session = await api.read("/v1/auth/me");
+  if (!session.organization) {
+    throw new Stop(
+      `${session.user.email} belongs to no organization, so there is none to fill. Nothing was written.`,
+    );
+  }
+  const membership = await api.read("/v1/account/membership");
+  return {
+    name: session.user.name,
+    email: session.user.email,
+    organization: session.organization.name,
+    timeZone: session.organization.timeZone,
+    /** When a lot counts as Expiring soon here (ADR-060). */
+    expiryWarningDays: session.organization.branding.expiryWarningDays,
+    roles: membership.roles.map((role) => role.name),
+  };
+}
+
+/**
+ * The run's lines and counts: each row made, or that a dry run would
+ * make, and each passed over, by kind in the order first met.
+ */
+class Report {
+  #kinds = new Map();
+
+  constructor(say, dryRun) {
+    this.say = say;
+    this.dryRun = dryRun;
+  }
+
+  #count(kind) {
+    if (!this.#kinds.has(kind)) this.#kinds.set(kind, { made: 0, over: 0 });
+    return this.#kinds.get(kind);
+  }
+
+  made(kind, label) {
+    this.#count(kind).made++;
+    this.say(`${this.dryRun ? "Would make" : "Made"} ${kind} ${label}`);
+  }
+
+  passedOver(kind, label) {
+    this.#count(kind).over++;
+    this.say(`Passed over ${kind} ${label}: it exists`);
+  }
+
+  counts() {
+    if (this.#kinds.size === 0)
+      return ["Nothing made, and nothing passed over."];
+    return [...this.#kinds].map(
+      ([kind, { made, over }]) =>
+        `${kind}: ${made} ${this.dryRun ? "to make" : "made"}, ${over} passed over`,
+    );
+  }
+}
+
+/** A quantity or a price as the API takes them: a decimal string, four places at most (ADR-025). */
+const DECIMAL = /^\d{1,14}(?:\.\d{1,4})?$/;
+const SCALE = 10_000n;
+
+/** A decimal string in ten-thousandths, so sums stay exact. */
+function units(text) {
+  const [whole, part = ""] = text.split(".");
+  return BigInt(whole) * SCALE + BigInt(part.padEnd(4, "0"));
+}
+
+/** Ten-thousandths as a decimal string again, as "12" or "2.5". */
+function decimal(amount) {
+  const part = String(amount % SCALE)
+    .padStart(4, "0")
+    .replace(/0+$/, "");
+  return part ? `${amount / SCALE}.${part}` : `${amount / SCALE}`;
+}
+
+/** Whether an amount the API gives, as "12.0000", is above nothing. */
+const positive = (text) => !text.startsWith("-") && /[1-9]/.test(text);
+
+/** The day in a time zone, as YYYY-MM-DD (ADR-052). */
+const dayIn = (timeZone, at) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(at);
+
+/** The day so many days after another, as YYYY-MM-DD. */
+function daysAfter(day, count) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Each field's check, null where it is right; a list's is { rows }. */
+const text = (most) => (value) =>
+  typeof value === "string" && value.trim() !== "" && value.length <= most
+    ? null
+    : `not text of 1 to ${most} characters`;
+const oneOf = (values) => (value) =>
+  values.includes(value) ? null : `not one of ${values.join(", ")}`;
+const yesNo = (value) =>
+  typeof value === "boolean" ? null : "not true or false";
+const quantity = (value) =>
+  typeof value === "string" && DECIMAL.test(value) && units(value) > 0n
+    ? null
+    : 'not a quantity above 0 as text, as "12" or "2.5"';
+const price = (value) =>
+  typeof value === "string" && DECIMAL.test(value)
+    ? null
+    : 'not a price as text, as "4.20" or "0"';
+const days = (value) =>
+  Number.isInteger(value) && Math.abs(value) <= 3650
+    ? null
+    : "not a whole number of days from the run's day, 3650 at most either way";
+const expiry = (value) =>
+  value === "soon" || days(value) === null
+    ? null
+    : `not a whole number of days from the run's day, or "soon"`;
+const currencyCode = (value) =>
+  typeof value === "string" && /^[A-Z]{3}$/.test(value)
+    ? null
+    : 'not a currency\'s three capitals, as "CAD"';
+
+/** Each field of a row: its check, and whether it is needed. */
+const RECEIPT = {
+  place: [text(200), true],
+  quantity: [quantity, true],
+  lot: [text(64)],
+  expiresInDays: [expiry],
+};
+const SET_SHAPE = {
+  currency: [currencyCode],
+  places: [
+    {
+      rows: {
+        code: [text(64), true],
+        name: [text(200), true],
+        type: [oneOf(["site", "zone", "aisle", "shelf", "bin"]), true],
+        in: [text(200)],
+        available: [yesNo],
+      },
+    },
+  ],
+  items: [
+    {
+      rows: {
+        code: [text(64), true],
+        name: [text(200), true],
+        type: [
+          oneOf([
+            "good",
+            "material",
+            "packaging",
+            "sample",
+            "supply",
+            "equipment",
+          ]),
+          true,
+        ],
+        unit: [text(20)],
+        lots: [yesNo],
+      },
+    },
+  ],
+  partners: [
+    {
+      rows: {
+        code: [text(64), true],
+        name: [text(200), true],
+        customer: [yesNo],
+        supplier: [yesNo],
+      },
+    },
+  ],
+  openingStock: [{ rows: { item: [text(64), true], ...RECEIPT } }],
+  reorderPoints: [
+    { rows: { item: [text(64), true], point: [quantity, true] } },
+  ],
+  purchases: [
+    {
+      rows: {
+        reference: [text(100), true],
+        supplier: [text(64), true],
+        status: [oneOf(["draft", "confirmed", "closed"]), true],
+        expectedInDays: [days],
+        lines: [
+          {
+            rows: {
+              item: [text(64), true],
+              quantity: [quantity, true],
+              price: [price, true],
+              receive: [{ rows: RECEIPT }],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
+  sales: [
+    {
+      rows: {
+        reference: [text(100), true],
+        customer: [text(64), true],
+        status: [oneOf(["draft", "confirmed", "closed"]), true],
+        expectedInDays: [days],
+        from: [text(200)],
+        lines: [
+          {
+            rows: {
+              item: [text(64), true],
+              quantity: [quantity, true],
+              price: [price, true],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
+};
+
+/** A field's place in the file, as purchases[0].lines[1].price. */
+const placeOf = (where, key) => (where ? `${where}.${key}` : key);
+
+/** What is wrong with a row's shape, each at its place in the file. */
+function shapeWrong(value, fields, where, wrong) {
+  const names = Object.keys(fields).join(", ");
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    wrong.push(`${where || "the file"}: not an object of ${names}`);
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (!Object.hasOwn(fields, key)) {
+      wrong.push(`${placeOf(where, key)}: not a field here, of ${names}`);
+    }
+  }
+  for (const [key, [check, needed]] of Object.entries(fields)) {
+    const at = placeOf(where, key);
+    const field = value[key];
+    if (field === undefined) {
+      if (needed) wrong.push(`${at}: missing`);
+    } else if (check.rows) {
+      if (!Array.isArray(field) || (needed && field.length === 0)) {
+        wrong.push(`${at}: not a list${needed ? " of one row or more" : ""}`);
+      } else {
+        field.forEach((row, n) =>
+          shapeWrong(row, check.rows, `${at}[${n}]`, wrong),
+        );
+      }
+    } else {
+      const problem = check(field);
+      if (problem) wrong.push(`${at}: ${problem}`);
+    }
+  }
+}
+
+/** A place's path in the set, its code after its parent's: MAIN/A-01. */
+const pathOf = (place) => (place.in ? `${place.in}/${place.code}` : place.code);
+
+/** The set's lists, an empty one for each the file leaves out. */
+const setOf = (data) => ({
+  currency: data.currency,
+  places: data.places ?? [],
+  items: data.items ?? [],
+  partners: data.partners ?? [],
+  openingStock: data.openingStock ?? [],
+  reorderPoints: data.reorderPoints ?? [],
+  purchases: data.purchases ?? [],
+  sales: data.sales ?? [],
+});
+
+/**
+ * Everything wrong with the set, each at its place in the file, read
+ * before the first request: its shape, then what its rows say together.
+ */
+export function setWrong(data) {
+  const wrong = [];
+  shapeWrong(data, SET_SHAPE, "", wrong);
+  if (wrong.length > 0) return wrong;
+  const set = setOf(data);
+
+  const twice = (list, where, what, key) => {
+    const seen = new Set();
+    list.forEach((row, n) => {
+      if (seen.has(key(row))) {
+        wrong.push(`${where}[${n}]: ${what} ${key(row)} a second time`);
+      }
+      seen.add(key(row));
+    });
+  };
+  twice(set.places, "places", "the place", pathOf);
+  twice(set.items, "items", "the item", (item) => item.code);
+  twice(set.partners, "partners", "the partner", (partner) => partner.code);
+  twice(set.reorderPoints, "reorderPoints", "the item", (row) => row.item);
+  twice(set.openingStock, "openingStock", "the item, place and lot", (row) =>
+    `${row.item} ${row.place} ${row.lot ?? ""}`.trim(),
+  );
+  twice(
+    [...set.purchases, ...set.sales],
+    "orders",
+    "the reference",
+    (order) => order.reference,
+  );
+
+  // A lot where the file's item tracks lots, and none where it does not.
+  const tracks = new Map(set.items.map((item) => [item.code, !!item.lots]));
+  const lotWrong = (item, row, where) => {
+    if (row.expiresInDays !== undefined && row.lot === undefined) {
+      wrong.push(`${where}.expiresInDays: only with a lot`);
+    }
+    if (!tracks.has(item)) return;
+    if (tracks.get(item) && row.lot === undefined) {
+      wrong.push(`${where}.lot: missing, since ${item} tracks lots`);
+    }
+    if (!tracks.get(item) && row.lot !== undefined) {
+      wrong.push(`${where}.lot: ${item} tracks no lots`);
+    }
+  };
+  set.openingStock.forEach((row, n) =>
+    lotWrong(row.item, row, `openingStock[${n}]`),
+  );
+
+  for (const [kind, orders] of [
+    ["purchases", set.purchases],
+    ["sales", set.sales],
+  ]) {
+    orders.forEach((order, n) => {
+      const where = `${kind}[${n}]`;
+      const closed = order.status === "closed";
+      twice(order.lines, `${where}.lines`, "the item", (line) => line.item);
+      if (kind === "sales" && closed && order.from === undefined) {
+        wrong.push(
+          `${where}.from: missing, the place a closed sale ships from`,
+        );
+      }
+      if (kind === "sales" && !closed && order.from !== undefined) {
+        wrong.push(`${where}.from: only for a closed sale`);
+      }
+      order.lines.forEach((line, l) => {
+        const at = `${where}.lines[${l}]`;
+        if (kind !== "purchases") return;
+        if (!closed) {
+          if (line.receive !== undefined) {
+            wrong.push(`${at}.receive: only for a closed purchase`);
+          }
+          return;
+        }
+        if (line.receive === undefined) {
+          wrong.push(`${at}.receive: missing, what a closed purchase receives`);
+          return;
+        }
+        twice(
+          line.receive,
+          `${at}.receive`,
+          "the lot and place",
+          (row) => `${row.lot ?? "no lot"} at ${row.place}`,
+        );
+        line.receive.forEach((row, r) =>
+          lotWrong(line.item, row, `${at}.receive[${r}]`),
+        );
+        const total = line.receive.reduce(
+          (sum, row) => sum + units(row.quantity),
+          0n,
+        );
+        if (total !== units(line.quantity)) {
+          wrong.push(
+            `${at}.receive: its quantities make ${decimal(total)}, not the line's ${line.quantity}`,
+          );
+        }
+      });
+    });
+  }
+  return wrong;
+}
+
+/** Each place the organization holds with a code, by its path. */
+function heldPaths(places) {
+  const byId = new Map(places.map((place) => [place.id, place]));
+  const pathTo = (place) => {
+    const parent = place.parentId && byId.get(place.parentId);
+    return parent ? `${pathTo(parent)}/${place.code}` : place.code;
+  };
+  return new Map(
+    places.filter((place) => place.code).map((place) => [pathTo(place), place]),
+  );
+}
+
+/**
+ * The set's writes (the header's order), each passed over where it
+ * exists. A dry run's make answers null, so what is inside a row it
+ * would make is listed as made too, never read.
+ */
+async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
+  const set = setOf(data);
+  const orders = [
+    ...set.purchases.map((order) => ["purchase", order]),
+    ...set.sales.map((order) => ["sale", order]),
+  ];
+  const lists = [
+    set.places,
+    set.items,
+    set.partners,
+    set.openingStock,
+    set.reorderPoints,
+  ];
+  if (!set.currency && orders.length === 0 && lists.every((l) => !l.length)) {
+    return;
+  }
+  const soon = Math.max(1, Math.floor(me.expiryWarningDays / 2));
+
+  // What the organization holds, read before any write.
+  const organization =
+    set.currency || orders.length > 0
+      ? (await read("/v1/organization")).organization
+      : null;
+  const heldPlaces = heldPaths(await read("/v1/locations"));
+  const heldItems = new Map(
+    (await read("/v1/products/variants")).map((item) => [item.sku, item]),
+  );
+  const heldPartners = new Map(
+    (await read("/v1/partners"))
+      .filter((partner) => partner.code)
+      .map((partner) => [partner.code, partner]),
+  );
+
+  // Every name the file uses is the file's or the organization's.
+  const missing = [];
+  const known = (names, held, kind) => (name, where) => {
+    if (!names.has(name) && !held.has(name)) {
+      missing.push(
+        `${where}: ${kind} ${name} is neither in the file nor in the organization`,
+      );
+    }
+  };
+  const place = known(new Set(set.places.map(pathOf)), heldPlaces, "the place");
+  const item = known(
+    new Set(set.items.map((row) => row.code)),
+    heldItems,
+    "the item",
+  );
+  const partner = known(
+    new Set(set.partners.map((row) => row.code)),
+    heldPartners,
+    "the partner",
+  );
+  set.places.forEach((row, n) => row.in && place(row.in, `places[${n}].in`));
+  set.openingStock.forEach((row, n) => {
+    item(row.item, `openingStock[${n}].item`);
+    place(row.place, `openingStock[${n}].place`);
+  });
+  set.reorderPoints.forEach((row, n) =>
+    item(row.item, `reorderPoints[${n}].item`),
+  );
+  for (const [kind, list] of [
+    ["purchases", set.purchases],
+    ["sales", set.sales],
+  ]) {
+    list.forEach((order, n) => {
+      const where = `${kind}[${n}]`;
+      if (order.supplier) partner(order.supplier, `${where}.supplier`);
+      if (order.customer) partner(order.customer, `${where}.customer`);
+      if (order.from) place(order.from, `${where}.from`);
+      order.lines.forEach((line, l) => {
+        item(line.item, `${where}.lines[${l}].item`);
+        (line.receive ?? []).forEach((row, r) =>
+          place(row.place, `${where}.lines[${l}].receive[${r}].place`),
+        );
+      });
+    });
+  }
+  const currency = organization?.baseCurrency ?? set.currency;
+  if (orders.length > 0 && !currency) {
+    missing.push(
+      "currency: missing, and the organization has no base currency for the orders' prices",
+    );
+  }
+  if (missing.length > 0) {
+    throw new Stop(`${missing.join("; ")}. Nothing was written.`);
+  }
+
+  /** A lot as Receive takes it, its expiry a day from the run's. */
+  const lotOf = (row) => ({
+    code: row.lot,
+    ...(row.expiresInDays === undefined
+      ? { expiry: "none" }
+      : {
+          expiry: "date",
+          expiresAt: daysAfter(
+            today,
+            row.expiresInDays === "soon" ? soon : row.expiresInDays,
+          ),
+        }),
+  });
+
+  /** Every entry of a list read page by page, its cursor sent as before. */
+  async function everyEntry(pattern, params, query = {}) {
+    const entries = [];
+    let before = null;
+    do {
+      const page = await read(pattern, {
+        params,
+        query: { ...query, limit: "100", ...(before ? { before } : {}) },
+      });
+      entries.push(...page.entries);
+      before = page.nextCursor;
+    } while (before);
+    return entries;
+  }
+
+  // The base currency, only where none is set yet.
+  if (set.currency) {
+    if (organization.baseCurrency) {
+      passOver("base currency", organization.baseCurrency);
+    } else {
+      await make("base currency", set.currency, "PATCH", "/v1/organization", {
+        body: { baseCurrency: set.currency },
+        again: async () => {
+          const held = (await read("/v1/organization")).organization;
+          return held.baseCurrency ? { found: { organization: held } } : {};
+        },
+      });
+    }
+  }
+
+  // The places, a parent before what is inside it; null for one a dry run would make.
+  const places = new Map(
+    [...heldPlaces].map(([path, place]) => [path, place.id]),
+  );
+  const depth = (row) => pathOf(row).split("/").length;
+  /** The place at a path, read again, as heldPlaces was. */
+  const placeAt = async (path) =>
+    heldPaths(await read("/v1/locations")).get(path);
+  for (const row of [...set.places].sort((a, b) => depth(a) - depth(b))) {
+    const path = pathOf(row);
+    const found = heldPlaces.get(path);
+    if (found) {
+      passOver("place", path);
+    } else {
+      const made = await make("place", path, "POST", "/v1/locations", {
+        body: {
+          type: row.type,
+          name: row.name,
+          code: row.code,
+          ...(row.in ? { parentId: places.get(row.in) } : {}),
+        },
+        again: async () => {
+          const held = await placeAt(path);
+          return held ? { found: { location: held } } : {};
+        },
+      });
+      places.set(path, made?.location.id ?? null);
+    }
+    if (row.available === false && (!found || found.isAvailable)) {
+      await make("place not for picking", path, "PATCH", "/v1/locations/{id}", {
+        params: { id: places.get(path) },
+        body: { isAvailable: false },
+        again: async () => {
+          const held = await placeAt(path);
+          return held?.isAvailable === false
+            ? { found: { location: held } }
+            : {};
+        },
+      });
+    }
+  }
+
+  // The items, by their code.
+  const items = new Map([...heldItems].map(([code, held]) => [code, held.id]));
+  for (const row of set.items) {
+    if (heldItems.has(row.code)) {
+      passOver("item", `${row.code}, ${row.name}`);
+      continue;
+    }
+    const made = await make(
+      "item",
+      `${row.code}, ${row.name}`,
+      "POST",
+      "/v1/products",
+      {
+        body: {
+          type: row.type,
+          name: row.name,
+          variant: {
+            sku: row.code,
+            ...(row.unit ? { unitOfMeasure: row.unit } : {}),
+            tracksLots: !!row.lots,
+          },
+        },
+        again: async () => {
+          const variants = await read("/v1/products/variants");
+          const held = variants.find((variant) => variant.sku === row.code);
+          return held ? { found: { product: { variants: [held] } } } : {};
+        },
+      },
+    );
+    items.set(row.code, made?.product.variants[0].id ?? null);
+  }
+
+  // The partners, by their code.
+  const partners = new Map(
+    [...heldPartners].map(([code, held]) => [code, held.id]),
+  );
+  for (const row of set.partners) {
+    if (heldPartners.has(row.code)) {
+      passOver("partner", `${row.code}, ${row.name}`);
+      continue;
+    }
+    const made = await make(
+      "partner",
+      `${row.code}, ${row.name}`,
+      "POST",
+      "/v1/partners",
+      {
+        body: {
+          name: row.name,
+          code: row.code,
+          isCustomer: !!row.customer,
+          isSupplier: !!row.supplier,
+        },
+        again: async () => {
+          const held = (await read("/v1/partners")).find(
+            (partner) => partner.code === row.code,
+          );
+          return held ? { found: { partner: held } } : {};
+        },
+      },
+    );
+    partners.set(row.code, made?.partner.id ?? null);
+  }
+
+  // The opening stock, as Receive stock with no order, Opening stock its reason.
+  for (const row of set.openingStock) {
+    const variantId = items.get(row.item);
+    const placeId = places.get(row.place);
+    const label = `${row.item}${row.lot ? ` lot ${row.lot}` : ""}, ${row.quantity} at ${row.place}`;
+    const holds = async () =>
+      (
+        await read("/v1/stock/by-code/{variantId}/places", {
+          params: { variantId },
+          query: { locationId: placeId },
+        })
+      ).places.some(
+        (held) => held.locationId === placeId && positive(held.onHand),
+      );
+    if (variantId && placeId && (await holds())) {
+      passOver("opening stock", label);
+      continue;
+    }
+    await make("opening stock", label, "POST", "/v1/stock/movements", {
+      body: {
+        reason: "receipt",
+        reasonDetail: "opening",
+        variantId,
+        toLocationId: placeId,
+        quantity: row.quantity,
+        ...(row.lot ? { lot: lotOf(row) } : {}),
+      },
+      again: async () => ((await holds()) ? { found: {} } : {}),
+      unkeyed: true,
+    });
+  }
+
+  // The reorder points, bought, just enough.
+  for (const row of set.reorderPoints) {
+    const variantId = items.get(row.item);
+    const isSet = async () =>
+      (
+        await everyEntry("/v1/stock/reorder-points", {}, { search: row.item })
+      ).some((point) => point.variantId === variantId);
+    if (variantId && (await isSet())) {
+      passOver("reorder point", row.item);
+      continue;
+    }
+    await make(
+      "reorder point",
+      `${row.item} at ${row.point}`,
+      "POST",
+      "/v1/stock/reorder-points/{variantId}",
+      {
+        params: { variantId },
+        body: {
+          source: "bought",
+          reorderPoint: row.point,
+          rule: "just_enough",
+        },
+        again: async () => ((await isSet()) ? { found: {} } : {}),
+      },
+    );
+  }
+
+  /** The order holding the reference, the latest not cancelled first, in full; or null. */
+  async function orderOf(direction, reference) {
+    const same = (
+      await everyEntry(
+        "/v1/orders",
+        {},
+        { status: "all", direction, search: reference },
+      )
+    ).filter((order) => order.reference === reference);
+    const found = same.find((order) => order.status !== "cancelled") ?? same[0];
+    return found ? read("/v1/orders/{id}", { params: { id: found.id } }) : null;
+  }
+
+  /** What a purchase's receipts brought of an item's planned lot to its place. */
+  const brought = (receipts, code, planned, placeId) =>
+    receipts
+      .filter(
+        (receipt) =>
+          receipt.currentSku === code &&
+          (receipt.lotCode ?? undefined) === planned.lot &&
+          receipt.toLocationId === placeId,
+      )
+      .reduce((sum, receipt) => sum + units(receipt.received), 0n);
+
+  /** A confirmed purchase's receipts, what each planned lot still lacks; whether any. */
+  async function receive(row, order) {
+    const receipts = () =>
+      order ? everyEntry("/v1/orders/{id}/receipts", { id: order.id }) : [];
+    let held = await receipts();
+    let any = false;
+    for (const line of row.lines) {
+      const lineId = order?.lines.find(
+        (orderLine) => orderLine.variantId === items.get(line.item),
+      )?.id;
+      if (order && !lineId) {
+        throw new Stop(
+          `${row.reference} has no line for ${line.item}, so it cannot be received as the file plans: give it the line in the app, or take the order out of the file.`,
+        );
+      }
+      for (const planned of line.receive) {
+        const placeId = places.get(planned.place);
+        const label = `${row.reference} ${line.item}${planned.lot ? ` lot ${planned.lot}` : ""}`;
+        const lack =
+          units(planned.quantity) - brought(held, line.item, planned, placeId);
+        if (lack <= 0n) {
+          passOver("receipt", `${label} at ${planned.place}`);
+          continue;
+        }
+        any = true;
+        const receipt = (quantity) => ({
+          toLocationId: placeId,
+          quantity: decimal(quantity),
+          ...(planned.lot ? { lot: lotOf(planned) } : {}),
+        });
+        await make(
+          "receipt",
+          `${label}, ${decimal(lack)} at ${planned.place}`,
+          "POST",
+          "/v1/orders/{id}/lines/{lineId}/receipts",
+          {
+            params: { id: order?.id, lineId },
+            body: receipt(lack),
+            again: async () => {
+              held = await receipts();
+              const still =
+                units(planned.quantity) -
+                brought(held, line.item, planned, placeId);
+              return still <= 0n ? { found: {} } : { body: receipt(still) };
+            },
+          },
+        );
+      }
+    }
+    return any;
+  }
+
+  /** A confirmed sale shipped by its latest pick list where nothing has shipped; whether it was. */
+  async function ship(row, order) {
+    const from = places.get(row.from);
+    const label = `${row.reference} from ${row.from}`;
+    const shipped = (found) =>
+      found?.lines.some((line) => positive(line.quantityFulfilled));
+    const picked = (found) => found?.pickList?.locationId === from;
+    if (shipped(order)) {
+      passOver("shipment", label);
+      return false;
+    }
+    if (picked(order)) {
+      passOver("pick list", label);
+    } else {
+      await make("pick list", label, "POST", "/v1/orders/{id}/pick-lists", {
+        params: { id: order?.id },
+        body: { fromLocationId: from },
+        again: async () =>
+          picked(await orderOf("sale", row.reference)) ? { found: {} } : {},
+      });
+    }
+    const shipment = (found) => ({
+      fromLocationId: from,
+      lines: (found?.lines ?? [])
+        .filter((line) => positive(line.quantityOutstanding))
+        .map((line) => ({
+          lineId: line.id,
+          quantity: line.quantityOutstanding,
+        })),
+      pickedBy: me.name,
+    });
+    await make("shipment", label, "POST", "/v1/orders/{id}/shipments", {
+      params: { id: order?.id },
+      body: shipment(order),
+      again: async () => {
+        const found = await orderOf("sale", row.reference);
+        return shipped(found) ? { found: {} } : { body: shipment(found) };
+      },
+    });
+    return true;
+  }
+
+  // The purchases, then the sales, each by its reference, on from its status.
+  for (const [direction, row] of orders) {
+    const ref = row.reference;
+    let order = await orderOf(direction, ref);
+    if (order) {
+      passOver(direction, `${ref} (${order.status})`);
+    } else {
+      const made = await make(direction, ref, "POST", "/v1/orders", {
+        body: {
+          partnerId: partners.get(row.supplier ?? row.customer),
+          direction,
+          reference: ref,
+          ...(row.expectedInDays === undefined
+            ? {}
+            : { expectedAt: daysAfter(today, row.expectedInDays) }),
+          lines: row.lines.map((line) => ({
+            variantId: items.get(line.item),
+            quantityOrdered: line.quantity,
+            unitPrice: line.price,
+            currency,
+          })),
+        },
+        again: async () => {
+          const found = await orderOf(direction, ref);
+          return found ? { found: { order: found } } : {};
+        },
+        unkeyed: true,
+      });
+      order = made?.order ?? null;
+    }
+    /** The order read again, as a second run reads it, past the status given. */
+    const past = (status) => async () => {
+      const found = await orderOf(direction, ref);
+      return found && found.status !== status ? { found: {} } : {};
+    };
+    if (row.status === "draft") continue;
+    if (order?.status === "fulfilled" || order?.status === "cancelled")
+      continue;
+    if (!order || order.status === "draft") {
+      await make("confirmation", ref, "PATCH", "/v1/orders/{id}", {
+        params: { id: order?.id },
+        body: { status: "confirmed" },
+        again: past("draft"),
+      });
+    }
+    if (row.status === "confirmed") continue;
+
+    const moved =
+      direction === "purchase"
+        ? await receive(row, order)
+        : await ship(row, order);
+    const inFull = dryRun
+      ? !order || order.fullyFulfilled || moved
+      : (await read("/v1/orders/{id}", { params: { id: order.id } }))
+          .fullyFulfilled;
+    if (inFull) {
+      await make("close", ref, "PATCH", "/v1/orders/{id}", {
+        params: { id: order?.id },
+        body: { status: "fulfilled" },
+        again: past("confirmed"),
+      });
+    }
+  }
+}
+
+/**
+ * The script's run, from its arguments to its exit code. The tests give
+ * their own streams, clock and fill, the last in place of the set's writes:
+ * fill({ data, me, today, dryRun, read, make, passOver }).
+ */
+export async function run(argv, io = {}) {
+  const {
+    stdin = process.stdin,
+    stdout = process.stdout,
+    stderr = process.stderr,
+    clock = REAL_TIME,
+    fill = loadSet,
+  } = io;
+  const say = (line) => stdout.write(`${line}\n`);
+
+  const options = optionsFrom(argv);
+  if (options.help) {
+    stdout.write(HELP);
+    return 0;
+  }
+  if (options.wrong) {
+    stderr.write(`${options.wrong.join("\n")}\n${USAGE}\n`);
+    return 1;
+  }
+
+  const { dryRun } = options;
+  const report = new Report(say, dryRun);
+  const api = connect(options.api, { clock, say, dryRun });
+  let last = "DONE";
+  try {
+    const password = await passwordFrom(options, { stdin, stderr });
+    say(`Signing in to ${options.api} as ${options.email}.`);
+    await api.signIn(options.email, password);
+    const me = await signedIn(api);
+    say(
+      `Signed in as ${me.name}, ${me.roles.join(", ") || "no role"}, in "${me.organization}".`,
+    );
+
+    const fails = guardFails(me.organization, options.org);
+    if (fails.length > 0) {
+      throw new Stop(
+        `The guard refused the organization: ${fails.join("; and ")}. Nothing was written.`,
+      );
+    }
+    say(
+      dryRun
+        ? "A dry run: it reads, and writes nothing."
+        : "Writing: a line for each row.",
+    );
+
+    await fill({
+      data: options.data,
+      me,
+      today: dayIn(me.timeZone, clock.now()),
+      dryRun,
+      read: api.read,
+      make: async (kind, label, method, pattern, request) => {
+        if (dryRun) {
+          report.made(kind, label);
+          return null;
+        }
+        const answer = await api.write(method, pattern, request);
+        report.made(kind, label);
+        return answer;
+      },
+      passOver: (kind, label) => report.passedOver(kind, label),
+    });
+  } catch (error) {
+    if (!(error instanceof Stop)) stderr.write(`${error.stack}\n`);
+    last = `STOPPED: ${error.message}`;
+  }
+
+  try {
+    if (await api.signOut()) say("Signed out.");
+  } catch (error) {
+    say(
+      `The sign-out failed, so the session ends only when it expires: ${error.message}`,
+    );
+  }
+
+  for (const line of report.counts()) say(line);
+  if (last === "DONE") {
+    if (dryRun) {
+      say("Nothing was written: run the same command with --yes to write it.");
+    }
+    say(
+      options.open
+        ? `Open ${options.open} to see it.`
+        : `Open the site whose API is ${options.api} to see it.`,
+    );
+  }
+  say(last);
+  return last === "DONE" ? 0 : 1;
+}
+
+if (import.meta.main) {
+  process.exitCode = await run(process.argv.slice(2));
+}

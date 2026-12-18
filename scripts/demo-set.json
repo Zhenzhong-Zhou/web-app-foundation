@@ -1,0 +1,190 @@
+{
+  "currency": "CAD",
+  "places": [
+    { "code": "MAIN", "name": "Main warehouse", "type": "site" },
+    { "code": "A-01", "name": "Shelf A-01", "type": "shelf", "in": "MAIN" },
+    { "code": "A-02", "name": "Shelf A-02", "type": "shelf", "in": "MAIN" },
+    { "code": "A-03", "name": "Shelf A-03", "type": "shelf", "in": "MAIN" },
+    {
+      "code": "RTN",
+      "name": "Returns to check",
+      "type": "bin",
+      "in": "MAIN",
+      "available": false
+    }
+  ],
+  "items": [
+    {
+      "code": "VC-60",
+      "name": "Vitamin C 500 mg, 60 tablets",
+      "type": "good",
+      "unit": "bottle",
+      "lots": true
+    },
+    {
+      "code": "FO-90",
+      "name": "Fish oil 1000 mg, 90 softgels",
+      "type": "good",
+      "unit": "bottle",
+      "lots": true
+    },
+    {
+      "code": "MAG-120",
+      "name": "Magnesium 250 mg, 120 capsules",
+      "type": "good",
+      "unit": "bottle",
+      "lots": true
+    },
+    {
+      "code": "BOX-S",
+      "name": "Shipping box, small",
+      "type": "packaging",
+      "unit": "each"
+    },
+    {
+      "code": "GLOVE-M",
+      "name": "Nitrile gloves, medium",
+      "type": "supply",
+      "unit": "box"
+    }
+  ],
+  "partners": [
+    {
+      "code": "DEMO-SUP-1",
+      "name": "Northern Botanicals (demo)",
+      "supplier": true
+    },
+    {
+      "code": "DEMO-SUP-2",
+      "name": "Pacific Wholesale Supply (demo)",
+      "supplier": true
+    },
+    {
+      "code": "DEMO-CUS-1",
+      "name": "Harbour Health Store (demo)",
+      "customer": true
+    },
+    {
+      "code": "DEMO-CUS-2",
+      "name": "Mountain Pharmacy (demo)",
+      "customer": true
+    }
+  ],
+  "openingStock": [
+    { "item": "GLOVE-M", "place": "MAIN/A-03", "quantity": "8" }
+  ],
+  "reorderPoints": [{ "item": "GLOVE-M", "point": "10" }],
+  "purchases": [
+    {
+      "reference": "DEMO-P1",
+      "supplier": "DEMO-SUP-1",
+      "status": "closed",
+      "expectedInDays": -21,
+      "lines": [
+        {
+          "item": "VC-60",
+          "quantity": "120",
+          "price": "4.20",
+          "receive": [
+            {
+              "place": "MAIN/A-01",
+              "quantity": "60",
+              "lot": "VC60-A",
+              "expiresInDays": 180
+            },
+            {
+              "place": "MAIN/A-01",
+              "quantity": "60",
+              "lot": "VC60-B",
+              "expiresInDays": 400
+            }
+          ]
+        },
+        {
+          "item": "FO-90",
+          "quantity": "48",
+          "price": "6.10",
+          "receive": [
+            {
+              "place": "MAIN/A-02",
+              "quantity": "48",
+              "lot": "FO90-A",
+              "expiresInDays": "soon"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "reference": "DEMO-P2",
+      "supplier": "DEMO-SUP-2",
+      "status": "closed",
+      "expectedInDays": -14,
+      "lines": [
+        {
+          "item": "MAG-120",
+          "quantity": "60",
+          "price": "5.40",
+          "receive": [
+            {
+              "place": "MAIN/A-02",
+              "quantity": "60",
+              "lot": "MAG120-A",
+              "expiresInDays": 300
+            }
+          ]
+        },
+        {
+          "item": "BOX-S",
+          "quantity": "200",
+          "price": "0.35",
+          "receive": [{ "place": "MAIN/A-03", "quantity": "200" }]
+        }
+      ]
+    },
+    {
+      "reference": "DEMO-P3",
+      "supplier": "DEMO-SUP-1",
+      "status": "confirmed",
+      "expectedInDays": 7,
+      "lines": [{ "item": "VC-60", "quantity": "120", "price": "4.20" }]
+    }
+  ],
+  "sales": [
+    {
+      "reference": "DEMO-S1",
+      "customer": "DEMO-CUS-1",
+      "status": "closed",
+      "expectedInDays": -10,
+      "from": "MAIN",
+      "lines": [{ "item": "VC-60", "quantity": "24", "price": "12.95" }]
+    },
+    {
+      "reference": "DEMO-S2",
+      "customer": "DEMO-CUS-2",
+      "status": "closed",
+      "expectedInDays": -5,
+      "from": "MAIN",
+      "lines": [
+        { "item": "FO-90", "quantity": "12", "price": "16.50" },
+        { "item": "MAG-120", "quantity": "10", "price": "14.25" }
+      ]
+    },
+    {
+      "reference": "DEMO-S3",
+      "customer": "DEMO-CUS-1",
+      "status": "confirmed",
+      "expectedInDays": 3,
+      "lines": [
+        { "item": "VC-60", "quantity": "36", "price": "12.95" },
+        { "item": "FO-90", "quantity": "6", "price": "16.50" }
+      ]
+    },
+    {
+      "reference": "DEMO-S4",
+      "customer": "DEMO-CUS-2",
+      "status": "draft",
+      "lines": [{ "item": "MAG-120", "quantity": "12", "price": "14.25" }]
+    }
+  ]
+}

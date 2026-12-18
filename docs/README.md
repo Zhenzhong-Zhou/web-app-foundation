@@ -86,6 +86,7 @@ project's front page, its sections of more than one kind.
 | What do I check by hand before a release? | [manual-checks.md](manual-checks.md) |
 | How do I deploy, rebuild the services, or replace the database? | [runbooks/render.md](runbooks/render.md) |
 | How do I take a backup, or restore one? | [runbooks/restore.md](runbooks/restore.md) |
+| How do I fill a demo organization? | [runbooks/demo.md](runbooks/demo.md), run by `scripts/demo-load.mjs` ([ADR-100](adr/0100-a-demo-organization.md)) |
 
 ### Reference: the facts, to look up
 
@@ -138,6 +139,7 @@ project's front page, its sections of more than one kind.
     - [invoices.md](rules/invoices.md): the first.
   - [runbooks/](runbooks/) (a folder): running production.
     - [render.md](runbooks/render.md): the host, deploys, the database.
+    - [demo.md](runbooks/demo.md): filling a demo organization.
     - [restore.md](runbooks/restore.md): backups and restores.
     - [services.md](runbooks/services.md): every outside service.
   - [tables/](tables/README.md): each area's tables and their foreign

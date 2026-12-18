@@ -242,6 +242,7 @@ work under updates it.
 | A change to what the API sends         | `npm run api` in `server/`; commit both generated files                                                                                         |
 | A new table                            | Its area in `TABLE_AREAS`, then `npm run diagrams` in `server/`; commit what it writes in `docs/tables/`                                        |
 | A deploy that changes the tracker      | `npm run error-tracker:test -- <site>` in `server/` ([render.md](docs/runbooks/render.md#the-error-tracker-adr-084))                            |
+| Filling a demo organization            | `node scripts/demo-load.mjs --site <site> --email <owner> --org "<name>"`, then again with `--yes` ([demo.md](docs/runbooks/demo.md))           |
 | A change to the mark, in `docs/brand/` | `node scripts/brand-assets.mjs`; commit what it writes in `client/public/`                                                                      |
 | The planning skill changed             | After its merge, on `main`: `node scripts/pack-chat-skill.mjs`; in claude.ai, Edit on its plugin's page; walk `evals.md`                        |
 | Before drafting an ADR                 | `node scripts/adr-check.mjs <NNN> --areas <a,b> --issues <n>`, then attach `tmp/<branch>/check.txt` to the chat                                 |

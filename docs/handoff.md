@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 17 December 2026
+# web-app-foundation — handoff, 17 December 2026, evening
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -31,6 +31,33 @@ On 17 December 2026:
   copy of the plan is a working copy. What is the company's own, its
   data, its accounts and its people, is kept privately and is not in
   this repository.
+- **A demo organization, filled by one script,** with
+  [ADR-100](adr/0100-a-demo-organization.md), which amends ADR-058:
+  planned on 17 December on `adr-100-demo-loader`, from `main` at
+  17758157, its requirements confirmed that evening. The company had
+  no time to see the application in person, so the demo of 18
+  December and its hand-typed rehearsal are dropped; a short video
+  only if someone asks for one. In their place, a script in
+  `scripts/` fills an organization whose name holds Demo with a
+  made-up set, through the application's own API, signed in as its
+  Owner: a dry run first, safe to run again, under the live site's
+  limit, no account made and no image. Anyone with an Owner's sign-in
+  can run it after December, with no database password. The demo's
+  accounts are one for each person, at plus-addresses of one mailbox
+  the company keeps. Built on 17 and 18 December as pull request
+  [#925], 15 commits and its as-built: the reviews found 12 and the
+  second review 4, eight of them fixed, and code scanning one more,
+  in a test. Run on the live site on 18 December: 44 rows made in 24
+  seconds, a second run making nothing, in an organization named
+  Panivo Demo. The runbook is
+  [`docs/runbooks/demo.md`](runbooks/demo.md). **Left:** its merge;
+  and before the maintainer leaves, the demo's accounts invited again
+  at an inbox that stays and a second Owner made there, since the
+  inbox behind them is his own for now. **Next:** the demo's wider
+  set, ADR-100's Deferred fired on 18 December (a bill of materials
+  and production runs, invoices, returns, goods lent, borrowed and on
+  consignment, licences), a branch of its own; then Playwright 1.66.0
+  ([#521]), [#920] and [#917].
 - **What consignment's build taught,** with
   [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): docs and
   skills only, on `lessons-after-918`, from `main` at 7cd149ae, its
@@ -43,10 +70,12 @@ On 17 December 2026:
   lines of the chat's own; the planning skill's dated lines made rules
   with their reasons (the prompt audit's finding 58); and four code
   rules files no longer repeating `CLAUDE.md` (its finding 59).
-  **Left:** its merge; then the planning skill packed from `main` and
-  uploaded, and all nine of its prompts walked. **Next:** the staff
-  see the application on 18 December, and Playwright 1.66.0 ([#521])
-  after it.
+  Merged on 17 December as pull request [#924], a merge commit
+  (17758157), the planning skill packed from `main` and uploaded the
+  same evening. The line that marks the Mac quiet was tried in zsh at
+  a load of 7.29: it ended `NOT QUIET`, and nothing chained after it
+  ran. **Left:** all nine of the skill's prompts walked, as each is
+  reached, before the freeze. **Next:** the branch above.
 - **The plan into the repository,** docs only, on `docs-after-918`,
   from `main` at 4288f177, confirmed on 16 December, pull request
   [#923], merged on 17 December as a merge commit (7cd149ae). This
@@ -1351,11 +1380,8 @@ On 17 December 2026:
   last planned day 18 December.
 - **17 December:** Playwright 1.66.0 is seven days old, with a Linux
   Firefox build other than the one that crashes, so [#521]'s trigger
-  fires: it is tried in a pull request of its own, merged after the
-  staff have seen the application on the 18th, since its merge
-  deploys.
-- **18 December:** the staff see the application (D1a; The handover,
-  "The staff's way in"), with no deploy that morning.
+  fires: it is tried in a pull request of its own, after ADR-100's
+  branch.
 - **19 December:** [#553] is decided, and with it which of the plan's
   rows 7 to 10 fit, in the order under Still to do, in code. The
   rename starts only if its second deploy can land by 23 December;
@@ -1417,6 +1443,12 @@ On 17 December 2026:
 
 ## Still to do, by hand
 
+- **After [#924]'s merge,** done on 17 December: its checks read
+  green, about a minute for Markdown alone; the merge, as a merge
+  commit (17758157); the prune and the clean-up; the planning skill
+  packed from `main` and uploaded, as a plugin replaced with Edit on
+  its page; Project knowledge re-synced. Still to do: the skill's nine
+  prompts walked before the freeze.
 - **After [#923]'s merge,** done on 17 December: its checks read
   green, about a minute for a branch of docs alone; the merge, as a
   merge commit (7cd149ae); the prune and the clean-up, which kept
@@ -1907,15 +1939,13 @@ to three days; the days are a guess, corrected as branches finish.
   application started on the restored database; then earlier
   passwords ([#906]); then the menu ([#921]); then [#724]; and [#553]
   last, since it needs two deploys by 23 December. Each is a branch of
-  its own. One more candidate, asked on 17 December: the full demo
-  loaded into one organization on the live site, a practice
-  organization (ADR-058's sample data; ADR-077's Deferred), with no
-  account whose password
-  the repository prints and its files in the live store; its size is
-  read from the code before that day.
-- **18 to 22 December, in this order,** each in a chat of its own: the
-  staff see the application, on the 18th (The handover); Playwright
-  1.66.0 ([#521]), a pull request of its own, after it; [#920]'s
+  its own. A demo organization filled by a script was taken ahead of
+  them on 17 December (ADR-100).
+- **18 to 22 December, in this order,** each in a chat of its own:
+  ADR-100's demo loader, built from the evening of the 17th ([#925]);
+  the demo's wider set, a branch of its own, asked for on the 18th;
+  Playwright 1.66.0 ([#521]), a pull request of its own, after it;
+  [#920]'s
   small branch, by 22 December; [#917]'s two fix runs; and the count
   sheet's playback. By the plan's own rule the
   count sheet is the first to fall off if the days run short.
@@ -2279,41 +2309,43 @@ written as one, with its options.
 
 ### The staff's way in
 
-- **Shown in person** (H1a, 9 December): about 15 minutes, on 18
-  December (D1a), in English (D3a), on the live site at the build of
-  the last merge, with no deploy that morning. A thing done by hand,
-  about an hour to make ready, and no branch; the laptop's own demo is
-  kept running beside it, in case the live site is slow. Every
-  question the staff ask is written down: one asked twice is the
-  trigger for Reports. Three tasks from the staff's own day, not a
-  tour of every screen, walked there the day before: proposed, a
-  purchase received,
-  a sale shipped by its pick list, and a lot found. One page is left
-  behind: the link, three things to try, what the application does not
-  do (no scanning, [#441]), the day it stops, and whom to ask. Until
-  [#917] is fixed it also says to add an item's images one at a time.
-  A new password needs 15 characters or more (ADR-096), a sentence of
+- **No demo in person** (17 December): the company had no time for
+  H1a's 15 minutes, so neither it nor its hand-typed rehearsal
+  happened. The staff get an invitation to the demo organization and,
+  only if someone asks, a short screen recording of three tasks: a
+  purchase received, a sale shipped by its pick list, a lot found.
+  Until [#917] is fixed, an item's images are added one at a time. A
+  new password needs 15 characters or more (ADR-096), a sentence of
   four words being enough.
-- **Made-up data, in one shared organization on the live site** (P1a,
-  9 December; D2a, 17 December): a small set typed through the
-  screens into the maintainer's own organization there, and left: a
-  site and two shelves, an item tracked by lot and one that is not, a
-  supplier, a customer, a purchase received in two lots and a sale
-  picked and shipped, with one purchase and one sale left open for the
-  room. Typing it is also the rehearsal. The staff are invited into
-  that organization, as Admin to try the tasks or as Viewer to look,
-  so nobody starts in an empty one. The full demo stays on the laptop:
-  `seed:demo` refuses where `NODE_ENV` is production, and must not be
-  pointed at the live database from a laptop either, since it makes
-  nine accounts with a password the repository prints.
+- **Made-up data, in one demo organization on the live site** (P1a,
+  9 December; D2a and ADR-100, 17 December): an organization whose
+  name holds Demo, filled by ADR-100's script through the
+  application's own API, and left there; refilled or replaced by
+  running it again, never emptied. It exists since 18 December,
+  named Panivo Demo ([#925]); how to fill another is
+  [`docs/runbooks/demo.md`](runbooks/demo.md). `seed:demo` stays on
+  the laptop: it
+  refuses where `NODE_ENV` is production, and must not be pointed at
+  the live database from a laptop either, since it makes nine
+  accounts with a password the repository prints.
+- **The demo's accounts** (ADR-100, R11): one for each person, at a
+  plus-address of one mailbox the company keeps, invited by email and
+  accepted from that mailbox, Admin to try the tasks, Viewer to look.
+  They are separate from anyone's real account, since one account
+  belongs to one organization (ADR-077). Made-up domains are never
+  used: resets could not reach them, and their bounces put at risk the
+  one account that sends every email. For now the mailbox is the
+  maintainer's own, by his word on 17 December, and an account's
+  address cannot be changed: before he leaves, each demo account is
+  removed and invited again at a plus-address of an inbox that stays,
+  and a second Owner is made there first, since only an Owner invites
+  an Owner and the last one cannot leave.
 - **Sign-up is open first** (14 December): the first person of an
   organization signs up, which starts it; confirms their email
   address, since inviting is refused until then (ADR-077); and invites
   colleagues from Members, each with the lowest role that fits the
   work. A second sign-up starts an empty organization of its own
-  (ADR-078), so whoever joins one that exists asks its people; since
-  D2a the staff are told to use their invitation's link, not Sign
-  up.
+  (ADR-078), so whoever joins one that exists asks its people.
   `REGISTRATION` is `open` on Render's web service, read on 14
   December, and goes back to `invitation` as the last step of the move
   to December's last database, about 28 December (S1). Closing it
@@ -2333,9 +2365,9 @@ written as one, with its options.
   may hire.
 - **Earlier data, parked** (H4a, 9 December): the earlier inventory
   project's data is the company's own, so none is loaded without the
-  company's yes, and no loader is written. As decided, for when there
-  is one: a one-off loader, a tool and not the import ([#552]), which
-  reads exported CSV files and creates items, places and opening stock
+  company's yes. As decided, for when there is one: ADR-100's script,
+  a tool and not the import ([#552]), given a file of the company's in
+  the shape of its set, which creates items, places and opening stock
   by lot through the application's own API, so every rule, the ledger
   and the audit log apply; the partners under made-up names, with no
   prices and no costs (L1a). A dry run first, which writes nothing and
@@ -2343,9 +2375,9 @@ written as one, with its options.
   database before the live site; safe to run again; the counts and
   each item's total compared at its end; paced under the live site's
   limit of 100 requests a minute; the password typed at a prompt; and
-  its files kept out of the repository. Not answered yet, **L2, where
-  it lives:** a, recommended, the maintainer's ignored `tmp/`, since
-  it fits one company's columns; b, `scripts/`, with tests.
+  its files kept out of the repository. **L2, settled by ADR-100:**
+  the tool in `scripts/`, with tests; the company's file in the
+  ignored `tmp/`.
 - **Known already:** nobody is invited before a database is replaced
   by one that starts empty; the free web service stays awake while the
   uptime monitor asks it every 5 minutes
@@ -3023,3 +3055,5 @@ Not repeated here; each list has one home:
 [#921]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/921
 [#922]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/922
 [#923]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/923
+[#924]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/924
+[#925]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/925

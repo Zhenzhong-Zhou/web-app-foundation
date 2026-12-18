@@ -1,0 +1,1618 @@
+/**
+ * Tests for demo-load.mjs, on Node's own runner: scripts/ sits outside
+ * both packages, so neither one's Vitest would find them.
+ *
+ *     node --test scripts/
+ *
+ * Each run goes against a stand-in API on a free port, made in the test,
+ * which keeps every request it is sent and answers from the routes the
+ * test gives it, the session's own (sign-in, who is signed in, sign-out)
+ * unless the test says otherwise. As the API does, it refuses a request
+ * without the session's cookie, and a write without X-Requested-With.
+ * The run is given a clock of its own, whose waits are noted and take no
+ * time. The frame's tests give, in place of the set's writes, a fill that
+ * reads the places and makes each one missing; the set's tests run the
+ * set's own writes against fakeApp, a stand-in that keeps what it is sent
+ * for the routes those writes use and answers as the API's shapes say.
+ * One test runs the file itself, as node would, with the password on
+ * standard input.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { folder, write } from "./git-fixture.mjs";
+import {
+  PER_MINUTE,
+  USAGE,
+  USER_AGENT,
+  neverCalled,
+  run,
+  setWrong,
+} from "./demo-load.mjs";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SCRIPT = path.join(ROOT, "scripts/demo-load.mjs");
+
+const PASSWORD = "correct horse battery staple 42";
+const COOKIE = "sid=s3ss10n";
+
+/** The routes every run signs in, reads and signs out by. */
+const SIGN_IN = "POST /v1/auth/login";
+const ME = "GET /v1/auth/me";
+const ROLES = "GET /v1/account/membership";
+const SIGN_OUT = "POST /v1/auth/logout";
+const SESSION_ROUTES = [SIGN_IN, ME, ROLES, SIGN_OUT];
+
+/** The session's answers, as server/openapi.json gives their shapes. */
+const user = { id: "u1", email: "owner@example.com", name: "Pat Example" };
+const session = (name) => ({
+  [SIGN_IN]: {
+    headers: { "set-cookie": `${COOKIE}; Path=/; HttpOnly; SameSite=Lax` },
+    body: {
+      user: {
+        ...user,
+        emailVerified: true,
+        locale: null,
+        organizationId: "o1",
+      },
+    },
+  },
+  [ME]: {
+    body: {
+      user: { ...user, emailVerified: true, locale: null },
+      organization: {
+        id: "o1",
+        name,
+        timeZone: "America/Vancouver",
+        branding: { expiryWarningDays: 90, expiryCriticalDays: 30 },
+        deletionScheduledAt: null,
+        deletionStage: null,
+      },
+      permissions: [],
+    },
+  },
+  [ROLES]: {
+    body: {
+      roles: [{ name: "Owner", description: null }],
+      holdsEverything: true,
+      whomToAsk: [],
+    },
+  },
+  [SIGN_OUT]: {
+    status: 204,
+    headers: {
+      "set-cookie": "sid=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+    },
+  },
+});
+
+/** The places the stand-in holds, and its answer to a place made. */
+const PLACES = {
+  "GET /v1/locations": { body: { items: [{ code: "MAIN" }] } },
+  "POST /v1/locations": { status: 201, body: { id: "p2", code: "RTN" } },
+};
+
+/** In place of the set's writes: the places read, each one missing made. */
+async function places({ read, make, passOver }) {
+  const { items } = await read("/v1/locations");
+  for (const code of ["MAIN", "RTN"]) {
+    if (items.some((place) => place.code === code)) {
+      passOver("place", code);
+    } else {
+      await make("place", code, "POST", "/v1/locations", {
+        body: { code },
+        again: async () =>
+          (await read("/v1/locations")).items.some(
+            (place) => place.code === code,
+          )
+            ? { found: {} }
+            : {},
+      });
+    }
+  }
+}
+
+/**
+ * The stand-in API, answering each route from the answers given: one
+ * answer, or a list taken in turn, its last kept, or a function of the
+ * request's { params, query, body }; a route may name its ids, as
+ * /v1/orders/{id}. `{ text }` answers with text that is not JSON, and
+ * `{ drop: true }` drops the connection. Under prefix, as a site puts it
+ * under /api.
+ */
+async function standIn(
+  t,
+  answers = {},
+  { prefix = "", name = "Acme Demo" } = {},
+) {
+  const routes = { ...session(name), ...answers };
+  const requests = [];
+  const asked = new Map();
+  const server = createServer(async (req, res) => {
+    let text = "";
+    for await (const chunk of req) text += chunk;
+    const url = new URL(req.url, "http://stand-in");
+    const route = `${req.method} ${url.pathname.replace(prefix, "")}`;
+    let pattern = route;
+    let params = {};
+    if (!routes[route]) {
+      for (const key of Object.keys(routes)) {
+        const ids = new RegExp(
+          `^${key.replace(/\{(\w+)\}/g, "(?<$1>[^/]+)")}$`,
+        ).exec(route);
+        if (ids) {
+          pattern = key;
+          params = { ...ids.groups };
+          break;
+        }
+      }
+    }
+    requests.push({ route, pattern, url: req.url, headers: req.headers, text });
+
+    const times = asked.get(route) ?? 0;
+    asked.set(route, times + 1);
+    const given = routes[pattern];
+    let answer = Array.isArray(given)
+      ? given[Math.min(times, given.length - 1)]
+      : given;
+    if (!url.pathname.startsWith(prefix) || !answer) {
+      answer = { status: 404, body: { message: `No ${route} here.` } };
+    } else if (route !== SIGN_IN && !req.headers.cookie?.includes(COOKIE)) {
+      answer = { status: 401, body: { message: "Sign in first." } };
+    } else if (req.method !== "GET" && !req.headers["x-requested-with"]) {
+      answer = { status: 403, body: { message: "Missing x-requested-with." } };
+    } else if (typeof answer === "function") {
+      answer = answer({
+        params,
+        query: Object.fromEntries(url.searchParams),
+        body: text ? JSON.parse(text) : undefined,
+      });
+    }
+    if (answer.drop) return req.socket.destroy();
+
+    res.writeHead(answer.status ?? 200, {
+      ...(answer.body === undefined
+        ? {}
+        : { "content-type": "application/json" }),
+      ...answer.headers,
+    });
+    res.end(
+      answer.body === undefined ? answer.text : JSON.stringify(answer.body),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise((resolve) => server.close(resolve));
+  });
+  const address = `http://127.0.0.1:${server.address().port}`;
+  return {
+    address,
+    requests,
+    /** The routes asked, in order. */
+    routes: () => requests.map((request) => request.route),
+    /** The writes but the sign-in and the sign-out, in order, each by the route it matched. */
+    writes: () =>
+      requests
+        .filter(
+          (request) =>
+            !request.route.startsWith("GET ") &&
+            request.route !== SIGN_IN &&
+            request.route !== SIGN_OUT,
+        )
+        .map((request) => request.pattern),
+    /** Each write's body, by the route it matched. */
+    sent: (pattern) =>
+      requests
+        .filter((request) => request.pattern === pattern)
+        .map((request) => JSON.parse(request.text)),
+  };
+}
+
+/** A clock whose waits are noted, in seconds, and take no time. */
+function clock() {
+  let now = 1_800_000_000_000;
+  const waits = [];
+  return {
+    waits,
+    now: () => now,
+    sleep: async (ms) => {
+      waits.push(ms / 1000);
+      now += ms;
+    },
+  };
+}
+
+/** A data file, of the set's own shape or none, in a temporary folder. */
+function dataFile(t) {
+  const root = folder(t, "demo-load");
+  write(root, "set.json", "{}\n");
+  return path.join(root, "set.json");
+}
+
+/** The script, run in this process with the arguments given as they are; fill null for the set's own writes. */
+async function runWith(argv, { input = `${PASSWORD}\n`, fill = places } = {}) {
+  const out = [];
+  const err = [];
+  const time = clock();
+  const code = await run(argv, {
+    stdin: Readable.from([input]),
+    stdout: { write: (text) => out.push(text) },
+    stderr: { write: (text) => err.push(text) },
+    clock: time,
+    // null: the set's own writes.
+    fill: fill ?? undefined,
+  });
+  const output = out.join("");
+  return {
+    code,
+    output,
+    errors: err.join(""),
+    last: output.trimEnd().split("\n").at(-1),
+    waits: time.waits,
+  };
+}
+
+/** The script against the stand-in, signed in as its Owner, the password on standard input. */
+const load = (t, api, args = [], options) =>
+  runWith(
+    [
+      "--api",
+      api.address,
+      "--email",
+      "owner@example.com",
+      "--org",
+      "Acme Demo",
+      "--data",
+      dataFile(t),
+      "--password-stdin",
+      ...args,
+    ],
+    options,
+  );
+
+test("a flag missing, empty or unknown stops it with what is wrong and the usage line, sending nothing", async (t) => {
+  const api = await standIn(t);
+
+  const none = await runWith([]);
+  assert.equal(none.code, 1);
+  assert.match(none.errors, /--site, or the API's with --api/);
+  assert.match(none.errors, /by --email/);
+  assert.match(none.errors, /by --org/);
+  assert.ok(none.errors.endsWith(`${USAGE}\n`));
+
+  const empty = await runWith([
+    "--api",
+    api.address,
+    "--email",
+    " ",
+    "--org",
+    "",
+    "--data",
+    dataFile(t),
+  ]);
+  assert.equal(empty.code, 1);
+  assert.match(empty.errors, /by --email/);
+  assert.match(empty.errors, /by --org/);
+
+  const unknown = await runWith(["--api", api.address, "--colour"]);
+  assert.equal(unknown.code, 1);
+  assert.match(unknown.errors, /Unknown option '--colour'/);
+  assert.ok(unknown.errors.endsWith(`${USAGE}\n`));
+
+  const noFile = await runWith([
+    "--api",
+    api.address,
+    "--email",
+    "owner@example.com",
+    "--org",
+    "Acme Demo",
+    "--data",
+    path.join(folder(t, "demo-load"), "missing.json"),
+  ]);
+  assert.equal(noFile.code, 1);
+  assert.match(noFile.errors, /missing\.json: no such file/);
+
+  assert.deepEqual(api.routes(), []);
+});
+
+test("an address that is not http or https, or both kinds at once, stops it", async (t) => {
+  const data = dataFile(t);
+  const rest = [
+    "--email",
+    "owner@example.com",
+    "--org",
+    "Acme Demo",
+    "--data",
+    data,
+  ];
+
+  const ftp = await runWith(["--api", "ftp://example.com", ...rest]);
+  assert.equal(ftp.code, 1);
+  assert.match(
+    ftp.errors,
+    /--api ftp:\/\/example\.com is not an http or https address/,
+  );
+
+  const bare = await runWith(["--site", "localhost:5173", ...rest]);
+  assert.match(
+    bare.errors,
+    /--site localhost:5173 is not an http or https address/,
+  );
+
+  const both = await runWith([
+    "--site",
+    "https://example.com",
+    "--api",
+    "http://localhost:3000",
+    ...rest,
+  ]);
+  assert.match(both.errors, /--site or --api, not both/);
+  assert.ok(both.errors.endsWith(`${USAGE}\n`));
+});
+
+test("plain http stops it, sending nothing, but on localhost, 127.0.0.1 and ::1", async (t) => {
+  const data = dataFile(t);
+  const rest = [
+    "--email",
+    "owner@example.com",
+    "--org",
+    "Acme Demo",
+    "--data",
+    data,
+  ];
+  // A real site's address, where an answer would mean the password had gone out.
+  const site = await standIn(t);
+
+  for (const flag of ["--site", "--api"]) {
+    const plain = await runWith([flag, "http://example.com", ...rest]);
+    assert.equal(plain.code, 1);
+    assert.match(
+      plain.errors,
+      new RegExp(
+        `${flag} http://example\\.com sends the password unencrypted: give its https address`,
+      ),
+    );
+    assert.equal(plain.output, "");
+  }
+
+  for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+    const local = await runWith([
+      "--api",
+      `http://${host}:${new URL(site.address).port}`,
+      ...rest,
+      "--password-stdin",
+    ]);
+    assert.doesNotMatch(local.errors, /unencrypted/);
+  }
+  assert.ok(site.routes().includes(SIGN_IN));
+});
+
+test("--help prints the usage and each flag, and exits 0", async () => {
+  const help = await runWith(["--help"]);
+  assert.equal(help.code, 0);
+  assert.ok(help.output.startsWith(USAGE));
+  for (const flag of [
+    "--site",
+    "--api",
+    "--email",
+    "--org",
+    "--yes",
+    "--data",
+    "--password-stdin",
+  ]) {
+    assert.match(help.output, new RegExp(`  ${flag} `));
+  }
+});
+
+test("an organization whose name does not hold the word Demo is refused, and no write is received", async (t) => {
+  for (const name of ["Acme Ltd", "Demolition Ltd", "Acmedemo"]) {
+    const api = await standIn(t, PLACES, { name });
+    const refused = await load(t, api, ["--yes", "--org", name]);
+
+    assert.equal(refused.code, 1);
+    assert.match(refused.last, /^STOPPED: /);
+    assert.match(refused.last, /does not hold the word Demo/);
+    assert.match(refused.last, /Nothing was written\./);
+    assert.doesNotMatch(refused.last, /--org/);
+    assert.deepEqual(api.routes(), SESSION_ROUTES, name);
+  }
+});
+
+test("a name --org does not give exactly is refused, and no write is received", async (t) => {
+  const api = await standIn(t, PLACES, { name: "Acme Demo" });
+  const refused = await load(t, api, ["--yes", "--org", "acme demo"]);
+
+  assert.equal(refused.code, 1);
+  assert.match(
+    refused.last,
+    /--org "acme demo" is not its name, "Acme Demo", exactly/,
+  );
+  assert.match(refused.last, /Nothing was written\./);
+  assert.doesNotMatch(refused.last, /word Demo/);
+  assert.deepEqual(api.routes(), SESSION_ROUTES);
+});
+
+test("a dry run reads, lists what it would make and pass over, and sends no write", async (t) => {
+  const api = await standIn(t, PLACES);
+  const dry = await load(t, api);
+
+  assert.equal(dry.code, 0);
+  assert.deepEqual(api.routes(), [
+    SIGN_IN,
+    ME,
+    ROLES,
+    "GET /v1/locations",
+    SIGN_OUT,
+  ]);
+  assert.match(dry.output, /^Passed over place MAIN: it exists$/m);
+  assert.match(dry.output, /^Would make place RTN$/m);
+  assert.match(dry.output, /^place: 1 to make, 1 passed over$/m);
+  assert.match(dry.output, /--yes/);
+  assert.equal(dry.last, "DONE");
+});
+
+test("with --yes it makes each row missing, a line each, then the counts, the address and DONE", async (t) => {
+  const api = await standIn(t, PLACES);
+  const written = await load(t, api, ["--yes"]);
+
+  assert.equal(written.code, 0);
+  assert.deepEqual(api.routes(), [
+    SIGN_IN,
+    ME,
+    ROLES,
+    "GET /v1/locations",
+    "POST /v1/locations",
+    SIGN_OUT,
+  ]);
+  const made = api.requests.find((r) => r.route === "POST /v1/locations");
+  assert.deepEqual(JSON.parse(made.text), { code: "RTN" });
+  assert.equal(made.headers["content-type"], "application/json");
+  assert.match(
+    written.output,
+    /^Signed in as Pat Example, Owner, in "Acme Demo"\.$/m,
+  );
+  assert.match(written.output, /^Made place RTN$/m);
+  assert.match(written.output, /^place: 1 made, 1 passed over$/m);
+  assert.match(
+    written.output,
+    new RegExp(`^Open the site whose API is ${api.address}`, "m"),
+  );
+  assert.equal(written.last, "DONE");
+});
+
+test("--site reaches the API under the site's /api, and gives the site's address to open", async (t) => {
+  const api = await standIn(t, PLACES, { prefix: "/api" });
+  const data = dataFile(t);
+  const written = await runWith([
+    "--site",
+    `${api.address}/`,
+    "--email",
+    "owner@example.com",
+    "--org",
+    "Acme Demo",
+    "--data",
+    data,
+    "--password-stdin",
+    "--yes",
+  ]);
+
+  assert.equal(written.last, "DONE");
+  assert.ok(
+    api.requests.every((request) => request.url.startsWith("/api/v1/")),
+  );
+  assert.match(written.output, new RegExp(`^Open ${api.address}/ `, "m"));
+});
+
+test("an answer that is not the API's JSON stops it, saying the address may not be the API", async (t) => {
+  const api = await standIn(t, {
+    [ME]: { headers: { "content-type": "text/html" }, text: "<!doctype html>" },
+  });
+  const wrong = await load(t, api, ["--yes"]);
+
+  assert.equal(wrong.code, 1);
+  assert.match(
+    wrong.last,
+    /^STOPPED: GET \/v1\/auth\/me answered 200 with no JSON/,
+  );
+  assert.match(wrong.last, /--site/);
+});
+
+test("a redirect stops it where it is, naming where it leads, and sends the password nowhere else", async (t) => {
+  const api = await standIn(t, {
+    [SIGN_IN]: {
+      status: 308,
+      headers: { location: "https://example.com/v1/auth/login" },
+    },
+  });
+  const moved = await load(t, api, ["--yes"]);
+
+  assert.equal(moved.code, 1);
+  assert.match(
+    moved.last,
+    /answered 308, a redirect to https:\/\/example\.com\/v1\/auth\/login/,
+  );
+  assert.deepEqual(api.routes(), [SIGN_IN]);
+});
+
+test("a 429 is waited on as its Retry-After says, 60 seconds when it says nothing, then the request goes on", async (t) => {
+  const api = await standIn(t, {
+    ...PLACES,
+    "POST /v1/locations": [
+      {
+        status: 429,
+        headers: { "retry-after": "7" },
+        body: { message: "Too Many Requests" },
+      },
+      { status: 429, body: { message: "Too Many Requests" } },
+      PLACES["POST /v1/locations"],
+    ],
+  });
+  const slowed = await load(t, api, ["--yes"]);
+
+  assert.deepEqual(slowed.waits, [7, 60]);
+  assert.match(
+    slowed.output,
+    /^Waiting 7 s: the site asked to slow down, on POST \/v1\/locations\.$/m,
+  );
+  assert.match(slowed.output, /^Made place RTN$/m);
+  assert.equal(slowed.last, "DONE");
+});
+
+test("a 503, a 502 and a dropped connection are tried again after 2, 4 and 8 seconds, then the request goes on", async (t) => {
+  const api = await standIn(t, {
+    ...PLACES,
+    "GET /v1/locations": [
+      { status: 503, body: { message: "Service Unavailable" } },
+      { status: 502 },
+      { drop: true },
+      PLACES["GET /v1/locations"],
+    ],
+  });
+  const waking = await load(t, api, ["--yes"]);
+
+  assert.deepEqual(waking.waits, [2, 4, 8]);
+  assert.match(
+    waking.output,
+    /^GET \/v1\/locations answered 503: trying again in 2 s, 1 of 5\.$/m,
+  );
+  assert.match(
+    waking.output,
+    /^GET \/v1\/locations: the connection dropped .*trying again in 8 s, 3 of 5\.$/m,
+  );
+  assert.equal(waking.last, "DONE");
+});
+
+test("a 503 five times tried again stops the run, signed out", async (t) => {
+  const api = await standIn(t, {
+    ...PLACES,
+    "GET /v1/locations": {
+      status: 503,
+      body: { message: "Service Unavailable" },
+    },
+  });
+  const down = await load(t, api, ["--yes"]);
+
+  assert.deepEqual(down.waits, [2, 4, 8, 16, 32]);
+  assert.equal(down.code, 1);
+  assert.equal(
+    down.last,
+    "STOPPED: GET /v1/locations answered 503: Service Unavailable",
+  );
+  assert.equal(api.routes().filter((r) => r === "GET /v1/locations").length, 6);
+  assert.equal(api.routes().at(-1), SIGN_OUT);
+});
+
+test("any other refusal, as a 409, stops the run at once with its route, status and message, signed out", async (t) => {
+  const api = await standIn(t, {
+    ...PLACES,
+    "POST /v1/locations": {
+      status: 409,
+      body: {
+        message: "A place with the code RTN is already here.",
+        requestId: "r-42",
+      },
+    },
+  });
+  const refused = await load(t, api, ["--yes"]);
+
+  assert.equal(refused.code, 1);
+  assert.deepEqual(refused.waits, []);
+  assert.equal(
+    refused.last,
+    "STOPPED: POST /v1/locations answered 409: A place with the code RTN is already here. (reference r-42)",
+  );
+  assert.match(refused.output, /^Passed over place MAIN: it exists$/m);
+  assert.match(refused.output, /^place: 0 made, 1 passed over$/m);
+  assert.deepEqual(api.routes(), [
+    SIGN_IN,
+    ME,
+    ROLES,
+    "GET /v1/locations",
+    "POST /v1/locations",
+    SIGN_OUT,
+  ]);
+});
+
+test("each route is paced to 90 requests a minute, whatever its ids, and another route is not held back", async (t) => {
+  const api = await standIn(t, {
+    "GET /v1/locations/1": { body: {} },
+    "GET /v1/locations/2": { body: {} },
+    "GET /v1/partners": { body: {} },
+  });
+  const many = await load(t, api, [], {
+    fill: async ({ read }) => {
+      for (let n = 0; n < PER_MINUTE; n++) {
+        await read("/v1/locations/{id}", { params: { id: (n % 2) + 1 } });
+      }
+      await read("/v1/partners");
+      await read("/v1/locations/{id}", { params: { id: 1 } });
+    },
+  });
+
+  assert.equal(many.last, "DONE");
+  assert.deepEqual(many.waits, [60]);
+  assert.match(
+    many.output,
+    /^Waiting 60 s: 90 requests a minute on GET \/v1\/locations\/\{id\}/m,
+  );
+  assert.equal(api.routes().indexOf("GET /v1/partners"), 3 + PER_MINUTE);
+});
+
+test("--password-stdin reads the first line alone, and an empty one stops it before sending anything", async (t) => {
+  const api = await standIn(t, PLACES);
+  await load(t, api, [], { input: `${PASSWORD}\nthe second line\n` });
+  const signIn = api.requests.find((r) => r.route === SIGN_IN);
+  assert.deepEqual(JSON.parse(signIn.text), {
+    email: "owner@example.com",
+    password: PASSWORD,
+    keepSignedIn: false,
+  });
+
+  const quiet = await standIn(t, PLACES);
+  const none = await load(t, quiet, [], { input: "" });
+  assert.equal(none.code, 1);
+  assert.match(
+    none.last,
+    /^STOPPED: Standard input's first line holds no password/,
+  );
+  assert.deepEqual(quiet.routes(), []);
+});
+
+test("every request names the script by a user agent of its own, the same each run", async (t) => {
+  const api = await standIn(t, PLACES);
+  await load(t, api, ["--yes"]);
+  await load(t, api);
+
+  const agents = new Set(
+    api.requests.map((request) => request.headers["user-agent"]),
+  );
+  assert.deepEqual([...agents], [USER_AGENT]);
+  assert.match(USER_AGENT, /^demo-load /);
+});
+
+test("the password appears in neither output, nor in any request but the sign-in's body", async (t) => {
+  const done = await standIn(t, PLACES);
+  const refused = await standIn(t, {
+    [SIGN_IN]: {
+      status: 401,
+      body: { message: "That email and password do not match an account." },
+    },
+  });
+  for (const api of [done, refused]) {
+    const run = await load(t, api, ["--yes"]);
+    assert.ok(!run.output.includes(PASSWORD));
+    assert.ok(!run.errors.includes(PASSWORD));
+    for (const request of api.requests) {
+      const seen = JSON.stringify({ ...request, text: undefined });
+      assert.ok(!seen.includes(PASSWORD), request.route);
+      if (request.route !== SIGN_IN)
+        assert.ok(!request.text.includes(PASSWORD));
+    }
+  }
+});
+
+test("the sign-out is sent last, after DONE's work and after a stop, but not when the sign-in failed", async (t) => {
+  const done = await standIn(t, PLACES);
+  assert.equal((await load(t, done, ["--yes"])).last, "DONE");
+  assert.equal(done.routes().at(-1), SIGN_OUT);
+
+  const stopped = await standIn(t, PLACES);
+  const thrown = await load(t, stopped, ["--yes"], {
+    fill: async () => {
+      throw new Error("a fault in the set's writes");
+    },
+  });
+  assert.equal(thrown.last, "STOPPED: a fault in the set's writes");
+  assert.equal(stopped.routes().at(-1), SIGN_OUT);
+
+  const refused = await standIn(t, {
+    [SIGN_IN]: { status: 401, body: { message: "Wrong password." } },
+  });
+  const out = await load(t, refused, ["--yes"]);
+  assert.equal(
+    out.last,
+    "STOPPED: POST /v1/auth/login answered 401: Wrong password.",
+  );
+  assert.deepEqual(refused.routes(), [SIGN_IN]);
+});
+
+test("it never calls a route that makes an account or uploads a file", async (t) => {
+  const openapi = JSON.parse(
+    readFileSync(path.join(ROOT, "server/openapi.json"), "utf8"),
+  );
+  const forbidden = Object.entries(openapi.paths).flatMap(([route, methods]) =>
+    Object.entries(methods)
+      .filter(([, operation]) =>
+        /^(AuthController_register|InvitationsController_(invite|accept|resend|copyLink)|FilesController_upload|AccountController_setPhoto|ProductsController_addImage)/.test(
+          operation.operationId,
+        ),
+      )
+      .map(() => route),
+  );
+  assert.ok(forbidden.length >= 9, forbidden.join(", "));
+  for (const route of forbidden) {
+    assert.ok(neverCalled(route.replace(/\{\w+\}/g, "x1")), route);
+  }
+  for (const route of [
+    "/v1/auth/login",
+    "/v1/auth/me",
+    "/v1/account/membership",
+    "/v1/auth/logout",
+    "/v1/locations",
+  ]) {
+    assert.equal(neverCalled(route), null, route);
+  }
+
+  const api = await standIn(t, {
+    "POST /v1/files/product-image": { status: 201, body: {} },
+  });
+  const upload = await load(t, api, ["--yes"], {
+    fill: ({ make }) =>
+      make("image", "VC-60", "POST", "/v1/files/product-image", { body: {} }),
+  });
+  assert.equal(upload.code, 1);
+  assert.match(
+    upload.last,
+    /^STOPPED: POST \/v1\/files\/product-image uploads a file/,
+  );
+  assert.deepEqual(api.routes(), SESSION_ROUTES);
+});
+
+test("run as node runs it, it reads the password from standard input and exits 0 with DONE", async (t) => {
+  const api = await standIn(t);
+  const child = spawn(
+    process.execPath,
+    [
+      SCRIPT,
+      "--api",
+      api.address,
+      "--email",
+      "owner@example.com",
+      "--org",
+      "Acme Demo",
+      "--data",
+      dataFile(t),
+      "--password-stdin",
+    ],
+    { stdio: ["pipe", "pipe", "pipe"] },
+  );
+  let output = "";
+  let errors = "";
+  child.stdout.on("data", (chunk) => (output += chunk));
+  child.stderr.on("data", (chunk) => (errors += chunk));
+  child.stdin.end(`${PASSWORD}\n`);
+  const code = await new Promise((resolve) => child.on("close", resolve));
+
+  assert.equal(code, 0, errors);
+  assert.equal(output.trimEnd().split("\n").at(-1), "DONE");
+  assert.ok(!output.includes(PASSWORD) && !errors.includes(PASSWORD));
+  assert.deepEqual(api.routes(), SESSION_ROUTES);
+});
+
+/** The set the script loads unless --data names another. */
+const SET = path.join(ROOT, "scripts/demo-set.json");
+
+/** The run's day at the test clock's time, in the organization's zone. */
+const TODAY = "2027-01-15";
+
+/**
+ * A stand-in for the routes the set's writes use, keeping what it is
+ * sent: the organization's base currency, its places, items, partners,
+ * stock, reorder points and orders, with their receipts, pick lists and
+ * shipments. Its refusals are the API's that the writes could meet: a
+ * code twice, a status that cannot follow, more than was ordered.
+ * refuse, drop and lose name, for a route, which of its calls is refused
+ * with a 409, made and its connection dropped, or made and answered 504
+ * as a proxy that lost the answer would.
+ */
+function fakeApp({ refuse = {}, drop = {}, lose = {} } = {}) {
+  const state = {
+    baseCurrency: null,
+    places: [],
+    variants: [],
+    partners: [],
+    stock: [],
+    points: [],
+    orders: [],
+  };
+  let next = 0;
+  const id = (kind) => `${kind}-${++next}`;
+  const four = (amount) => amount.toFixed(4);
+  const refused = (message) => ({ status: 409, body: { message } });
+  const orderOf = (params) => state.orders.find((o) => o.id === params.id);
+  const detail = (order) => ({
+    id: order.id,
+    number: order.number,
+    direction: order.direction,
+    partnerId: order.partnerId,
+    reference: order.reference,
+    expectedAt: order.expectedAt,
+    status: order.status,
+    fullyFulfilled: order.lines.every((line) => line.fulfilled >= line.ordered),
+    pickList: order.pickLists.at(-1) ?? null,
+    lines: order.lines.map((line) => ({
+      id: line.id,
+      variantId: line.variantId,
+      sku: line.sku,
+      unitPrice: line.unitPrice,
+      currency: line.currency,
+      quantityOrdered: four(line.ordered),
+      quantityFulfilled: four(line.fulfilled),
+      quantityOutstanding: four(line.ordered - line.fulfilled),
+    })),
+  });
+
+  const handlers = {
+    "GET /v1/organization": () => ({
+      body: {
+        organization: {
+          id: "o1",
+          name: "Acme Demo",
+          baseCurrency: state.baseCurrency,
+          expiryWarningDays: 90,
+        },
+      },
+    }),
+    "PATCH /v1/organization": ({ body }) => {
+      state.baseCurrency = body.baseCurrency;
+      return { status: 204 };
+    },
+    "GET /v1/locations": () => ({ body: state.places }),
+    "POST /v1/locations": ({ body }) => {
+      const parentId = body.parentId ?? null;
+      if (
+        state.places.some(
+          (p) => p.code === body.code && p.parentId === parentId,
+        )
+      ) {
+        return refused(`A place with the code ${body.code} is already here.`);
+      }
+      const place = {
+        id: id("place"),
+        type: body.type,
+        name: body.name,
+        code: body.code,
+        parentId,
+        isAvailable: true,
+        isActive: true,
+      };
+      state.places.push(place);
+      return { status: 201, body: { location: place } };
+    },
+    "PATCH /v1/locations/{id}": ({ params, body }) => {
+      Object.assign(
+        state.places.find((p) => p.id === params.id),
+        body,
+      );
+      return { status: 204 };
+    },
+    "GET /v1/products/variants": () => ({ body: state.variants }),
+    "POST /v1/products": ({ body }) => {
+      if (state.variants.some((v) => v.sku === body.variant.sku)) {
+        return refused(`${body.variant.sku} is already an item's code.`);
+      }
+      const variant = {
+        id: id("variant"),
+        productId: id("product"),
+        sku: body.variant.sku,
+        productName: body.name,
+        type: body.type,
+        unitOfMeasure: body.variant.unitOfMeasure ?? "each",
+        tracksLots: !!body.variant.tracksLots,
+      };
+      state.variants.push(variant);
+      return {
+        status: 201,
+        body: {
+          product: {
+            id: variant.productId,
+            variants: [{ id: variant.id, sku: variant.sku }],
+          },
+        },
+      };
+    },
+    "GET /v1/partners": () => ({ body: state.partners }),
+    "POST /v1/partners": ({ body }) => {
+      const partner = { id: id("partner"), ...body };
+      state.partners.push(partner);
+      return { status: 201, body: { partner } };
+    },
+    "GET /v1/stock/by-code/{variantId}/places": ({ params, query }) => {
+      const here = new Map();
+      for (const pile of state.stock) {
+        if (pile.variantId !== params.variantId) continue;
+        if (query.locationId && pile.locationId !== query.locationId) continue;
+        here.set(
+          pile.locationId,
+          (here.get(pile.locationId) ?? 0) + pile.quantity,
+        );
+      }
+      return {
+        body: {
+          places: [...here].map(([locationId, onHand]) => ({
+            locationId,
+            onHand: four(onHand),
+          })),
+        },
+      };
+    },
+    "POST /v1/stock/movements": ({ body }) => {
+      state.stock.push({
+        variantId: body.variantId,
+        locationId: body.toLocationId,
+        lot: body.lot?.code ?? null,
+        quantity: Number(body.quantity),
+        reason: body.reason,
+        reasonDetail: body.reasonDetail,
+      });
+      return { status: 201, body: { movement: { id: id("movement") } } };
+    },
+    "GET /v1/stock/reorder-points": ({ query }) => ({
+      body: {
+        entries: state.points.filter((p) => p.sku.includes(query.search ?? "")),
+        nextCursor: null,
+      },
+    }),
+    "POST /v1/stock/reorder-points/{variantId}": ({ params, body }) => {
+      const variant = state.variants.find((v) => v.id === params.variantId);
+      if (state.points.some((p) => p.variantId === variant.id)) {
+        return refused(`${variant.sku} already has a reorder point.`);
+      }
+      state.points.push({ variantId: variant.id, sku: variant.sku, ...body });
+      return { status: 204 };
+    },
+    "GET /v1/orders": ({ query }) => ({
+      body: {
+        entries: state.orders
+          .filter(
+            (o) =>
+              o.direction === query.direction &&
+              (o.reference ?? "").includes(query.search),
+          )
+          .map((o) => ({
+            id: o.id,
+            number: o.number,
+            direction: o.direction,
+            status: o.status,
+            reference: o.reference,
+          })),
+        nextCursor: null,
+      },
+    }),
+    "POST /v1/orders": ({ body }) => {
+      const order = {
+        id: id("order"),
+        number: `${body.direction === "purchase" ? "PO" : "SO"}-${state.orders.length + 1}`,
+        direction: body.direction,
+        partnerId: body.partnerId,
+        reference: body.reference ?? null,
+        expectedAt: body.expectedAt ?? null,
+        status: "draft",
+        lines: body.lines.map((line) => ({
+          id: id("line"),
+          variantId: line.variantId,
+          sku: state.variants.find((v) => v.id === line.variantId).sku,
+          ordered: Number(line.quantityOrdered),
+          fulfilled: 0,
+          unitPrice: line.unitPrice,
+          currency: line.currency,
+        })),
+        receipts: [],
+        pickLists: [],
+        shipments: [],
+      };
+      state.orders.push(order);
+      return { status: 201, body: { order: detail(order) } };
+    },
+    "GET /v1/orders/{id}": ({ params }) => ({ body: detail(orderOf(params)) }),
+    "PATCH /v1/orders/{id}": ({ params, body }) => {
+      const order = orderOf(params);
+      const from = { confirmed: ["draft"], fulfilled: ["confirmed"] };
+      if (
+        body.status !== order.status &&
+        !from[body.status]?.includes(order.status)
+      ) {
+        return refused(
+          `An order cannot go from ${order.status} to ${body.status}`,
+        );
+      }
+      order.status = body.status;
+      return { status: 204 };
+    },
+    "GET /v1/orders/{id}/receipts": ({ params }) => ({
+      body: { entries: orderOf(params).receipts, nextCursor: null },
+    }),
+    "POST /v1/orders/{id}/lines/{lineId}/receipts": ({ params, body }) => {
+      const order = orderOf(params);
+      const line = order.lines.find((l) => l.id === params.lineId);
+      const quantity = Number(body.quantity);
+      if (order.status !== "confirmed")
+        return refused("Only a confirmed purchase is received.");
+      if (line.fulfilled + quantity > line.ordered)
+        return refused("More than was ordered.");
+      line.fulfilled += quantity;
+      order.receipts.push({
+        id: id("receipt"),
+        currentSku: line.sku,
+        lotCode: body.lot?.code ?? null,
+        lotExpiresAt: body.lot?.expiresAt ?? null,
+        toLocationId: body.toLocationId,
+        received: four(quantity),
+      });
+      state.stock.push({
+        variantId: line.variantId,
+        locationId: body.toLocationId,
+        lot: body.lot?.code ?? null,
+        quantity,
+      });
+      return {
+        status: 201,
+        body: {
+          movement: {},
+          needsCost: false,
+          lotCode: body.lot?.code ?? null,
+        },
+      };
+    },
+    "POST /v1/orders/{id}/pick-lists": ({ params, body }) => {
+      const order = orderOf(params);
+      if (order.status !== "confirmed")
+        return refused("Only a confirmed sale is picked.");
+      const pickList = {
+        id: id("pick"),
+        number: order.pickLists.length + 1,
+        locationId: body.fromLocationId,
+      };
+      order.pickLists.push(pickList);
+      return { status: 201, body: { pickList } };
+    },
+    "POST /v1/orders/{id}/shipments": ({ params, body }) => {
+      const order = orderOf(params);
+      if (order.status !== "confirmed")
+        return refused("Only a confirmed sale ships.");
+      for (const sent of body.lines) {
+        const line = order.lines.find((l) => l.id === sent.lineId);
+        if (line.fulfilled + Number(sent.quantity) > line.ordered) {
+          return refused("More than was ordered.");
+        }
+      }
+      for (const sent of body.lines) {
+        order.lines.find((l) => l.id === sent.lineId).fulfilled += Number(
+          sent.quantity,
+        );
+      }
+      order.shipments.push(body);
+      return {
+        status: 201,
+        body: {
+          counts: { orderLines: body.lines.length, shelves: 1 },
+          shipment: { id: id("shipment") },
+        },
+      };
+    },
+  };
+
+  const calls = new Map();
+  const routes = Object.fromEntries(
+    Object.entries(handlers).map(([route, handle]) => [
+      route,
+      (request) => {
+        const call = (calls.get(route) ?? 0) + 1;
+        calls.set(route, call);
+        if (refuse[route]?.includes(call)) {
+          return refused(`Refused as the test asks, ${route}'s call ${call}.`);
+        }
+        const answer = handle(request);
+        if (lose[route]?.includes(call)) {
+          return { status: 504, body: { message: "Gateway timeout." } };
+        }
+        return drop[route]?.includes(call) ? { drop: true } : answer;
+      },
+    ]),
+  );
+  return {
+    state,
+    routes,
+    order: (reference) => state.orders.find((o) => o.reference === reference),
+  };
+}
+
+/** A data file of this set, in a temporary folder. */
+function setFile(t, set) {
+  const root = folder(t, "demo-load");
+  write(root, "set.json", `${JSON.stringify(set, null, 2)}\n`);
+  return path.join(root, "set.json");
+}
+
+/** The script against the stand-in with a set, its own writes doing the work. */
+const loadSet = (t, api, file, args = [], options = {}) =>
+  load(t, api, ["--data", file, ...args], { ...options, fill: null });
+
+/** The writes, in order, of a first run of the whole set into an empty organization. */
+const FIRST_RUN = [
+  "PATCH /v1/organization",
+  ...Array(5).fill("POST /v1/locations"),
+  "PATCH /v1/locations/{id}",
+  ...Array(5).fill("POST /v1/products"),
+  ...Array(4).fill("POST /v1/partners"),
+  "POST /v1/stock/movements",
+  "POST /v1/stock/reorder-points/{variantId}",
+  // DEMO-P1 and DEMO-P2: made, confirmed, received by each planned lot, closed.
+  "POST /v1/orders",
+  "PATCH /v1/orders/{id}",
+  ...Array(3).fill("POST /v1/orders/{id}/lines/{lineId}/receipts"),
+  "PATCH /v1/orders/{id}",
+  "POST /v1/orders",
+  "PATCH /v1/orders/{id}",
+  ...Array(2).fill("POST /v1/orders/{id}/lines/{lineId}/receipts"),
+  "PATCH /v1/orders/{id}",
+  // DEMO-P3: made and confirmed.
+  "POST /v1/orders",
+  "PATCH /v1/orders/{id}",
+  // DEMO-S1 and DEMO-S2: made, confirmed, a pick list printed, shipped by it, closed.
+  ...["S1", "S2"].flatMap(() => [
+    "POST /v1/orders",
+    "PATCH /v1/orders/{id}",
+    "POST /v1/orders/{id}/pick-lists",
+    "POST /v1/orders/{id}/shipments",
+    "PATCH /v1/orders/{id}",
+  ]),
+  // DEMO-S3 made and confirmed; DEMO-S4 made, a draft.
+  "POST /v1/orders",
+  "PATCH /v1/orders/{id}",
+  "POST /v1/orders",
+];
+
+test("the set itself is right: places, five items, four partners, stock, three purchases and four sales", () => {
+  const set = JSON.parse(readFileSync(SET, "utf8"));
+  assert.deepEqual(setWrong(set), []);
+  assert.deepEqual(
+    set.items.map((item) => item.code),
+    ["VC-60", "FO-90", "MAG-120", "BOX-S", "GLOVE-M"],
+  );
+  assert.equal(set.partners.length, 4);
+  for (const partner of set.partners) {
+    assert.match(partner.name, / \(demo\)$/);
+    assert.match(partner.code, /^DEMO-/);
+  }
+  assert.deepEqual(
+    [...set.purchases, ...set.sales].map((o) => `${o.reference} ${o.status}`),
+    [
+      "DEMO-P1 closed",
+      "DEMO-P2 closed",
+      "DEMO-P3 confirmed",
+      "DEMO-S1 closed",
+      "DEMO-S2 closed",
+      "DEMO-S3 confirmed",
+      "DEMO-S4 draft",
+    ],
+  );
+});
+
+test("a dry run of the set lists every write in order, a step of an order each, and sends none", async (t) => {
+  const app = fakeApp();
+  const api = await standIn(t, app.routes);
+  const dry = await loadSet(t, api, SET);
+
+  assert.equal(dry.last, "DONE", dry.errors);
+  assert.deepEqual(api.writes(), []);
+  const would = dry.output
+    .split("\n")
+    .filter((line) => line.startsWith("Would make "));
+  assert.equal(would.length, FIRST_RUN.length);
+  for (const line of [
+    "Would make base currency CAD",
+    "Would make place MAIN/A-01",
+    "Would make place not for picking MAIN/RTN",
+    "Would make item VC-60, Vitamin C 500 mg, 60 tablets",
+    "Would make partner DEMO-SUP-1, Northern Botanicals (demo)",
+    "Would make opening stock GLOVE-M, 8 at MAIN/A-03",
+    "Would make reorder point GLOVE-M at 10",
+    "Would make receipt DEMO-P1 FO-90 lot FO90-A, 48 at MAIN/A-02",
+    "Would make close DEMO-P1",
+    "Would make pick list DEMO-S1 from MAIN",
+    "Would make shipment DEMO-S1 from MAIN",
+    "Would make sale DEMO-S4",
+  ]) {
+    assert.ok(would.includes(line), line);
+  }
+  assert.match(dry.output, /^receipt: 5 to make, 0 passed over$/m);
+});
+
+test("a first run makes everything in the set's order, through the routes the screens use", async (t) => {
+  const app = fakeApp();
+  const api = await standIn(t, app.routes);
+  const first = await loadSet(t, api, SET, ["--yes"]);
+
+  assert.equal(first.last, "DONE", first.errors);
+  assert.deepEqual(api.writes(), FIRST_RUN);
+  assert.equal(app.state.baseCurrency, "CAD");
+
+  // A site, its three shelves and a bin not for picking, each inside it.
+  const main = app.state.places.find((p) => p.code === "MAIN");
+  assert.equal(main.parentId, null);
+  assert.deepEqual(
+    app.state.places.filter((p) => p.parentId === main.id).map((p) => p.code),
+    ["A-01", "A-02", "A-03", "RTN"],
+  );
+  assert.equal(
+    app.state.places.find((p) => p.code === "RTN").isAvailable,
+    false,
+  );
+  assert.deepEqual(
+    app.state.variants.map((v) => `${v.sku} ${v.type} ${v.tracksLots}`),
+    [
+      "VC-60 good true",
+      "FO-90 good true",
+      "MAG-120 good true",
+      "BOX-S packaging false",
+      "GLOVE-M supply false",
+    ],
+  );
+
+  // Opening stock as Receive stock with no order, below its reorder point.
+  assert.deepEqual(api.sent("POST /v1/stock/movements"), [
+    {
+      reason: "receipt",
+      reasonDetail: "opening",
+      variantId: app.state.variants.find((v) => v.sku === "GLOVE-M").id,
+      toLocationId: app.state.places.find((p) => p.code === "A-03").id,
+      quantity: "8",
+    },
+  ]);
+  assert.deepEqual(api.sent("POST /v1/stock/reorder-points/{variantId}"), [
+    { source: "bought", reorderPoint: "10", rule: "just_enough" },
+  ]);
+
+  // Each order by its reference, at the status the set gives it.
+  assert.deepEqual(
+    app.state.orders.map((o) => `${o.reference} ${o.direction} ${o.status}`),
+    [
+      "DEMO-P1 purchase fulfilled",
+      "DEMO-P2 purchase fulfilled",
+      "DEMO-P3 purchase confirmed",
+      "DEMO-S1 sale fulfilled",
+      "DEMO-S2 sale fulfilled",
+      "DEMO-S3 sale confirmed",
+      "DEMO-S4 sale draft",
+    ],
+  );
+  const p1 = app.order("DEMO-P1");
+  assert.equal(p1.expectedAt, "2026-12-25");
+  assert.deepEqual(
+    p1.lines.map((line) => `${line.sku} ${line.unitPrice} ${line.currency}`),
+    ["VC-60 4.20 CAD", "FO-90 6.10 CAD"],
+  );
+  // Two lots of VC-60, and FO-90's soon: half the organization's 90 days.
+  assert.deepEqual(
+    p1.receipts.map(
+      (r) => `${r.currentSku} ${r.lotCode} ${r.received} ${r.lotExpiresAt}`,
+    ),
+    [
+      "VC-60 VC60-A 60.0000 2027-07-14",
+      "VC-60 VC60-B 60.0000 2028-02-19",
+      "FO-90 FO90-A 48.0000 2027-03-01",
+    ],
+  );
+  assert.equal(app.order("DEMO-P2").receipts.at(-1).lotCode, null);
+
+  // A sale ships from its site by the pick list printed first, Picked by the person signed in.
+  const s1 = app.order("DEMO-S1");
+  assert.deepEqual(
+    s1.pickLists.map((list) => list.locationId),
+    [main.id],
+  );
+  assert.deepEqual(s1.shipments, [
+    {
+      fromLocationId: main.id,
+      lines: [{ lineId: s1.lines[0].id, quantity: "24.0000" }],
+      pickedBy: "Pat Example",
+    },
+  ]);
+  assert.match(
+    first.output,
+    /^Made receipt DEMO-P1 VC-60 lot VC60-A, 60 at MAIN\/A-01$/m,
+  );
+  assert.match(first.output, /^purchase: 3 made, 0 passed over$/m);
+  assert.match(first.output, /^close: 4 made, 0 passed over$/m);
+});
+
+test("a second run makes nothing, and says each row passed over", async (t) => {
+  const app = fakeApp();
+  const first = await standIn(t, app.routes);
+  assert.equal((await loadSet(t, first, SET, ["--yes"])).last, "DONE");
+
+  const api = await standIn(t, app.routes);
+  const again = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(again.last, "DONE", again.errors);
+  assert.deepEqual(api.writes(), []);
+  for (const line of [
+    "Passed over base currency CAD: it exists",
+    "Passed over place MAIN/RTN: it exists",
+    "Passed over item GLOVE-M, Nitrile gloves, medium: it exists",
+    "Passed over partner DEMO-CUS-2, Mountain Pharmacy (demo): it exists",
+    "Passed over opening stock GLOVE-M, 8 at MAIN/A-03: it exists",
+    "Passed over reorder point GLOVE-M: it exists",
+    "Passed over purchase DEMO-P1 (fulfilled): it exists",
+    "Passed over sale DEMO-S3 (confirmed): it exists",
+    "Passed over sale DEMO-S4 (draft): it exists",
+  ]) {
+    assert.ok(again.output.split("\n").includes(line), line);
+  }
+  assert.doesNotMatch(again.output, /^Made /m);
+  assert.match(again.output, /^place: 0 made, 5 passed over$/m);
+  assert.match(again.output, /^sale: 0 made, 4 passed over$/m);
+});
+
+test("a run stopped after DEMO-P1 was made goes on to confirm and receive it, receiving nothing twice", async (t) => {
+  const app = fakeApp({
+    refuse: {
+      "PATCH /v1/orders/{id}": [1],
+      "POST /v1/orders/{id}/lines/{lineId}/receipts": [2],
+    },
+  });
+  const made = await standIn(t, app.routes);
+  const stopped = await loadSet(t, made, SET, ["--yes"]);
+  assert.match(
+    stopped.last,
+    /^STOPPED: PATCH \/v1\/orders\/\{id\} answered 409/,
+  );
+  assert.equal(app.order("DEMO-P1").status, "draft");
+
+  const confirmed = await standIn(t, app.routes);
+  const once = await loadSet(t, confirmed, SET, ["--yes"]);
+  assert.match(
+    once.output,
+    /^Passed over purchase DEMO-P1 \(draft\): it exists$/m,
+  );
+  assert.match(once.output, /^Made confirmation DEMO-P1$/m);
+  assert.match(
+    once.last,
+    /^STOPPED: POST \/v1\/orders\/\{id\}\/lines\/\{lineId\}\/receipts answered 409/,
+  );
+
+  const api = await standIn(t, app.routes);
+  const done = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(done.last, "DONE", done.errors);
+  assert.match(
+    done.output,
+    /^Passed over purchase DEMO-P1 \(confirmed\): it exists$/m,
+  );
+  assert.match(
+    done.output,
+    /^Passed over receipt DEMO-P1 VC-60 lot VC60-A at MAIN\/A-01: it exists$/m,
+  );
+  assert.match(
+    done.output,
+    /^Made receipt DEMO-P1 VC-60 lot VC60-B, 60 at MAIN\/A-01$/m,
+  );
+  assert.equal(
+    app.state.orders.filter((o) => o.reference === "DEMO-P1").length,
+    1,
+  );
+  assert.deepEqual(
+    app.order("DEMO-P1").receipts.map((r) => `${r.lotCode} ${r.received}`),
+    ["VC60-A 60.0000", "VC60-B 60.0000", "FO90-A 48.0000"],
+  );
+  assert.equal(app.order("DEMO-P1").status, "fulfilled");
+  assert.equal(app.order("DEMO-S4").status, "draft");
+});
+
+test("an order made though its answer was lost is found again, not made twice", async (t) => {
+  const app = fakeApp({ drop: { "POST /v1/orders": [1] } });
+  const api = await standIn(t, app.routes);
+  const run = await loadSet(t, api, SET, ["--yes"]);
+
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(run.waits, [2]);
+  assert.match(run.output, /^POST \/v1\/orders: the connection dropped/m);
+  assert.equal(
+    app.state.orders.filter((o) => o.reference === "DEMO-P1").length,
+    1,
+  );
+  assert.equal(app.order("DEMO-P1").status, "fulfilled");
+});
+
+test("a 504 on a create no unique key protects, an order or opening stock, stops the run unsent again, and the same command passes over what landed", async (t) => {
+  const clean = fakeApp();
+  const first = await loadSet(t, await standIn(t, clean.routes), SET, [
+    "--yes",
+  ]);
+  assert.equal(first.last, "DONE", first.errors);
+
+  for (const [route, passedOver] of [
+    ["POST /v1/orders", "Passed over purchase DEMO-P1 (draft): it exists"],
+    [
+      "POST /v1/stock/movements",
+      "Passed over opening stock GLOVE-M, 8 at MAIN/A-03: it exists",
+    ],
+  ]) {
+    // Its first call made, then answered 504, as a proxy that stopped waiting would.
+    const app = fakeApp({ lose: { [route]: [1] } });
+    const api = await standIn(t, app.routes);
+    const stopped = await loadSet(t, api, SET, ["--yes"]);
+
+    assert.equal(stopped.code, 1, route);
+    assert.ok(
+      stopped.last.startsWith(`STOPPED: ${route} answered 504: `),
+      stopped.last,
+    );
+    assert.match(stopped.last, /Run the same command again in a minute/);
+    assert.equal(api.writes().filter((sent) => sent === route).length, 1);
+    assert.deepEqual(stopped.waits, [], route);
+    assert.equal(api.routes().at(-1), SIGN_OUT);
+
+    const again = await loadSet(t, await standIn(t, app.routes), SET, [
+      "--yes",
+    ]);
+    assert.equal(again.last, "DONE", again.errors);
+    assert.ok(again.output.split("\n").includes(passedOver), passedOver);
+    assert.deepEqual(app.state, clean.state, route);
+  }
+});
+
+test("every write whose answer is lost after it was done is looked for again, and nothing is done twice", async (t) => {
+  const clean = fakeApp();
+  const first = await loadSet(t, await standIn(t, clean.routes), SET, [
+    "--yes",
+  ]);
+  assert.equal(first.last, "DONE", first.errors);
+
+  const writes = Object.keys(clean.routes).filter(
+    (route) => !route.startsWith("GET "),
+  );
+  // Each write route's first call made, then its connection dropped;
+  // its second made, then answered 504, but an order's and opening
+  // stock's creates, which a 504 stops (above).
+  const app = fakeApp({
+    drop: Object.fromEntries(writes.map((route) => [route, [1]])),
+    lose: Object.fromEntries(
+      writes
+        .filter(
+          (route) =>
+            route !== "POST /v1/orders" && route !== "POST /v1/stock/movements",
+        )
+        .map((route) => [route, [2]]),
+    ),
+  });
+  const api = await standIn(t, app.routes);
+  const run = await loadSet(t, api, SET, ["--yes"]);
+
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(app.state, clean.state);
+  const lines = run.output.split("\n");
+  for (const route of writes) {
+    const said = `${route}: the connection dropped`;
+    assert.ok(
+      lines.some((line) => line.startsWith(said)),
+      route,
+    );
+  }
+  assert.doesNotMatch(run.output, /answered 409/);
+});
+
+test("a write that cannot be looked for again is refused before it is sent", async (t) => {
+  const api = await standIn(t, PLACES);
+  const bare = await load(t, api, ["--yes"], {
+    fill: ({ make }) =>
+      make("place", "RTN", "POST", "/v1/locations", { body: { code: "RTN" } }),
+  });
+
+  assert.equal(bare.code, 1);
+  assert.match(
+    bare.last,
+    /POST \/v1\/locations gives no way to look for what a lost answer made/,
+  );
+  assert.deepEqual(api.writes(), []);
+});
+
+test("a second, smaller file of a place, an item and its opening stock alone loads (R9)", async (t) => {
+  const app = fakeApp();
+  const api = await standIn(t, app.routes);
+  const file = setFile(t, {
+    places: [{ code: "STORE", name: "Back store", type: "site" }],
+    items: [
+      { code: "TEA-20", name: "Green tea, 20 bags", type: "good", unit: "box" },
+    ],
+    openingStock: [{ item: "TEA-20", place: "STORE", quantity: "12.5" }],
+  });
+  const run = await loadSet(t, api, file, ["--yes"]);
+
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(api.writes(), [
+    "POST /v1/locations",
+    "POST /v1/products",
+    "POST /v1/stock/movements",
+  ]);
+  assert.ok(!api.routes().includes("GET /v1/organization"));
+  assert.equal(app.state.stock[0].quantity, 12.5);
+  assert.match(run.output, /^opening stock: 1 made, 0 passed over$/m);
+});
+
+test("a file with a wrong field stops before any request, each named with its place in the file", async (t) => {
+  const api = await standIn(t, fakeApp().routes);
+  const set = JSON.parse(readFileSync(SET, "utf8"));
+  set.items[1].sku = "FO-90";
+  set.purchases[0].lines[0].price = 4.2;
+  set.sales[0].status = "shipped";
+  const shape = await loadSet(t, api, setFile(t, set), ["--yes"]);
+
+  assert.equal(shape.code, 1);
+  assert.match(
+    shape.errors,
+    /set\.json, items\[1\]\.sku: not a field here, of code, name, type, unit, lots/,
+  );
+  assert.match(
+    shape.errors,
+    /purchases\[0\]\.lines\[0\]\.price: not a price as text/,
+  );
+  assert.match(
+    shape.errors,
+    /sales\[0\]\.status: not one of draft, confirmed, closed/,
+  );
+
+  const sum = JSON.parse(readFileSync(SET, "utf8"));
+  sum.purchases[0].lines[0].receive[1].quantity = "50";
+  delete sum.purchases[0].lines[1].receive[0].lot;
+  const together = await loadSet(t, api, setFile(t, sum), ["--yes"]);
+  assert.match(
+    together.errors,
+    /purchases\[0\]\.lines\[0\]\.receive: its quantities make 110, not the line's 120/,
+  );
+  assert.match(
+    together.errors,
+    /purchases\[0\]\.lines\[1\]\.receive\[0\]\.lot: missing, since FO-90 tracks lots/,
+  );
+  assert.deepEqual(api.routes(), []);
+});
+
+test("a name neither the file nor the organization holds stops it after the reads, before any write", async (t) => {
+  const api = await standIn(t, fakeApp().routes);
+  const run = await loadSet(
+    t,
+    api,
+    setFile(t, {
+      openingStock: [{ item: "TEA-20", place: "STORE", quantity: "1" }],
+    }),
+    ["--yes"],
+  );
+
+  assert.equal(run.code, 1);
+  assert.match(
+    run.last,
+    /openingStock\[0\]\.item: the item TEA-20 is neither in the file nor in the organization/,
+  );
+  assert.match(
+    run.last,
+    /openingStock\[0\]\.place: the place STORE is neither/,
+  );
+  assert.match(run.last, /Nothing was written\.$/);
+  assert.deepEqual(api.writes(), []);
+});

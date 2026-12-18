@@ -87,8 +87,8 @@ where a step must act on it.
 - Before each commit, `scripts/verify.sh --docs` when it changes only
   Markdown outside `client/` and `docs/tables/`, and `scripts/`;
   `--quick` for anything else, `client/` and `docs/tables/` included,
-  the Help guides with them. In full before a
-  push.
+  the Help guides with them. Before a push, as [CLAUDE.md's "Before
+  committing and pushing"][rules] says.
 - **Verify failing:** one honest retry, then stop, the last line naming
   its kind and what fails:
   - `BLOCKED: verify (code): …`, when it still fails on the step's own
