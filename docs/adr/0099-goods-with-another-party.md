@@ -1660,11 +1660,14 @@ is "review N", of its second review "second review N".
 - **CS54a, after the pull request opened:** CI's server job failed
   twice on one test this branch did not change, the stock counts read
   with each filter, about 160 requests under the runner's default of
-  5 seconds. It took 4.9 seconds on `main`'s CI the same day and 4.0
-  on the Mac on this branch, so the full verify passed it. The likely
-  cause is the little more each stock read and save now does for goods
-  on consignment. The test has a limit of its own, 20 seconds, its
-  reason beside it.
+  5 seconds. The cause is CI's machines at that default, not this
+  branch's cost: the test took 4,854 ms on `main`'s CI the same day
+  and 4,640 ms on the branch's last run, each just under the limit,
+  and 4.0 seconds on the Mac, so the full verify passed it. This entry
+  first named a likely cause in the branch, the little more each stock
+  read and save does for goods on consignment; corrected on 17
+  December 2026, in the docs' pull request after the merge. The test
+  has a limit of its own, 20 seconds, its reason beside it.
 - **CS55a:** the Performance run started by hand on the branch for
   #884 waited over two hours in CI's queue and was cancelled. The
   weekly run on `main` after the merge, on 21 December, reads the
@@ -1714,6 +1717,9 @@ is "review N", of its second review "second review N".
 - **The audit rows are written after the save,** by one helper in
   order (`AuditService`'s `recordAll`, review 25); a fault between
   the two can lose a row, as for every route of the application.
+  ADR-018 accepts that, its row being outside the action's
+  transaction, until tamper-evidence has to be a guarantee, so no
+  issue was filed for it.
 - **A5's days:** planned on 15 December, built on 15 and 16, its
   reviews and fixes on 16 and 17.
 
