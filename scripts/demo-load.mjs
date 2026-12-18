@@ -1661,6 +1661,25 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     return entries;
   }
 
+  /**
+   * The id of the holder's line of the file's item, an order's or a lent
+   * record's; undefined where a dry run would make the holder. A holder
+   * without the item stops the run before anything is sent: what it is,
+   * then why it cannot be done as the file plans and what to do.
+   */
+  function lineOf(holder, code, what, cannot) {
+    if (!holder) return undefined;
+    const line = holder.lines.find(
+      (each) => each.variantId === items.get(code),
+    );
+    if (!line) {
+      throw new Stop(
+        `${what} has no line for ${code}, so it cannot be ${cannot}`,
+      );
+    }
+    return line.id;
+  }
+
   // The base currency, only where none is set yet.
   if (set.currency) {
     if (organization.baseCurrency) {
@@ -1991,14 +2010,12 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     let held = await receipts();
     let any = false;
     for (const line of row.lines) {
-      const lineId = order?.lines.find(
-        (orderLine) => orderLine.variantId === items.get(line.item),
-      )?.id;
-      if (order && !lineId) {
-        throw new Stop(
-          `${row.reference} has no line for ${line.item}, so it cannot be received as the file plans: give it the line in the app, or take the order out of the file.`,
-        );
-      }
+      const lineId = lineOf(
+        order,
+        line.item,
+        row.reference,
+        "received as the file plans: give it the line in the app, or take the order out of the file.",
+      );
       for (const planned of line.receive) {
         const placeId = places.get(planned.place);
         const label = `${row.reference} ${line.item}${planned.lot ? ` lot ${planned.lot}` : ""}`;
@@ -2472,17 +2489,13 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           ).returnAuthorization
         : undefined;
     };
-    const lineOf = (code) => {
-      const line = order?.lines.find(
-        (each) => each.variantId === items.get(code),
+    const saleLine = (code) =>
+      lineOf(
+        order,
+        code,
+        row.sale,
+        "returned as the file plans: take the return out of the file.",
       );
-      if (order && !line) {
-        throw new Stop(
-          `${row.sale} has no line for ${code}, so it cannot be returned as the file plans: take the return out of the file.`,
-        );
-      }
-      return line?.id;
-    };
     let rma = await rmaOf();
     if (rma) {
       passOver("customer return", `${row.sale} (${rma.status})`);
@@ -2498,7 +2511,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             reason: row.reason,
             expectsGoods: true,
             lines: row.lines.map((line) => ({
-              lineId: lineOf(line.item),
+              lineId: saleLine(line.item),
               quantity: line.quantity,
               resolution: line.resolution,
             })),
@@ -2524,7 +2537,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
               units(line.quantity) - units(line.quantityReceived),
             ])
             .filter(([, quantity]) => quantity > 0n)
-        : row.lines.map((line) => [lineOf(line.item), units(line.quantity)]);
+        : row.lines.map((line) => [saleLine(line.item), units(line.quantity)]);
     /** The return's body: each tracked line by the lots that shipped, earliest expiry first. */
     const returned = async (found) => {
       const returnable = order
@@ -2823,9 +2836,12 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             reportNumber: report.number,
             soldThrough: today,
             lines: report.lines.map((line) => ({
-              lineId: record?.lines.find(
-                (each) => each.variantId === items.get(line.item),
-              )?.id,
+              lineId: lineOf(
+                record,
+                line.item,
+                row.reference,
+                "reported sold as the file plans: take the report out of the file.",
+              ),
               quantity: line.quantity,
               unitPrice: line.price,
               currency,

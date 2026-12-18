@@ -3303,6 +3303,29 @@ test("a return a person raised on DEMO-S2 is left as it is, and the set's own, f
   );
 });
 
+test("a consignment found without the item its report names stops, saying what to do, and reports nothing (W12)", async (t) => {
+  const app = fakeApp();
+  const before = JSON.parse(readFileSync(SET, "utf8"));
+  before.consignments[0].lines = [{ item: "MAG-120", quantity: "2" }];
+  delete before.consignments[0].reports;
+  const first = await loadSet(
+    t,
+    await standIn(t, app.routes),
+    setFile(t, before),
+    ["--yes"],
+  );
+  assert.equal(first.last, "DONE", first.errors);
+
+  const api = await standIn(t, app.routes);
+  const run = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(run.code, 1);
+  assert.match(
+    run.last,
+    /^STOPPED: DEMO-C1 has no line for VC-60, so it cannot be reported sold as the file plans: /,
+  );
+  assert.ok(!api.writes().includes("POST /v1/lent-records/{id}/report-sold"));
+});
+
 test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, making no second invoice (W3)", async (t) => {
   const app = fakeApp({ refuse: { "POST /v1/invoices/{id}/issue": [1] } });
   const stopped = await loadSet(t, await standIn(t, app.routes), SET, [
