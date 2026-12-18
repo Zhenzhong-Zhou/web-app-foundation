@@ -26,6 +26,36 @@
  * and would be passed over, and sends no write but the sign-in and the
  * sign-out. With --yes it makes each row, a line each.
  *
+ * The set, scripts/demo-set.json or the file --data names (R9): a
+ * currency and lists of places, items, partners, opening stock, reorder
+ * points, purchases and sales, each list optional, so a company's file
+ * of items, places, partners and opening stock alone loads too. A place
+ * is named by its path, its code after its parent's (MAIN/A-01); an
+ * item, a partner and an order by their code or reference. Days are
+ * counted from the run's day, the organization's (expiresInDays,
+ * expectedInDays); a lot's "soon" is half the organization's Expiring
+ * soon days, so Home counts it. The file's shape is checked whole before
+ * the first request, each wrong field named with its place in the file
+ * (setWrong); a name the file uses that neither it nor the organization
+ * holds stops the run after the reads, before its first write.
+ *
+ * The writes, in this order, through the routes the screens use (R6):
+ * the base currency, only where none is set; the places, a parent before
+ * what is inside it; the items; the partners; the opening stock, as
+ * Receive stock with no order and Opening stock its reason; the reorder
+ * points; the purchases; the sales. Each is passed over where it exists
+ * (R4): a place by its path, an item and a partner by their code,
+ * opening stock where the item holds stock at that place, a reorder
+ * point already set, an order by its reference. An order found goes on
+ * from its status: a draft is confirmed; a confirmed purchase receives
+ * what each planned lot still lacks, never twice; a sale ships, where
+ * nothing has shipped, by its latest pick list, printing one first, with
+ * the signed-in person's name as Picked by; an order received or shipped
+ * in full is closed. An order whose status in the file is draft or
+ * confirmed goes no further. A create, a receipt or a shipment tried
+ * again after a dropped connection or a 502, 503 or 504 looks first for
+ * what the first try may have made (again).
+ *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
  * waits as its Retry-After says, 60 seconds when it says nothing, five
@@ -198,6 +228,8 @@ function optionsFrom(argv) {
   } else {
     try {
       data = JSON.parse(readFileSync(file, "utf8"));
+      const shown = path.relative(process.cwd(), file);
+      wrong.push(...setWrong(data).map((line) => `${shown}, ${line}`));
     } catch (error) {
       wrong.push(`${file} is not JSON: ${error.message}`);
     }
@@ -389,8 +421,17 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
     return body;
   }
 
-  /** The request, sent as the header above says, and its answer's JSON. */
-  async function send(method, pattern, { params = {}, query, body } = {}) {
+  /**
+   * The request, sent as the header above says, and its answer's JSON.
+   * again, for a write the first try may have made though its answer was
+   * lost, looks after the wait for what it made: an answer to take in
+   * place of the write's, or undefined to try the write again.
+   */
+  async function send(
+    method,
+    pattern,
+    { params = {}, query, body, again } = {},
+  ) {
     const route = `${method} ${pattern}`;
     const path = pattern.replace(/\{(\w+)\}/g, (_, name) => {
       if (params[name] === undefined) {
@@ -445,6 +486,8 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
           `${route}: the connection dropped (${reasonOf(error)}); trying again in ${wait} s, ${failed} of ${BACKOFF.length}.`,
         );
         await clock.sleep(wait * 1000);
+        const made = await again?.();
+        if (made !== undefined) return made;
         continue;
       }
       keep(response);
@@ -464,6 +507,8 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
           `${route} answered ${response.status}: trying again in ${wait} s, ${failed} of ${BACKOFF.length}.`,
         );
         await clock.sleep(wait * 1000);
+        const made = await again?.();
+        if (made !== undefined) return made;
         continue;
       }
       return answerOf(route, response);
@@ -525,6 +570,9 @@ async function signedIn(api) {
     name: session.user.name,
     email: session.user.email,
     organization: session.organization.name,
+    timeZone: session.organization.timeZone,
+    /** When a lot counts as Expiring soon here (ADR-060). */
+    expiryWarningDays: session.organization.branding.expiryWarningDays,
     roles: membership.roles.map((role) => role.name),
   };
 }
@@ -566,13 +614,801 @@ class Report {
   }
 }
 
-/** The set's rows and their writes: none yet, so a run signs in, guards and reports. */
-async function loadSet() {}
+/** A quantity or a price as the API takes them: a decimal string, four places at most (ADR-025). */
+const DECIMAL = /^\d{1,14}(?:\.\d{1,4})?$/;
+const SCALE = 10_000n;
+
+/** A decimal string in ten-thousandths, so sums stay exact. */
+function units(text) {
+  const [whole, part = ""] = text.split(".");
+  return BigInt(whole) * SCALE + BigInt(part.padEnd(4, "0"));
+}
+
+/** Ten-thousandths as a decimal string again, as "12" or "2.5". */
+function decimal(amount) {
+  const part = String(amount % SCALE)
+    .padStart(4, "0")
+    .replace(/0+$/, "");
+  return part ? `${amount / SCALE}.${part}` : `${amount / SCALE}`;
+}
+
+/** Whether an amount the API gives, as "12.0000", is above nothing. */
+const positive = (text) => !text.startsWith("-") && /[1-9]/.test(text);
+
+/** The day in a time zone, as YYYY-MM-DD (ADR-052). */
+const dayIn = (timeZone, at) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(at);
+
+/** The day so many days after another, as YYYY-MM-DD. */
+function daysAfter(day, count) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Each field's check, null where it is right; a list's is { rows }. */
+const text = (most) => (value) =>
+  typeof value === "string" && value.trim() !== "" && value.length <= most
+    ? null
+    : `not text of 1 to ${most} characters`;
+const oneOf = (values) => (value) =>
+  values.includes(value) ? null : `not one of ${values.join(", ")}`;
+const yesNo = (value) =>
+  typeof value === "boolean" ? null : "not true or false";
+const quantity = (value) =>
+  typeof value === "string" && DECIMAL.test(value) && units(value) > 0n
+    ? null
+    : 'not a quantity above 0 as text, as "12" or "2.5"';
+const price = (value) =>
+  typeof value === "string" && DECIMAL.test(value)
+    ? null
+    : 'not a price as text, as "4.20" or "0"';
+const days = (value) =>
+  Number.isInteger(value) && Math.abs(value) <= 3650
+    ? null
+    : "not a whole number of days from the run's day, 3650 at most either way";
+const expiry = (value) =>
+  value === "soon" || days(value) === null
+    ? null
+    : `not a whole number of days from the run's day, or "soon"`;
+const currencyCode = (value) =>
+  typeof value === "string" && /^[A-Z]{3}$/.test(value)
+    ? null
+    : 'not a currency\'s three capitals, as "CAD"';
+
+/** Each field of a row: its check, and whether it is needed. */
+const RECEIPT = {
+  place: [text(200), true],
+  quantity: [quantity, true],
+  lot: [text(64)],
+  expiresInDays: [expiry],
+};
+const SET_SHAPE = {
+  currency: [currencyCode],
+  places: [
+    {
+      rows: {
+        code: [text(64), true],
+        name: [text(200), true],
+        type: [oneOf(["site", "zone", "aisle", "shelf", "bin"]), true],
+        in: [text(200)],
+        available: [yesNo],
+      },
+    },
+  ],
+  items: [
+    {
+      rows: {
+        code: [text(64), true],
+        name: [text(200), true],
+        type: [
+          oneOf([
+            "good",
+            "material",
+            "packaging",
+            "sample",
+            "supply",
+            "equipment",
+          ]),
+          true,
+        ],
+        unit: [text(20)],
+        lots: [yesNo],
+      },
+    },
+  ],
+  partners: [
+    {
+      rows: {
+        code: [text(64), true],
+        name: [text(200), true],
+        customer: [yesNo],
+        supplier: [yesNo],
+      },
+    },
+  ],
+  openingStock: [{ rows: { item: [text(64), true], ...RECEIPT } }],
+  reorderPoints: [
+    { rows: { item: [text(64), true], point: [quantity, true] } },
+  ],
+  purchases: [
+    {
+      rows: {
+        reference: [text(100), true],
+        supplier: [text(64), true],
+        status: [oneOf(["draft", "confirmed", "closed"]), true],
+        expectedInDays: [days],
+        lines: [
+          {
+            rows: {
+              item: [text(64), true],
+              quantity: [quantity, true],
+              price: [price, true],
+              receive: [{ rows: RECEIPT }],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
+  sales: [
+    {
+      rows: {
+        reference: [text(100), true],
+        customer: [text(64), true],
+        status: [oneOf(["draft", "confirmed", "closed"]), true],
+        expectedInDays: [days],
+        from: [text(200)],
+        lines: [
+          {
+            rows: {
+              item: [text(64), true],
+              quantity: [quantity, true],
+              price: [price, true],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
+};
+
+/** A field's place in the file, as purchases[0].lines[1].price. */
+const placeOf = (where, key) => (where ? `${where}.${key}` : key);
+
+/** What is wrong with a row's shape, each at its place in the file. */
+function shapeWrong(value, fields, where, wrong) {
+  const names = Object.keys(fields).join(", ");
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    wrong.push(`${where || "the file"}: not an object of ${names}`);
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (!Object.hasOwn(fields, key)) {
+      wrong.push(`${placeOf(where, key)}: not a field here, of ${names}`);
+    }
+  }
+  for (const [key, [check, needed]] of Object.entries(fields)) {
+    const at = placeOf(where, key);
+    const field = value[key];
+    if (field === undefined) {
+      if (needed) wrong.push(`${at}: missing`);
+    } else if (check.rows) {
+      if (!Array.isArray(field) || (needed && field.length === 0)) {
+        wrong.push(`${at}: not a list${needed ? " of one row or more" : ""}`);
+      } else {
+        field.forEach((row, n) =>
+          shapeWrong(row, check.rows, `${at}[${n}]`, wrong),
+        );
+      }
+    } else {
+      const problem = check(field);
+      if (problem) wrong.push(`${at}: ${problem}`);
+    }
+  }
+}
+
+/** A place's path in the set, its code after its parent's: MAIN/A-01. */
+const pathOf = (place) => (place.in ? `${place.in}/${place.code}` : place.code);
+
+/** The set's lists, an empty one for each the file leaves out. */
+const setOf = (data) => ({
+  currency: data.currency,
+  places: data.places ?? [],
+  items: data.items ?? [],
+  partners: data.partners ?? [],
+  openingStock: data.openingStock ?? [],
+  reorderPoints: data.reorderPoints ?? [],
+  purchases: data.purchases ?? [],
+  sales: data.sales ?? [],
+});
+
+/**
+ * Everything wrong with the set, each at its place in the file, read
+ * before the first request: its shape, then what its rows say together.
+ */
+export function setWrong(data) {
+  const wrong = [];
+  shapeWrong(data, SET_SHAPE, "", wrong);
+  if (wrong.length > 0) return wrong;
+  const set = setOf(data);
+
+  const twice = (list, where, what, key) => {
+    const seen = new Set();
+    list.forEach((row, n) => {
+      if (seen.has(key(row))) {
+        wrong.push(`${where}[${n}]: ${what} ${key(row)} a second time`);
+      }
+      seen.add(key(row));
+    });
+  };
+  twice(set.places, "places", "the place", pathOf);
+  twice(set.items, "items", "the item", (item) => item.code);
+  twice(set.partners, "partners", "the partner", (partner) => partner.code);
+  twice(set.reorderPoints, "reorderPoints", "the item", (row) => row.item);
+  twice(set.openingStock, "openingStock", "the item, place and lot", (row) =>
+    `${row.item} ${row.place} ${row.lot ?? ""}`.trim(),
+  );
+  twice(
+    [...set.purchases, ...set.sales],
+    "orders",
+    "the reference",
+    (order) => order.reference,
+  );
+
+  // A lot where the file's item tracks lots, and none where it does not.
+  const tracks = new Map(set.items.map((item) => [item.code, !!item.lots]));
+  const lotWrong = (item, row, where) => {
+    if (row.expiresInDays !== undefined && row.lot === undefined) {
+      wrong.push(`${where}.expiresInDays: only with a lot`);
+    }
+    if (!tracks.has(item)) return;
+    if (tracks.get(item) && row.lot === undefined) {
+      wrong.push(`${where}.lot: missing, since ${item} tracks lots`);
+    }
+    if (!tracks.get(item) && row.lot !== undefined) {
+      wrong.push(`${where}.lot: ${item} tracks no lots`);
+    }
+  };
+  set.openingStock.forEach((row, n) =>
+    lotWrong(row.item, row, `openingStock[${n}]`),
+  );
+
+  for (const [kind, orders] of [
+    ["purchases", set.purchases],
+    ["sales", set.sales],
+  ]) {
+    orders.forEach((order, n) => {
+      const where = `${kind}[${n}]`;
+      const closed = order.status === "closed";
+      twice(order.lines, `${where}.lines`, "the item", (line) => line.item);
+      if (kind === "sales" && closed && order.from === undefined) {
+        wrong.push(
+          `${where}.from: missing, the place a closed sale ships from`,
+        );
+      }
+      if (kind === "sales" && !closed && order.from !== undefined) {
+        wrong.push(`${where}.from: only for a closed sale`);
+      }
+      order.lines.forEach((line, l) => {
+        const at = `${where}.lines[${l}]`;
+        if (kind !== "purchases") return;
+        if (!closed) {
+          if (line.receive !== undefined) {
+            wrong.push(`${at}.receive: only for a closed purchase`);
+          }
+          return;
+        }
+        if (line.receive === undefined) {
+          wrong.push(`${at}.receive: missing, what a closed purchase receives`);
+          return;
+        }
+        twice(
+          line.receive,
+          `${at}.receive`,
+          "the lot and place",
+          (row) => `${row.lot ?? "no lot"} at ${row.place}`,
+        );
+        line.receive.forEach((row, r) =>
+          lotWrong(line.item, row, `${at}.receive[${r}]`),
+        );
+        const total = line.receive.reduce(
+          (sum, row) => sum + units(row.quantity),
+          0n,
+        );
+        if (total !== units(line.quantity)) {
+          wrong.push(
+            `${at}.receive: its quantities make ${decimal(total)}, not the line's ${line.quantity}`,
+          );
+        }
+      });
+    });
+  }
+  return wrong;
+}
+
+/** Each place the organization holds with a code, by its path. */
+function heldPaths(places) {
+  const byId = new Map(places.map((place) => [place.id, place]));
+  const pathTo = (place) => {
+    const parent = place.parentId && byId.get(place.parentId);
+    return parent ? `${pathTo(parent)}/${place.code}` : place.code;
+  };
+  return new Map(
+    places.filter((place) => place.code).map((place) => [pathTo(place), place]),
+  );
+}
+
+/**
+ * The set's writes (the header's order), each passed over where it
+ * exists. A dry run's make answers null, so what is inside a row it
+ * would make is listed as made too, never read.
+ */
+async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
+  const set = setOf(data);
+  const orders = [
+    ...set.purchases.map((order) => ["purchase", order]),
+    ...set.sales.map((order) => ["sale", order]),
+  ];
+  const lists = [
+    set.places,
+    set.items,
+    set.partners,
+    set.openingStock,
+    set.reorderPoints,
+  ];
+  if (!set.currency && orders.length === 0 && lists.every((l) => !l.length)) {
+    return;
+  }
+  const soon = Math.max(1, Math.floor(me.expiryWarningDays / 2));
+
+  // What the organization holds, read before any write.
+  const organization =
+    set.currency || orders.length > 0
+      ? (await read("/v1/organization")).organization
+      : null;
+  const heldPlaces = heldPaths(await read("/v1/locations"));
+  const heldItems = new Map(
+    (await read("/v1/products/variants")).map((item) => [item.sku, item]),
+  );
+  const heldPartners = new Map(
+    (await read("/v1/partners"))
+      .filter((partner) => partner.code)
+      .map((partner) => [partner.code, partner]),
+  );
+
+  // Every name the file uses is the file's or the organization's.
+  const missing = [];
+  const known = (names, held, kind) => (name, where) => {
+    if (!names.has(name) && !held.has(name)) {
+      missing.push(
+        `${where}: ${kind} ${name} is neither in the file nor in the organization`,
+      );
+    }
+  };
+  const place = known(new Set(set.places.map(pathOf)), heldPlaces, "the place");
+  const item = known(
+    new Set(set.items.map((row) => row.code)),
+    heldItems,
+    "the item",
+  );
+  const partner = known(
+    new Set(set.partners.map((row) => row.code)),
+    heldPartners,
+    "the partner",
+  );
+  set.places.forEach((row, n) => row.in && place(row.in, `places[${n}].in`));
+  set.openingStock.forEach((row, n) => {
+    item(row.item, `openingStock[${n}].item`);
+    place(row.place, `openingStock[${n}].place`);
+  });
+  set.reorderPoints.forEach((row, n) =>
+    item(row.item, `reorderPoints[${n}].item`),
+  );
+  for (const [kind, list] of [
+    ["purchases", set.purchases],
+    ["sales", set.sales],
+  ]) {
+    list.forEach((order, n) => {
+      const where = `${kind}[${n}]`;
+      if (order.supplier) partner(order.supplier, `${where}.supplier`);
+      if (order.customer) partner(order.customer, `${where}.customer`);
+      if (order.from) place(order.from, `${where}.from`);
+      order.lines.forEach((line, l) => {
+        item(line.item, `${where}.lines[${l}].item`);
+        (line.receive ?? []).forEach((row, r) =>
+          place(row.place, `${where}.lines[${l}].receive[${r}].place`),
+        );
+      });
+    });
+  }
+  const currency = organization?.baseCurrency ?? set.currency;
+  if (orders.length > 0 && !currency) {
+    missing.push(
+      "currency: missing, and the organization has no base currency for the orders' prices",
+    );
+  }
+  if (missing.length > 0) {
+    throw new Stop(`${missing.join("; ")}. Nothing was written.`);
+  }
+
+  /** A lot as Receive takes it, its expiry a day from the run's. */
+  const lotOf = (row) => ({
+    code: row.lot,
+    ...(row.expiresInDays === undefined
+      ? { expiry: "none" }
+      : {
+          expiry: "date",
+          expiresAt: daysAfter(
+            today,
+            row.expiresInDays === "soon" ? soon : row.expiresInDays,
+          ),
+        }),
+  });
+
+  /** Every entry of a list read page by page, its cursor sent as before. */
+  async function everyEntry(pattern, params, query = {}) {
+    const entries = [];
+    let before = null;
+    do {
+      const page = await read(pattern, {
+        params,
+        query: { ...query, limit: "100", ...(before ? { before } : {}) },
+      });
+      entries.push(...page.entries);
+      before = page.nextCursor;
+    } while (before);
+    return entries;
+  }
+
+  // The base currency, only where none is set yet.
+  if (set.currency) {
+    if (organization.baseCurrency) {
+      passOver("base currency", organization.baseCurrency);
+    } else {
+      await make("base currency", set.currency, "PATCH", "/v1/organization", {
+        body: { baseCurrency: set.currency },
+      });
+    }
+  }
+
+  // The places, a parent before what is inside it; null for one a dry run would make.
+  const places = new Map(
+    [...heldPlaces].map(([path, place]) => [path, place.id]),
+  );
+  const depth = (row) => pathOf(row).split("/").length;
+  for (const row of [...set.places].sort((a, b) => depth(a) - depth(b))) {
+    const path = pathOf(row);
+    const found = heldPlaces.get(path);
+    if (found) {
+      passOver("place", path);
+    } else {
+      const made = await make("place", path, "POST", "/v1/locations", {
+        body: {
+          type: row.type,
+          name: row.name,
+          code: row.code,
+          ...(row.in ? { parentId: places.get(row.in) } : {}),
+        },
+        again: async () => {
+          const place = heldPaths(await read("/v1/locations")).get(path);
+          return place && { location: place };
+        },
+      });
+      places.set(path, made?.location.id ?? null);
+    }
+    if (row.available === false && (!found || found.isAvailable)) {
+      await make("place not for picking", path, "PATCH", "/v1/locations/{id}", {
+        params: { id: places.get(path) },
+        body: { isAvailable: false },
+      });
+    }
+  }
+
+  // The items, by their code.
+  const items = new Map([...heldItems].map(([code, held]) => [code, held.id]));
+  for (const row of set.items) {
+    if (heldItems.has(row.code)) {
+      passOver("item", `${row.code}, ${row.name}`);
+      continue;
+    }
+    const made = await make(
+      "item",
+      `${row.code}, ${row.name}`,
+      "POST",
+      "/v1/products",
+      {
+        body: {
+          type: row.type,
+          name: row.name,
+          variant: {
+            sku: row.code,
+            ...(row.unit ? { unitOfMeasure: row.unit } : {}),
+            tracksLots: !!row.lots,
+          },
+        },
+        again: async () => {
+          const variants = await read("/v1/products/variants");
+          const held = variants.find((variant) => variant.sku === row.code);
+          return held && { product: { variants: [held] } };
+        },
+      },
+    );
+    items.set(row.code, made?.product.variants[0].id ?? null);
+  }
+
+  // The partners, by their code.
+  const partners = new Map(
+    [...heldPartners].map(([code, held]) => [code, held.id]),
+  );
+  for (const row of set.partners) {
+    if (heldPartners.has(row.code)) {
+      passOver("partner", `${row.code}, ${row.name}`);
+      continue;
+    }
+    const made = await make(
+      "partner",
+      `${row.code}, ${row.name}`,
+      "POST",
+      "/v1/partners",
+      {
+        body: {
+          name: row.name,
+          code: row.code,
+          isCustomer: !!row.customer,
+          isSupplier: !!row.supplier,
+        },
+        again: async () => {
+          const held = (await read("/v1/partners")).find(
+            (partner) => partner.code === row.code,
+          );
+          return held && { partner: held };
+        },
+      },
+    );
+    partners.set(row.code, made?.partner.id ?? null);
+  }
+
+  // The opening stock, as Receive stock with no order, Opening stock its reason.
+  for (const row of set.openingStock) {
+    const variantId = items.get(row.item);
+    const placeId = places.get(row.place);
+    const label = `${row.item}${row.lot ? ` lot ${row.lot}` : ""}, ${row.quantity} at ${row.place}`;
+    const holds = async () =>
+      (
+        await read("/v1/stock/by-code/{variantId}/places", {
+          params: { variantId },
+          query: { locationId: placeId },
+        })
+      ).places.some(
+        (held) => held.locationId === placeId && positive(held.onHand),
+      );
+    if (variantId && placeId && (await holds())) {
+      passOver("opening stock", label);
+      continue;
+    }
+    await make("opening stock", label, "POST", "/v1/stock/movements", {
+      body: {
+        reason: "receipt",
+        reasonDetail: "opening",
+        variantId,
+        toLocationId: placeId,
+        quantity: row.quantity,
+        ...(row.lot ? { lot: lotOf(row) } : {}),
+      },
+      again: async () => ((await holds()) ? {} : undefined),
+    });
+  }
+
+  // The reorder points, bought, just enough.
+  for (const row of set.reorderPoints) {
+    const variantId = items.get(row.item);
+    const isSet = async () =>
+      (
+        await everyEntry("/v1/stock/reorder-points", {}, { search: row.item })
+      ).some((point) => point.variantId === variantId);
+    if (variantId && (await isSet())) {
+      passOver("reorder point", row.item);
+      continue;
+    }
+    await make(
+      "reorder point",
+      `${row.item} at ${row.point}`,
+      "POST",
+      "/v1/stock/reorder-points/{variantId}",
+      {
+        params: { variantId },
+        body: {
+          source: "bought",
+          reorderPoint: row.point,
+          rule: "just_enough",
+        },
+        again: async () => ((await isSet()) ? {} : undefined),
+      },
+    );
+  }
+
+  /** The order holding the reference, the latest not cancelled first, in full; or null. */
+  async function orderOf(direction, reference) {
+    const same = (
+      await everyEntry(
+        "/v1/orders",
+        {},
+        { status: "all", direction, search: reference },
+      )
+    ).filter((order) => order.reference === reference);
+    const found = same.find((order) => order.status !== "cancelled") ?? same[0];
+    return found ? read("/v1/orders/{id}", { params: { id: found.id } }) : null;
+  }
+
+  /** What a purchase's receipts brought of an item's planned lot to its place. */
+  const brought = (receipts, code, planned, placeId) =>
+    receipts
+      .filter(
+        (receipt) =>
+          receipt.currentSku === code &&
+          (receipt.lotCode ?? undefined) === planned.lot &&
+          receipt.toLocationId === placeId,
+      )
+      .reduce((sum, receipt) => sum + units(receipt.received), 0n);
+
+  /** A confirmed purchase's receipts, what each planned lot still lacks; whether any. */
+  async function receive(row, order) {
+    const receipts = () =>
+      order ? everyEntry("/v1/orders/{id}/receipts", { id: order.id }) : [];
+    let held = await receipts();
+    let any = false;
+    for (const line of row.lines) {
+      const lineId = order?.lines.find(
+        (orderLine) => orderLine.variantId === items.get(line.item),
+      )?.id;
+      if (order && !lineId) {
+        throw new Stop(
+          `${row.reference} has no line for ${line.item}, so it cannot be received as the file plans: give it the line in the app, or take the order out of the file.`,
+        );
+      }
+      for (const planned of line.receive) {
+        const placeId = places.get(planned.place);
+        const label = `${row.reference} ${line.item}${planned.lot ? ` lot ${planned.lot}` : ""}`;
+        const lack =
+          units(planned.quantity) - brought(held, line.item, planned, placeId);
+        if (lack <= 0n) {
+          passOver("receipt", `${label} at ${planned.place}`);
+          continue;
+        }
+        any = true;
+        await make(
+          "receipt",
+          `${label}, ${decimal(lack)} at ${planned.place}`,
+          "POST",
+          "/v1/orders/{id}/lines/{lineId}/receipts",
+          {
+            params: { id: order?.id, lineId },
+            body: {
+              toLocationId: placeId,
+              quantity: decimal(lack),
+              ...(planned.lot ? { lot: lotOf(planned) } : {}),
+            },
+            again: async () => {
+              held = await receipts();
+              return brought(held, line.item, planned, placeId) >=
+                units(planned.quantity)
+                ? {}
+                : undefined;
+            },
+          },
+        );
+      }
+    }
+    return any;
+  }
+
+  /** A confirmed sale shipped by its latest pick list where nothing has shipped; whether it was. */
+  async function ship(row, order) {
+    const from = places.get(row.from);
+    const label = `${row.reference} from ${row.from}`;
+    if (order?.lines.some((line) => positive(line.quantityFulfilled))) {
+      passOver("shipment", label);
+      return false;
+    }
+    if (order?.pickList && order.pickList.locationId === from) {
+      passOver("pick list", label);
+    } else {
+      await make("pick list", label, "POST", "/v1/orders/{id}/pick-lists", {
+        params: { id: order?.id },
+        body: { fromLocationId: from },
+      });
+    }
+    await make("shipment", label, "POST", "/v1/orders/{id}/shipments", {
+      params: { id: order?.id },
+      body: {
+        fromLocationId: from,
+        lines: (order?.lines ?? [])
+          .filter((line) => positive(line.quantityOutstanding))
+          .map((line) => ({
+            lineId: line.id,
+            quantity: line.quantityOutstanding,
+          })),
+        pickedBy: me.name,
+      },
+      again: async () =>
+        (
+          await read("/v1/orders/{id}", { params: { id: order.id } })
+        ).lines.some((line) => positive(line.quantityFulfilled))
+          ? {}
+          : undefined,
+    });
+    return true;
+  }
+
+  // The purchases, then the sales, each by its reference, on from its status.
+  for (const [direction, row] of orders) {
+    const ref = row.reference;
+    let order = await orderOf(direction, ref);
+    if (order) {
+      passOver(direction, `${ref} (${order.status})`);
+    } else {
+      const made = await make(direction, ref, "POST", "/v1/orders", {
+        body: {
+          partnerId: partners.get(row.supplier ?? row.customer),
+          direction,
+          reference: ref,
+          ...(row.expectedInDays === undefined
+            ? {}
+            : { expectedAt: daysAfter(today, row.expectedInDays) }),
+          lines: row.lines.map((line) => ({
+            variantId: items.get(line.item),
+            quantityOrdered: line.quantity,
+            unitPrice: line.price,
+            currency,
+          })),
+        },
+        again: async () => {
+          const found = await orderOf(direction, ref);
+          return found ? { order: found } : undefined;
+        },
+      });
+      order = made?.order ?? null;
+    }
+    if (row.status === "draft") continue;
+    if (order?.status === "fulfilled" || order?.status === "cancelled")
+      continue;
+    if (!order || order.status === "draft") {
+      await make("confirmation", ref, "PATCH", "/v1/orders/{id}", {
+        params: { id: order?.id },
+        body: { status: "confirmed" },
+      });
+    }
+    if (row.status === "confirmed") continue;
+
+    const moved =
+      direction === "purchase"
+        ? await receive(row, order)
+        : await ship(row, order);
+    const inFull = dryRun
+      ? !order || order.fullyFulfilled || moved
+      : (await read("/v1/orders/{id}", { params: { id: order.id } }))
+          .fullyFulfilled;
+    if (inFull) {
+      await make("close", ref, "PATCH", "/v1/orders/{id}", {
+        params: { id: order?.id },
+        body: { status: "fulfilled" },
+      });
+    }
+  }
+}
 
 /**
  * The script's run, from its arguments to its exit code. The tests give
  * their own streams, clock and fill, the last in place of the set's writes:
- * fill({ data, me, read, make, passOver }).
+ * fill({ data, me, today, dryRun, read, make, passOver }).
  */
 export async function run(argv, io = {}) {
   const {
@@ -622,6 +1458,8 @@ export async function run(argv, io = {}) {
     await fill({
       data: options.data,
       me,
+      today: dayIn(me.timeZone, clock.now()),
+      dryRun,
       read: api.read,
       make: async (kind, label, method, pattern, request) => {
         if (dryRun) {
