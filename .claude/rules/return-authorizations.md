@@ -36,12 +36,10 @@ for people; a commit that changes one of those rules updates it (ADR-087).
   orders depends on this module (ADR-047).
 - **A response is its declared class,** projected field by field, an
   item named in the reader's language by `namesIn` (ADR-068, ADR-056).
-- **Every write is `@Audited`,** a reason and a note out of the payload
-  (ADR-018, ADR-076).
+- **A reason and a note stay out of the audit payload** (ADR-018,
+  ADR-076).
 - **Each button asks `useCan`** for its own permission; none is shown to a
   role that would be refused (ADR-080).
 - **The PDF is a `Printable`** sent beside its read under
   `return_authorizations.view`
   ([conventions.md, A new printed document](../../docs/conventions.md#a-new-printed-document)).
-- **A refusal's text is a message id** in all three languages, saying what
-  to do next ([CLAUDE.md](../../CLAUDE.md#rules-of-this-repository)).

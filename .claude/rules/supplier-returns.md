@@ -37,9 +37,8 @@ for people; a commit that changes one of those rules updates it
 - **Every amount is left out of a response without
   `orders.view_prices`,** and a place's name without `locations.view`:
   the DTO projects, the page never hides (ADR-068, ADR-080).
-- **Writes are `@Audited` with the note and every reason out of the
-  payload;** the preview is listed `NOT_AUDITED` with its reason
-  (ADR-018).
+- **The note and every reason stay out of the audit payload;** the
+  preview is listed `NOT_AUDITED` with its reason (ADR-018).
 - **A refusal the dialog offers a way out of carries its code** through
   `withCode` (`supplier_return_number_needed`;
   [conventions.md, Error codes](../../docs/conventions.md#error-codes)).

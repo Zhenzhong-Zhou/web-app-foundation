@@ -280,10 +280,15 @@ steps; this section stays the rule.
   The line that marks the Mac quiet, its parts as run that day:
 
   ```bash
-  { pkill -INT -f 'nest start --watch' || true; } && sleep 5 && { lsof -ti tcp:3000 -sTCP:LISTEN | xargs kill 2>/dev/null || true; } && { pkill -f 'playwright.*test-server' || true; } && sleep 3 && { lsof -nP -iTCP:3000 -sTCP:LISTEN || echo 'OK: nothing on 3000'; } && { lsof -nP -iTCP:5173 -sTCP:LISTEN || echo 'OK: nothing on 5173'; } && { pgrep -fl 'nest start --watch' || echo 'OK: no dev server watching'; } && { pgrep -fl 'playwright.*test-server' || echo 'OK: no Playwright test server'; } && echo 'Waiting for the load to fall under 3...' && for i in $(seq 1 20); do sysctl -n vm.loadavg | awk '{exit !($2 < 3)}' && break; sleep 30; done && uptime
+  { pkill -INT -f 'nest start --watch' || true; } && sleep 5 && { lsof -ti tcp:3000 -sTCP:LISTEN | xargs kill 2>/dev/null || true; } && { pkill -f 'playwright.*test-server' || true; } && sleep 3 && { lsof -nP -iTCP:3000 -sTCP:LISTEN || echo 'OK: nothing on 3000'; } && { lsof -nP -iTCP:5173 -sTCP:LISTEN || echo 'OK: nothing on 5173'; } && { pgrep -fl 'nest start --watch' || echo 'OK: no dev server watching'; } && { pgrep -fl 'playwright.*test-server' || echo 'OK: no Playwright test server'; } && echo 'Waiting for the load to fall under 3...' && { for i in $(seq 1 20); do sysctl -n vm.loadavg | awk '{exit !($2 < 3)}' && break; sleep 30; done; uptime; sysctl -n vm.loadavg | awk '{exit !($2 < 3)}' && echo 'OK: quiet' || { echo 'NOT QUIET: the load is still 3 or more'; false; }; }
   ```
 
-  It is quiet at four `OK:` lines and a first load figure under 3.
+  It is quiet at five `OK:` lines, the last `OK: quiet`. After ten
+  minutes with the load still at 3 or more it ends `NOT QUIET` and
+  fails, so a line chained after it does not run (17 December 2026):
+  until then it printed its last figure and exited 0 whatever the
+  load, as at 28.9 on 14 December, while Spotlight indexed fresh
+  installs.
 - **The Linux browsers' part of the full verify runs on a Mac left
   alone** (24 November 2026): a server compiling or a browser open beside
   it times WebKit's pages out (#643). They run on the built client, as
@@ -635,8 +640,11 @@ twice, then a second review and a last prompt:
    number, by their numbers. Each fix is its own commit, verified with
    `--docs` or `--quick` by what it touches ([Commits](#commits)); a
    finding left is filed as an issue ([Issues and
-   labels](#issues-and-labels)) or said in the PR. The fixes stop
-   there, before the full verify.
+   labels](#issues-and-labels)) or said in the PR. The fixes end with
+   the whole browser suite on Chromium, run once after the last of
+   them (17 December 2026): on #918's branch a browser spec went stale
+   twice, each time because a step or a fix ran only the specs it
+   named. They stop there, before the full verify.
 3. **The second review** (7 December 2026, standing from 8 December).
    After the fixes and before the full verify, a reviewer that did not
    write the fixes, another model or a fresh session, runs
@@ -654,7 +662,12 @@ twice, then a second review and a last prompt:
    December 2026, ADR-099's branch), so it reads the fixes' range,
    never the whole branch, in a throwaway worktree, the generated
    files (`server/openapi.json` and `client/src/api/`) left out of
-   what it reads.
+   what it reads. So is a migration's snapshot, in
+   `server/src/database/migrations/meta/`: one alone was 16,734 lines
+   on #918's branch (17 December 2026). Each file left out can come
+   back as a finding that says only that it is missing: two of that
+   review's four were such, so a finding of that kind is read as
+   false first.
 4. **The last prompt,** a plain prompt the chat writes: each fix Bob
    chose from the second review, its own commit. Then
    `scripts/verify.sh` in full, the push and the PR, whose description
@@ -910,7 +923,12 @@ and right, until the hourly fill, or `npm run code-facts:fill` in
   uncommitted changes touch anything else: `client/` is refused, the
   Help guides included, which `client/src/help/guides.test.ts` checks,
   and so is `docs/tables/`, which `npm run diagrams -- --check` checks. The full verify still runs
-  before each push.
+  before each push, but for a branch that changes only that Markdown
+  (17 December 2026): it is pushed after `--docs` alone. CI treats it
+  the same way: a pull request's first job, `changes`, skips the
+  suites for docs alone, and the Docs workflow is its gate. A change
+  to `scripts/` is code to CI, which runs the suites for it, so it
+  still takes the full verify before its push.
 - **A commit is refused until a verify passes** (12 December 2026,
   ADR-089's amendment): `scripts/verify.sh` notes how each run ended, in
   the working folder's own git folder, and `scripts/hooks/pre-commit`,

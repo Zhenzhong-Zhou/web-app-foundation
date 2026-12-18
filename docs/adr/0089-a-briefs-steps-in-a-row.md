@@ -1750,3 +1750,117 @@ from the check's file, after the amendment was drafted.
 On Opus, by the loop's clock: step 4 took 13 minutes and step 5 took
 12, against 40 and 30 guessed; the reviews' findings 10; the fixes 19;
 the last prompt about 50, the full verify 38 of them.
+
+## Amendment (December 2026) — what consignment's build taught (#918)
+
+17 December 2026 (Vancouver), after ADR-099's second branch merged
+as #918. Docs and skills alone: no code, no script and no migration.
+Its requirements were played back and confirmed that day, R1 to R15
+with the choices L1a and L2a; its branch is `lessons-after-918`.
+
+### Decision — a fixes run ends with the whole browser suite
+
+On #918's branch a browser spec went stale twice, at the step that
+built the return to the store and in the fixes' second run, each time
+because a step or a fix ran only the specs it named. So:
+
+- the fixes of a review step end with the whole browser suite on
+  Chromium, `npm run test:e2e` in `client/`, run once after the last
+  fix (`/review-step`, and
+  [engineering.md, "The review step"](../engineering.md#the-review-step));
+- a brief's step that changes a screen names the spec that covers it,
+  and runs it (the brief's shape, in the planning skill).
+
+### Decision — a step that runs the suites commits nothing
+
+The loop runs a step again on Opus only when the step committed
+nothing: `/build-from-brief` reads `git rev-parse HEAD` for it. A step
+that committed and then met a red test could not be run again on the
+stronger model. So the step that runs both suites before the reviews
+commits nothing, and what it finds is mended in a step of its own.
+
+### Decision — what the cloud review cannot read
+
+Its limit is 8,000 changed lines, and one migration's snapshot was
+16,734. The snapshot is left out of its copy with the generated API
+files, and each file left out can come back as a finding that says
+only that it is missing: two of #918's four were such. The working
+agreements now say both.
+
+### Decision — the quiet line fails while the load is high
+
+The line that marks the Mac quiet printed its last figure and exited 0
+whatever the load, as at 28.9 on 14 December 2026. It now reads the
+load once more after its wait, ends `OK: quiet` or `NOT QUIET`, and
+fails in the second case, so nothing chained after it runs.
+
+### Decision — a branch of Markdown alone is pushed after `--docs`
+
+Chosen on 17 December 2026 for #923, the docs after #918. The full
+verify before a push stays the rule for everything else. The reason is
+CI's own: a pull request's first job, `changes`, skips the suites when
+only Markdown outside the Help guides and `docs/tables/` changed, and
+the Docs workflow is the gate. The chat first gave another reason,
+that such a pull request's CI runs every suite, having read the
+workflow's triggers and not that job; #923's checks took about a
+minute. A change to `scripts/` is code to CI, so it keeps the full
+verify before its push.
+
+### Decision — four lines of the chat's own
+
+- **The slash command that starts a run is typed by hand,** first in
+  Claude Code's input. `/build-from-brief` and `/review-step` are
+  closed to the model, so only a command the person enters starts
+  them.
+- **An as-built is written once CI is green on the pull request's last
+  push.** #918's was written before, named a likely cause in the
+  branch for two red runs, and was corrected in #923: the cause was
+  CI's machines.
+- **The verify the chat gives follows what its patch touches:**
+  `--quick` for anything in code, a test's comment included, and
+  `--docs` for docs and scripts alone.
+- **A line of commands checks every value it reads before using it,
+  and a recommendation about a pull request or a run reads its state
+  first.**
+
+### Decision — the chat's skill holds rules and reasons, not dates (L1a)
+
+The prompt audit of 16 December 2026 counted about 25 lines of the
+planning skill that carried an issue's number, a date or a branch's
+story beside the rule it taught. Each rule now keeps its reason in
+general words, so a session reads what to do and why, not what
+happened once; the skill is no shorter for it. The stories stay where
+they were first written: the working agreements,
+the ADRs' as-builts, and the skill's own history, `git log -p --
+.claude/chat-skills/plan-feature/`, whose last commit to hold them is
+7cd149ae. A number that says where a thing lives, an ADR's or #513's
+for the rail, stays.
+
+### Decision — a code rules file repeats nothing `CLAUDE.md` says (L2a)
+
+The same audit found four files of `.claude/rules/` repeating
+`CLAUDE.md`, in agreement, where `/rules-file` says a file holds
+nothing `CLAUDE.md` already says. The skill's rule stands. A line left
+a file only where `CLAUDE.md` says the same in full, and the area's
+own detail stays: which words stay out of an audit payload, and that
+the guard refuses only what a route declares. `/triage`'s example lost
+its issue number.
+
+### Considered and not done
+
+- **The comment beside the long test** of the stock counts still reads
+  as ADR-099's as-built first did. It is code, so it rides with the
+  next branch that touches the server's tests.
+- **`seed:demo`'s guard** reads `NODE_ENV` where it runs, not the
+  database it writes to. A line for the next triage, not a lesson of
+  the build.
+- **The audit's findings 55 and 60** are the maintainer's own
+  settings, outside the repository.
+
+### Consequences
+
+- Every section of the planning skill changed, so after the merge it
+  is packed from `main`, uploaded, and all nine of its prompts are
+  walked, which is also the walk owed before the freeze.
+- Nothing a person sees changes, and no check of `scripts/verify.sh`
+  changes.

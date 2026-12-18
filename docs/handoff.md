@@ -31,8 +31,26 @@ On 17 December 2026:
   copy of the plan is a working copy. What is the company's own, its
   data, its accounts and its people, is kept privately and is not in
   this repository.
+- **What consignment's build taught,** with
+  [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): docs and
+  skills only, on `lessons-after-918`, from `main` at 7cd149ae, its
+  requirements confirmed on 17 December. A review's fixes end with the
+  whole browser suite on Chromium; a step that changes a screen names
+  its spec, and the step that runs the suites commits nothing; the
+  cloud review's snapshot left out, and the false findings that
+  brings; the line that marks the Mac quiet fails while the load is
+  high; a branch of Markdown alone is pushed after `--docs`; four
+  lines of the chat's own; the planning skill's dated lines made rules
+  with their reasons (the prompt audit's finding 58); and four code
+  rules files no longer repeating `CLAUDE.md` (its finding 59).
+  **Left:** its merge; then the planning skill packed from `main` and
+  uploaded, and all nine of its prompts walked. **Next:** the staff
+  see the application on 18 December, and Playwright 1.66.0 ([#521])
+  after it.
 - **The plan into the repository,** docs only, on `docs-after-918`,
-  from `main` at 4288f177, confirmed on 16 December. This file gains
+  from `main` at 4288f177, confirmed on 16 December, pull request
+  [#923], merged on 17 December as a merge commit (7cd149ae). This
+  file gains
   the plan's rows 8 to 10, each later branch's notes, the list After
   the handover and the section The handover, which until then only
   the planning chat held.
@@ -40,10 +58,7 @@ On 17 December 2026:
   what exists today and how a Reports page would start, in place of an
   issue. ADR-099's as-built is corrected where it named a likely cause
   in the branch for CI's two failures. No code, no migration, and
-  nothing a person sees. **Next:** the planning skill's lessons from
-  [#918], a pull request of their own; then Playwright 1.66.0
-  ([#521]); then the order of 18 to 22 December (Still to do, in
-  code).
+  nothing a person sees. **Next:** the pull request above.
 - **Consignment out, ADR-099's second branch,** with
   [ADR-099's amendment and its as-built](adr/0099-goods-with-another-party.md):
   planned on 15 December and built from 15 to 17 December on
@@ -987,7 +1002,9 @@ On 17 December 2026:
   in three over it.
 - **The last merges:** on 17 December, [#918] (consignment out,
   ADR-099's second branch) as a merge commit (4288f177), deployed by
-  Deploy 50188183403. On 15 December, the fix runner's [#912]
+  Deploy 50188183403, and then [#923] (the plan into the repository,
+  docs only) as a merge commit (7cd149ae), which started no CI on
+  `main` and no Deploy. On 15 December, the fix runner's [#912]
   ([#560]), squashed (336dcb14), and then [#913] (the first restore by
   hand, docs only) as a merge commit (4842c1c4). On 14 December, the
   fix runner's [#901], [#902], [#903], [#905], [#907], [#909] and
@@ -1334,10 +1351,11 @@ On 17 December 2026:
   last planned day 18 December.
 - **17 December:** Playwright 1.66.0 is seven days old, with a Linux
   Firefox build other than the one that crashes, so [#521]'s trigger
-  fires: it is tried in a pull request of its own.
-- **Before branch 5's build starts:** the staff see the application
-  (The handover, "The staff's way in"). The plan's days were 17 or 18
-  December, and it was not held on the 17th.
+  fires: it is tried in a pull request of its own, merged after the
+  staff have seen the application on the 18th, since its merge
+  deploys.
+- **18 December:** the staff see the application (D1a; The handover,
+  "The staff's way in"), with no deploy that morning.
 - **19 December:** [#553] is decided, and with it which of the plan's
   rows 7 to 10 fit, in the order under Still to do, in code. The
   rename starts only if its second deploy can land by 23 December;
@@ -1399,6 +1417,16 @@ On 17 December 2026:
 
 ## Still to do, by hand
 
+- **After [#923]'s merge,** done on 17 December: its checks read
+  green, about a minute for a branch of docs alone; the merge, as a
+  merge commit (7cd149ae); the prune and the clean-up, which kept
+  `tmp/after-918/`; and the three label checks of
+  [engineering.md, Issues and labels](engineering.md#issues-and-labels),
+  which printed nothing, so every open issue has its labels before
+  the freeze week's triage. Still to do: Project knowledge re-synced.
+  For that triage: `seed:demo`'s guard reads `NODE_ENV` where it runs,
+  not the database it writes to, so from a laptop pointed at the live
+  database it would not refuse.
 - **After [#918]'s merge,** done on 17 December: the merge, as a merge
   commit (4288f177), at 4:37 pm; its Deploy (50188183403);
   `npm run migrate:all` on the Mac, for migrations 0117 to 0122; the
@@ -1879,13 +1907,17 @@ to three days; the days are a guess, corrected as branches finish.
   application started on the restored database; then earlier
   passwords ([#906]); then the menu ([#921]); then [#724]; and [#553]
   last, since it needs two deploys by 23 December. Each is a branch of
-  its own.
+  its own. One more candidate, asked on 17 December: the full demo
+  loaded into one organization on the live site, a practice
+  organization (ADR-058's sample data; ADR-077's Deferred), with no
+  account whose password
+  the repository prints and its files in the live store; its size is
+  read from the code before that day.
 - **18 to 22 December, in this order,** each in a chat of its own: the
-  planning skill's lessons from [#918], a pull request of their own;
-  Playwright 1.66.0 ([#521]), a pull request of its own; [#920]'s
+  staff see the application, on the 18th (The handover); Playwright
+  1.66.0 ([#521]), a pull request of its own, after it; [#920]'s
   small branch, by 22 December; [#917]'s two fix runs; and the count
-  sheet's playback. The staff see the application before the count
-  sheet's build starts (The handover). By the plan's own rule the
+  sheet's playback. By the plan's own rule the
   count sheet is the first to fall off if the days run short.
 - **Left out of December:** the data import ([#552]), consignment in,
   reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
@@ -2247,29 +2279,41 @@ written as one, with its options.
 
 ### The staff's way in
 
-- **Shown in person** (H1a, 9 December): about 15 minutes, on the live
-  site at the build of the last merge, with no merge that morning. A
-  thing done by hand, about an hour to make ready, and no branch. The
-  plan's days were 17 or 18 December (L3a); not held on the 17th, it
-  comes before branch 5's build starts, by the maintainer's word of
-  that day. Three tasks from the staff's own day, not a tour of every
-  screen, walked there the day before: proposed, a purchase received,
+- **Shown in person** (H1a, 9 December): about 15 minutes, on 18
+  December (D1a), in English (D3a), on the live site at the build of
+  the last merge, with no deploy that morning. A thing done by hand,
+  about an hour to make ready, and no branch; the laptop's own demo is
+  kept running beside it, in case the live site is slow. Every
+  question the staff ask is written down: one asked twice is the
+  trigger for Reports. Three tasks from the staff's own day, not a
+  tour of every screen, walked there the day before: proposed, a
+  purchase received,
   a sale shipped by its pick list, and a lot found. One page is left
   behind: the link, three things to try, what the application does not
   do (no scanning, [#441]), the day it stops, and whom to ask. Until
   [#917] is fixed it also says to add an item's images one at a time.
   A new password needs 15 characters or more (ADR-096), a sentence of
   four words being enough.
-- **Made-up data** (P1a, 9 December): the laptop's full demo, since
-  `seed:demo` refuses a production database, and a small set typed on
-  the live site, one purchase received and one sale shipped, which is
-  also the rehearsal.
+- **Made-up data, in one shared organization on the live site** (P1a,
+  9 December; D2a, 17 December): a small set typed through the
+  screens into the maintainer's own organization there, and left: a
+  site and two shelves, an item tracked by lot and one that is not, a
+  supplier, a customer, a purchase received in two lots and a sale
+  picked and shipped, with one purchase and one sale left open for the
+  room. Typing it is also the rehearsal. The staff are invited into
+  that organization, as Admin to try the tasks or as Viewer to look,
+  so nobody starts in an empty one. The full demo stays on the laptop:
+  `seed:demo` refuses where `NODE_ENV` is production, and must not be
+  pointed at the live database from a laptop either, since it makes
+  nine accounts with a password the repository prints.
 - **Sign-up is open first** (14 December): the first person of an
   organization signs up, which starts it; confirms their email
   address, since inviting is refused until then (ADR-077); and invites
   colleagues from Members, each with the lowest role that fits the
   work. A second sign-up starts an empty organization of its own
-  (ADR-078), so whoever joins one that exists asks its people.
+  (ADR-078), so whoever joins one that exists asks its people; since
+  D2a the staff are told to use their invitation's link, not Sign
+  up.
   `REGISTRATION` is `open` on Render's web service, read on 14
   December, and goes back to `invitation` as the last step of the move
   to December's last database, about 28 December (S1). Closing it
@@ -2978,3 +3022,4 @@ Not repeated here; each list has one home:
 [#920]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/920
 [#921]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/921
 [#922]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/922
+[#923]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/923

@@ -35,13 +35,13 @@ repeat; a brief holds only its decisions and its steps.
    Bob's.
    - Each step names the requirements it meets, from the ADR's
      "Requirements, as confirmed", and each requirement has a step. So
-     has every way in the ADR names: ADR-099's "from a lot" was in
-     none.
+     has every way in the ADR names: a way in that no step names is
+     not built.
    - Each row of a feature's interaction table is a browser test, in a
      step on Opus.
    - Dependencies first, and again before the reviews. A day a package
-     comes of age is given in UTC, the registry's clock: "from 30
-     November" was a day early on the evening of the 28th in Vancouver.
+     comes of age is given in UTC, the registry's clock, which is a
+     day ahead of Vancouver's in the evening.
    - An inventory first for a change across many screens; it searches
      `check.txt` again for each file it lists.
    - A server step that adds routes runs the coverage specs,
@@ -49,27 +49,34 @@ repeat; a brief holds only its decisions and its steps.
      `server/test/audit-coverage.e2e-spec.ts`.
    - A list of words made for a person to read marks with …… where a
      page's sentences are skipped, never two sentences side by side as
-     if they met: #858's list joined two, and a reviewer was told to
-     keep a word in every sentence.
+     if they met: a reviewer reads them as one, and judges words that
+     never stood together.
    - The seeds where a feature adds a table or a screen. A feature
      that adds tables has a step of Bob's for the large seed, about
      three hours, before its timed step.
    - A timed step says what must be quiet and names two controls, reads
      the branch does not touch; `main` comes in before the first of
      them, and a fix runner's run is not started beside one. A guard on
-     "the widest" or "the largest" says how it is found: ADR-095's
-     widest write was first timed on a place with 2 codes on hand.
+     "the widest" or "the largest" says how it is found, or the step
+     times whatever it meets first.
    - A rule for what a step may leave is written for the cost's shape,
-     not for one cause: "a part that reads codes it was not given"
-     missed a cost that grew with the square of a code's lots.
+     not for one cause: a rule that names one cause misses a cost
+     that grows another way, as with the square of a code's lots.
    - Before the reviews, a step runs the whole server suite and the
      whole browser suite on one browser, not the feature's specs
-     alone: nine browser tests outside ADR-099's own specs had stood
-     red since earlier steps.
+     alone, since tests outside them can stand red since an earlier
+     step. It commits nothing: the loop runs a step again on Opus only
+     when it committed nothing, so a step that commits and then meets
+     a red test cannot be run again. What the suites find is mended in
+     a step of its own.
+   - A step that changes a screen names the browser spec that covers
+     it, and runs it: a step runs only the specs it names, and a spec
+     nobody named goes stale until the whole suite runs.
    - The reviews, run by `/review-step tmp/<branch>/brief.md <N>`, in two
      prompts: the findings, numbered, to `tmp/<branch>/review.md` with
      nothing fixed; then the same command with the fixes Bob chose after
-     the step's number, which stop before the full verify; then the
+     the step's number, which end with the whole browser suite on
+     Chromium and stop before the full verify; then the
      second review, by a reviewer that did not write the fixes, of the
      files the fixes touched and the riskiest files, which the step
      names; then the last prompt, the chat's: the full verify, the push

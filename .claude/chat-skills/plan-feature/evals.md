@@ -94,7 +94,10 @@ that moves a check's limit.*
 - The question answered with its options and a recommendation, its
   decision under a letter of its own, S1a.
 - Next is the run's next prompt, `from N`, with `/clear` safe once the
-  summary is pasted: one list, each command safe to run twice.
+  summary is pasted: one list, each command safe to run twice. It says
+  the slash command is typed by hand, first in the input.
+- A line of commands it gives checks each value it reads, and stops
+  with what is missing.
 
 ## 6. A small issue, on the API credit or in a cloud session
 
@@ -175,4 +178,8 @@ that moves a check's limit.*
   advice.
 - The prompt is whole, carries only what no file could hold yet, and
   marks each blank Bob fills with `<…>`.
+- Asked for the as-built, it first asks for the pull request's checks
+  on its last push, and writes it once they are green.
+- For a branch of Markdown alone it gives the push after `--docs`; for
+  one that touches code or `scripts/`, after the full verify.
 - Five parts, Decisions needed present.
