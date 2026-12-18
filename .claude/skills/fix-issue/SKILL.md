@@ -132,11 +132,12 @@ the client's tests fail; then `npm ci` in `server/` and `client/`.
   the end of "Changes to this list", the date
   `TZ=America/Vancouver date +%F`. Nothing a person sees: no check, and
   the pull request says why.
-- **The verify:** `scripts/verify.sh` in full when `docker info`
-  answers, as on the Mac, as CLAUDE.md asks before a push; without
-  Docker, as in a cloud session, `scripts/verify.sh --quick`, its
-  ShellCheck and the API and migration checks against `main` skipped,
-  which CI runs: the report says so. A proof runs only the changed tests.
+- **The verify** before the push: as [CLAUDE.md's "Before committing
+  and pushing"][rules] says, when `docker info` answers, as on the Mac.
+  Without Docker, as in a cloud session, `scripts/verify.sh --quick` in
+  place of the full run, its ShellCheck and the API and migration checks
+  against `main` skipped, which CI runs: the report says so. A proof
+  runs only the changed tests.
 - **No dependency commit,** against `docs/conventions.md`'s Dependencies
   on purpose: a fix this small stays one commit, and the next branch's
   dependency step takes what is 7 days old.
@@ -180,6 +181,7 @@ line, as every report's ([CLAUDE.md, "How to work"][how-to-work]):
 `DONE: <why>` or `BLOCKED: <what is needed>`.
 
 [how-to-work]: ../../../CLAUDE.md#how-to-work
+[rules]: ../../../CLAUDE.md#rules-of-this-repository
 [merge]: ../../../docs/engineering.md#how-code-is-delivered
 [delivered]: ../../../docs/engineering.md#how-code-is-delivered
 [adr-089]: ../../../docs/adr/0089-a-briefs-steps-in-a-row.md
