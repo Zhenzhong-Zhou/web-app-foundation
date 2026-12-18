@@ -44,9 +44,20 @@ On 17 December 2026:
   limit, no account made and no image. Anyone with an Owner's sign-in
   can run it after December, with no database password. The demo's
   accounts are one for each person, at plus-addresses of one mailbox
-  the company keeps. **Left:** its build, by its brief in the ignored
-  `tmp/adr-100-demo-loader/`; then the run on the live site.
-  **Next:** Playwright 1.66.0 ([#521]), then [#920] and [#917].
+  the company keeps. Built on 17 and 18 December as pull request
+  [#925], 15 commits and its as-built: the reviews found 12 and the
+  second review 4, eight of them fixed, and code scanning one more,
+  in a test. Run on the live site on 18 December: 44 rows made in 24
+  seconds, a second run making nothing, in an organization named
+  Panivo Demo. The runbook is
+  [`docs/runbooks/demo.md`](runbooks/demo.md). **Left:** its merge;
+  and before the maintainer leaves, the demo's accounts invited again
+  at an inbox that stays and a second Owner made there, since the
+  inbox behind them is his own for now. **Next:** the demo's wider
+  set, ADR-100's Deferred fired on 18 December (a bill of materials
+  and production runs, invoices, returns, goods lent, borrowed and on
+  consignment, licences), a branch of its own; then Playwright 1.66.0
+  ([#521]), [#920] and [#917].
 - **What consignment's build taught,** with
   [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): docs and
   skills only, on `lessons-after-918`, from `main` at 7cd149ae, its
@@ -1931,8 +1942,10 @@ to three days; the days are a guess, corrected as branches finish.
   its own. A demo organization filled by a script was taken ahead of
   them on 17 December (ADR-100).
 - **18 to 22 December, in this order,** each in a chat of its own:
-  ADR-100's demo loader, built from the evening of the 17th; Playwright
-  1.66.0 ([#521]), a pull request of its own, after it; [#920]'s
+  ADR-100's demo loader, built from the evening of the 17th ([#925]);
+  the demo's wider set, a branch of its own, asked for on the 18th;
+  Playwright 1.66.0 ([#521]), a pull request of its own, after it;
+  [#920]'s
   small branch, by 22 December; [#917]'s two fix runs; and the count
   sheet's playback. By the plan's own rule the
   count sheet is the first to fall off if the days run short.
@@ -2308,7 +2321,10 @@ written as one, with its options.
   9 December; D2a and ADR-100, 17 December): an organization whose
   name holds Demo, filled by ADR-100's script through the
   application's own API, and left there; refilled or replaced by
-  running it again, never emptied. `seed:demo` stays on the laptop: it
+  running it again, never emptied. It exists since 18 December,
+  named Panivo Demo ([#925]); how to fill another is
+  [`docs/runbooks/demo.md`](runbooks/demo.md). `seed:demo` stays on
+  the laptop: it
   refuses where `NODE_ENV` is production, and must not be pointed at
   the live database from a laptop either, since it makes nine
   accounts with a password the repository prints.
@@ -2318,7 +2334,12 @@ written as one, with its options.
   They are separate from anyone's real account, since one account
   belongs to one organization (ADR-077). Made-up domains are never
   used: resets could not reach them, and their bounces put at risk the
-  one account that sends every email.
+  one account that sends every email. For now the mailbox is the
+  maintainer's own, by his word on 17 December, and an account's
+  address cannot be changed: before he leaves, each demo account is
+  removed and invited again at a plus-address of an inbox that stays,
+  and a second Owner is made there first, since only an Owner invites
+  an Owner and the last one cannot leave.
 - **Sign-up is open first** (14 December): the first person of an
   organization signs up, which starts it; confirms their email
   address, since inviting is refused until then (ADR-077); and invites
@@ -3035,3 +3056,4 @@ Not repeated here; each list has one home:
 [#922]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/922
 [#923]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/923
 [#924]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/924
+[#925]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/925

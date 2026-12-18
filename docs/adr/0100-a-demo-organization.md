@@ -222,3 +222,107 @@ states.
   (7) the dependencies again; (8) the reviews; (9) the second review;
   (10) the full verify, the push and the pull request; (11) the run on
   the live site, by hand; (12) the as-built.
+
+## Amendment (December 2026) — as built (#925)
+
+Built on 17 and 18 December 2026 (Vancouver) on
+`adr-100-demo-loader`, from `main` at 17758157, by its brief, versions
+1 and 2, in the ignored `tmp/adr-100-demo-loader/`: 15 commits and
+this as-built, pull request #925. No API change, no migration and no
+screen: a script, its tests, its set, a runbook and two rows in the
+docs. Every decision above stands except where this says otherwise. A
+choice made while building is U1a, S1a, E1a or W1a. A finding of its
+reviews is "review N", of its second review "second review N".
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met, and added to | Run on the laptop (step 5) and on the live site on 18 December. Plain `http` is refused before the password is asked, but to `localhost`, `127.0.0.1` and `::1`, for `--site` and `--api`, since it would carry the password unencrypted; a redirect stops the run and names where it leads (review 1) |
+| R2 | Met, and stricter | Demo must stand as a word of its own, in any case: `Demonstration` and `Demo2` are refused. Seen refusing on the live site on 18 December, an organization named otherwise: it signed in, wrote nothing and signed out |
+| R3 | Met | A dry run sends the sign-in and the sign-out and no other write. Its sign-in counts as one: the first on an account is emailed to its Owner (review 4) |
+| R4 | Met, and added to | Every write carries the look-up a second run uses, and a write with none is refused unsent. After a dropped connection or a 502, 503 or 504 it reads its row again and sends only what is still missing; a 429 is sent again as it is (review 2). A 504 on an order's or opening stock's create stops the run instead, to be run again in a minute, since no unique key stops a second one (second review 16, S1a) |
+| R5 | Met | At most 90 requests a minute on each route. A 429 waits as told, five times at most for one request, which the requirement did not say. Neither the laptop nor the live site made it wait, so the 429 and the 503 waits are proved by the stand-in's tests alone |
+| R6 | Met | On the live site Home read To ship 1, To receive 1, Low stock 1 and Expiring soon 1; the lot's trace was read on the laptop's proof. Home also reads Stock value, Waiting for a cost 1: opening stock arrives by Receive stock, which takes no cost |
+| R7 | Met | The routes it may never call are a list in the script, held against `server/openapi.json` by a test |
+| R8 | Met | A pass-over line gives the API's status word, as "fulfilled" where the screens say Closed; RTN's "not for picking" is a kind of its own in the counts |
+| R9 | Met, with a limit | Every list of the file is optional, and the file is checked whole before the first request, a wrong field named with its place. A lot's expiry is days from the run's day, so a company's real dates need the shape widened first (Deferred, below) |
+| R10 | Met | `docs/runbooks/demo.md`, seven sections; a row in `docs/README.md` and in the README's "Which tool, when"; the handoff with this commit |
+| R11 | Met, and changed for now | The mailbox behind the plus-addresses is the maintainer's own work inbox, by his word, until he leaves: before then the demo's accounts are invited again at an inbox that stays, and a second Owner is made there. A plus-address was seen to work on 18 December: the application's own confirmation email arrived at one |
+
+### Choices made while building
+
+- **The script signs in under a name of its own** (review 4), the
+  same each run, so only its first sign-in on an account is emailed,
+  and one more after 90 days without a run, when the server has
+  forgotten it (second review 13). **U1a:** the email's Browser line
+  still reads "Unknown browser", since the server's parser names no
+  agent it does not know; the runbook says that is expected, and
+  naming it is deferred, below.
+- **S1a, the second review's four, all taken:** 13 and 14 as written;
+  15 as words alone, the header and the runbook now saying that a
+  sign-in whose answer was lost leaves a session that ends by itself
+  after two idle hours; 16 as R4's row has it.
+- **E1a, left:** a dropped connection on an order's or opening
+  stock's create is still sent again, two seconds later and after its
+  look-up. A second row needs the server to be still saving then,
+  which a 504 signals and a dropped connection rarely does; the worst
+  case is one more made-up order, cancelled by hand. Idempotency keys
+  cure it, below.
+- **Review 3a:** `brief-step` and `/fix-issue` point to `CLAUDE.md`'s
+  "Before committing and pushing" instead of copying it, so the
+  exception for a branch of Markdown alone has one home.
+- **Roles are read and printed, not checked:** an Admin may run it,
+  and the server refuses what the person may not do.
+- **Every order line in the file carries a price,** since a sale is
+  not confirmed without one (ADR-046).
+- **W1a:** the code scanning fix, below, took the full verify before
+  its push, as every push of code does.
+
+### The reviews
+
+- **Step 8,** the prompt audit, `/simplify`, `/code-review` and
+  `/production-readiness security`: 12 findings. Fixed: 1, 2, 3a and
+  4, each a commit, each but 3a with a test that failed first. Left,
+  as the pull request says: 5 to 12, `/simplify`'s refactors and
+  about 15 needless reads in a first run of about 75 requests, none
+  near a limit.
+- **Step 9, the second review:** four, 13 to 16, none a regression,
+  all taken (S1a).
+- **On the pull request:** Claude Code Review found nothing. Code
+  scanning raised one alert, High, "Incomplete string escaping or
+  encoding", in `scripts/demo-load.test.mjs`: a route escaped for
+  three characters alone before it went into a regular expression.
+  The test now compares the line's start as plain text. Pushed on its
+  own (cff177cb), the check green on that push.
+
+### The run on the live site, 18 December 2026
+
+Two dry runs listed 44 rows to make and wrote nothing. The run with
+`--yes` made all 44 and ended `DONE`, in 24 seconds by the shell's
+clock, the password's typing included, with no wait and no retry. A
+dry run after it read 0 to make in every kind. The organization is
+named Panivo Demo; its Owner is at a plus-address.
+
+### Time
+
+Steps 2 to 7 took 44 minutes by the loop's clock against 3 hours 40
+guessed: a script branch's steps took about a fifth of guesses made
+from a feature branch's. Step 8 took 5 minutes for its findings and
+14 for its fixes, step 9 took 3, and step 10 took 48, 42 of them the
+full verify.
+
+### Deferred, added by the build
+
+- **Invoices and the full demo's breadth: fired on 18 December,** by
+  the maintainer's ask once the live run was read. It is the next
+  branch's, which amends this ADR again.
+- **Idempotency keys on the server's creates,** so a retried create
+  cannot make a second row, and E1a's case with it. Trigger: a client
+  other than the browser that writes in earnest, as the import
+  (#552).
+- **The security email naming a script it knows.** A server change,
+  with its words in three languages. Trigger: someone taking the
+  email for a stranger's sign-in, or a second script that signs in.
+- **A lot's real expiry date in the set's shape.** Trigger: the
+  company's yes to loading its data (the handoff's H4a).
