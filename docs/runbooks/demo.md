@@ -381,13 +381,13 @@ run the same command again: it passes over what was made and goes on.
   and waits 2, 4, 8, 16 and 32 seconds, then stops. Wait a minute, open
   the site once, and run it again. Before trying a write again, it
   reads what the first try may have done, as a second run would, and
-  sends only what is still missing, so nothing is done twice. A create
-  that nothing on the server holds unique, answered 504, stops the run
-  instead, since the server may still be making it and nothing stops a
-  second one: an order, opening stock, a partner's billing address, a
-  bill of materials, a production run or its output, a return or the
-  goods it brings, goods lent, borrowed or on consignment, or a store's
-  report. Run the same command again in a minute.
+  sends only what is still missing, so nothing is done twice. A write
+  answered 504 stops the run instead, since the server may still be doing
+  it, and a second try could do it twice: `STOPPED: … answered 504`. Run
+  the same command again in a minute: it passes over what was done and
+  goes on. Only a create the server holds to one by a unique index is
+  tried again after a 504: a tax code, a place, an item, a partner, a
+  reorder point, a licence and an invoice.
 - **A sign-in whose answer was lost** leaves a session that ends by
   itself after 2 idle hours. Nothing needs doing.
 - **The guard,** `The guard refused the organization: …`, with

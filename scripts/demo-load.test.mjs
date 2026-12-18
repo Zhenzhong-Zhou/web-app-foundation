@@ -3552,21 +3552,86 @@ test("an order made though its answer was lost is found again, not made twice", 
   assert.equal(app.order("DEMO-P1").status, "fulfilled");
 });
 
-/** The creates no unique key protects, which a 504 stops (unkeyed, W13). */
-const UNKEYED = [
-  "POST /v1/orders",
-  "POST /v1/stock/movements",
-  "POST /v1/partners/{partnerId}/addresses",
-  "POST /v1/boms",
-  "POST /v1/production-orders",
-  "POST /v1/production-orders/{id}/output",
-  "POST /v1/return-authorizations",
-  "POST /v1/orders/{id}/returns",
-  "POST /v1/supplier-returns",
-  "POST /v1/lent-records",
-  "POST /v1/borrowed-records",
-  "POST /v1/lent-records/{id}/report-sold",
+/**
+ * The creates a unique index holds to one, tried again after a 504; every
+ * other write a 504 stops (keyed, W13).
+ */
+const KEYED = [
+  "POST /v1/tax-codes",
+  "POST /v1/locations",
+  "POST /v1/products",
+  "POST /v1/partners",
+  "POST /v1/stock/reorder-points/{variantId}",
+  "POST /v1/invoices",
+  "POST /v1/product-licences",
 ];
+
+test("a create left unmarked answered 504 stops, sending no second, and one marked keyed by its unique index is tried again (W13)", async (t) => {
+  const timedOut = { status: 504, body: { message: "Gateway timeout." } };
+  const api = await standIn(t, { ...PLACES, "POST /v1/locations": timedOut });
+  const unmarked = await load(t, api, ["--yes"], { fill: places });
+
+  assert.equal(unmarked.code, 1);
+  assert.match(
+    unmarked.last,
+    /^STOPPED: POST \/v1\/locations answered 504: .*Run the same command again in a minute/,
+  );
+  assert.equal(
+    api.writes().filter((sent) => sent === "POST /v1/locations").length,
+    1,
+  );
+  assert.deepEqual(unmarked.waits, []);
+
+  let calls = 0;
+  const once = await standIn(t, {
+    ...PLACES,
+    "POST /v1/locations": () =>
+      ++calls === 1 ? timedOut : PLACES["POST /v1/locations"],
+  });
+  const keyed = await load(t, once, ["--yes"], {
+    fill: (tools) =>
+      places({
+        ...tools,
+        make: (kind, label, method, pattern, request) =>
+          tools.make(kind, label, method, pattern, {
+            ...request,
+            keyed: "locations_org_root_code_key",
+          }),
+      }),
+  });
+  assert.equal(keyed.last, "DONE", keyed.errors);
+  assert.equal(calls, 2);
+});
+
+test("every write of the set but the keyed creates, answered 504, stops the run unsent again, and the same command finishes it (W13)", async (t) => {
+  const clean = fakeApp();
+  const first = await standIn(t, clean.routes);
+  assert.equal((await loadSet(t, first, SET, ["--yes"])).last, "DONE");
+  const writes = [...new Set(first.writes())].filter(
+    (route) =>
+      route !== SIGN_IN && route !== SIGN_OUT && !KEYED.includes(route),
+  );
+  assert.ok(writes.length > 20, writes.join(", "));
+
+  for (const route of writes) {
+    // Its first call made, then answered 504, as a proxy that stopped waiting would.
+    const app = fakeApp({ lose: { [route]: [1] } });
+    const api = await standIn(t, app.routes);
+    const stopped = await loadSet(t, api, SET, ["--yes"]);
+
+    assert.ok(
+      stopped.last.startsWith(`STOPPED: ${route} answered 504: `),
+      `${route}: ${stopped.last}`,
+    );
+    assert.equal(api.writes().filter((sent) => sent === route).length, 1);
+
+    const again = await loadSet(t, await standIn(t, app.routes), SET, [
+      "--yes",
+    ]);
+    assert.equal(again.last, "DONE", `${route}: ${again.errors}`);
+    assert.deepEqual(app.state, clean.state, route);
+  }
+});
 
 test("a 504 on a create no unique key protects, an order, opening stock, a partner's address, a recipe, a run or its output, a return or its goods, a lent or borrowed record or a report, stops the run unsent again, and the same command passes over what landed", async (t) => {
   const clean = fakeApp();
@@ -3661,16 +3726,12 @@ test("every write whose answer is lost after it was done is looked for again, an
   const writes = Object.keys(clean.routes).filter(
     (route) => !route.startsWith("GET "),
   );
-  // Each write route's first call made, then its connection dropped;
-  // its second made, then answered 504, but the creates no unique key
-  // protects, which a 504 stops (above).
+  // Each write route's first call made, then its connection dropped; a
+  // keyed create's second made, then answered 504, which every other
+  // write stops on (above).
   const app = fakeApp({
     drop: Object.fromEntries(writes.map((route) => [route, [1]])),
-    lose: Object.fromEntries(
-      writes
-        .filter((route) => !UNKEYED.includes(route))
-        .map((route) => [route, [2]]),
-    ),
+    lose: Object.fromEntries(KEYED.map((route) => [route, [2]])),
   });
   const api = await standIn(t, app.routes);
   const run = await loadSet(t, api, SET, ["--yes"]);

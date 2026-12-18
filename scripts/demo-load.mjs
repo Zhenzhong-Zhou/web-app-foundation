@@ -103,13 +103,13 @@
  * found to hand over is handed over. Every write tried again after a
  * dropped connection or a 502, 503 or 504 first reads its row again, by
  * the look-up a second run uses, and sends only what is still missing
- * (again); a 429 is sent again as it is. But an order's, opening stock's,
- * a partner's address's, a recipe's, a run's, a return's or a lent or
- * borrowed record's create, a run's output, a customer's goods received or
- * a store's report answered 504 stops the run, saying to run it again in a
- * minute: no unique key stops a second one (a second recipe is its item's
- * next version, a second output adds to the first), and the server may
- * still be making the first when the look-up reads (unkeyed, W13).
+ * (again); a 429 is sent again as it is. But a write answered 504 stops
+ * the run, saying to run it again in a minute, since the server may still
+ * be doing it when the look-up reads, unless it is keyed: a create that a
+ * unique index, named beside the mark, holds to one, as a tax code, a
+ * place, an item, a partner, a reorder point, a licence and a shipment's
+ * invoice are (keyed, W13). A write left unmarked stops, never doing a
+ * thing twice.
  *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
@@ -511,17 +511,17 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
    * again, which reads the row after the wait by the look-up a second run
    * uses, and answers { found }, an answer to take in place of the
    * write's when nothing is missing; { body }, what is still missing, to
-   * send instead; or {}, to send the write again as it is. A create that
-   * no unique key protects, an order, opening stock, a partner's address,
-   * a recipe, a run or a run's output, a return, the goods it brings, a
-   * lent or borrowed record, or a store's report, gives unkeyed: a 504 on
-   * it stops the run, since the server may still be making it and a
-   * look-up that reads before it lands would send a second one.
+   * send instead; or {}, to send the write again as it is. A 504 on a
+   * write stops the run, since the server may still be doing it and a
+   * look-up that reads before it lands would send it again; but a write
+   * that gives keyed, the unique index that refuses a second one, is tried
+   * again as after a 502. So a write marked by mistake is the only way to
+   * do a thing twice, and one left unmarked only stops.
    */
   async function send(
     method,
     pattern,
-    { params = {}, query, body, again, unkeyed = false } = {},
+    { params = {}, query, body, again, keyed } = {},
   ) {
     const route = `${method} ${pattern}`;
     const path = pattern.replace(/\{(\w+)\}/g, (_, name) => {
@@ -536,15 +536,11 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
         `${route} ${never}, which this script never does (ADR-100, R7).`,
       );
     }
-    if (dryRun && method !== "GET" && path !== SIGN_IN && path !== SIGN_OUT) {
+    const write = method !== "GET" && path !== SIGN_IN && path !== SIGN_OUT;
+    if (dryRun && write) {
       throw new Error(`${route} is a write, and a dry run sends none.`);
     }
-    if (
-      method !== "GET" &&
-      path !== SIGN_IN &&
-      path !== SIGN_OUT &&
-      again === undefined
-    ) {
+    if (write && again === undefined) {
       throw new Error(
         `${route} gives no way to look for what a lost answer made (again), so it is never sent.`,
       );
@@ -609,10 +605,10 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
         await clock.sleep(wait * 1000);
         continue;
       }
-      if (response.status === 504 && unkeyed) {
+      if (response.status === 504 && write && !keyed) {
         await response.body?.cancel();
         throw new Stop(
-          `${route} answered 504: the server may still be making it, and nothing stops a second one, so it is not sent again. Run the same command again in a minute: it passes over what was made.`,
+          `${route} answered 504: the server may still be doing it, and no unique key keeps it from being done twice, so it is not sent again. Run the same command again in a minute: it passes over what was done and goes on.`,
         );
       }
       if (TRIED_AGAIN.has(response.status) && failed < BACKOFF.length) {
@@ -1755,6 +1751,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         );
         return held ? { found: { taxCode: held } } : {};
       },
+      keyed: "tax_codes_org_name_key",
     });
     taxCodes.set(row.name, made?.taxCode.id ?? null);
   }
@@ -1784,6 +1781,9 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           const held = await placeAt(path);
           return held ? { found: { location: held } } : {};
         },
+        keyed: row.in
+          ? "locations_org_parent_code_key"
+          : "locations_org_root_code_key",
       });
       places.set(path, made?.location.id ?? null);
     }
@@ -1828,6 +1828,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           const held = variants.find((variant) => variant.sku === row.code);
           return held ? { found: { product: { variants: [held] } } } : {};
         },
+        keyed: "product_variants_org_sku_key",
       },
     );
     items.set(row.code, made?.product.variants[0].id ?? null);
@@ -1860,6 +1861,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           );
           return held ? { found: { partner: held } } : {};
         },
+        keyed: "partners_org_code_key",
       },
     );
     partners.set(row.code, made?.partner.id ?? null);
@@ -1889,7 +1891,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         params: { partnerId },
         body: { ...row.billingAddress, isBilling: true },
         again: async () => ((await hasOne()) ? { found: {} } : {}),
-        unkeyed: true,
       },
     );
   }
@@ -1935,7 +1936,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           ...(row.lot ? { lot: lotOf(row) } : {}),
         },
         again: async () => ((await holds()) ? { found: {} } : {}),
-        unkeyed: true,
       });
     } else {
       passOver("opening stock", label);
@@ -1985,6 +1985,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           rule: "just_enough",
         },
         again: async () => ((await isSet()) ? { found: {} } : {}),
+        keyed: "reorder_points_org_variant_key",
       },
     );
   }
@@ -2131,7 +2132,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           const found = await orderOf(direction, ref);
           return found ? { found: { order: found } } : {};
         },
-        unkeyed: true,
       });
       order = made?.order ?? null;
     }
@@ -2198,6 +2198,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           const found = await invoiceOn(order.id, shipment.id);
           return found ? { found: { invoice: found } } : {};
         },
+        keyed: "invoices_shipment_standing_key",
       });
       invoice = made?.invoice;
     }
@@ -2247,6 +2248,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           const held = await licenceOf(row.number);
           return held ? { found: { licence: held } } : {};
         },
+        keyed: "product_licences_org_authority_number_key",
       },
     );
     licences.set(row.number, made?.licence.id ?? null);
@@ -2289,7 +2291,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             const found = await recipeOf();
             return found ? { found: { bom: found } } : {};
           },
-          unkeyed: true,
         },
       );
       recipe = made?.bom;
@@ -2344,7 +2345,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             const found = await runOf(ref);
             return found ? { found: { productionOrder: found } } : {};
           },
-          unkeyed: true,
         },
       );
       run = made?.productionOrder ?? null;
@@ -2423,7 +2423,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             const still = lack(found);
             return still <= 0n ? { found: {} } : { body: output(still, found) };
           },
-          unkeyed: true,
         },
       );
     }
@@ -2518,7 +2517,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             const found = await rmaOf();
             return found ? { found: { returnAuthorization: found } } : {};
           },
-          unkeyed: true,
         },
       );
       rma = made?.returnAuthorization;
@@ -2578,7 +2576,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
           ? { found: {} }
           : { body: await returned(found) };
       },
-      unkeyed: true,
     });
   }
 
@@ -2647,7 +2644,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             const found = await returnOf();
             return found ? { found: { supplierReturn: found } } : {};
           },
-          unkeyed: true,
         },
       );
       held = made?.supplierReturn;
@@ -2715,7 +2711,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             const found = await lentOf(kind, row.reference);
             return found ? { found: { lentRecord: found } } : {};
           },
-          unkeyed: true,
         },
       );
       record = made?.lentRecord ?? null;
@@ -2791,7 +2786,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         },
         again: async () =>
           (await borrowedOf(row.reference)) ? { found: {} } : {},
-        unkeyed: true,
       },
     );
   }
@@ -2848,7 +2842,6 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
             )
               ? { found: {} }
               : {},
-          unkeyed: true,
         },
       );
     }
