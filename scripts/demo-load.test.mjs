@@ -27,7 +27,14 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { folder, write } from "./git-fixture.mjs";
-import { PER_MINUTE, USAGE, neverCalled, run, setWrong } from "./demo-load.mjs";
+import {
+  PER_MINUTE,
+  USAGE,
+  USER_AGENT,
+  neverCalled,
+  run,
+  setWrong,
+} from "./demo-load.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "scripts/demo-load.mjs");
@@ -676,6 +683,18 @@ test("--password-stdin reads the first line alone, and an empty one stops it bef
     /^STOPPED: Standard input's first line holds no password/,
   );
   assert.deepEqual(quiet.routes(), []);
+});
+
+test("every request names the script by a user agent of its own, the same each run", async (t) => {
+  const api = await standIn(t, PLACES);
+  await load(t, api, ["--yes"]);
+  await load(t, api);
+
+  const agents = new Set(
+    api.requests.map((request) => request.headers["user-agent"]),
+  );
+  assert.deepEqual([...agents], [USER_AGENT]);
+  assert.match(USER_AGENT, /^demo-load /);
 });
 
 test("the password appears in neither output, nor in any request but the sign-in's body", async (t) => {

@@ -107,6 +107,14 @@ const HELP = `${USAGE}
   --help             this
 `;
 
+/**
+ * The script's own name, sent with every request, the same each run: the
+ * account's sign-ins keep it, and since a sign-in is emailed only from a
+ * user agent the account has not signed in with before, only its first
+ * run on an account sends that email.
+ */
+export const USER_AGENT = "demo-load (web-app-foundation, ADR-100)";
+
 /** The requests on one route in a minute: under the live site's 100 (ADR-011). */
 export const PER_MINUTE = 90;
 const MINUTE = 60_000;
@@ -500,6 +508,7 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
           redirect: "manual",
           headers: {
             accept: "application/json",
+            "user-agent": USER_AGENT,
             "x-requested-with": "XMLHttpRequest",
             ...(cookies.size > 0
               ? {
