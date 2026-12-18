@@ -68,10 +68,11 @@
  *
  * It refuses, sending nothing, a flag missing, empty, unknown or not
  * usable, with the usage line, plain http among them but to localhost,
- * 127.0.0.1 and ::1, since it would carry the password unencrypted. It refuses, before its first write, an
- * organization whose name does not hold the word Demo, in any case, or
- * that --org does not name exactly (the guard, R2). It can call no route
- * that makes an account or uploads a file (NEVER, R7).
+ * 127.0.0.1 and ::1, since it would carry the password unencrypted. It
+ * refuses, before its first write, an organization whose name does not
+ * hold the word Demo, in any case, or that --org does not name exactly
+ * (the guard, R2). It can call no route that makes an account or uploads
+ * a file (NEVER, R7).
  *
  * It ends with the counts by kind, the address to open and a last line,
  * DONE or STOPPED: <why>, exiting 0 or 1.
