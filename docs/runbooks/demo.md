@@ -112,10 +112,11 @@ installed.
 
    **The first run on an account emails its Owner,** a dry run too: a
    sign-in from a browser the account has not used before. That is the
-   script, which signs in as `demo-load`; the email calls it "Unknown
-   browser". A run within 90 days of the last one sends none, since the
-   script signs in the same way each time; the server forgets a
-   sign-in's browser after 90 days.
+   script, which signs in as `demo-load`. The email's Browser reads
+   "Unknown browser", and its IP address is that of the computer that ran
+   the script: that is expected. A run within 90 days of the last one
+   sends none, since the script signs in the same way each time; the
+   server forgets a sign-in's browser after 90 days.
 
 4. **Run it for real,** the same command with `--yes` on its end. It
    makes each row in order, a line each, and pauses where the site's limit
