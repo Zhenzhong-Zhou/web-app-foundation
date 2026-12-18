@@ -65,11 +65,18 @@ repeat; a brief holds only its decisions and its steps.
    - Before the reviews, a step runs the whole server suite and the
      whole browser suite on one browser, not the feature's specs
      alone, since tests outside them can stand red since an earlier
-     step.
+     step. It commits nothing: the loop runs a step again on Opus only
+     when it committed nothing, so a step that commits and then meets
+     a red test cannot be run again. What the suites find is mended in
+     a step of its own.
+   - A step that changes a screen names the browser spec that covers
+     it, and runs it: a step runs only the specs it names, and a spec
+     nobody named goes stale until the whole suite runs.
    - The reviews, run by `/review-step tmp/<branch>/brief.md <N>`, in two
      prompts: the findings, numbered, to `tmp/<branch>/review.md` with
      nothing fixed; then the same command with the fixes Bob chose after
-     the step's number, which stop before the full verify; then the
+     the step's number, which end with the whole browser suite on
+     Chromium and stop before the full verify; then the
      second review, by a reviewer that did not write the fixes, of the
      files the fixes touched and the riskiest files, which the step
      names; then the last prompt, the chat's: the full verify, the push

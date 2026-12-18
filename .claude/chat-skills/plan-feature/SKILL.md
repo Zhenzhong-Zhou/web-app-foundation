@@ -129,8 +129,10 @@ checking**. Each item names its issue or ADR.
 - What the chat says the code or a tool does, it has read in the clone
   first: a route's audit fields before "the log keeps both codes", a
   skill's own checks before saying what a run refuses, a workflow
-  before proposing a check it already makes, and the docs an issue's
-  text names before that text is sent.
+  before proposing a check it already makes, a workflow's jobs and
+  their conditions, not its triggers alone, before saying what CI runs
+  for a change, and the docs an issue's text names before that text is
+  sent.
 - A database's state is read before a script is written for it, by a
   command Bob runs: a script that assumes a migration has not run
   yet does nothing where it has.
@@ -268,13 +270,28 @@ gets:
   reads that line on its page, never in a list made from it: a list
   can join two sentences that do not meet on the page, and a right
   change is then refused.
-- The reviews' fixes stop before the full verify. The chat then gives
+- The reviews' fixes end with the whole browser suite on Chromium,
+  `npm run test:e2e` in `client/`, and stop before the full verify: a
+  fix runs only the specs it names, and a spec it did not name goes
+  stale unseen. The chat then gives
   the second review's prompt, naming the files the fixes touched and
   the brief's riskiest, and after it the last prompt: the fixes chosen
   from it, the full verify, the push and the pull request.
 - A choice that moves a check's limit is tried against what the limit
   then hides, before it is recommended: a floor of rows hides every
   table smaller than it from the check.
+- The slash command that starts a run, `/build-from-brief` or
+  `/review-step`, is typed by hand as the first thing in Claude Code's
+  input, never pasted inside other text: those skills are closed to
+  the model, so only a command the person enters starts them, and
+  anything else is read as a plain prompt.
+- A line of commands checks every value it reads before using it, a
+  file there, a number not empty, a branch as named, and stops with
+  what is missing: a line that runs on with an empty value does
+  something else than was meant.
+- A recommendation about a pull request or a run reads its state
+  first, by a command Bob runs: whether it is open, what its last push
+  was, which checks ran on it and how each ended.
 
 ## 6. The as-built and the pull request
 
@@ -282,7 +299,9 @@ gets:
   Bob attaches: the ADR's amendment, "## Amendment (Month YYYY) — as
   built (#PR)", where building differed from the decisions, each
   requirement marked met, changed or deferred; the handoff; any manual check or runbook line still owed.
-  As patches.
+  As patches. It is written once CI is green on the pull request's
+  last push: a red check after it means a cause to find, and an
+  as-built that guessed one has to be corrected.
 - When work ends in a pull request: its title, and its description as
   plain Markdown, unasked, with `Closes #N` for each issue the branch
   fixes, riders included, the word before every number, since GitHub

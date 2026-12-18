@@ -84,6 +84,12 @@ Their home is `docs/engineering.md`, "How code is delivered" and
   Code read a slash command as plain text.
 - `scripts/verify.sh --docs` before a commit of only `scripts/` and
   Markdown outside `client/` and `docs/tables/`; `--quick` otherwise, a
-  Help guide's Markdown included; in full before a push.
+  Help guide's Markdown included. The command the chat gives follows
+  what its patch touches: one line of a test or a comment in code is
+  code, and takes `--quick`. In full before a push, but for a branch
+  of that Markdown alone, which is pushed after `--docs`: CI skips the
+  suites for it too, and its gate is the Docs workflow. A change to
+  `scripts/` is code to CI, and takes the full verify before its
+  push.
 - An alert is "Dependabot alert 4" or "code scanning alert 9", never
   "#4", which GitHub links to an issue.
