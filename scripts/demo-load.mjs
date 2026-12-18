@@ -19,8 +19,11 @@
  * It signs in (POST /v1/auth/login), the session's cookie kept in memory;
  * reads the organization's name and the person's roles where the client
  * reads them (GET /v1/auth/me, GET /v1/account/membership); and at the
- * end signs out (POST /v1/auth/logout), after a stop too, so no session
- * is left open.
+ * end signs out (POST /v1/auth/logout), after a stop too, closing its
+ * session. A sign-in whose answer was lost leaves a session that ends by
+ * itself after 2 idle hours: it is sent again, and the first one's cookie
+ * never came, so no sign-out can reach it (session.service.ts,
+ * UNKEPT_IDLE_MS).
  *
  * Without --yes it is a dry run: it reads, so its list says what exists
  * and would be passed over, and sends no write but the sign-in and the

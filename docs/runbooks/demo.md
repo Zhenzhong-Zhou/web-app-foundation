@@ -129,8 +129,8 @@ installed.
    - a last line, `DONE` and exit code 0, or `STOPPED: <why>` and exit
      code 1.
 
-   It signs out before it ends, after a stop too, so no session is left
-   open.
+   It signs out before it ends, after a stop too, closing its session
+   ([section 7](#7-if-it-stops) says the one it cannot close).
 
 6. **Open the site** and sign in. Home shows the counts of
    [section 1](#1-what-it-is).
@@ -262,6 +262,8 @@ run the same command again: it passes over what was made and goes on.
   the site once, and run it again. Before trying a write again, it
   reads what the first try may have done, as a second run would, and
   sends only what is still missing, so nothing is done twice.
+- **A sign-in whose answer was lost** leaves a session that ends by
+  itself after 2 idle hours. Nothing needs doing.
 - **The guard,** `The guard refused the organization: …`, with
   `Nothing was written`: name the organization with Demo in the app, or
   give `--org` as the name is, exactly.
