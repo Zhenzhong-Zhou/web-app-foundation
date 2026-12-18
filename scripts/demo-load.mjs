@@ -1662,6 +1662,16 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
   }
 
   /**
+   * A state change's again: the record its look-up finds, read after the
+   * wait, has moved past the status the change starts from. A look-up that
+   * finds nothing is never taken as done, so the change is sent again.
+   */
+  const movedFrom = (lookUp, from) => async () => {
+    const found = await lookUp();
+    return found && found.status !== from ? { found: {} } : {};
+  };
+
+  /**
    * The id of the holder's line of the file's item, an order's or a lent
    * record's; undefined where a dry run would make the holder. A holder
    * without the item stops the run before anything is sent: what it is,
@@ -2125,11 +2135,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       });
       order = made?.order ?? null;
     }
-    /** The order read again, as a second run reads it, past the status given. */
-    const past = (status) => async () => {
-      const found = await orderOf(direction, ref);
-      return found && found.status !== status ? { found: {} } : {};
-    };
+    const thisOrder = () => orderOf(direction, ref);
     if (row.status === "draft") continue;
     if (order?.status === "fulfilled" || order?.status === "cancelled")
       continue;
@@ -2137,7 +2143,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       await make("confirmation", ref, "PATCH", "/v1/orders/{id}", {
         params: { id: order?.id },
         body: { status: "confirmed" },
-        again: past("draft"),
+        again: movedFrom(thisOrder, "draft"),
       });
     }
     if (row.status === "confirmed") continue;
@@ -2154,7 +2160,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       await make("close", ref, "PATCH", "/v1/orders/{id}", {
         params: { id: order?.id },
         body: { status: "fulfilled" },
-        again: past("confirmed"),
+        again: movedFrom(thisOrder, "confirmed"),
       });
     }
   }
@@ -2204,10 +2210,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         {
           params: { id: invoice?.id },
           body: { invoiceDate: today },
-          again: async () =>
-            (await invoiceOn(order.id, shipment.id))?.status === "issued"
-              ? { found: {} }
-              : {},
+          again: movedFrom(() => invoiceOn(order.id, shipment.id), "draft"),
         },
       );
     }
@@ -2299,8 +2302,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         "/v1/boms/{id}/promote",
         {
           params: { id: recipe?.id },
-          again: async () =>
-            (await recipeOf())?.status === "active" ? { found: {} } : {},
+          again: movedFrom(recipeOf, "draft"),
         },
       );
     }
@@ -2348,11 +2350,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       run = made?.productionOrder ?? null;
     }
     if (run?.status === "completed" || run?.status === "cancelled") continue;
-    /** The run read again, as a second run reads it, past the status given. */
-    const past = (status) => async () => {
-      const found = await runOf(ref);
-      return found && found.status !== status ? { found: {} } : {};
-    };
+    const thisRun = () => runOf(ref);
 
     // Its components moved to where it is made, each from its place, the
     // lots as the server takes them (ADR-032, ADR-039).
@@ -2379,7 +2377,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
                 }
               : {}),
           },
-          again: past("draft"),
+          again: movedFrom(thisRun, "draft"),
         },
       );
     }
@@ -2434,7 +2432,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     await make("run close", ref, "POST", "/v1/production-orders/{id}/close", {
       params: { id: run?.id },
       body: {},
-      again: past("released"),
+      again: movedFrom(thisRun, "released"),
     });
   }
 
@@ -2663,8 +2661,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       {
         params: { id: held?.id },
         body: {},
-        again: async () =>
-          (await returnOf())?.status !== "open" ? { found: {} } : {},
+        again: movedFrom(returnOf, "open"),
       },
     );
   }
@@ -2732,10 +2729,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       {
         params: { id: record?.id },
         body: { fromLocationId: places.get(row.from) },
-        again: async () =>
-          (await lentOf(kind, row.reference))?.status !== "to_hand_over"
-            ? { found: {} }
-            : {},
+        again: movedFrom(() => lentOf(kind, row.reference), "to_hand_over"),
       },
     );
     return record;

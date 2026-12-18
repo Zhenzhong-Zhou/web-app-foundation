@@ -3326,6 +3326,44 @@ test("a consignment found without the item its report names stops, saying what t
   assert.ok(!api.writes().includes("POST /v1/lent-records/{id}/report-sold"));
 });
 
+test("a hand-over whose retry finds no record is sent again, never taken as done (W10)", async (t) => {
+  const app = fakeApp();
+  const { routes } = app;
+  const handOver = routes["POST /v1/lent-records/{id}/hand-over"];
+  const list = routes["GET /v1/lent-records"];
+  let missed = false;
+  let dropped = false;
+  // Its first call's connection drops before the server does it; the
+  // look-up after the wait finds nothing once, as a search not yet caught
+  // up would.
+  routes["POST /v1/lent-records/{id}/hand-over"] = (request) => {
+    if (!dropped) {
+      dropped = true;
+      missed = true;
+      return { drop: true };
+    }
+    return handOver(request);
+  };
+  routes["GET /v1/lent-records"] = (request) => {
+    if (missed) {
+      missed = false;
+      return { body: { entries: [], nextCursor: null } };
+    }
+    return list(request);
+  };
+  const run = await loadSet(t, await standIn(t, routes), SET, ["--yes"]);
+
+  assert.equal(run.last, "DONE", run.errors);
+  assert.deepEqual(
+    app.state.lent.map((record) => [record.theirReference, record.status]),
+    [
+      ["DEMO-L1", "lent"],
+      ["DEMO-L2", "lent"],
+      ["DEMO-C1", "lent"],
+    ],
+  );
+});
+
 test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, making no second invoice (W3)", async (t) => {
   const app = fakeApp({ refuse: { "POST /v1/invoices/{id}/issue": [1] } });
   const stopped = await loadSet(t, await standIn(t, app.routes), SET, [
