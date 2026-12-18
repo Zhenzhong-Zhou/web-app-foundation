@@ -342,6 +342,43 @@ test("an address that is not http or https, or both kinds at once, stops it", as
   assert.ok(both.errors.endsWith(`${USAGE}\n`));
 });
 
+test("plain http stops it, sending nothing, but on localhost, 127.0.0.1 and ::1", async (t) => {
+  const data = dataFile(t);
+  const rest = [
+    "--email",
+    "owner@example.com",
+    "--org",
+    "Acme Demo",
+    "--data",
+    data,
+  ];
+  // A real site's address, where an answer would mean the password had gone out.
+  const site = await standIn(t);
+
+  for (const flag of ["--site", "--api"]) {
+    const plain = await runWith([flag, "http://example.com", ...rest]);
+    assert.equal(plain.code, 1);
+    assert.match(
+      plain.errors,
+      new RegExp(
+        `${flag} http://example\\.com sends the password unencrypted: give its https address`,
+      ),
+    );
+    assert.equal(plain.output, "");
+  }
+
+  for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+    const local = await runWith([
+      "--api",
+      `http://${host}:${new URL(site.address).port}`,
+      ...rest,
+      "--password-stdin",
+    ]);
+    assert.doesNotMatch(local.errors, /unencrypted/);
+  }
+  assert.ok(site.routes().includes(SIGN_IN));
+});
+
 test("--help prints the usage and each flag, and exits 0", async () => {
   const help = await runWith(["--help"]);
   assert.equal(help.code, 0);

@@ -66,7 +66,8 @@
  * nowhere but the address given.
  *
  * It refuses, sending nothing, a flag missing, empty, unknown or not
- * usable, with the usage line. It refuses, before its first write, an
+ * usable, with the usage line, plain http among them but to localhost,
+ * 127.0.0.1 and ::1, since it would carry the password unencrypted. It refuses, before its first write, an
  * organization whose name does not hold the word Demo, in any case, or
  * that --org does not name exactly (the guard, R2). It can call no route
  * that makes an account or uploads a file (NEVER, R7).
@@ -147,7 +148,14 @@ class Stop extends Error {}
 /** Real time; the tests give their own, whose waits take none. */
 const REAL_TIME = { now: () => Date.now(), sleep: (ms) => delay(ms) };
 
-/** An http or https address, without its trailing slashes, or null. */
+/** The hosts plain http may reach: this machine's own, where nothing crosses a network. */
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * An http or https address, without its trailing slashes, and whether
+ * it is plain http to another machine, which would carry the password
+ * unencrypted; or null.
+ */
 function webAddress(text) {
   let url;
   try {
@@ -156,7 +164,10 @@ function webAddress(text) {
     return null;
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+  return {
+    address: `${url.origin}${url.pathname.replace(/\/+$/, "")}`,
+    unencrypted: url.protocol === "http:" && !LOOPBACK.has(url.hostname),
+  };
 }
 
 /** Whether a file is there to read. */
@@ -203,9 +214,15 @@ function optionsFrom(argv) {
     wrong.push("Give --site or --api, not both.");
   } else {
     const [flag] = given;
-    address = webAddress(values[flag]);
-    if (!address) {
+    const web = webAddress(values[flag]);
+    if (!web) {
       wrong.push(`--${flag} ${values[flag]} is not an http or https address.`);
+    } else if (web.unencrypted) {
+      wrong.push(
+        `--${flag} ${values[flag]} sends the password unencrypted: give its https address. Plain http is for localhost, 127.0.0.1 and ::1 alone.`,
+      );
+    } else {
+      address = web.address;
     }
   }
   if (!values.email?.trim()) {

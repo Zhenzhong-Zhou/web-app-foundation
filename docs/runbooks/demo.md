@@ -258,6 +258,9 @@ run the same command again: it passes over what was made and goes on.
 - **The guard,** `The guard refused the organization: …`, with
   `Nothing was written`: name the organization with Demo in the app, or
   give `--org` as the name is, exactly.
+- **Plain http,** `sends the password unencrypted`: give the site's
+  `https://` address. Plain `http://` is for `localhost`, `127.0.0.1`
+  and `::1` alone, the laptop's own API.
 - **A redirect,** `answered 301, a redirect to …`: give that address
   instead, so the password goes nowhere but where it was meant.
 - **No JSON,** `may not be the API`: `--site` takes the address people
