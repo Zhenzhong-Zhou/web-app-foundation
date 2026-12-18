@@ -110,8 +110,9 @@ const HELP = `${USAGE}
 /**
  * The script's own name, sent with every request, the same each run: the
  * account's sign-ins keep it, and since a sign-in is emailed only from a
- * user agent the account has not signed in with before, only its first
- * run on an account sends that email.
+ * user agent the account has not signed in with before, a run within 90
+ * days of the last one sends no email: the server forgets a sign-in's
+ * browser after 90 days (account-event.service.ts, RETENTION_MS).
  */
 export const USER_AGENT = "demo-load (web-app-foundation, ADR-100)";
 
