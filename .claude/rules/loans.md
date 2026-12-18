@@ -52,8 +52,8 @@ that changes one of those rules updates it (ADR-087).
 - **A late day is worked out by Postgres from the organization's today,**
   never the browser's clock; Home's tiles count the list's filters
   (ADR-052, ADR-099 R6, S16a).
-- **Writes are `@Audited`, every reason and note out of the payload;**
-  a preview writes nothing (ADR-018).
+- **Every reason and note stays out of the audit payload;** a preview
+  writes nothing (ADR-018).
 - **Each table carries `organization_id`,** so the export and a deletion
   reach it; the export's glossary words its columns (ADR-070;
   [conventions.md](../../docs/conventions.md#a-new-table-and-the-organizations-export)).

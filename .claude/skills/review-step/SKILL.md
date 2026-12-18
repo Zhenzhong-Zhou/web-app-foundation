@@ -37,7 +37,12 @@ session, as engineering.md's "The review step" says, by the rules in
 1 and 2 throughout. `/simplify` runs with no argument, which it would
 read as what to review, and its fixes are not applied, though its own
 steps would. The findings stop there, for Bob's choices in the chat.
-The fixes stop before the full verify, for the second review: that
+The fixes end with the whole browser suite on Chromium, `npm run
+test:e2e` in `client/`, run once after the last fix whatever specs each
+fix ran, its result in the summary: a fix runs the specs it names, and
+one it did not name goes stale unseen. A test it finds red is mended
+as a fix of its own, or named in the summary where it needs Bob's
+choice. They then stop before the full verify, for the second review: that
 review, and the last prompt with the full verify, the push and the pull
 request, are not this skill's, and engineering.md's "The review step"
 says who runs each. A commit the pre-commit hook refuses is never

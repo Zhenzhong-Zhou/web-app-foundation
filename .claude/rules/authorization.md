@@ -15,11 +15,9 @@ It loads when Claude reads, writes or edits a file its `paths` match.
 
 What to keep true when changing roles and permissions.
 
-- **Every route has `@RequirePermissions`,** is public, or is listed with
-  its reason in `server/test/permission-coverage.e2e-spec.ts`:
-  `SELF_SERVICE` for one acting only on the caller's own account,
-  `GATED_INSIDE` for one gating each part it returns by that part's own
-  permission. The guard refuses only what a route declares ([engineering.md, Server](../../docs/engineering.md#server)).
+- **The guard refuses only what a route declares,** so a route with no
+  permission is open: each has one, is public, or is listed, as
+  `CLAUDE.md` says ([engineering.md, Server](../../docs/engineering.md#server)).
 - **A new permission is Owner-only:** in `PERMISSIONS` and
   `PERMISSION_DESCRIPTIONS`, never in the Admin or Viewer lists, and in
   the client's `GRANTS` (`client/src/account/access-phrases.ts`) in the

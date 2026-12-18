@@ -67,7 +67,7 @@ With no arguments.
    - **each issue that looks like a duplicate** named with the one it
      duplicates;
    - **a finding that has no issue,** one the checks turned up on the
-     way, such as a flaky test failing on `main` (#560): after `gh issue
+     way, such as a flaky test failing on `main`: after `gh issue
      list --state all --search "<words>"` finds none, open or closed, a
      second table, "New issues", with a row for it: a slug, a title, its
      group, kind and areas, and the evidence its body is written from,
