@@ -50,14 +50,25 @@ On 17 December 2026:
   in a test. Run on the live site on 18 December: 44 rows made in 24
   seconds, a second run making nothing, in an organization named
   Panivo Demo. The runbook is
-  [`docs/runbooks/demo.md`](runbooks/demo.md). **Left:** its merge;
-  and before the maintainer leaves, the demo's accounts invited again
-  at an inbox that stays and a second Owner made there, since the
-  inbox behind them is his own for now. **Next:** the demo's wider
-  set, ADR-100's Deferred fired on 18 December (a bill of materials
-  and production runs, invoices, returns, goods lent, borrowed and on
-  consignment, licences), a branch of its own; then Playwright 1.66.0
-  ([#521]), [#920] and [#917].
+  [`docs/runbooks/demo.md`](runbooks/demo.md). Merged on 18 December,
+  a merge commit (4cf2e781); a comment on [#552] says the in-app
+  import stays its own. **Left:** before the maintainer leaves, the
+  demo's accounts invited again at an inbox that stays and a second
+  Owner made there, since the inbox behind them is his own for now.
+- **The demo's wider set,** with ADR-100's amendment of 18 December:
+  its Deferred line fired that day, by the maintainer's ask once the
+  live run was read. Planned on `adr-100-demo-wider`, from `main` at
+  4cf2e781, its requirements W1 to W15 confirmed the same day. The
+  same command and file gain the organization's made-up papers, so
+  an invoice issues; an invoice issued and one a draft; the opening
+  stock's cost; a product made from two raw materials and a kit made
+  of the set's own items, each with its bill of materials and runs; a
+  licence about to expire; a customer's return and a return to a
+  supplier; goods lent, borrowed and on consignment. An organization
+  already filled gains the new rows alone. **Left:** its build, by
+  its brief in the ignored `tmp/adr-100-demo-wider/`; then one more
+  run on the live site. **Next:** Playwright 1.66.0 ([#521]), then
+  [#920] and [#917].
 - **What consignment's build taught,** with
   [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): docs and
   skills only, on `lessons-after-918`, from `main` at 7cd149ae, its

@@ -326,3 +326,168 @@ full verify.
   email for a stranger's sign-in, or a second script that signs in.
 - **A lot's real expiry date in the set's shape.** Trigger: the
   company's yes to loading its data (the handoff's H4a).
+
+## Amendment (December 2026) — the wider set
+
+The demo of #925 holds stock, purchases and sales. On 18 December
+2026, once its run on the live site was read, the maintainer asked
+for the rest of what the application does: a bill of materials and
+production runs, invoices, returns, goods lent, borrowed and on
+consignment, a licence. That is the Deferred line above, "Invoices
+and the full demo's breadth", whose trigger is someone asking. Chosen
+that day: DS1a, a branch of its own after #925's merge,
+`adr-100-demo-wider`, from `main` at 4cf2e781; DS2a, a made-up
+registered address and tax number so that invoices issue; WQ1b, the
+opening stock given its cost; and for WQ2 both, a kit and a product
+made from raw materials. Every decision above stands: one script,
+the guard, a dry run first, nothing deleted, no account and no file.
+
+### Requirements, as confirmed
+
+Played back and confirmed on 18 December 2026. W, so that no number
+meets R1 to R11 above.
+
+| W | What | Done when | Step |
+| --- | --- | --- | --- |
+| W1 | The same command and the same file gain the rows below; each new list of the file is optional, so the set of #925 and a company's smaller file still load | A test loads the set of #925 unchanged, and a file of places and items alone | 3, 4, 5 |
+| W2 | The organization's papers, made-up and plainly so: a registered address and a tax number, each set only where none is set; a tax code; a billing address on each demo customer that has none | An invoice issues in the proof | 3 |
+| W3 | The invoice of `DEMO-S1`'s shipment issued; the invoice of `DEMO-S2`'s left a draft | Home reads Invoices, To issue, 1 or more; Getting started's "Ship and invoice an order" is done | 3 |
+| W4 | The opening stock given its cost (WQ1b) | Stock value's Waiting for a cost no longer lists it | 3 |
+| W5 | Something made from raw materials (WQ2b): two new materials bought and received by a fourth purchase, a new product with its bill of materials, one run finished into a lot and closed, one released and in progress | Home reads Production, In progress, 1; the finished lot's trace names its material's lot | 4 |
+| W6 | A kit (WQ2a): a new item made of one each of the three products of #925 and a box, its bill of materials, one run finished into a lot | The kit's lot's trace names the three products' lots, and through them their supplier | 4 |
+| W7 | A licence that expires in 30 days, on the made product's bill of materials | Home reads Licences expiring, 1 | 4 |
+| W8 | A customer's return on `DEMO-S2`: authorized, its goods received into Returns to check, left open | Home reads Returns from customers, Open, 1 | 5 |
+| W9 | A return to a supplier on `DEMO-P2`, damaged boxes: shipped back, waiting for the supplier's answer | The list of returns to suppliers shows it waiting | 5 |
+| W10 | Goods lent: one loan handed over and due in 14 days; one handed over and due on the run's day, so late from the next day | Lent and borrowed lists both; the second reads late once the day has passed | 5 |
+| W11 | Goods borrowed: one record, to give back in 7 days | The Borrowed tab lists it | 5 |
+| W12 | Goods on consignment: one record at a demo store, a new partner, handed over, part of it reported sold | The Consignment tab shows what is left at the store, and the reported sale's draft invoice exists | 5 |
+| W13 | Every new row has the look-up a second run uses, so a second run makes nothing and a stopped run goes on; a create that no unique key protects stops on a 504, as an order's does | The proof's second run reads 0 made; a test loses each new write's answer | 3, 4, 5, 6 |
+| W14 | An organization that holds the set of #925, as Panivo Demo on the live site does, gains the new rows alone | The proof fills one from #925's file, then from the new one | 6 |
+| W15 | The runbook says what the set now holds and what Home reads after a fill; the handoff says it is done | The docs say so | 7 |
+
+### Checked before drafting
+
+Read on `main` at 4cf2e781, from `tmp/adr-100-demo-wider/check.txt`
+(docs and ops: 29 open issues, 13 read whole, with #552 and #917
+named), and in `server/openapi.json` and the services for each route
+the rows need.
+
+- **Fired, and taken here:** this ADR's own Deferred line, "Invoices
+  and the full demo's breadth".
+- **Not fired, and left:** #917 (still no image, R7); #769 and #753,
+  #292, #467 and #645, #802, #894, #899 and #226, whose files this
+  does not change; #552, which keeps the in-app import.
+- **Found while checking, in the code:**
+  - a lent record's Expected back, a borrowed record's day and a day
+    moved are each refused when already past
+    (`server/src/modules/loans/lent-records.service.ts`,
+    `assertNotPast`). So nothing is late on the day of a fill: one
+    loan is due that day, and late from the next (W10);
+  - issuing an invoice is refused without a tax code on every line,
+    the organization's registered address and the customer's billing
+    address, and without the organization's tax number where tax is
+    charged (`server/src/modules/invoices/invoice-issuing.service.ts`).
+    Hence W2;
+  - Receive stock takes no cost, so opening stock waits for one; a
+    cost is set through `PUT /v1/costs/valuations/{id}` (W4);
+  - a licence belongs to no item by itself: a bill of materials names
+    it (W7).
+
+### Decision — the organization's papers, made-up and only where none is set
+
+The registered address is 1 Demo Street, Vancouver, BC, V0V 0V0,
+Canada; the tax number holds the word DEMO; the tax code is "GST 5%
+(demo)", one component at 5%; each demo customer's billing address is
+a Demo Street number of its own. None can be taken for a real
+company's. The address and the tax number are written only where the
+organization has none, and a customer's address only where the
+partner has none: a company that has typed its own keeps them. They
+are written only past the guard, as every row is.
+
+### Decision — the rows added
+
+Every reference starts `DEMO-`, and every new partner's name ends
+"(demo)", as in #925's set. Days are counted from the run's day.
+
+- **Bought:** a fourth purchase, `DEMO-P4`, from the first supplier:
+  a raw material tracked by lot, zinc powder by the kilogram, and
+  empty bottles; received and closed.
+- **Made from them (WQ2b):** a new product, zinc tablets by the
+  bottle, tracked by lot; its bill of materials, promoted, naming the
+  licence; a run finished into a lot and closed; a second run
+  released and left in progress.
+- **A kit (WQ2a):** a new item, tracked by lot, of one bottle each of
+  VC-60, FO-90 and MAG-120 in a BOX-S; its bill of materials; one run
+  of ten, finished into a lot and closed. Its lot's trace runs back
+  through three lots to two suppliers.
+- **A licence,** its number holding DEMO, expiring 30 days after the
+  run.
+- **Invoices:** `DEMO-S1`'s issued on the run's day; `DEMO-S2`'s a
+  draft.
+- **The opening stock's cost,** a made-up price in the base currency.
+- **A customer's return** on `DEMO-S2`, two bottles of FO-90, to be
+  credited: authorized, received into Returns to check, left open.
+- **A return to a supplier** on `DEMO-P2`, ten damaged BOX-S, a
+  credit wanted: shipped back, no answer yet.
+- **Lent:** six MAG-120 to the second customer, to show, due in 14
+  days; two VC-60 to the first, to try, due on the run's day.
+- **Borrowed:** one label printer from the second supplier, described
+  in words, to give back in 7 days.
+- **On consignment:** a third customer, a store; twelve VC-60 handed
+  over, four reported sold through the run's day.
+
+The quantities leave `DEMO-S3`, confirmed and not shipped, the stock
+it needs.
+
+### Decision — where each row is found again
+
+A second run finds a tax code by its name, a licence by its number,
+an item, a partner and an order by its code or reference as before, a
+bill of materials by the item it makes, a run by its reference, an
+invoice by its shipment, a customer's return by its sale, a return to
+a supplier by its number, a lent or borrowed record by the partner's
+reference it carries, a report of sales by its report number, and a
+cost by the stock no longer waiting for one. A row found goes on from
+the state it is in, as an order does. A create that the database
+holds unique by none of these stops on a 504, to be run again, as
+S1a set for an order's.
+
+### How it behaves
+
+The interaction table above stands: nothing changes in the command,
+its flags or its report but the kinds it counts. No screen changes,
+so there is no board.
+
+### Considered and not done
+
+- **`seed:demo` on the live site, for its breadth.** It needs the
+  database's password and makes accounts with a printed password, as
+  above.
+- **Something already late.** The server refuses a past day, and
+  writing one by SQL is what this ADR keeps away from.
+- **Credit notes, price lists, exchange rates and images.** Nobody
+  asked for them; images wait on #917.
+
+### Deferred — each with what brings it in
+
+- **A count sheet's rows.** Trigger: the count sheet's own branch,
+  which adds them in its brief.
+- **A feature's rows in the set, as a rule.** From here a branch that
+  adds a feature a person can see adds its rows to the set in the
+  same branch. Trigger: the next such branch; the rule is written
+  into `docs/engineering.md` with it.
+
+### Consequences
+
+- The set, the script and its tests grow; the runbook's first section
+  and its Home counts change. No API change, no migration, no screen,
+  nothing in `server/` or `client/` but lock files.
+- Panivo Demo on the live site gains the new rows by one more run,
+  keeping what people did there.
+- The build order: (1) this amendment and the handoff; (2) the
+  dependencies; (3) the papers, the invoices and the cost; (4) what
+  is made, and the licence; (5) the returns and the goods with
+  others; (6) a proof on the laptop, which commits nothing; (7) the
+  runbook; (8) the dependencies again; (9) the reviews; (10) the
+  second review; (11) the full verify, the push and the pull request;
+  (12) the run on the live site, by hand; (13) the as-built.
