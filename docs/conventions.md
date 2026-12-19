@@ -1422,8 +1422,8 @@ Internet Explorer, and any browser's IE mode, is not supported.
 
   ```bash
   docker run -d --rm --init --name pw-browsers -p 127.0.0.1:3333:3333 --ipc=host \
-    mcr.microsoft.com/playwright:v1.64.1-noble \
-    /bin/sh -c "cd /tmp && npx -y playwright@1.64.1 run-server --port 3333 --host 0.0.0.0"
+    mcr.microsoft.com/playwright:v1.66.0-noble \
+    /bin/sh -c "cd /tmp && npx -y playwright@1.66.0 run-server --port 3333 --host 0.0.0.0"
 
   # in client/
   E2E_FIREFOX=1 PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3333/ \
@@ -1570,6 +1570,29 @@ names.
   younger than that is taken by name with `--min-release-age=0`, its
   advisory named in the commit. The gate is not set in a project
   `.npmrc`, for every install: it would change each branch's step.
+- **A raise of `@playwright/test`,** which is pinned exactly, is read in
+  every browser before it merges (#521, 19 December 2026): a pull
+  request's CI runs Chromium alone, and would pass a release whose
+  Firefox or WebKit build breaks, as 1.65.0's Firefox crashed on the
+  accessibility spec's pages in the Linux image and nowhere else. In
+  order:
+  1. `npx playwright install --dry-run` in `client/` names the builds the
+     release brings; one that carries a build already seen failing is
+     not tried.
+  2. Before any commit, the Linux browsers' part of the full verify,
+     three runs in a row, since a page that crashes can pass on a retry:
+     `node scripts/one-at-a-time.mjs linux-browsers -- bash scripts/verify.sh --linux-browsers`.
+  3. `npx playwright install --no-remove chromium webkit` in `client/`,
+     in each working folder once it holds the raise: nothing else
+     installs a release's browsers on the Mac, and the suite stops at
+     its first test without them.
+  4. `scripts/verify.sh` in full, then every browser on CI by hand on
+     the branch's last commit ([Supported browsers](#supported-browsers)).
+
+  A release that fails keeps the pin where it is, and is skipped by its
+  version in `.github/dependabot.yml`, with its issue. The way back
+  after a merge is one revert of the pin: nothing the application ships
+  depends on it.
 - **A new tool or package** is pinned to a release at least 14 days old.
 - **A high advisory in what ships, with no fixed release yet,** fails
   CI's audit (#268, ADR-084), and with it every deploy, a hotfix's too,
