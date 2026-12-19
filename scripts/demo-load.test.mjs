@@ -4036,10 +4036,7 @@ test("a value a later run finds its row by, with a space at either end, stops be
   });
   const everyWrong = await loadSet(t, api, setFile(t, every), ["--yes"]);
   for (const [, , place] of places) {
-    assert.match(
-      everyWrong.errors,
-      new RegExp(place.replace(/[.[\]]/g, "\\$&") + spaced.source),
-    );
+    assert.ok(everyWrong.errors.includes(place + spaced.source), place);
   }
   assert.deepEqual(api.routes(), []);
 });
