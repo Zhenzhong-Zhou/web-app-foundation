@@ -42,12 +42,12 @@
  * invoice by the file's closed sale whose shipment it bills; a licence by
  * its number; a recipe by the item it makes; a customer's return by the
  * file's closed sale and its reason, a return to a supplier by its number
- * on the file's closed purchase; a loan, a consignment and borrowed goods by the
- * reference they carry as their partner's, a store's report by its number.
- * A run is of an item the file's recipes make, at a place with nothing
- * inside it (ADR-024), its components picked from one place and each
- * override's item from its own. Days are counted from the run's day, the
- * organization's (expiresInDays, expectedInDays, backInDays,
+ * on the file's closed purchase; a loan, a consignment and borrowed goods
+ * by the reference they carry as their partner's, a store's report by its
+ * number. A run is of an item the file's recipes make, at a place with
+ * nothing inside it (ADR-024), its components picked from one place and
+ * each override's item from its own. Days are counted from the run's day,
+ * the organization's (expiresInDays, expectedInDays, backInDays,
  * reportInDays), a day back or a report's never before it, since the
  * server refuses a past day; a lot's "soon" is half the organization's
  * Expiring soon days, so Home counts it. The file's shape is checked whole
@@ -82,35 +82,35 @@
  * one in use or else a draft, which is promoted, a run by its reference, a
  * customer's return by its sale and its reason whole, the latest not
  * cancelled, so a return a person raised on the sale is never taken for
- * it, a return to a supplier by its number, a lent or borrowed record by the reference it
- * carries, a report by its number. A run found goes on from its status, as
- * an order does: one planned is released, its components moved to where it
- * is made, each from its place, the lots as the server takes them,
- * earliest expiry first; one released that the file closes records what
- * its output still lacks into the file's lot, by the latest day the server
- * gives a new batch, never twice, then closes with what was planned as
- * used. An order found goes on from its status: a draft is confirmed; a
- * confirmed purchase receives what each planned lot still lacks, never
- * twice; a sale ships, where nothing has shipped, by its latest pick list,
- * printing one first, with the signed-in person's name as Picked by; an
- * order received or shipped in full is closed. An order whose status in
- * the file is draft or confirmed goes no further. An invoice is made from
- * the sale's first shipment that stands, with the file's tax code on every
- * line; one issued in the file is issued on the run's day, a draft found
- * going on to it. A customer's return found open receives what each line
- * still lacks, a tracked line by the lots that shipped, earliest expiry
- * first; a return to a supplier found open is shipped back; a lent record
- * found to hand over is handed over. Every write tried again after a
- * dropped connection or a 502, 503 or 504 first reads its row again, by
- * the look-up a second run uses, and sends only what is still missing
- * (again); a 429 is sent again as it is. But a write answered 504 stops
- * the run, saying to run it again in a minute, since the server may still
- * be doing it when the look-up reads, unless it is keyed: a create that a
- * unique index, named beside the mark, holds to one, as a tax code, a
- * place, an item, a partner, a reorder point, a licence and a shipment's
- * invoice are (keyed, W13). So a create no unique index holds to one
- * stops after a 504; after a dropped connection, a 502 or a 503 it looks
- * again and sends what is missing.
+ * it, a return to a supplier by its number, a lent or borrowed record by
+ * the reference it carries, a report by its number. A run found goes on
+ * from its status, as an order does: one planned is released, its
+ * components moved to where it is made, each from its place, the lots as
+ * the server takes them, earliest expiry first; one released that the file
+ * closes records what its output still lacks into the file's lot, by the
+ * latest day the server gives a new batch, never twice, then closes with
+ * what was planned as used. An order found goes on from its status: a
+ * draft is confirmed; a confirmed purchase receives what each planned lot
+ * still lacks, never twice; a sale ships, where nothing has shipped, by
+ * its latest pick list, printing one first, with the signed-in person's
+ * name as Picked by; an order received or shipped in full is closed. An
+ * order whose status in the file is draft or confirmed goes no further. An
+ * invoice is made from the sale's first shipment that stands, with the
+ * file's tax code on every line; one issued in the file is issued on the
+ * run's day, a draft found going on to it. A customer's return found open
+ * receives what each line still lacks, a tracked line by the lots that
+ * shipped, earliest expiry first; a return to a supplier found open is
+ * shipped back; a lent record found to hand over is handed over. Every
+ * write tried again after a dropped connection or a 502, 503 or 504 first
+ * reads its row again, by the look-up a second run uses, and sends only
+ * what is still missing (again); a 429 is sent again as it is. But a write
+ * answered 504 stops the run, saying to run it again in a minute, since
+ * the server may still be doing it when the look-up reads, unless it is
+ * keyed: a create that a unique index, named beside the mark, holds to
+ * one, as a tax code, a place, an item, a partner, a reorder point, a
+ * licence and a shipment's invoice are (keyed, W13). So a create no unique
+ * index holds to one stops after a 504; after a dropped connection, a 502
+ * or a 503 it looks again and sends what is missing.
  *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
