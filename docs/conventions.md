@@ -1583,9 +1583,11 @@ names.
      three runs in a row, since a page that crashes can pass on a retry:
      `node scripts/one-at-a-time.mjs linux-browsers -- bash scripts/verify.sh --linux-browsers`.
   3. `npx playwright install --no-remove chromium webkit` in `client/`,
-     in each working folder once it holds the raise: nothing else
-     installs a release's browsers on the Mac, and the suite stops at
-     its first test without them.
+     once on the Mac: nothing else installs a release's browsers
+     there, and the suite stops at its first test without them. They
+     are kept in the user's own cache, which every working folder
+     shares, so a second folder needs none; `--no-remove` keeps the
+     builds a folder still on the release before runs with.
   4. `scripts/verify.sh` in full, then every browser on CI by hand on
      the branch's last commit ([Supported browsers](#supported-browsers)).
 

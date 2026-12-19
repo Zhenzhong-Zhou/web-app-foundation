@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 17 December 2026, evening
+# web-app-foundation — handoff, 19 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -14,7 +14,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 17 December 2026:
+On 19 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -31,6 +31,28 @@ On 17 December 2026:
   copy of the plan is a working copy. What is the company's own, its
   data, its accounts and its people, is kept privately and is not in
   this repository.
+- **Playwright 1.66.0** ([#521]): planned and built on 19 December on
+  `deps-playwright-1.66`, from `main` at ef031ff7, pull request
+  [#927], two commits and this one. `@playwright/test` moves from
+  1.64.1 to 1.66.0, still pinned exactly: three packages, and nothing
+  else in the client's lock. 1.65.0 to 1.65.2 carried one Firefox
+  build, firefox 1572, which crashed on the accessibility spec's pages
+  in Playwright's Linux image and nowhere else; 1.66.0 brings firefox
+  1586, and has been 7 days old since 17 December. Read before any
+  commit: the Linux browsers' part of the full verify three runs in a
+  row, 296 of 296 in Firefox and in Linux WebKit and 66 of 66 for the
+  cut-text spec each time, no page crashing; then the full verify,
+  which passed. The breaking changes of 1.65 and 1.66 were read
+  against the suite, and none is met. Dependabot no longer skips
+  1.65.0 and 1.65.1, and
+  [conventions.md, Dependencies](conventions.md#dependencies) now
+  holds the order a Playwright raise follows, which a comment in
+  Dependabot's settings and [#521] held until then. No review step,
+  the branch holding no application code. **Left:** its checks and
+  CI's run of every browser by hand read green on its last commit,
+  then its merge and what follows it (Still to do, by hand).
+  **Next:** the decision of 19 December on [#553] and rows 6 to 10,
+  then [#920], route-level code splitting and [#917].
 - **A demo organization, filled by one script,** with
   [ADR-100](adr/0100-a-demo-organization.md), which amends ADR-058:
   planned on 17 December on `adr-100-demo-loader`, from `main` at
@@ -70,9 +92,8 @@ On 17 December 2026:
   16 and the second review 4, nine of them fixed, and code scanning
   one more, in a test. Run on the live site the same evening: the new
   rows made in 48 seconds, a second run making nothing, and Home
-  reading every tile the runbook gives. **Left:** its merge.
-  **Next:** Playwright 1.66.0 ([#521]), then [#920], route-level code
-  splitting and [#917].
+  reading every tile the runbook gives. Merged on 18 December as a
+  merge commit (ef031ff7). **Next:** the branch above.
 - **What consignment's build taught,** with
   [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): docs and
   skills only, on `lessons-after-918`, from `main` at 7cd149ae, its
@@ -1044,7 +1065,11 @@ On 17 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 17 December, [#918] (consignment out,
+- **The last merges:** on 18 December, [#925] (ADR-100, the demo
+  loader) as a merge commit (4cf2e781), and then [#926] (its wider
+  set) as a merge commit (ef031ff7); before them, late on 17 December,
+  [#924] (what consignment's build taught, docs and skills alone) as a
+  merge commit (17758157). On 17 December, [#918] (consignment out,
   ADR-099's second branch) as a merge commit (4288f177), deployed by
   Deploy 50188183403, and then [#923] (the plan into the repository,
   docs only) as a merge commit (7cd149ae), which started no CI on
@@ -1301,7 +1326,10 @@ On 17 December 2026:
   and `@nestjs/swagger` each need a release of their own once 7.1 is
   stable (ADR-019's table). On 7 December [#850] refreshed the three
   lock files' indirect packages ([#770]), which a dependency step never
-  reached: 120 moved, each at least 7 days old, none moved back.
+  reached: 120 moved, each at least 7 days old, none moved back. On 19
+  December `@playwright/test` moved to 1.66.0, still pinned exactly
+  ([#927]), which ends [#521]'s hold; jsdom and TypeScript 7 stay
+  held.
 - **The translation review:** done on 2 November with the API credits,
   against the glossary: the catalogues' findings in [#371] to [#397],
   one area each, and the Help guides' in [#398]. A second pass, for how
@@ -1396,7 +1424,8 @@ On 17 December 2026:
 - **17 December:** Playwright 1.66.0 is seven days old, with a Linux
   Firefox build other than the one that crashes, so [#521]'s trigger
   fires: it is tried in a pull request of its own, after ADR-100's
-  branch.
+  branch. Done on 19 December, as pull request [#927] (Where things
+  stand).
 - **19 December:** [#553] is decided, and with it which of the plan's
   rows 7 to 10 fit, in the order under Still to do, in code. The
   rename starts only if its second deploy can land by 23 December;
@@ -1404,7 +1433,9 @@ On 17 December 2026:
   not merged by noon on 23 December waits for after the freeze. The
   same day the demo's loan `DEMO-L2` reads late on Panivo Demo's Home,
   as ADR-100's wider set planned: the panel of what is late is read
-  once.
+  once. Read that morning: "1 lent record late back", the Lent tile
+  saying 1 late, and every tile as
+  [the demo's runbook](runbooks/demo.md) gives it.
 - **21 December:** the weekly Performance run, the first on `main`
   after [#918]. If the lookup by a record's number reads within its
   budget, [#884] is closed by hand. If Stock by code sorted by expiry
@@ -1438,7 +1469,9 @@ On 17 December 2026:
 - **24 December:** the freeze. After it only the docs, the handover
   guide and the database change. In its week and before the release's
   tag, the full `/triage` over every open issue (DT1a, 17 December),
-  which is also the triage after [#918]'s merge.
+  which is also the triage after [#918]'s merge. A pull request of
+  Dependabot's waits for after the freeze, a security fix excepted:
+  from 28 December it may offer Playwright 1.66.1.
 - **The last days of December:** a new free database, so the
   application runs a month after the maintainer has left; the handover
   guide; and the company's own copy of the repository, a fork at a
@@ -1461,6 +1494,12 @@ On 17 December 2026:
 
 ## Still to do, by hand
 
+- **After [#927]'s merge,** still to do: `main`'s CI and its Deploy
+  read green; `main`'s next scheduled run of every browser read once,
+  the first on Playwright 1.66.0; the prune and the clean-up; and
+  Project knowledge re-synced. Nothing is owed in the fix runner's
+  folder: a run does `npm ci` itself, and the browsers are in the
+  user's own cache, which both folders share.
 - **After [#924]'s merge,** done on 17 December: its checks read
   green, about a minute for Markdown alone; the merge, as a merge
   commit (17758157); the prune and the clean-up; the planning skill
@@ -1963,7 +2002,8 @@ to three days; the days are a guess, corrected as branches finish.
   ADR-100's demo loader, built from the evening of the 17th ([#925]);
   the demo's wider set, a branch of its own, asked for on the 18th
   ([#926]); Playwright 1.66.0 ([#521]), a pull request of its own,
-  after it; [#920]'s small branch, by 22 December; route-level code
+  after it, built on 19 December ([#927]); [#920]'s small branch, by
+  22 December; route-level code
   splitting, a branch of its own, chosen on 18 December (each page's
   code loaded when it is first opened, so the build no longer warns of
   a chunk past 700 kB); [#917]'s two fix runs; and the count sheet's
@@ -3078,3 +3118,4 @@ Not repeated here; each list has one home:
 [#924]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/924
 [#925]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/925
 [#926]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/926
+[#927]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/927
