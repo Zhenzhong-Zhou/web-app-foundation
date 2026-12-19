@@ -108,8 +108,9 @@
  * be doing it when the look-up reads, unless it is keyed: a create that a
  * unique index, named beside the mark, holds to one, as a tax code, a
  * place, an item, a partner, a reorder point, a licence and a shipment's
- * invoice are (keyed, W13). A write left unmarked stops, never doing a
- * thing twice.
+ * invoice are (keyed, W13). So a create no unique index holds to one
+ * stops after a 504; after a dropped connection, a 502 or a 503 it looks
+ * again and sends what is missing.
  *
  * Every request goes one way (connect): at most 90 a minute on each
  * route, its method and path pattern, under the live site's 100; a 429
@@ -515,8 +516,9 @@ function connect(base, { clock = REAL_TIME, say, dryRun }) {
    * write stops the run, since the server may still be doing it and a
    * look-up that reads before it lands would send it again; but a write
    * that gives keyed, the unique index that refuses a second one, is tried
-   * again as after a 502. So a write marked by mistake is the only way to
-   * do a thing twice, and one left unmarked only stops.
+   * again as after a 502. So a create no unique index holds to one stops
+   * after a 504, and after a dropped connection, a 502 or a 503 looks
+   * again and sends what is missing.
    */
   async function send(
     method,
