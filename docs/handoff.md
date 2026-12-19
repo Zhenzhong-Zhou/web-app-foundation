@@ -50,14 +50,29 @@ On 17 December 2026:
   in a test. Run on the live site on 18 December: 44 rows made in 24
   seconds, a second run making nothing, in an organization named
   Panivo Demo. The runbook is
-  [`docs/runbooks/demo.md`](runbooks/demo.md). **Left:** its merge;
-  and before the maintainer leaves, the demo's accounts invited again
-  at an inbox that stays and a second Owner made there, since the
-  inbox behind them is his own for now. **Next:** the demo's wider
-  set, ADR-100's Deferred fired on 18 December (a bill of materials
-  and production runs, invoices, returns, goods lent, borrowed and on
-  consignment, licences), a branch of its own; then Playwright 1.66.0
-  ([#521]), [#920] and [#917].
+  [`docs/runbooks/demo.md`](runbooks/demo.md). Merged on 18 December,
+  a merge commit (4cf2e781); a comment on [#552] says the in-app
+  import stays its own. **Left:** before the maintainer leaves, the
+  demo's accounts invited again at an inbox that stays and a second
+  Owner made there, since the inbox behind them is his own for now.
+- **The demo's wider set,** with ADR-100's amendment of 18 December:
+  its Deferred line fired that day, by the maintainer's ask once the
+  live run was read. Planned on `adr-100-demo-wider`, from `main` at
+  4cf2e781, its requirements W1 to W15 confirmed the same day. The
+  same command and file gain the organization's made-up papers, so
+  an invoice issues; an invoice issued and one a draft; the opening
+  stock's cost; a product made from two raw materials and a kit made
+  of the set's own items, each with its bill of materials and runs; a
+  licence about to expire; a customer's return and a return to a
+  supplier; goods lent, borrowed and on consignment. An organization
+  already filled gains the new rows alone. Built on 18 December as
+  pull request [#926], 17 commits and its as-built: the reviews found
+  16 and the second review 4, nine of them fixed, and code scanning
+  one more, in a test. Run on the live site the same evening: the new
+  rows made in 48 seconds, a second run making nothing, and Home
+  reading every tile the runbook gives. **Left:** its merge.
+  **Next:** Playwright 1.66.0 ([#521]), then [#920], route-level code
+  splitting and [#917].
 - **What consignment's build taught,** with
   [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): docs and
   skills only, on `lessons-after-918`, from `main` at 7cd149ae, its
@@ -1386,7 +1401,10 @@ On 17 December 2026:
   rows 7 to 10 fit, in the order under Still to do, in code. The
   rename starts only if its second deploy can land by 23 December;
   otherwise it is left out, its reason in the handover guide. A branch
-  not merged by noon on 23 December waits for after the freeze.
+  not merged by noon on 23 December waits for after the freeze. The
+  same day the demo's loan `DEMO-L2` reads late on Panivo Demo's Home,
+  as ADR-100's wider set planned: the panel of what is late is read
+  once.
 - **21 December:** the weekly Performance run, the first on `main`
   after [#918]. If the lookup by a record's number reads within its
   budget, [#884] is closed by hand. If Stock by code sorted by expiry
@@ -1943,12 +1961,14 @@ to three days; the days are a guess, corrected as branches finish.
   them on 17 December (ADR-100).
 - **18 to 22 December, in this order,** each in a chat of its own:
   ADR-100's demo loader, built from the evening of the 17th ([#925]);
-  the demo's wider set, a branch of its own, asked for on the 18th;
-  Playwright 1.66.0 ([#521]), a pull request of its own, after it;
-  [#920]'s
-  small branch, by 22 December; [#917]'s two fix runs; and the count
-  sheet's playback. By the plan's own rule the
-  count sheet is the first to fall off if the days run short.
+  the demo's wider set, a branch of its own, asked for on the 18th
+  ([#926]); Playwright 1.66.0 ([#521]), a pull request of its own,
+  after it; [#920]'s small branch, by 22 December; route-level code
+  splitting, a branch of its own, chosen on 18 December (each page's
+  code loaded when it is first opened, so the build no longer warns of
+  a chunk past 700 kB); [#917]'s two fix runs; and the count sheet's
+  playback. By the plan's own rule the count sheet is the first to
+  fall off if the days run short.
 - **Left out of December:** the data import ([#552]), consignment in,
   reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
   rebuilt to the design language, the audit log ([#133], [#168]) and
@@ -3057,3 +3077,4 @@ Not repeated here; each list has one home:
 [#923]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/923
 [#924]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/924
 [#925]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/925
+[#926]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/926

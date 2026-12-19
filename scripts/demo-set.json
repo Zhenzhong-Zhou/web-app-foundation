@@ -1,5 +1,16 @@
 {
   "currency": "CAD",
+  "registeredAddress": {
+    "line1": "1 Demo Street",
+    "city": "Vancouver",
+    "region": "BC",
+    "postalCode": "V0V 0V0",
+    "country": "CA"
+  },
+  "taxNumber": "DEMO 000000000 RT0001",
+  "taxCodes": [
+    { "name": "GST 5% (demo)", "taxes": [{ "name": "GST", "rate": "5" }] }
+  ],
   "places": [
     { "code": "MAIN", "name": "Main warehouse", "type": "site" },
     { "code": "A-01", "name": "Shelf A-01", "type": "shelf", "in": "MAIN" },
@@ -11,7 +22,8 @@
       "type": "bin",
       "in": "MAIN",
       "available": false
-    }
+    },
+    { "code": "PROD", "name": "Production area", "type": "zone", "in": "MAIN" }
   ],
   "items": [
     {
@@ -46,6 +58,33 @@
       "name": "Nitrile gloves, medium",
       "type": "supply",
       "unit": "box"
+    },
+    {
+      "code": "ZN-PWD",
+      "name": "Zinc powder",
+      "type": "material",
+      "unit": "kg",
+      "lots": true
+    },
+    {
+      "code": "BOTTLE-M",
+      "name": "Empty bottle, medium",
+      "type": "packaging",
+      "unit": "each"
+    },
+    {
+      "code": "ZN-100",
+      "name": "Zinc 25 mg, 100 tablets",
+      "type": "good",
+      "unit": "bottle",
+      "lots": true
+    },
+    {
+      "code": "KIT-3",
+      "name": "Wellness kit: vitamin C, fish oil and magnesium",
+      "type": "good",
+      "unit": "each",
+      "lots": true
     }
   ],
   "partners": [
@@ -62,16 +101,42 @@
     {
       "code": "DEMO-CUS-1",
       "name": "Harbour Health Store (demo)",
-      "customer": true
+      "customer": true,
+      "billingAddress": {
+        "line1": "12 Demo Street",
+        "city": "Vancouver",
+        "region": "BC",
+        "postalCode": "V0V 0V0",
+        "country": "CA"
+      }
     },
     {
       "code": "DEMO-CUS-2",
       "name": "Mountain Pharmacy (demo)",
-      "customer": true
+      "customer": true,
+      "billingAddress": {
+        "line1": "34 Demo Street",
+        "city": "Vancouver",
+        "region": "BC",
+        "postalCode": "V0V 0V0",
+        "country": "CA"
+      }
+    },
+    {
+      "code": "DEMO-CUS-3",
+      "name": "Corner Wellness Store (demo)",
+      "customer": true,
+      "billingAddress": {
+        "line1": "56 Demo Street",
+        "city": "Vancouver",
+        "region": "BC",
+        "postalCode": "V0V 0V0",
+        "country": "CA"
+      }
     }
   ],
   "openingStock": [
-    { "item": "GLOVE-M", "place": "MAIN/A-03", "quantity": "8" }
+    { "item": "GLOVE-M", "place": "MAIN/A-03", "quantity": "8", "cost": "9.50" }
   ],
   "reorderPoints": [{ "item": "GLOVE-M", "point": "10" }],
   "purchases": [
@@ -148,6 +213,33 @@
       "status": "confirmed",
       "expectedInDays": 7,
       "lines": [{ "item": "VC-60", "quantity": "120", "price": "4.20" }]
+    },
+    {
+      "reference": "DEMO-P4",
+      "supplier": "DEMO-SUP-1",
+      "status": "closed",
+      "expectedInDays": -7,
+      "lines": [
+        {
+          "item": "ZN-PWD",
+          "quantity": "10",
+          "price": "38.00",
+          "receive": [
+            {
+              "place": "MAIN/A-03",
+              "quantity": "10",
+              "lot": "ZNPWD-A",
+              "expiresInDays": 540
+            }
+          ]
+        },
+        {
+          "item": "BOTTLE-M",
+          "quantity": "500",
+          "price": "0.18",
+          "receive": [{ "place": "MAIN/A-03", "quantity": "500" }]
+        }
+      ]
     }
   ],
   "sales": [
@@ -185,6 +277,140 @@
       "customer": "DEMO-CUS-2",
       "status": "draft",
       "lines": [{ "item": "MAG-120", "quantity": "12", "price": "14.25" }]
+    }
+  ],
+  "invoices": [
+    { "sale": "DEMO-S1", "taxCode": "GST 5% (demo)", "status": "issued" },
+    { "sale": "DEMO-S2", "status": "draft" }
+  ],
+  "licences": [
+    {
+      "number": "DEMO-NPN-0001",
+      "authority": "Demo Licensing Authority",
+      "expiresInDays": 30
+    }
+  ],
+  "recipes": [
+    {
+      "item": "ZN-100",
+      "quantity": "100",
+      "licence": "DEMO-NPN-0001",
+      "lines": [
+        { "item": "ZN-PWD", "quantity": "2.5" },
+        { "item": "BOTTLE-M", "quantity": "100" }
+      ]
+    },
+    {
+      "item": "KIT-3",
+      "quantity": "1",
+      "lines": [
+        { "item": "VC-60", "quantity": "1" },
+        { "item": "FO-90", "quantity": "1" },
+        { "item": "MAG-120", "quantity": "1" },
+        { "item": "BOX-S", "quantity": "1" }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "reference": "DEMO-R1",
+      "item": "ZN-100",
+      "quantity": "100",
+      "at": "MAIN/PROD",
+      "from": "MAIN/A-03",
+      "status": "closed",
+      "lot": "ZN100-A"
+    },
+    {
+      "reference": "DEMO-R2",
+      "item": "KIT-3",
+      "quantity": "10",
+      "at": "MAIN/PROD",
+      "from": "MAIN/A-02",
+      "overrides": [
+        { "item": "VC-60", "from": "MAIN/A-01" },
+        { "item": "BOX-S", "from": "MAIN/A-03" }
+      ],
+      "status": "closed",
+      "lot": "KIT3-A"
+    },
+    {
+      "reference": "DEMO-R3",
+      "item": "ZN-100",
+      "quantity": "100",
+      "at": "MAIN/PROD",
+      "from": "MAIN/A-03",
+      "status": "released"
+    }
+  ],
+  "customerReturns": [
+    {
+      "sale": "DEMO-S2",
+      "reason": "Two bottles arrived with broken seals (demo)",
+      "to": "MAIN/RTN",
+      "lines": [{ "item": "FO-90", "quantity": "2", "resolution": "credit" }]
+    }
+  ],
+  "supplierReturns": [
+    {
+      "number": "DEMO-SR1",
+      "purchase": "DEMO-P2",
+      "lines": [
+        {
+          "item": "BOX-S",
+          "quantity": "10",
+          "reason": "damaged",
+          "answerWanted": "credit"
+        }
+      ]
+    }
+  ],
+  "loans": [
+    {
+      "reference": "DEMO-L1",
+      "partner": "DEMO-CUS-2",
+      "purpose": "show",
+      "backInDays": 14,
+      "from": "MAIN",
+      "lines": [{ "item": "MAG-120", "quantity": "6" }]
+    },
+    {
+      "reference": "DEMO-L2",
+      "partner": "DEMO-CUS-1",
+      "purpose": "try_or_use",
+      "backInDays": 0,
+      "from": "MAIN",
+      "lines": [{ "item": "VC-60", "quantity": "2" }]
+    }
+  ],
+  "borrowed": [
+    {
+      "reference": "DEMO-B1",
+      "partner": "DEMO-SUP-2",
+      "purpose": "to_use",
+      "backInDays": 7,
+      "lines": [
+        {
+          "description": "Label printer",
+          "quantity": "1",
+          "place": "MAIN/A-01"
+        }
+      ]
+    }
+  ],
+  "consignments": [
+    {
+      "reference": "DEMO-C1",
+      "partner": "DEMO-CUS-3",
+      "reportInDays": 30,
+      "from": "MAIN",
+      "lines": [{ "item": "VC-60", "quantity": "12" }],
+      "reports": [
+        {
+          "number": "DEMO-C1-1",
+          "lines": [{ "item": "VC-60", "quantity": "4", "price": "11.00" }]
+        }
+      ]
     }
   ]
 }
