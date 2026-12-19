@@ -491,3 +491,85 @@ so there is no board.
   runbook; (8) the dependencies again; (9) the reviews; (10) the
   second review; (11) the full verify, the push and the pull request;
   (12) the run on the live site, by hand; (13) the as-built.
+
+## Amendment (December 2026) — the wider set as built (#926)
+
+Built on 18 December 2026 (Vancouver) on `adr-100-demo-wider`, from
+`main` at 4cf2e781, by its brief's versions 1 and 2, in the ignored
+`tmp/adr-100-demo-wider/`: 17 commits and this as-built, pull
+request #926. No API change, no migration and no screen. Every
+decision of the amendment above stands except where this says
+otherwise. A choice made while building is M1b, P1a, F1a, S2a or W1a;
+a finding of its reviews is "review N", numbered on from step 9's 1.
+
+### The requirements
+
+| W | Outcome | What differs from the table above |
+| --- | --- | --- |
+| W1 | Met, and stricter | #925's set is kept in the tests as the current set with the new lists taken out, held to the SHA-256 of its file at 4cf2e781. A value a later run finds its row by (every code, reference and number, a lot, the return's reason, the tax code's name) is refused with a space at either end, since the server trims it (review 18) |
+| W2 | Met, and changed | The tax number reads `DEMO 000000000 RT0001`. A customer gains the set's billing address where it has no active billing address, whatever other address it holds (review 2), not only where it has none. The store of W12 gets one too |
+| W3 | Met | `DEMO-S1`'s invoice issued on the run's day, `DEMO-S2`'s a draft with no tax code. Invoices, To issue, reads 2, the second draft the store's report's (W12). Getting started's "Ship and invoice an order" is done |
+| W4 | Met, with a limit | 9.50 in the base currency. The stock waiting for a cost is found by its item, lot, quantity and "opening", since the server links a receipt to nothing waiting (review 10, Deferred) |
+| W5 | Met, and changed | Made at a new place, MAIN/PROD, Production area (M1b), not "released from MAIN": stock and runs sit only at a place with nothing inside it (ADR-024), and a release from a whole site is #667's. Each component comes from its own shelf by the release's per-line sources (ADR-032); nothing is moved first. MAIN/PROD stays available (P1a): usable stock already leaves out what a released run was issued |
+| W6 | Met | The kit, `KIT-3`, ten made by `DEMO-R2`; its lot expires with `FO90-A`, the earliest lot it is made from, so Expiring soon reads 3 lots (`FO90-A` at A-02 and at RTN, `KIT3-A` at PROD) |
+| W7 | Met | `DEMO-NPN-0001` on the tablets' bill of materials. The kit's carries none, so an organization that requires a licence would refuse its release |
+| W8 | Met, and changed | Found by its sale and by its reason, which ends "(demo)" and is matched whole, so a return a person raised on `DEMO-S2` is never taken (review 1) |
+| W9 | Met | `DEMO-SR1` is the supplier's own return number; the return's own comes from the organization's series |
+| W10 | Met | `DEMO-L2`, back on the run's day, reads late from the next; the server refuses a past day |
+| W11 | Met | Described in words. The file also takes an item, which nothing uses (review 9, left) |
+| W12 | Met | A store, `DEMO-CUS-3`, Corner Wellness Store (demo); `DEMO-C1`, twelve VC-60, its report due 30 days after the run; four reported sold at 11.00, eight left at the store |
+| W13 | Met, and turned round | The amendment's "a create that the database holds unique by none stops on a 504" is reversed (review 7): a 504 stops every write but the seven creates a unique index keeps to one (tax codes, places, items, partners, reorder points, licences, invoices), state changes and settings included; a second run goes on. After a dropped connection, a 502 or a 503 every write still looks again first (review 17). A state change's retry takes a record not found as not done (review 5) |
+| W14 | Met | On the laptop, an organization filled from #925's file gained the new rows alone and read as a fresh one did; then on the live site |
+| W15 | Met | `docs/runbooks/demo.md`: the set kind by kind, what Home reads after a fill with all fifteen tiles, and the spaces check; the handoff with this commit |
+
+### The reviews
+
+- **Step 9,** `/simplify`, `/code-review`, `/production-readiness`'s
+  security section and the prompt audit: 16 findings. Fixed (F1a): 1,
+  2, 3, 5, 6 and 7, each a commit with a test that failed first; 1 as
+  improved, the reason marked "(demo)"; 7 the chat's addition, so that
+  a write left unmarked fails safe. Left, as the pull request says: 4,
+  8, 9, 10 and 11 to 15. The prompt audit (16) found nothing to change.
+- **Step 10, the second review:** 4 findings, no regression. Fixed
+  (S2a): 17, two comments; 18, widened from two fields to every value
+  a later run matches by, lot codes among them; 20, two header lines
+  wrapped. Left 19, two tests of one stop.
+- **On the pull request:** Claude Code Review found nothing. Code
+  scanning raised one alert, High, "Incomplete string escaping or
+  encoding", in the spaces test: a field's place escaped for three
+  characters alone before it went into a regular expression, the same
+  as on #925. The test now compares plain text (10335969), pushed
+  after the full verify (W1a), the check green on that push.
+
+### The proof and the live run
+
+- **On the laptop, step 6:** two fresh organizations, one filled from
+  #925's file first, then each from the new set; every row's "Done
+  when" met, the two read alike on 42 dumps, and a second run made
+  nothing. A hand-over from a whole site and a return shipped back
+  with no places given met a real server here first, and held.
+- **On the live site, 18 December:** the dry run listed #925's rows as
+  passed over and the new ones to make; the run with `--yes` made them
+  all, `DONE`, in 48 seconds by the shell's clock, the password's
+  typing included, with no wait and no retry; a dry run after it read
+  0 to make in every kind. Home read the runbook's table, all fifteen
+  tiles, and "Nothing is late today".
+
+### Time
+
+Steps 2 to 8 took 60 minutes by the loop's clock against 97 guessed:
+2, 6; 3, 12; 4, 10 and then 9 after M1; 5, 12; 6, 6; 7, 4; 8, 1. Step
+9 took 6 minutes for its findings and 18 for its fixes, step 10 took
+3, and step 11 took 48, 42 of them the full verify. A script branch's
+steps took about three fifths of guesses made from #925's own minutes.
+
+### Deferred, added by the build
+
+- **Receive stock taking a unit cost for opening stock,** or its answer
+  naming the row it leaves waiting, so a cost is never found by
+  matching fields (review 10). Trigger: the import (#552), or a
+  company's opening stock loaded by this script.
+- **A release from a whole site naming the place rule** in its
+  refusal, which now reads as a shortage (review 8). Trigger: #667.
+- **The script's own tidy-ups,** reviews 4, 9 and 11 to 15. Trigger:
+  the next branch that adds rows to the set, which reads them first.

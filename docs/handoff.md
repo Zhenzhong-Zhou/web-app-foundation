@@ -65,10 +65,14 @@ On 17 December 2026:
   of the set's own items, each with its bill of materials and runs; a
   licence about to expire; a customer's return and a return to a
   supplier; goods lent, borrowed and on consignment. An organization
-  already filled gains the new rows alone. **Left:** its build, by
-  its brief in the ignored `tmp/adr-100-demo-wider/`; then one more
-  run on the live site. **Next:** Playwright 1.66.0 ([#521]), then
-  [#920] and [#917].
+  already filled gains the new rows alone. Built on 18 December as
+  pull request [#926], 17 commits and its as-built: the reviews found
+  16 and the second review 4, nine of them fixed, and code scanning
+  one more, in a test. Run on the live site the same evening: the new
+  rows made in 48 seconds, a second run making nothing, and Home
+  reading every tile the runbook gives. **Left:** its merge.
+  **Next:** Playwright 1.66.0 ([#521]), then [#920], route-level code
+  splitting and [#917].
 - **What consignment's build taught,** with
   [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): docs and
   skills only, on `lessons-after-918`, from `main` at 7cd149ae, its
@@ -1397,7 +1401,10 @@ On 17 December 2026:
   rows 7 to 10 fit, in the order under Still to do, in code. The
   rename starts only if its second deploy can land by 23 December;
   otherwise it is left out, its reason in the handover guide. A branch
-  not merged by noon on 23 December waits for after the freeze.
+  not merged by noon on 23 December waits for after the freeze. The
+  same day the demo's loan `DEMO-L2` reads late on Panivo Demo's Home,
+  as ADR-100's wider set planned: the panel of what is late is read
+  once.
 - **21 December:** the weekly Performance run, the first on `main`
   after [#918]. If the lookup by a record's number reads within its
   budget, [#884] is closed by hand. If Stock by code sorted by expiry
@@ -1954,12 +1961,14 @@ to three days; the days are a guess, corrected as branches finish.
   them on 17 December (ADR-100).
 - **18 to 22 December, in this order,** each in a chat of its own:
   ADR-100's demo loader, built from the evening of the 17th ([#925]);
-  the demo's wider set, a branch of its own, asked for on the 18th;
-  Playwright 1.66.0 ([#521]), a pull request of its own, after it;
-  [#920]'s
-  small branch, by 22 December; [#917]'s two fix runs; and the count
-  sheet's playback. By the plan's own rule the
-  count sheet is the first to fall off if the days run short.
+  the demo's wider set, a branch of its own, asked for on the 18th
+  ([#926]); Playwright 1.66.0 ([#521]), a pull request of its own,
+  after it; [#920]'s small branch, by 22 December; route-level code
+  splitting, a branch of its own, chosen on 18 December (each page's
+  code loaded when it is first opened, so the build no longer warns of
+  a chunk past 700 kB); [#917]'s two fix runs; and the count sheet's
+  playback. By the plan's own rule the count sheet is the first to
+  fall off if the days run short.
 - **Left out of December:** the data import ([#552]), consignment in,
   reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
   rebuilt to the design language, the audit log ([#133], [#168]) and
@@ -3068,3 +3077,4 @@ Not repeated here; each list has one home:
 [#923]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/923
 [#924]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/924
 [#925]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/925
+[#926]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/926
