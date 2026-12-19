@@ -769,6 +769,12 @@ const text = (most) => (value) =>
   typeof value === "string" && value.trim() !== "" && value.length <= most
     ? null
     : `not text of 1 to ${most} characters`;
+/** A value a later run finds its row by: never a space at either end, which the server trims. */
+const key = (most) => (value) =>
+  text(most)(value) ??
+  (value.trim() === value
+    ? null
+    : "starts or ends with a space, which the server trims, so a later run would not find it again");
 const oneOf = (values) => (value) =>
   values.includes(value) ? null : `not one of ${values.join(", ")}`;
 const yesNo = (value) =>
@@ -813,7 +819,7 @@ const rate = (value) =>
 const RECEIPT = {
   place: [text(200), true],
   quantity: [quantity, true],
-  lot: [text(64)],
+  lot: [key(64)],
   expiresInDays: [expiry],
 };
 /** An address, as both the organization's and a partner's take it. */
@@ -836,7 +842,7 @@ const SET_SHAPE = {
   taxCodes: [
     {
       rows: {
-        name: [text(100), true],
+        name: [key(100), true],
         taxes: [{ rows: { name: [text(50), true], rate: [rate, true] } }],
       },
     },
@@ -844,7 +850,7 @@ const SET_SHAPE = {
   places: [
     {
       rows: {
-        code: [text(64), true],
+        code: [key(64), true],
         name: [text(200), true],
         type: [oneOf(["site", "zone", "aisle", "shelf", "bin"]), true],
         in: [text(200)],
@@ -855,7 +861,7 @@ const SET_SHAPE = {
   items: [
     {
       rows: {
-        code: [text(64), true],
+        code: [key(64), true],
         name: [text(200), true],
         type: [
           oneOf([
@@ -876,7 +882,7 @@ const SET_SHAPE = {
   partners: [
     {
       rows: {
-        code: [text(64), true],
+        code: [key(64), true],
         name: [text(200), true],
         customer: [yesNo],
         supplier: [yesNo],
@@ -893,7 +899,7 @@ const SET_SHAPE = {
   purchases: [
     {
       rows: {
-        reference: [text(100), true],
+        reference: [key(100), true],
         supplier: [text(64), true],
         status: [oneOf(["draft", "confirmed", "closed"]), true],
         expectedInDays: [days],
@@ -914,7 +920,7 @@ const SET_SHAPE = {
   sales: [
     {
       rows: {
-        reference: [text(100), true],
+        reference: [key(100), true],
         customer: [text(64), true],
         status: [oneOf(["draft", "confirmed", "closed"]), true],
         expectedInDays: [days],
@@ -944,7 +950,7 @@ const SET_SHAPE = {
   licences: [
     {
       rows: {
-        number: [text(100), true],
+        number: [key(100), true],
         authority: [text(100), true],
         expiresInDays: [days],
       },
@@ -966,7 +972,7 @@ const SET_SHAPE = {
   runs: [
     {
       rows: {
-        reference: [text(100), true],
+        reference: [key(100), true],
         item: [text(64), true],
         quantity: [quantity, true],
         at: [text(200), true],
@@ -975,7 +981,7 @@ const SET_SHAPE = {
           { rows: { item: [text(64), true], from: [text(200), true] } },
         ],
         status: [oneOf(["released", "closed"]), true],
-        lot: [text(64)],
+        lot: [key(64)],
       },
     },
   ],
@@ -983,7 +989,7 @@ const SET_SHAPE = {
     {
       rows: {
         sale: [text(100), true],
-        reason: [text(500), true],
+        reason: [key(500), true],
         to: [text(200), true],
         lines: [
           {
@@ -1001,7 +1007,7 @@ const SET_SHAPE = {
   supplierReturns: [
     {
       rows: {
-        number: [text(100), true],
+        number: [key(100), true],
         purchase: [text(100), true],
         lines: [
           {
@@ -1029,7 +1035,7 @@ const SET_SHAPE = {
   loans: [
     {
       rows: {
-        reference: [text(100), true],
+        reference: [key(100), true],
         partner: [text(64), true],
         purpose: [oneOf(["try_or_use", "show", "repair"]), true],
         backInDays: [ahead, true],
@@ -1041,7 +1047,7 @@ const SET_SHAPE = {
   borrowed: [
     {
       rows: {
-        reference: [text(100), true],
+        reference: [key(100), true],
         partner: [text(64), true],
         purpose: [oneOf(["to_use", "repair_or_test", "to_show"]), true],
         backInDays: [ahead, true],
@@ -1062,7 +1068,7 @@ const SET_SHAPE = {
   consignments: [
     {
       rows: {
-        reference: [text(100), true],
+        reference: [key(100), true],
         partner: [text(64), true],
         reportInDays: [ahead, true],
         from: [text(200), true],
@@ -1070,7 +1076,7 @@ const SET_SHAPE = {
         reports: [
           {
             rows: {
-              number: [text(100), true],
+              number: [key(100), true],
               lines: [
                 {
                   rows: {

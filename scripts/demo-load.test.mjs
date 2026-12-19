@@ -3977,6 +3977,73 @@ test("a file with a wrong field stops before any request, each named with its pl
   assert.deepEqual(api.routes(), []);
 });
 
+test("a value a later run finds its row by, with a space at either end, stops before any request, named with its place in the file", async (t) => {
+  // The server trims each, so a second run would look for the file's own
+  // and miss it: a customer's return raised again, a code made twice.
+  const api = await standIn(t, fakeApp().routes);
+  const spaced =
+    /: starts or ends with a space, which the server trims, so a later run would not find it again/;
+
+  const reason = JSON.parse(readFileSync(SET, "utf8"));
+  reason.customerReturns[0].reason += " ";
+  const reasonWrong = await loadSet(t, api, setFile(t, reason), ["--yes"]);
+  assert.equal(reasonWrong.code, 1);
+  assert.match(
+    reasonWrong.errors,
+    new RegExp(/customerReturns\[0\]\.reason/.source + spaced.source),
+  );
+  assert.deepEqual(api.routes(), []);
+
+  const code = JSON.parse(readFileSync(SET, "utf8"));
+  code.items[0].code = ` ${code.items[0].code}`;
+  const codeWrong = await loadSet(t, api, setFile(t, code), ["--yes"]);
+  assert.equal(codeWrong.code, 1);
+  assert.match(
+    codeWrong.errors,
+    new RegExp(/items\[0\]\.code/.source + spaced.source),
+  );
+  assert.deepEqual(api.routes(), []);
+
+  // Every other value a later run matches by: each code, reference and
+  // number, the licence's number and the tax code's name.
+  const every = JSON.parse(readFileSync(SET, "utf8"));
+  const places = [
+    [every.taxCodes[0], "name", "taxCodes[0].name"],
+    [every.places[1], "code", "places[1].code"],
+    [every.partners[0], "code", "partners[0].code"],
+    [
+      every.purchases[0].lines[0].receive[0],
+      "lot",
+      "purchases[0].lines[0].receive[0].lot",
+    ],
+    [every.purchases[0], "reference", "purchases[0].reference"],
+    [every.sales[0], "reference", "sales[0].reference"],
+    [every.licences[0], "number", "licences[0].number"],
+    [every.runs[0], "reference", "runs[0].reference"],
+    [every.runs[0], "lot", "runs[0].lot"],
+    [every.supplierReturns[0], "number", "supplierReturns[0].number"],
+    [every.loans[0], "reference", "loans[0].reference"],
+    [every.borrowed[0], "reference", "borrowed[0].reference"],
+    [every.consignments[0], "reference", "consignments[0].reference"],
+    [
+      every.consignments[0].reports[0],
+      "number",
+      "consignments[0].reports[0].number",
+    ],
+  ];
+  places.forEach(([row, key], n) => {
+    row[key] = n % 2 === 0 ? `${row[key]} ` : ` ${row[key]}`;
+  });
+  const everyWrong = await loadSet(t, api, setFile(t, every), ["--yes"]);
+  for (const [, , place] of places) {
+    assert.match(
+      everyWrong.errors,
+      new RegExp(place.replace(/[.[\]]/g, "\\$&") + spaced.source),
+    );
+  }
+  assert.deepEqual(api.routes(), []);
+});
+
 test("a name neither the file nor the organization holds stops it after the reads, before any write", async (t) => {
   const api = await standIn(t, fakeApp().routes);
   const run = await loadSet(

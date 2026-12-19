@@ -354,7 +354,9 @@ set's shape:
    `billingAddress` only where the partner has none.
 2. Give it to the script with `--data` and the file's path, in a dry run
    first. The script checks the whole file before its first request and
-   names a wrong field with its place in the file.
+   names a wrong field with its place in the file: a code, a reference or
+   a number with a space at either end among them, since the server trims
+   it and a later run would not find its row again.
 3. A lot's expiry is given as days from the day of the run
    (`expiresInDays`), so a lot's real date needs the shape widened first.
 4. The guard stays: the organization's name must hold Demo, and `--org`
