@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 19 December 2026
+# web-app-foundation — handoff, 20 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -14,7 +14,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 19 December 2026:
+On 20 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -31,6 +31,48 @@ On 19 December 2026:
   copy of the plan is a working copy. What is the company's own, its
   data, its accounts and its people, is kept privately and is not in
   this repository.
+- **The lent records' lists, each figure in one read** ([#920]),
+  with
+  [ADR-099's amendment](adr/0099-goods-with-another-party.md): planned
+  on 20 December on `fix-920-lent-lists`, from `main` at d4f1035, its
+  requirements confirmed before drafting (LQ1a). The lists' time at
+  large is likely in two statements, not one: the page's figures,
+  worked out once a line and once more a row, and the value lent,
+  which an Owner's first page also sends and which reads every lent
+  record one at a time. So the time is measured first; each becomes
+  one read, held to each record's own page by a generated test
+  written first; the plan check gains a trigger on both; and the bar
+  is 150 ms at large, half the budget. The return's link kept by a
+  migration ([#919]'s 34) comes in only if that bar is missed. No
+  migration, no API change, and nothing a person sees. With it:
+  argon2's install script approved at its new version, and two stale
+  comments in code. **Next:** its build, due merged on 22 December
+  (Dates); beside it, the count sheet's playback in a chat of its
+  own.
+- **Dependabot's five, merged on 20 December,** each squashed: [#928],
+  the Agent SDK 0.3.346 in the fix runner; [#929] and [#930],
+  `@formatjs/cli` 6.23.4 on both sides and rimraf 6.1.5 in `server/`;
+  [#931], `@dnd-kit` 0.5.4 in the client; and [#932], argon2 0.45.3 in
+  `server/`, `main` then at d4f1035. They were opened on 19 December,
+  when [#927] changed Dependabot's settings, and each version was 7
+  days old on the day of its merge. What the two production packages
+  ship was read first, by a comparison of their published versions:
+  argon2 changes its Windows prebuilt file alone, and `@dnd-kit` how a
+  drag behaves, which its pull request's browser tests passed. No
+  Dependabot alert is open. **Left:** what follows the merges (Still
+  to do, by hand).
+- **A flaky browser test, seen once** ([#933], `fix-now`): on [#929]'s
+  CI on 19 December, an item's Edit on a variant opened no dialog and
+  the test passed on its retry; the failed job was run again and
+  passed before the merge. The failed try shows the button still
+  holding the focus, so its click's handler never ran. Its fix is a
+  run on the API credit, after [#917]'s two, which reads the failed
+  try's video first.
+- **The decision of 19 December** (D19-1a, D19-2b): none of the
+  plan's rows 6 to 10 is built in December, [#553] left out since its
+  second deploy cannot land by 23 December; the count sheet takes the
+  days after [#920]; and route-level code splitting waits for after
+  the handover, with its trigger (Still to do, in code).
 - **Playwright 1.66.0** ([#521]): planned and built on 19 December on
   `deps-playwright-1.66`, from `main` at ef031ff7, pull request
   [#927], two commits and this one. `@playwright/test` moves from
@@ -48,11 +90,11 @@ On 19 December 2026:
   [conventions.md, Dependencies](conventions.md#dependencies) now
   holds the order a Playwright raise follows, which a comment in
   Dependabot's settings and [#521] held until then. No review step,
-  the branch holding no application code. **Left:** its checks and
-  CI's run of every browser by hand read green on its last commit,
-  then its merge and what follows it (Still to do, by hand).
-  **Next:** the decision of 19 December on [#553] and rows 6 to 10,
-  then [#920], route-level code splitting and [#917].
+  the branch holding no application code. Merged on 19 December as a
+  merge commit (07e3c03d), its checks and CI's run of every browser by
+  hand green on its last commit; `main`'s Deploy (50574480231) and the
+  first nightly run of every browser on 1.66.0 (50643003791) were read
+  green on 20 December. **Next:** the branch above.
 - **A demo organization, filled by one script,** with
   [ADR-100](adr/0100-a-demo-organization.md), which amends ADR-058:
   planned on 17 December on `adr-100-demo-loader`, from `main` at
@@ -1065,9 +1107,12 @@ On 19 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 18 December, [#925] (ADR-100, the demo
-  loader) as a merge commit (4cf2e781), and then [#926] (its wider
-  set) as a merge commit (ef031ff7); before them, late on 17 December,
+- **The last merges:** on 20 December, Dependabot's [#928], [#929],
+  [#931], [#930] and [#932], each squashed, the last as d4f1035. On
+  19 December, [#927] (Playwright 1.66.0) as a merge commit
+  (07e3c03d), deployed by Deploy 50574480231. On 18 December, [#925]
+  (ADR-100, the demo loader) as a merge commit (4cf2e781), and then
+  [#926] (its wider set) as a merge commit (ef031ff7); before them, late on 17 December,
   [#924] (what consignment's build taught, docs and skills alone) as a
   merge commit (17758157). On 17 December, [#918] (consignment out,
   ADR-099's second branch) as a merge commit (4288f177), deployed by
@@ -1329,7 +1374,11 @@ On 19 December 2026:
   reached: 120 moved, each at least 7 days old, none moved back. On 19
   December `@playwright/test` moved to 1.66.0, still pinned exactly
   ([#927]), which ends [#521]'s hold; jsdom and TypeScript 7 stay
-  held.
+  held. On 20 December Dependabot's five pull requests were merged
+  (Where things stand), so [#920]'s branch starts with nothing of age
+  to take; Nest 12.7 comes of age on 22 and 23 December. The server's
+  `allowScripts` names argon2 by its version, which a raise leaves
+  behind: the line moves with the branch's dependency step.
 - **The translation review:** done on 2 November with the API credits,
   against the glossary: the catalogues' findings in [#371] to [#397],
   one area each, and the Help guides' in [#398]. A second pass, for how
@@ -1435,7 +1484,10 @@ On 19 December 2026:
   as ADR-100's wider set planned: the panel of what is late is read
   once. Read that morning: "1 lent record late back", the Lent tile
   saying 1 late, and every tile as
-  [the demo's runbook](runbooks/demo.md) gives it.
+  [the demo's runbook](runbooks/demo.md) gives it. Decided that day
+  (D19-1a, D19-2b): none of rows 6 to 10 in December, the count sheet
+  after [#920], and route-level code splitting after the handover
+  (Where things stand).
 - **21 December:** the weekly Performance run, the first on `main`
   after [#918]. If the lookup by a record's number reads within its
   budget, [#884] is closed by hand. If Stock by code sorted by expiry
@@ -1443,8 +1495,11 @@ On 19 December 2026:
   for it. From this day, a week after [#911], the lock files' indirect
   packages are due again, a pull request of its own between branches.
 - **22 December:** the lent records' list ([#920]) is back well
-  inside its budget at large, before the release's first tag. The
-  weekly Performance run seeds the small volume and cannot raise it.
+  inside its budget at large, before the release's first tag: its
+  branch, planned on 20 December, is merged by this day. The weekly
+  Performance run seeds the small volume and cannot raise it. The
+  count sheet's review step is reached by this evening, and its merge
+  by noon on 23 December, or it waits for after the handover.
 - **About 23 December:** the release at the freeze. Its number is
   still to choose (CS17, asked on 15 December): a, recommended, 0.8.0,
   many features and no real customer's data yet; b, 1.0.0, which the
@@ -1494,10 +1549,19 @@ On 19 December 2026:
 
 ## Still to do, by hand
 
-- **After [#927]'s merge,** still to do: `main`'s CI and its Deploy
-  read green; `main`'s next scheduled run of every browser read once,
-  the first on Playwright 1.66.0; the prune and the clean-up; and
-  Project knowledge re-synced. Nothing is owed in the fix runner's
+- **After Dependabot's merges of 20 December,** done that day:
+  `npm ci` in `server/`, `client/` and `scripts/fix-issue/` on the
+  Mac. Still to do: `main`'s CI and its Deploy read green on d4f1035,
+  the runs between the merges reading "cancelled", as pushes to `main`
+  queue with one run kept waiting; on the live site a sign-in, since
+  argon2 checks the password, and one tile moved in Customise Home by
+  mouse and by keyboard, for `@dnd-kit`; and the fix runner's
+  `--probe` on the Agent SDK 0.3.346, before [#917]'s runs.
+- **After [#927]'s merge,** done on 19 and 20 December: the merge, as
+  a merge commit (07e3c03d); `main`'s Deploy (50574480231) read green;
+  `main`'s first scheduled run of every browser on Playwright 1.66.0
+  (50643003791) read green; and the prune and the clean-up. Still to
+  do: Project knowledge re-synced. Nothing is owed in the fix runner's
   folder: a run does `npm ci` itself, and the browsers are in the
   user's own cache, which both folders share.
 - **After [#924]'s merge,** done on 17 December: its checks read
@@ -1962,12 +2026,12 @@ to three days; the days are a guess, corrected as branches finish.
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
 | 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): merged, [#885] | [#882] | 9 to 12 December |
 | 4 | Consignment out, ADR-099's second branch: goods at a retail store, the organization's own until sold: merged, [#918] (Where things stand); then the lent records' list at large ([#920]) and the upload fault ([#917]) | [#872], [#881] | 15 to 17 December |
-| 5 | The count sheet: a place's stock listed, counted line by line and submitted once, every difference written in one go. Next, after the docs of 17 and 18 December | none filed | 18 to 22 December |
-| 6 | Products renamed to items in the code, two pull requests over two deploys, if days are left | [#553] | 20 to 23 December |
-| 7 | The later lint rules, if days are left | [#724] | 20 to 23 December |
-| 8 | The menu, simpler: a few main entries at the top level and the rest one level down, drawn on the canvas first. In December only if days are left | [#921], [#513] | 22 and 23 December, or after |
-| 9 | Earlier passwords refused too: a reset or a change refuses each of the last four, as a setting, if days are left | [#906] | 22 and 23 December, or after |
-| 10 | The restore drill's gaps: the seven checks the monthly drill lacks, if days are left | [#869] | 22 and 23 December, or after |
+| 5 | The count sheet: a place's stock listed, counted line by line and submitted once, every difference written in one go. Its playback in a chat of its own from 20 December, beside [#920]'s build; merged by noon on 23 December, or after the handover with its ADR and boards kept | none filed | 20 to 23 December |
+| 6 | Products renamed to items in the code, two pull requests over two deploys. Not in December (19 December): its second deploy cannot land by the 23rd | [#553] | After the handover |
+| 7 | The later lint rules. Not in December (19 December) | [#724] | After the handover |
+| 8 | The menu, simpler: a few main entries at the top level and the rest one level down, drawn on the canvas first. Not in December (19 December) | [#921], [#513] | After the handover |
+| 9 | Earlier passwords refused too: a reset or a change refuses each of the last four, as a setting. Not in December (19 December) | [#906] | After the handover |
+| 10 | The restore drill's gaps: the seven checks the monthly drill lacks. Not in December (19 December); the move of about 28 December is a timed restore by hand meanwhile | [#869] | After the handover |
 
 - **Branch 1 took two of its five days,** so branch 2 was planned on
   3 and 4 December and built on 4 to 6, a day ahead. New order's
@@ -1997,18 +2061,22 @@ to three days; the days are a guess, corrected as branches finish.
   passwords ([#906]); then the menu ([#921]); then [#724]; and [#553]
   last, since it needs two deploys by 23 December. Each is a branch of
   its own. A demo organization filled by a script was taken ahead of
-  them on 17 December (ADR-100).
+  them on 17 December (ADR-100). Decided on 19 December (D19-1a): none
+  is built in December, the days before noon on 23 December going to
+  [#920] and the count sheet; they keep this order in After the
+  handover.
 - **18 to 22 December, in this order,** each in a chat of its own:
   ADR-100's demo loader, built from the evening of the 17th ([#925]);
   the demo's wider set, a branch of its own, asked for on the 18th
   ([#926]); Playwright 1.66.0 ([#521]), a pull request of its own,
   after it, built on 19 December ([#927]); [#920]'s small branch, by
-  22 December; route-level code
-  splitting, a branch of its own, chosen on 18 December (each page's
-  code loaded when it is first opened, so the build no longer warns of
-  a chunk past 700 kB); [#917]'s two fix runs; and the count sheet's
-  playback. By the plan's own rule the count sheet is the first to
-  fall off if the days run short.
+  22 December, planned on 20 December; the count sheet's playback, in
+  a chat of its own while that branch builds; and, on the API credit
+  beside them, [#917]'s two fix runs and then [#933]'s. Route-level
+  code splitting, chosen on 18 December as a branch of its own, left
+  December on the 19th (D19-2b): After the handover, below. By the
+  plan's own rule the count sheet is the first to fall off if the
+  days run short.
 - **Left out of December:** the data import ([#552]), consignment in,
   reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
   rebuilt to the design language, the audit log ([#133], [#168]) and
@@ -2169,7 +2237,16 @@ Then:
    [Open decisions, "Reports"](adr/open-decisions.md#reports), not by
    an issue.
 5. **Barcodes and labels** ([#441]), with [#786], [#787] and [#800].
-6. **The order before December,** below, from [#310]'s dialogs on.
+6. **Route-level code splitting:** each page's code loaded when it is
+   first opened, so the build no longer warns of a chunk past 700 kB.
+   Brought forward by its trigger: a first load reported slow on a
+   phone or on the free instance, or the first real customer. Its
+   issue is filed at the freeze week's triage, with what its playback
+   starts from: the build's chunk report read before and after; one
+   lazy page behind the loading bar; the libraries in a chunk of their
+   own; and a chunk that fails to load after a deploy offering
+   ADR-081's reload, with a test.
+7. **The order before December,** below, from [#310]'s dialogs on.
 
 ### The order before December
 
@@ -3119,3 +3196,9 @@ Not repeated here; each list has one home:
 [#925]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/925
 [#926]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/926
 [#927]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/927
+[#928]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/928
+[#929]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/929
+[#930]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/930
+[#931]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/931
+[#932]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/932
+[#933]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/933
