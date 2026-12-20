@@ -1388,6 +1388,12 @@ async function buildProbes(
       run: () => lentList.list({ status: 'lent' }),
     },
     {
+      // The largest page the list gives (#920, R1): its figures read for
+      // 100 records at once.
+      name: 'lent records: lent, a page of 100',
+      run: () => lentList.list({ status: 'lent', limit: 100 }),
+    },
+    {
       name: 'lent records: a find by a lot’s code',
       run: () => lentList.list({ search: valuationLot }),
     },
@@ -1485,6 +1491,12 @@ async function buildProbes(
     {
       name: 'consignment records: the first page, with its counts',
       run: () => lentList.list({ kind: 'consignment' }),
+    },
+    {
+      // For a reader with costs.view, as the loans' is (#920, R1): the
+      // total every first page adds.
+      name: 'consignment records: the first page, with the value lent',
+      run: () => lentList.list({ kind: 'consignment' }, true),
     },
     {
       name: 'consignment records: late',
