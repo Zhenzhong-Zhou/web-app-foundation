@@ -243,11 +243,13 @@ describe('The counts kept ready read as today’s (e2e)', () => {
   }
 
   // A long test by design: the world's saves, then 63 reads made both
-  // ways, about 160 requests. On 17 December 2026 CI ran it in 4.9 of the
-  // default 5 seconds on main, and past them twice on the branch that
-  // added goods on consignment to the stock reads (ADR-099's as-built,
-  // CS54a). So it has a limit of its own, the last argument: room, and no
-  // budget.
+  // ways, about 160 requests. It takes about 4.0 seconds on the Mac. On
+  // 17 December 2026 CI took 4,854 ms for it on main and 4,640 ms on the
+  // branch that added goods on consignment to the stock reads, each just
+  // under the runner's default of 5 seconds, and twice past it on that
+  // branch: CI's machines at that default, not the branch's cost
+  // (ADR-099's as-built, CS54a). So the test has a limit of its own, the
+  // last argument: room, and no budget.
   it('counts as today’s read with each filter on, each view’s rows with each quick filter alone (R4)', async () => {
     const alpha = await registerOrganization(app, 'alpha');
     const w = await world(alpha);
