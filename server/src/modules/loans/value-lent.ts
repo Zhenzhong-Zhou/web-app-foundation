@@ -20,7 +20,7 @@ import { recordLots } from './record-lots';
  *
  * `records` is a select of lent records' ids: the one a page reads, or
  * every record a list's filters keep. Still with them is recordLots', each
- * record's own read, so the figure never drifts from the record's lines.
+ * record's own lines', so the figure never drifts from the record's page.
  */
 export async function valueLent(
   tx: Transaction,
@@ -31,17 +31,23 @@ export async function valueLent(
   if (base === null) return null;
 
   const org = sql`${organizationId}::uuid`;
+  // The lent ones of the records given, read once; then recordLots once
+  // over them, through its `records` bound, where it was read once for
+  // each record (ADR-099, amended, R3; #920).
+  const given = sql`select g.id from given g`;
   const {
     rows: [row],
   } = await tx.execute<{ amount: string; provisional: boolean }>(sql`
-    with held as materialized (
-      select x.variant_id, x.lot_id, x.still
-      from lent_records r
-      cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
+    with given as materialized (
+      select r.id from lent_records r
       where r.organization_id = ${org}
         and r.status = 'lent'
         and r.id in (${records})
-        and x.still > 0
+    ),
+    held as materialized (
+      select x.variant_id, x.lot_id, x.still
+      from (${recordLots(organizationId, undefined, undefined, given)}) x
+      where x.still > 0
     ),
     open as materialized (
       ${openNeedsCost(organizationId, sql`(select h.variant_id from held h)`)}
