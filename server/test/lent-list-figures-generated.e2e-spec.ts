@@ -44,10 +44,13 @@ import { type MessageId, said } from './utils/said';
  *
  * A fixed seed; a case it finds is kept as a written test in
  * consignment-reads.e2e-spec.ts. It fails where a case named below was
- * never reached in its runs.
+ * reached fewer than REACHED times in its runs, so a change to the
+ * generators that thins a case is seen.
  */
 const SEED = 920;
 const RUNS = 20;
+/** How often each case must be reached in the runs (#920's review). */
+const REACHED = 5;
 /** The test's own limit, by its runs. */
 const LIMIT = RUNS * 8_000;
 
@@ -106,9 +109,9 @@ const runOf: fc.Arbitrary<Run> = fc.record({
   records: fc.array(recordOf, { minLength: 3, maxLength: 5 }),
   actions: fc.array(
     fc.record({
-      // Weighted so each case below is reached at least 6 times in the 20
-      // runs of seed 920, where a close undone and a sale voided were
-      // reached 2 and 3 times (#920's review).
+      // Weighted so each case below is reached at least REACHED times in
+      // the 20 runs of seed 920, as the test checks: a close undone and a
+      // sale voided were reached 2 and 3 times (#920's review).
       act: fc.constantFrom<Act>(
         'takeBack',
         'takeBack',
@@ -139,7 +142,7 @@ const runOf: fc.Arbitrary<Run> = fc.record({
   ),
 });
 
-/** The cases a run can reach; each must be reached in some run. */
+/** The cases a run can reach; each must be reached REACHED times or more. */
 const CASES = [
   'to hand over',
   'two units',
@@ -757,7 +760,7 @@ describe('The lent records’ lists against each record’s own page, over gener
       });
 
       expect(
-        CASES.filter((each) => reached.get(each) === 0),
+        CASES.filter((each) => reached.get(each)! < REACHED),
         JSON.stringify(Object.fromEntries(reached)),
       ).toEqual([]);
     },
