@@ -65,16 +65,20 @@ export async function valueLent(
              coalesce(sum(h.still * p.value / p.quantity), 0),
              ${placesOf(sql`${base}::text`)}
            )::text as amount,
-           coalesce(bool_or(op.variant_id is not null), false) as provisional
+           -- A pool waiting for a cost, found by a hashed lookup: a join
+           -- here was planned from row guesses, held's 10 for 731 read,
+           -- as a loop over the open pools for each held row (#920).
+           coalesce(bool_or(
+             (p.variant_id, coalesce(p.lot_id, ${NO_LOT})) in (
+               select op.variant_id, op.lot_key from open_pools op
+             )
+           ), false) as provisional
     from held h
     join valuation_pools p
       on p.organization_id = ${org}
       and p.variant_id = h.variant_id
       and coalesce(p.lot_id, ${NO_LOT}) = coalesce(h.lot_id, ${NO_LOT})
       and p.quantity > 0
-    left join open_pools op
-      on op.variant_id = p.variant_id
-      and op.lot_key = coalesce(p.lot_id, ${NO_LOT})
   `);
 
   return {
