@@ -1732,7 +1732,9 @@ is "review N", of its second review "second review N".
   doubled. Merged by choice (CS53a), the slower read being the price
   of the right figure: #920, `fix-now`, due before the release's
   first tag, about 22 December. Its likely cure is review 34's, the
-  return's link kept when it is written.
+  return's link kept when it is written. Ended on 21 December, at 96
+  to 104 ms, by each figure read once and without that link: the two
+  amendments below (#942).
 - **The lookup by a record's number** fell from 237 to 41 ms at p95
   at large. #884 stays open until the weekly Performance run on
   `main`, on 21 December, says the same (CS55a).
@@ -1868,3 +1870,414 @@ follows the merge:
   summaries are an hour ahead of Vancouver's; the days are right.
 - **The dependencies came twice,** with one security fix between
   them (CS35a).
+
+## Amendment (December 2026) — the lent records' lists, each figure in one read (#920)
+
+The lent records' lists read 295 to 300 ms at p95 at large on 17
+December 2026, against 88 to 96 the day before and a budget of 300,
+one round of three past it: #920, `fix-now`, merged by choice with the
+branch above (CS53a), the slower read being the price of the right
+figure. Its day is 22 December, before the release's first tag.
+
+The list's second statement works each row's figures out, handed
+over, sold, back and still with the holder, by `recordLots`
+(`server/src/modules/loans/record-lots.ts`), once for each line of
+each record and once more for each row, 50 rows a page
+(`lent-record-list.service.ts`). The plan check read that statement at
+3.5 ms before the branch above, 11.7 ms after its save's bound and
+23.7 ms once a return to the store counted again (its review 1).
+
+Found while planning, from that branch's own timings: the lists are
+timed as an Owner reads them, and an Owner's first page sends one
+statement more, the value lent's (`value-lent.ts`), which reads
+`recordLots` once for each lent record the filters keep. It was 57.7
+of that probe's 61 ms on 12 December, before a consignment record
+existed and before a return counted. A next page, which sends neither
+the value nor the counts, read 102 ms on 17 December where the first
+page read 295. So the time is likely in both statements, and is
+measured before either changes.
+
+The maintainer confirmed the requirements on 20 December 2026, before
+drafting, and chose the cure's order as recommended (LQ1a).
+
+### Requirements, as confirmed
+
+Each names its step in the brief, and the as-built marks each met,
+changed or deferred.
+
+| R | What | Done when | Step |
+| --- | --- | --- | --- |
+| R1 | The time is placed before any change, at large | The plan check gives each statement's time for both lists' probes, the first page with the value lent among them for each kind; one timed round beside two controls agrees with 17 December's | 4 |
+| R2 | A page's figures come from one read of the page's records | The list's second statement reads `recordLots` once a page, not once a line and once more a row (#874's 54, the list's part) | 6 |
+| R3 | The value lent comes from one read of the records the filters keep | `valueLent` reads `recordLots` once, for a list and for a record's page alike | 7 |
+| R4 | No figure changes, wherever it is shown: Lent and On consignment, each quick filter, the search, the sort by the day sent, a next page, the CSV, the value lent, a record's page, Stock's pile line and a lot's trace | A generated test holds each row of the list and each line of its CSV to its record's own page, committed first on the code as it stands; the written tests pass with no expectation changed | 5, 6, 7, 9 |
+| R5 | Neither statement can grow unseen | The plan check has a trigger on each list's first page, with its counts and with the value lent, twice the slowest of five runs at large and never under 10 ms | 8 |
+| R6 | The lists are well inside their budget | Three rounds at large, the Mac quiet, by their median p95: `GET /lent-records`, `?kind=consignment` and `?status=lent` at 150 ms or less, `?due=late` and a next page under 17 December's 160 and 102, the two controls level | 8 |
+| R7 | The return's link is kept only on a measured need | Where R6 is missed after R2 and R3, the step stops with its figures for the maintainer's choice; no migration before it | 8 |
+| R8 | The record follows the build | This amendment with the handoff first; the as-built, its figures also a line of ADR-051's Watch; the pull request closes #920 | 1, 14 |
+| R9 | Two comments in code read true | The long test's comment in `server/test/code-facts-counts.e2e-spec.ts` names CI's machines, and the one beside the chunk warning's limit in `client/vite.config.ts` no longer waits for a step that never came | 3 |
+
+- **Assumptions:**
+  - A1: this amendment is the first commit of `fix-920-lent-lists`,
+    from `main` at d4f1035, with the handoff. Its questions are LQ and
+    a step's stops LS, letters no branch of this ADR has used.
+  - A2: the dependencies are Dependabot's five pull requests, merged
+    before this commit (DP1a): the Agent SDK 0.3.346 in the fix
+    runner, `@formatjs/cli` 6.23.4 on both sides, rimraf 6.1.5 and
+    argon2 0.45.3 in `server/`, `@dnd-kit` 0.5.4 in the client, each
+    7 days old that day. The branch asks `npm outdated` at its start
+    and again before the reviews.
+  - A3: before and after are timed on the same day, on the volume the
+    branch above timed, `foundation_perf_s31_large`, beside its two
+    controls, `GET /orders (open)` and `GET /products`. Whether that
+    volume holds a return to a store is read at R1, and the as-built
+    says so.
+  - A4: no migration, no seed, no API change, no new words, no manual
+    check, no pictures and no walkthrough panel, since no screen
+    changes; the revision stays 10.
+- **Not included:**
+  - N1: the return's link kept when it is written (#919's 34), unless
+    R7 brings it in.
+  - N2: a record's page, which reads `recordLots` three times (#874's
+    54, its rest): 40 ms of 300 at large.
+  - N3: Lend's list of every item's stock, 159 ms of 300, and the
+    lookup by a record's number (#884), which the weekly Performance
+    run of 21 December decides.
+  - N4: a new large volume, about three hours to seed.
+  - N5: every other item of #874 and #919, and the other open issues
+    of `loans` and `orders`.
+- **The question's answer:** LQ1a, both reads made one each first,
+  with no migration, and the return's link only if the bar is missed.
+
+Checked before drafting, for the areas loans and orders, on 20
+December 2026, from `scripts/adr-check.mjs` (58 open issues, 35 of
+them written whole into the check): #920, #919 and #874 read whole,
+the rest searched for this branch's files, its reads and this ADR.
+
+- **Fired, and taken here:**
+  - #920 whole;
+  - #874's item 54, its first point: a list page runs `recordLots`
+    once a line and again for the row.
+- **Not fired, and left:**
+  - #919's item 34, the return's link: R7 decides;
+  - #874's other items, and 54's other points;
+  - #884, #873, #878, #890, #915 and #871, in other files or waiting
+    on their own triggers;
+  - this ADR's Deferred and its larger reshapes, whose trigger is a
+    timed read over its budget at large that #920 does not cure;
+    ADR-051's Watch, which holds no line for these lists yet; and
+    Open decisions, which name none of these reads.
+- **Found while checking:**
+  - the value lent's statement, above;
+  - the consignment list has no probe for its first page with the
+    value lent, where the loans' has, and neither list one for a
+    page of 100: R1 adds both;
+  - `server/package.json` approves argon2's install script by its
+    version, 0.45.2, and Dependabot's raise to 0.45.3 left the line
+    behind, so `npm ci` warns: mended with the branch's dependency
+    step.
+
+### Decision — the time is placed first (R1)
+
+- Before any change, the plan check at large gives each statement of
+  the two lists' probes its time: the page's keys, its figures, its
+  counts and the value lent. One timed round at ten connections,
+  beside the two controls, says whether the Mac reads as it did on 17
+  December.
+- If neither the figures' statement nor the value's holds most of a
+  first page's time, the step stops for the maintainer, since two
+  reads made one each would then not be the cure.
+
+### Decision — a record's own page is the referee (R4)
+
+- A record's page reads `recordLots` for that record alone, and is
+  not changed. A generated test makes several records of both kinds
+  in one organization, sharing items and lots, and takes each through
+  some of Hand over, Take back and its undo, Close and its undo,
+  Report sold, its shipment's void and a return to the store. Then
+  each row of the list, by unit, with whether any is back, and each
+  line of the CSV equals what the record's own page gives.
+- Records that share an item and a lot are the case that matters: a
+  read of many records that binds a filter to the wrong row gives one
+  record another's figures, as review 1 of the branch above found.
+- It is written and committed on the list as it stands, where it must
+  pass: that proves the test. The new reads then pass it unchanged.
+- It is shown able to fail: the take-backs' bound, the return's arm
+  and a line's own join are each taken out of the new read once, and
+  the test goes red each time. Shown in the step's summary, not
+  committed.
+- The value lent keeps its written tests, the six of
+  `server/test/lent-value.e2e-spec.ts` and the one of
+  `server/test/consignment-reads.e2e-spec.ts` that holds every figure
+  to its record's page, with no expectation changed: a total rounded
+  once is not the sum of rounded parts, so the pages cannot referee
+  it to the cent.
+
+### Decision — each list's figures in one read (R2)
+
+- The page's records are chosen as today, by their keys. Their
+  figures then come from `recordLots` read once for those records,
+  through the bound it already takes for some records alone, grouped
+  by record and line and joined to the lines; whether any is back
+  comes from the same rows.
+- `recordLots` itself is not changed, so every other reader, the
+  record's page, Take back, Close, Report sold, the kept facts and
+  Stock's piles, reads as before.
+- The plan is tried at large before it is kept, by the plan check,
+  for a page of 50 and one of 100, which gains a probe: every lent
+  table by an index, none read whole.
+
+### Decision — the value lent in one read (R3)
+
+- `valueLent` reads `recordLots` once over the lent records it is
+  given, in place of once for each. A record's page passes its one
+  record and a list every record its filters keep, through the one
+  function, as today.
+- A list may pass hundreds of records, where the planner may rightly
+  read the organization's lots whole. So nothing is promised of its
+  plan: it is measured at R6, and left as it is if R1 reads it under
+  10 ms at large for both kinds.
+
+### Decision — well inside means half the budget, held by a trigger (R5, R6)
+
+- After, three rounds at large at ten connections, the Mac quiet,
+  judged by their median. The lists count as cured at 150 ms or less
+  for the three reads #920 names, half their budget; between 150 and
+  300 the step stops for the choice below.
+- The plan check gains a trigger on four probes, each list's first
+  page with its counts and with the value lent, on its slowest
+  statement: twice the slowest of five runs at large after the
+  change, as the one save's trigger is set (ADR-095), and never under
+  10 ms, so a slower runner does not trip it. A read that doubles
+  then fails the plan check, where this one tripled unseen between
+  two timed rounds.
+
+### Decision — the return's link only on a measured need (R7, LQ1a)
+
+- A read repeated for each row is cured by one read over the rows. A
+  link kept on the return is a second copy of a fact, with a rule for
+  the write, a migration, a backfill and a raise of the kept facts'
+  version, since `recordLots` feeds them: taken only where the
+  rounds show the two reads were not enough, and by the maintainer's
+  choice at that stop.
+
+### Decision — the reviews, by what can break
+
+- `/simplify`, `/code-review` and the performance section of
+  `/production-readiness`. No walkthrough panel, since no screen
+  changes, and no audit of the instruction files, since none changes.
+- The second review, in a fresh session, reads
+  `lent-record-list.service.ts`, `value-lent.ts` and `record-lots.ts`:
+  each new statement's plan at large, the organization in each of its
+  joins, and no arm bound to another record's row.
+
+### Considered and not done
+
+- **The link first** (LQ1b), or all three at once (LQ1c): a migration
+  three days before the freeze, before a measurement asks for it.
+- **The value read apart from the list,** by a second request, so the
+  list paints first: the list already takes a request for no value,
+  but a screen's loading would change, and R6 may be met without it.
+- **The figures kept ready,** a row for each record, as a code's
+  facts are (ADR-095): a write in every hand-over, take-back, close,
+  report and return, for a list of 50 rows.
+- **A wider budget, or the miss left to after the release:** the list
+  is the tab's first screen.
+- **A new volume holding returns to stores:** about three hours to
+  seed, for one arm of one read.
+
+### Deferred — each with what brings it in
+
+- **The return's link kept when it is written** (#919's 34). Trigger:
+  R6 missed after both reads, or a third reader working the link out.
+- **A record's page reading its figures once** (#874's 54, its rest).
+  Trigger: the page past 150 ms at large.
+- **A large volume with returns to stores.** Trigger: the next large
+  seed.
+
+### Consequences
+
+- **Server:** `lent-record-list.service.ts` and `value-lent.ts` in
+  `server/src/modules/loans/`; a new generated test beside
+  `server/test/lent-hand-over-places-generated.e2e-spec.ts`; and
+  `server/package.json`, argon2's approval at its version.
+- **Perf:** `server/perf/plans.ts`, two probes and four triggers;
+  the perf README's figures.
+- **Comments:** `server/test/code-facts-counts.e2e-spec.ts` and
+  `client/vite.config.ts`.
+- **Docs:** the handoff; with the as-built, a line of ADR-051's
+  Watch.
+- No migration, no seed, no API change, no new words, no manual
+  check. No interaction table and no board: no screen changes.
+- Built on `fix-920-lent-lists`, in this order: this amendment, with
+  the handoff; dependencies; the two comments; the measure; the
+  generated test; the list's read; the value's read; the triggers and
+  the timed rounds; the suites whole; dependencies again; the
+  reviews; the as-built.
+
+## Amendment (December 2026) — the lent records' lists, as built (#942)
+
+Built on 20 and 21 December 2026 (Vancouver) on
+`fix-920-lent-lists`, from `main` at d4f1035, by its brief, version 1,
+in the ignored `tmp/fix-920-lent-lists/`: 23 commits, the amendment
+above the first of them, and this as-built, pull request #942. No
+migration, no seed, no API change and no new words; nothing a person
+sees changes but the time. Every decision of the amendment above
+stands except where this one says otherwise. A choice made while
+building is LS1a to LS4a. A finding of its reviews is "review N", of
+its second review "second review N", the numbers running on.
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met | Of a first page with the value lent, 105.6 ms of statements, the value took 82.7 and the figures 22.2: 99% together, for each kind. One timed round read within 3 ms of 17 December's. Two probes joined the plan check, consignment's first page with the value lent and a page of 100 (fa7b039e) |
+| R2 | Met | `recordLots` is read once a page, through its `records` bound (b150d371, cdd20bdd): the figures' statement 22.9 to 5.4 ms, a page of 100 from 44.8 to 6.7 |
+| R3 | Met, and added to | Once over the lent records given (1df99606), 82.7 to 63.1 ms. That change turned the join to the pools waiting for a cost into a loop, so it became a hashed lookup (LS4a, 9cbf50fd): 45.0 ms for the loans and 39.1 for consignment, from 82.7 and 76.6 |
+| R4 | Met, and added to | The generated test, seed 920 and 20 runs, was committed first and passed on the list as it stood (beede59e). It counts 14 cases and fails where one is reached fewer than 5 times. No written test's expectation changed. The value's new read gave the old one's answer in 30 cases at large, compared as text |
+| R5 | Met, and changed | 11 and 91 ms for the loans' first page, with its counts and with the value lent, 11 and 77 for consignment's: set again after LS4a. They hold where the plan check is run at large, by hand (Known limits) |
+| R6 | Met | Three rounds on 20 December, medians of 111.2, 115.9 and 112.7 ms; one more after LS4a, 95.8, 103.6 and 96.4. One control did not read level in the three rounds (LS2a), and both did in the last |
+| R7 | Met | The bar was met without the return's link, so no migration: it stays #919's 34 and this ADR's Deferred |
+| R8 | Met | With this amendment, ADR-051's Watch and the handoff |
+| R9 | Met | 9e2cb849 |
+
+### Choices made while building
+
+- **LS1a:** the list's read is kept as the planner runs it, with no
+  fence. At large it reads `lent_record_closes` (400 rows),
+  `lent_record_close_lots` (817) and `lent_record_sales` (2,034)
+  whole, and plans the same for `order_returns` (2,329) on a page of
+  100. Each has an index on the column its join uses, which the
+  planner takes by itself once the table is worth it, and the plan
+  check fails a scan past 10,000 rows. The step had stopped on the
+  amendment's "none read whole", which was too strict.
+- **LS2a:** the three rounds stand, though `GET /products` read 118.7
+  ms against 97.1. A control that reads slower after a change makes
+  the gain look smaller, never larger. The second and third rounds
+  had started at a load of 8 to 9, left by the round before each.
+- **LS3a:** a trigger is twice the slowest typical run. One run of
+  five read 99.8 ms where the others read 63.7 to 70.1; it is named
+  beside the trigger and does not set it. Commit a1f4fa4a's message
+  still says 200, which 6a2ca76b changed to 141, before the final
+  figures.
+- **LS4a:** the value's lookup of a pool waiting for a cost is mended
+  on this branch, not filed (review 6). The planner guesses 10 rows
+  for what is with the holders, where it reads 731, and a hashed
+  lookup does not hang on that guess.
+
+### Where it differs from the decisions
+
+- **"The test goes red each time"** holds for two of the three. With
+  the return's arm out, or a line joined by its record alone, it goes
+  red. With the take-backs' bound out it stays green: the join to the
+  page's own lines already drops every other record's rows, so the
+  bound keeps the read fast and changes no figure. The same holds in
+  the value for `status = 'lent'`, since only a lent record has goods
+  with a holder.
+- **"In one organization"** is one organization a run, so 20 in all,
+  each list holding that run's records alone.
+- **"`recordLots` itself is not changed"** holds for its code. Its
+  comments now name the `records` bound as the way to read many
+  records (review 8, second review 31).
+- **"No audit of the instruction files, since none changes":** the
+  audit was run all the same, and two of its findings were fixed. A
+  commit refused in a review step takes one honest retry, as in a
+  build step (review 24, second review 32), and `CLAUDE.md` names the
+  two exceptions ADR-089 gives `/fix-issue` (review 26).
+- **The dependencies:** the branch took nodemailer 10.6.7, a security
+  fix in how an address is read (GHSA-7j7x-qp4q-rwj3), and prettier
+  3.10.3 on both sides, each 7 days old, beside argon2's approval at
+  0.45.3.
+
+### Known limits, each with its home
+
+- **The triggers bite only at large.** CI's plan check runs at small,
+  where these statements take a fraction of the time and could double
+  unseen (review 21). ADR-051's Watch holds the lists' line.
+- **The large volume does not hold every case.** None of its 2,329
+  returns goes back to a store, so that arm is timed finding nothing;
+  and every value compared there was provisional, so a written test
+  alone holds the other side. Deferred, above: the next large seed.
+- **Three other reads still call `recordLots` once a record:** the
+  reorder row's first day due back, Stock's pile line with the pages
+  that share it, and a lot's trace: #934 (review 7). A record's own
+  page stays #874's 54.
+- **The plan check passes a probe that captured no statement,** and a
+  comment at the head of a statement hides it: #940 (second review
+  33). It happened on this branch: a comment moved there took the
+  value's statement, and its two triggers, out of the check. It was
+  mended before the push, and the comment in `value-lent.ts` says so.
+- **What is left of the value's time** is mostly the read of the pools
+  waiting for a cost: about 31 ms, timed apart before LS4a.
+- **The generated test's seed is fixed,** so a change to its weights
+  moves how often every case is reached. fast-check stops 20 seconds
+  before the test's own limit and fails there, so a red run names its
+  case.
+
+### The reviews
+
+`/simplify`, `/code-review`, `/production-readiness` on performance
+and the audit of the instruction files, on 20 December at 3e22c635,
+found 28; the second review, in a fresh session at 971fb2f9, found 5
+more. None was a must fix. Sixteen were fixed, in twelve commits: 1,
+2, 5, 6, 8 to 12, 17, 24, 26 and 29 to 32. Filed: #934 and #940. Three
+were notes for the pull request and this as-built, 18, 20 and 21, and
+twelve were left, each with its reason in the review. The review on
+the pull request found nothing. Comments went on #643, #874 and #919.
+
+### Checked
+
+- **Timed at large,** on `foundation_perf_s31_large`, at ten
+  connections, p95 in ms. Before is one round and After the median of
+  three, both on 20 December; Final is one round on 21 December, after
+  LS4a:
+
+  | Read | Before | After | Final | The bar |
+  | --- | --- | --- | --- | --- |
+  | `GET /lent-records` | 295.6 | 111.2 | 95.8 | 150 |
+  | `?kind=consignment` | 296.9 | 115.9 | 103.6 | 150 |
+  | `?status=lent` | 295.5 | 112.7 | 96.4 | 150 |
+  | `?due=late` | 160.5 | 54.7 | 52.3 | 160 |
+  | A next page | 102.3 | 27.0 | 25.7 | 102 |
+  | Control: `GET /orders (open)` | 15.7 | 16.5 | 15.3 | level |
+  | Control: `GET /products` | 97.1 | 118.7 | 92.9 | level |
+
+- **The suites:** 730 unit and 2,122 end-to-end tests on the server,
+  and 887 browser tests on Chromium, run again whole after the
+  reviews' fixes.
+- **The full verify ran twice on 5b43759f, and each run stopped in
+  Linux WebKit,** one test of 296 on the application's start screen, a
+  different screen each time and neither one this branch changes. The
+  traces show a few of the screen's files taking 5 or 10 seconds to
+  arrive in the container, where the rest took milliseconds: both are
+  on #643. The Linux browsers' part, run once alone on a quiet Mac,
+  then passed: 296 in Firefox, 296 in WebKit and 66 for the cut-text
+  spec.
+- **CI on 5b43759f,** the last commit before this as-built: every
+  check green, the plan check among them, and every browser by hand,
+  run 50875785940.
+
+### How it was built
+
+Steps 2 to 10 ran 3 hours 26 minutes by the loop's clock, steps 6 and
+8 twice, against 3 hours 51 guessed. The reviews' prompts took 1 hour
+50, the second review 7 minutes, and the last prompt 2 hours 2, most
+of it two full verifies. What the building taught, for the next pull
+request of lessons:
+
+- **The quiet line comes before each timed round,** not only the
+  first: a round leaves the load the next one starts at.
+- **A control stops a step when it reads faster,** which could make a
+  gain that is not there. Slower only hides some of it.
+- **A brief's rule for a plan names the plan check's floor,** 10,000
+  rows, not "every table by an index".
+- **A failed full verify is read from its kept trace before anything
+  runs again.** Here it was run a second time first, 43 minutes more.
+- **A pull request's text never puts a closing word before an issue it
+  leaves open.** "Not fixed", a colon and the number would have closed
+  #933 at the merge. What GitHub will close is read once the pull
+  request is open.
+- **A package named in `allowScripts` has its approval moved with its
+  raise.**
+- **A long choice goes in a file the command names:** the question
+  form cut one short.

@@ -20,7 +20,7 @@ import { recordLots } from './record-lots';
  *
  * `records` is a select of lent records' ids: the one a page reads, or
  * every record a list's filters keep. Still with them is recordLots', each
- * record's own read, so the figure never drifts from the record's lines.
+ * record's own lines', so the figure never drifts from the record's page.
  */
 export async function valueLent(
   tx: Transaction,
@@ -31,17 +31,29 @@ export async function valueLent(
   if (base === null) return null;
 
   const org = sql`${organizationId}::uuid`;
+  // The lent ones of the records given, read once; then recordLots once
+  // over them, through its `records` bound, where it was read once for
+  // each record (ADR-099, amended, R3; #920). Not at the head of the SQL:
+  // the plan check keeps only a statement that opens with select or with
+  // (`server/perf/capture.ts`).
   const {
     rows: [row],
   } = await tx.execute<{ amount: string; provisional: boolean }>(sql`
-    with held as materialized (
-      select x.variant_id, x.lot_id, x.still
-      from lent_records r
-      cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
+    with given as materialized (
+      select r.id from lent_records r
       where r.organization_id = ${org}
         and r.status = 'lent'
         and r.id in (${records})
-        and x.still > 0
+    ),
+    held as materialized (
+      select x.variant_id, x.lot_id, x.still
+      from (${recordLots(
+        organizationId,
+        undefined,
+        undefined,
+        sql`select g.id from given g`,
+      )}) x
+      where x.still > 0
     ),
     open as materialized (
       ${openNeedsCost(organizationId, sql`(select h.variant_id from held h)`)}
@@ -54,16 +66,20 @@ export async function valueLent(
              coalesce(sum(h.still * p.value / p.quantity), 0),
              ${placesOf(sql`${base}::text`)}
            )::text as amount,
-           coalesce(bool_or(op.variant_id is not null), false) as provisional
+           -- A pool waiting for a cost, found by a hashed lookup: a join
+           -- here was planned from row guesses, held's 10 for 731 read,
+           -- as a loop over the open pools for each held row (#920).
+           coalesce(bool_or(
+             (p.variant_id, coalesce(p.lot_id, ${NO_LOT})) in (
+               select op.variant_id, op.lot_key from open_pools op
+             )
+           ), false) as provisional
     from held h
     join valuation_pools p
       on p.organization_id = ${org}
       and p.variant_id = h.variant_id
       and coalesce(p.lot_id, ${NO_LOT}) = coalesce(h.lot_id, ${NO_LOT})
       and p.quantity > 0
-    left join open_pools op
-      on op.variant_id = p.variant_id
-      and op.lot_key = coalesce(p.lot_id, ${NO_LOT})
   `);
 
   return {

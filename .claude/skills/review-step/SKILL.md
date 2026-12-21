@@ -46,8 +46,9 @@ choice. They then stop before the full verify, for the second review: that
 review, and the last prompt with the full verify, the push and the pull
 request, are not this skill's, and engineering.md's "The review step"
 says who runs each. A commit the pre-commit hook refuses is never
-forced: the verify runs again until it passes, or the prompt stops there
-and says so.
+forced: one honest retry of what failed, as brief-step's "Verify
+failing" says, and only if it fails again the prompt stops there and
+says so.
 
 ## 3. The summary
 

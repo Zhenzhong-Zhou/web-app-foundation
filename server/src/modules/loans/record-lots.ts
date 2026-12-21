@@ -20,27 +20,32 @@ import { TRACKING_STARTED } from '../stock/start-lot';
  * is lent less back less closed less sold, worked out here and never
  * kept. Every record of the
  * organization, or the one named, by its id or a column a query reads it
- * from; and of every item, or only the lines of the items in `variants`,
+ * from, or those `records` selects, the way to read many; and of every
+ * item, or only the lines of the items in `variants`,
  * a parenthesised list or subquery of ids, inside each arm, never after
  * the grouping, so a save's last statement reads its codes' lines alone
  * (onConsignmentByItem; #874). The record's page, Take back, Close,
- * Report sold, the record closing at none, and the walk over every
- * holder's place read this one figure.
+ * Report sold, the record closing at none, the walk over every holder's
+ * place, the lists' pages and the value lent read this one figure.
  */
 export function recordLots(
   organizationId: string,
   lentRecordId?: string | SQL,
   variants?: SQL,
   /**
-   * Those records alone, a select of their ids, in every arm: the open
-   * consignment records onConsignmentByItem reads, so a code's closed
+   * Those records alone, a select of their ids, in every arm: the way to
+   * read many records, once for them all. A list's page reads its rows'
+   * records (#920), valueLent the lent ones of the records given, and
+   * onConsignmentByItem the open consignment records, so a code's closed
    * and cancelled records and its loans are not read at all (review 39).
    */
   records?: SQL,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
-  // A caller reading many records passes its outer row, `r.id`: so no
-  // arm names a table `r`, or the filter binds to it instead (review 1).
+  // One record's read names it by its id, or by the column a query reads
+  // it from, its outer row's `r.id`, so no arm names a table `r`, or the
+  // filter binds to it instead (review 1). Many records go through
+  // `records`, not an outer row read once each (#920).
   const one = sql`${
     lentRecordId ? sql`and l.lent_record_id = ${lentRecordId}::uuid` : sql``
   } ${variants ? sql`and l.variant_id in ${variants}` : sql``} ${

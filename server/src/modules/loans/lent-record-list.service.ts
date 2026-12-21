@@ -191,10 +191,53 @@ export class LentRecordListService {
       const nextCursor =
         keyed.length > limit && last ? cursorOf(order, last.keys) : null;
 
-      const ids = page.map((row) => sql`${row.id}::uuid`);
-      const rows: ListRow[] = ids.length
+      // The page's records, a select of their ids: recordLots reads their
+      // lines alone, once for the page, where it read once for each line
+      // and again for each row (ADR-099, amended, R2; #920).
+      const onPage = sql`select unnest(${sql.param(
+        page.map((row) => row.id),
+      )}::uuid[])`;
+      const rows: ListRow[] = page.length
         ? (
             await tx.execute<ListRow>(sql`
+            with line_figures as materialized (
+              select x.lent_record_id, x.line_id, sum(x.lent) as lent,
+                sum(x.sold) as sold, sum(x.back) as back,
+                sum(x.still) as still
+              from (${recordLots(organizationId, undefined, undefined, onPage)}) x
+              group by x.lent_record_id, x.line_id
+            ),
+            by_unit as (
+              select l.lent_record_id, pv.unit_of_measure,
+                sum(l.quantity) as quantity,
+                sum(coalesce(f.lent, 0)) as lent,
+                sum(coalesce(f.sold, 0)) as sold,
+                sum(coalesce(f.back, 0)) as back,
+                sum(coalesce(f.still, 0)) as still
+              from lent_record_lines l
+              join product_variants pv
+                on pv.id = l.variant_id
+                and pv.organization_id = ${org}
+              left join line_figures f
+                on f.lent_record_id = l.lent_record_id
+                and f.line_id = l.id
+              where l.organization_id = ${org}
+                and l.lent_record_id in (${onPage})
+              group by l.lent_record_id, pv.unit_of_measure
+            ),
+            by_record as (
+              select u.lent_record_id, bool_or(u.back > 0) as any_back,
+                json_agg(json_build_object(
+                  'unitOfMeasure', u.unit_of_measure,
+                  'quantity', u.quantity::numeric(18, 4)::text,
+                  'handedOver', u.lent::numeric(18, 4)::text,
+                  'sold', u.sold::numeric(18, 4)::text,
+                  'back', u.back::numeric(18, 4)::text,
+                  'stillWithThem', u.still::numeric(18, 4)::text
+                ) order by u.quantity desc, u.unit_of_measure) as quantities
+              from by_unit u
+              group by u.lent_record_id
+            )
             select r.id, r.number, r.kind, r.status, r.partner_id,
               p.name as partner_name, r.who_and_where, r.purpose,
               r.expected_back::text as expected_back, r.created_at,
@@ -212,46 +255,14 @@ export class LentRecordListService {
                 where l.organization_id = ${org}
                   and l.lent_record_id = r.id
               ) as line_count,
-              coalesce(f.any_back, false) as any_back,
-              (
-                select coalesce(json_agg(json_build_object(
-                  'unitOfMeasure', u.unit_of_measure,
-                  'quantity', u.quantity::numeric(18, 4)::text,
-                  'handedOver', u.lent::numeric(18, 4)::text,
-                  'sold', u.sold::numeric(18, 4)::text,
-                  'back', u.back::numeric(18, 4)::text,
-                  'stillWithThem', u.still::numeric(18, 4)::text
-                ) order by u.quantity desc, u.unit_of_measure), '[]'::json)
-                from (
-                  select pv.unit_of_measure, sum(l.quantity) as quantity,
-                    sum(coalesce(s.lent, 0)) as lent,
-                    sum(coalesce(s.sold, 0)) as sold,
-                    sum(coalesce(s.back, 0)) as back,
-                    sum(coalesce(s.still, 0)) as still
-                  from lent_record_lines l
-                  join product_variants pv
-                    on pv.id = l.variant_id
-                    and pv.organization_id = ${org}
-                  left join lateral (
-                    select sum(x.lent) as lent, sum(x.sold) as sold,
-                      sum(x.back) as back, sum(x.still) as still
-                    from (${recordLots(organizationId, sql`r.id`)}) x
-                    where x.line_id = l.id
-                  ) s on true
-                  where l.organization_id = ${org}
-                    and l.lent_record_id = r.id
-                  group by pv.unit_of_measure
-                ) u
-              ) as quantities
+              coalesce(q.any_back, false) as any_back,
+              coalesce(q.quantities, '[]'::json) as quantities
             from lent_records r
             left join partners p
               on p.id = r.partner_id and p.organization_id = ${org}
-            left join lateral (
-              select bool_or(x.back > 0) as any_back
-              from (${recordLots(organizationId, sql`r.id`)}) x
-            ) f on true
+            left join by_record q on q.lent_record_id = r.id
             where r.organization_id = ${org}
-              and r.id in (${sql.join(ids, sql`, `)})
+              and r.id in (${onPage})
           `)
           ).rows
         : [];

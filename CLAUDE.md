@@ -65,13 +65,16 @@ Andrej Karpathy's observations on LLM coding pitfalls
   `client/`; the in-range updates at least 7 days old, each package by
   its own publish time, are a commit of their own, at the branch's
   start and again before the reviews
-  ([`docs/conventions.md`, Dependencies](docs/conventions.md#dependencies)).
+  ([`docs/conventions.md`, Dependencies](docs/conventions.md#dependencies));
+  a `/fix-issue` branch takes none ([ADR-089][fix-issue]).
 - **Before committing and pushing.** Before each commit,
   `scripts/verify.sh --docs` when it changes only `scripts/` and Markdown
   outside `client/` and `docs/tables/`, and `--quick` for anything else; `scripts/verify.sh`
   in full before each push, but for a branch of that Markdown alone,
-  pushed after `--docs`. It runs what CI runs, markdown included, but
-  for the checks its header leaves to CI, `npm audit` among them
+  pushed after `--docs`, and a `/fix-issue` branch without Docker, as in
+  a cloud session, pushed after `--quick` ([ADR-089][fix-issue]). It
+  runs what CI runs, markdown included, but for the checks its header
+  leaves to CI, `npm audit` among them
   ([`docs/engineering.md`, Commits](docs/engineering.md#commits)).
 - **The API contract (ADR-068).** A response is a declared class in the
   module's `dto/*-response.dto.ts`, projected to exactly its fields:
@@ -169,3 +172,5 @@ which reviews, in what order, and how their findings are chosen is
 [`docs/engineering.md`, The review step](docs/engineering.md#the-review-step).
 No review finding is fixed until Bob chooses; each fix chosen is its own
 commit.
+
+[fix-issue]: docs/adr/0089-a-briefs-steps-in-a-row.md#amendment-november-2026--a-small-issue-fixed-by-fix-issue-n-in-a-cloud-session-or-on-the-mac

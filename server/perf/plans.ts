@@ -1364,16 +1364,28 @@ async function buildProbes(
     throw new Error('One page of lent records: seed again.');
   }
   const lentNext = firstLent.nextCursor;
+  const LENT_FIGURE_THEN =
+    'Read its plan for a figure worked out once a row again (#920): recordLots is read once for the page’s records, through its records bound, not once a line or a record.';
+  const LENT_VALUE_THEN =
+    'Read its plan: recordLots read once for each lent record again, or the open pools looped over for each held row, is a regression (#920). If it reads once and the organization’s lent records grew, ADR-099’s cures left are the return’s link kept when it is written (#919’s 34, Deferred) and the value read apart from the list, by a request of its own (Considered and not done).';
   probes.push(
     {
+      // Five runs at large on 21 December 2026, the Mac quiet, the figures'
+      // statement the slowest: 5.3, 5.4, 5.2, 5.4 and 5.0 ms. The trigger is
+      // twice the slowest, up to a whole millisecond, and never under 10.
       name: 'lent records: the first page, with its counts',
       run: () => lentList.list({}),
+      trigger: { ms: 11, then: LENT_FIGURE_THEN },
     },
     {
       // For a reader with costs.view (R14, E9; review 16): the total
-      // every first page adds.
+      // every first page adds. Five runs at large on 21 December 2026, the
+      // Mac quiet, the value's statement the slowest: 42.2, 45.3, 42.2, 43.5
+      // and 41.6 ms, none more than 1.3 times their median. The trigger is
+      // twice the slowest, up to a whole millisecond.
       name: 'lent records: the first page, with the value lent',
       run: () => lentList.list({}, true),
+      trigger: { ms: 91, then: LENT_VALUE_THEN },
     },
     {
       name: 'lent records: late',
@@ -1386,6 +1398,12 @@ async function buildProbes(
     {
       name: 'lent records: lent',
       run: () => lentList.list({ status: 'lent' }),
+    },
+    {
+      // The largest page the list gives (#920, R1): its figures read for
+      // 100 records at once.
+      name: 'lent records: lent, a page of 100',
+      run: () => lentList.list({ status: 'lent', limit: 100 }),
     },
     {
       name: 'lent records: a find by a lot’s code',
@@ -1483,8 +1501,23 @@ async function buildProbes(
   if (!ownerMembership) throw new Error('The Owner has no membership.');
   probes.push(
     {
+      // Five runs at large on 21 December 2026, the Mac quiet, the figures'
+      // statement the slowest: 4.8, 4.7, 5.0, 4.8 and 5.0 ms. The trigger is
+      // twice the slowest, up to a whole millisecond, and never under 10.
       name: 'consignment records: the first page, with its counts',
       run: () => lentList.list({ kind: 'consignment' }),
+      trigger: { ms: 11, then: LENT_FIGURE_THEN },
+    },
+    {
+      // For a reader with costs.view, as the loans' is (#920, R1): the
+      // total every first page adds. Five runs at large on 21 December
+      // 2026, the Mac quiet, the value's statement the slowest: 36.3, 36.6,
+      // 38.1, 37.0 and 37.4 ms, none more than 1.3 times their median, which
+      // would be named here and not set it (LS3a). The trigger is twice the
+      // slowest, up to a whole millisecond.
+      name: 'consignment records: the first page, with the value lent',
+      run: () => lentList.list({ kind: 'consignment' }, true),
+      trigger: { ms: 77, then: LENT_VALUE_THEN },
     },
     {
       name: 'consignment records: late',

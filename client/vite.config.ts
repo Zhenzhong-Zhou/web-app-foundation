@@ -669,8 +669,9 @@ export default defineConfig(({ command, mode }) => {
     },
     // Raised from Vite's 500KB default. MUI is most of the bundle, and ADR-021
     // accepts that: this surface sits behind a login wall, where first paint is
-    // not a conversion metric. Revisit when step 9 adds Refine — that is when
-    // route-level lazy() starts to pay.
+    // not a conversion metric. Route-level code splitting waits for its
+    // trigger, a first load reported slow on a phone or on the free instance,
+    // or the first real customer (docs/handoff.md, After the handover).
     build: {
       chunkSizeWarningLimit: 700,
       sourcemap: upload ? 'hidden' : false,
