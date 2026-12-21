@@ -401,6 +401,19 @@ so the timing is the evidence for the name lookup.
   the read grows with the partners of one. It is now the two above, the
   first counted on the live site, the second at large, where only more
   orders can move it.
+- **The lent records' lists** (ADR-099, #942): `GET /lent-records` 95.8
+  ms at large, `?kind=consignment` 103.6 and `?status=lent` 96.4 (21
+  December 2026), from 295 to 300 on 17 December, once a page's figures
+  and the value lent were each read once. Four small tables are read
+  whole or planned so, 400 to 2,329 rows, each with an index the planner
+  takes as it grows; and the value grows with an organization's lent
+  records and its pools waiting for a cost. The weekly run seeds the
+  small volume and cannot raise this line, so it is read at large by
+  hand, after a change to these reads or to `recordLots`. Trigger: a
+  list past 150 ms at large, or one of the plan check's four triggers
+  there, 11 ms with the counts and 91 and 77 with the value lent. Then
+  the value read apart from the list, or the return's link kept when it
+  is written (ADR-099's Deferred, #919).
 - **Migrations on large live tables.** 0036 builds its index inside the
   migration's transaction, which blocks writes to `order_lines` briefly:
   fine at today's sizes. On a production table with millions of rows and

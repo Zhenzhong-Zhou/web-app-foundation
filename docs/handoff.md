@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 20 December 2026
+# web-app-foundation — handoff, 21 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -14,7 +14,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 20 December 2026:
+On 21 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -31,24 +31,44 @@ On 20 December 2026:
   copy of the plan is a working copy. What is the company's own, its
   data, its accounts and its people, is kept privately and is not in
   this repository.
-- **The lent records' lists, each figure in one read** ([#920]),
-  with
-  [ADR-099's amendment](adr/0099-goods-with-another-party.md): planned
-  on 20 December on `fix-920-lent-lists`, from `main` at d4f1035, its
-  requirements confirmed before drafting (LQ1a). The lists' time at
-  large is likely in two statements, not one: the page's figures,
-  worked out once a line and once more a row, and the value lent,
-  which an Owner's first page also sends and which reads every lent
-  record one at a time. So the time is measured first; each becomes
-  one read, held to each record's own page by a generated test
-  written first; the plan check gains a trigger on both; and the bar
-  is 150 ms at large, half the budget. The return's link kept by a
-  migration ([#919]'s 34) comes in only if that bar is missed. No
-  migration, no API change, and nothing a person sees. With it:
-  argon2's install script approved at its new version, and two stale
-  comments in code. **Next:** its build, due merged on 22 December
-  (Dates); beside it, the count sheet's playback in a chat of its
-  own.
+- **The lent records' lists, each figure in one read** ([#920]), with
+  [ADR-099's amendment and its as-built](adr/0099-goods-with-another-party.md):
+  planned on 20 December and built that day and the next on
+  `fix-920-lent-lists`, from `main` at d4f1035, pull request [#942],
+  23 commits and its as-built. The time was in two statements, not
+  one: a page's figures, worked out once a line and once more a row,
+  and the value lent, which read every lent record one at a time. Each
+  is one read now, held to each record's own page by a generated test
+  written first, and at large the lists read 96 to 104 ms at p95 where
+  they read 295 to 300, against a budget of 300. The return's link
+  kept by a migration ([#919]'s 34) was not needed. The plan check
+  gained triggers on both, which bite only where it is run at large,
+  by hand: ADR-051's Watch has the line. No migration, no API change,
+  and nothing a person sees but the time. The reviews found 28 and the
+  second review 5, none a must fix; sixteen were fixed. Filed: [#934],
+  three other reads that work a record's figures out one at a time,
+  and [#940], a plan check that passes a probe holding no statement.
+  The full verify stopped twice in Linux WebKit, on the application's
+  start screen: both are on [#643], with what the traces show, a few
+  files arriving 5 or 10 seconds late. The Linux browsers' part then
+  passed alone, and so did every browser on CI (50875785940).
+  **Left:** its merge, by 22 December, then what follows it (Still to
+  do, by hand). **Next:** the count sheet, whose playback is in a chat
+  of its own, and [#917]'s fix runs.
+- **Dependabot's three of 21 December,** open and green, left until
+  [#942] is merged, so that `main` stays still while its checks run:
+  [#937], nodemailer 10.6.7 in `server/`, which that branch already
+  takes; [#935] and [#936], prettier 3.10.3, which it takes too, and
+  vite 8.4.3, in the client and in `server/`. After the merge the
+  first has nothing left to do and the other two are made again by
+  Dependabot. They are merged one at a time, the client's with a look
+  at the live site, since vite builds what the site serves.
+- **Filed on 20 and 21 December, beside that branch:** [#938]
+  (`fix-now`), Resend confirmation saying Sent when no email left;
+  [#939] (`later`), what else to do about mail that cannot arrive; and
+  [#941] (`when-touched`), an order that takes no price from a list
+  neither its customer nor the organization names, with no screen
+  saying so.
 - **Dependabot's five, merged on 20 December,** each squashed: [#928],
   the Agent SDK 0.3.346 in the fix runner; [#929] and [#930],
   `@formatjs/cli` 6.23.4 on both sides and rimraf 6.1.5 in `server/`;
@@ -59,8 +79,8 @@ On 20 December 2026:
   ship was read first, by a comparison of their published versions:
   argon2 changes its Windows prebuilt file alone, and `@dnd-kit` how a
   drag behaves, which its pull request's browser tests passed. No
-  Dependabot alert is open. **Left:** what follows the merges (Still
-  to do, by hand).
+  Dependabot alert was open that day. **Left:** the fix runner's
+  `--probe` (Still to do, by hand).
 - **A flaky browser test, seen once** ([#933], `fix-now`): on [#929]'s
   CI on 19 December, an item's Edit on a variant opened no dialog and
   the test passed on its retry; the failed job was run again and
@@ -194,10 +214,6 @@ On 20 December 2026:
   volume's lots under a code. **Left:** what follows the merge (Still
   to do, by hand). **Next:** the pull request above, then [#920],
   [#917] and the count sheet, branch 5.
-- **The lent records' list at its budget at large** ([#920],
-  `fix-now`): 295 to 300 ms at p95 against 300, three times the day
-  before, since a return to the store counts again. Merged by choice,
-  the right figure first; its day is under Dates.
 - **An upload fault on the live site,** found on 16 December
   ([#917], `fix-now`): two item images sent at once took the API
   down for about a minute, on the free instance. One at a time works.
@@ -1375,10 +1391,12 @@ On 20 December 2026:
   December `@playwright/test` moved to 1.66.0, still pinned exactly
   ([#927]), which ends [#521]'s hold; jsdom and TypeScript 7 stay
   held. On 20 December Dependabot's five pull requests were merged
-  (Where things stand), so [#920]'s branch starts with nothing of age
-  to take; Nest 12.7 comes of age on 22 and 23 December. The server's
-  `allowScripts` names argon2 by its version, which a raise leaves
-  behind: the line moves with the branch's dependency step.
+  (Where things stand). [#920]'s branch then took nodemailer 10.6.7
+  (f855d03b), a security fix in how an address is read, and prettier
+  3.10.3 on both sides (3e22c635), whose message lists what comes of
+  age next, day by day to 28 December, Nest 12.7 on 22 and 23
+  December. The server's `allowScripts` names argon2 by its version,
+  which a raise leaves behind: the branch moved it to 0.45.3.
 - **The translation review:** done on 2 November with the API credits,
   against the glossary: the catalogues' findings in [#371] to [#397],
   one area each, and the Help guides' in [#398]. A second pass, for how
@@ -1496,10 +1514,11 @@ On 20 December 2026:
   packages are due again, a pull request of its own between branches.
 - **22 December:** the lent records' list ([#920]) is back well
   inside its budget at large, before the release's first tag: its
-  branch, planned on 20 December, is merged by this day. The weekly
-  Performance run seeds the small volume and cannot raise it. The
-  count sheet's review step is reached by this evening, and its merge
-  by noon on 23 December, or it waits for after the handover.
+  branch, built on 20 and 21 December as pull request [#942], is
+  merged by this day. The weekly Performance run seeds the small
+  volume and cannot raise it. The count sheet's review step is reached
+  by this evening, and its merge by noon on 23 December, or it waits
+  for after the handover.
 - **About 23 December:** the release at the freeze. Its number is
   still to choose (CS17, asked on 15 December): a, recommended, 0.8.0,
   many features and no real customer's data yet; b, 1.0.0, which the
@@ -1549,14 +1568,20 @@ On 20 December 2026:
 
 ## Still to do, by hand
 
+- **After [#942]'s merge,** to do: `main`'s CI and Deploy read; the
+  branch pruned and its folder kept whole in the ignored
+  `tmp/from-920/`, for the next brief's time guesses; [#937] seen
+  closed, then [#935] and [#936] merged one at a time, each Deploy
+  read before the next, with a sign-in on the live site after the
+  client's; the lock files' indirect refresh, due since 21 December, a
+  pull request of its own after them; and Project knowledge re-synced.
+  The planning skill did not change, so nothing is uploaded.
 - **After Dependabot's merges of 20 December,** done that day:
   `npm ci` in `server/`, `client/` and `scripts/fix-issue/` on the
-  Mac. Still to do: `main`'s CI and its Deploy read green on d4f1035,
-  the runs between the merges reading "cancelled", as pushes to `main`
-  queue with one run kept waiting; on the live site a sign-in, since
-  argon2 checks the password, and one tile moved in Customise Home by
-  mouse and by keyboard, for `@dnd-kit`; and the fix runner's
-  `--probe` on the Agent SDK 0.3.346, before [#917]'s runs.
+  Mac; the live site and its API read on d4f1035; a sign-in there,
+  since argon2 checks the password; and a tile moved in Customise Home
+  by mouse and by keyboard, for `@dnd-kit`. Still to do: the fix
+  runner's `--probe` on the Agent SDK 0.3.346, before [#917]'s runs.
 - **After [#927]'s merge,** done on 19 and 20 December: the merge, as
   a merge commit (07e3c03d); `main`'s Deploy (50574480231) read green;
   `main`'s first scheduled run of every browser on Playwright 1.66.0
@@ -2025,7 +2050,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
 | 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): merged, [#885] | [#882] | 9 to 12 December |
-| 4 | Consignment out, ADR-099's second branch: goods at a retail store, the organization's own until sold: merged, [#918] (Where things stand); then the lent records' list at large ([#920]) and the upload fault ([#917]) | [#872], [#881] | 15 to 17 December |
+| 4 | Consignment out, ADR-099's second branch: goods at a retail store, the organization's own until sold: merged, [#918] (Where things stand); then the lent records' list at large ([#920]): built, [#942]; and the upload fault ([#917]) | [#872], [#881] | 15 to 17 December |
 | 5 | The count sheet: a place's stock listed, counted line by line and submitted once, every difference written in one go. Its playback in a chat of its own from 20 December, beside [#920]'s build; merged by noon on 23 December, or after the handover with its ADR and boards kept | none filed | 20 to 23 December |
 | 6 | Products renamed to items in the code, two pull requests over two deploys. Not in December (19 December): its second deploy cannot land by the 23rd | [#553] | After the handover |
 | 7 | The later lint rules. Not in December (19 December) | [#724] | After the handover |
@@ -2070,13 +2095,13 @@ to three days; the days are a guess, corrected as branches finish.
   the demo's wider set, a branch of its own, asked for on the 18th
   ([#926]); Playwright 1.66.0 ([#521]), a pull request of its own,
   after it, built on 19 December ([#927]); [#920]'s small branch, by
-  22 December, planned on 20 December; the count sheet's playback, in
-  a chat of its own while that branch builds; and, on the API credit
-  beside them, [#917]'s two fix runs and then [#933]'s. Route-level
-  code splitting, chosen on 18 December as a branch of its own, left
-  December on the 19th (D19-2b): After the handover, below. By the
-  plan's own rule the count sheet is the first to fall off if the
-  days run short.
+  22 December, built on 20 and 21 December ([#942]); the count sheet's
+  playback, in a chat of its own while that branch builds; and, on the
+  API credit beside them, [#917]'s two fix runs, then [#933]'s, then
+  [#938]'s if it fits before the freeze. Route-level code splitting,
+  chosen on 18 December as a branch of its own, left December on the
+  19th (D19-2b): After the handover, below. By the plan's own rule the
+  count sheet is the first to fall off if the days run short.
 - **Left out of December:** the data import ([#552]), consignment in,
   reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
   rebuilt to the design language, the audit log ([#133], [#168]) and
@@ -2092,11 +2117,6 @@ to three days; the days are a guess, corrected as branches finish.
 A choice not answered yet is written as one, with its options; each
 feature's own playback asks it again.
 
-- **[#920], the lent records' list at large,** a small branch of its
-  own, due on 22 December (Dates). Its likely cure is the return's
-  link kept when the return is written (ADR-099's as-built, review
-  34). The timings it starts from are in the ignored
-  `tmp/after-918/`.
 - **[#917], the upload fault,** two fix runs on the API credit, the
   gallery first, then the server, the first merged before the second
   starts.
@@ -3202,3 +3222,12 @@ Not repeated here; each list has one home:
 [#931]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/931
 [#932]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/932
 [#933]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/933
+[#934]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/934
+[#935]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/935
+[#936]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/936
+[#937]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/937
+[#938]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/938
+[#939]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/939
+[#940]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/940
+[#941]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/941
+[#942]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/942
