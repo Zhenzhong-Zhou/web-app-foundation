@@ -17,7 +17,7 @@ import {
   createVariant,
   registerOrganization,
 } from './utils/fixtures';
-import { item, receive } from './utils/reorder-world';
+import { receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { type MessageId, said } from './utils/said';
 
@@ -48,6 +48,8 @@ import { type MessageId, said } from './utils/said';
  */
 const SEED = 920;
 const RUNS = 20;
+/** The test's own limit, by its runs. */
+const LIMIT = RUNS * 8_000;
 
 /** SOAP, BOTTLE and POWDER, in that order. */
 const ITEMS = [
@@ -104,17 +106,28 @@ const runOf: fc.Arbitrary<Run> = fc.record({
   records: fc.array(recordOf, { minLength: 3, maxLength: 5 }),
   actions: fc.array(
     fc.record({
+      // Weighted so each case below is reached at least 6 times in the 20
+      // runs of seed 920, where a close undone and a sale voided were
+      // reached 2 and 3 times (#920's review).
       act: fc.constantFrom<Act>(
         'takeBack',
         'takeBack',
+        'takeBack',
+        'undoTakeBack',
+        'undoTakeBack',
         'undoTakeBack',
         'close',
         'close',
+        'undoClose',
+        'undoClose',
         'undoClose',
         'reportSold',
         'reportSold',
         'reportSold',
         'void',
+        'void',
+        'void',
+        'return',
         'return',
         'return',
       ),
@@ -122,7 +135,7 @@ const runOf: fc.Arbitrary<Run> = fc.record({
       pick: fc.nat(11),
       part: fc.nat(11),
     }),
-    { minLength: 10, maxLength: 24 },
+    { minLength: 10, maxLength: 30 },
   ),
 });
 
@@ -192,6 +205,13 @@ interface List {
   nextCursor: string | null;
 }
 
+/** A lot of a sale's line, or the line itself where it has no lots. */
+interface Sent {
+  lotId: string | null;
+  shipped: string;
+  returned: string;
+}
+
 interface Returnable {
   lineId: string;
   tracksLots: boolean;
@@ -232,7 +252,7 @@ describe('The lent records’ lists against each record’s own page, over gener
   // test has: room, and no budget.
   it(
     'gives each row of each list, a page at once and two at a time, and each line of its CSV the figures of its record’s own page, by unit, with partly back, over records of both kinds sharing items and lots (R4)',
-    { timeout: RUNS * 8_000 },
+    { timeout: LIMIT },
     async () => {
       const reached = new Map<Case, number>(CASES.map((each) => [each, 0]));
       const reach = (each: Case) => reached.set(each, reached.get(each)! + 1);
@@ -262,17 +282,15 @@ describe('The lent records’ lists against each record’s own page, over gener
         const items: string[] = [];
         for (const each of ITEMS) {
           items.push(
-            each.unit === 'each'
-              ? await item(agent, each.sku, each.tracked)
-              : await createVariant(agent, {
-                  type: 'good',
-                  name: each.sku,
-                  variant: {
-                    sku: each.sku,
-                    unitOfMeasure: each.unit,
-                    tracksLots: each.tracked,
-                  },
-                }),
+            await createVariant(agent, {
+              type: 'good',
+              name: each.sku,
+              variant: {
+                sku: each.sku,
+                unitOfMeasure: each.unit,
+                tracksLots: each.tracked,
+              },
+            }),
           );
         }
         const unitOf = new Map(
@@ -473,41 +491,27 @@ describe('The lent records’ lists against each record’s own page, over gener
               );
               // What of the sale can still come back, a lot or a line
               // without lots, with how many: whole units, as sent.
-              type Part = {
-                line: Returnable;
-                lotId: string | null;
-                left: string;
-              };
-              const parts = returnable.flatMap((line): Part[] =>
-                line.tracksLots
-                  ? line.lots
-                      .filter(
-                        (lot) => Number(lot.shipped) > Number(lot.returned),
-                      )
-                      .map((lot) => ({
-                        line,
-                        lotId: lot.lotId,
-                        left: String(
-                          Number(lot.shipped) - Number(lot.returned),
-                        ),
-                      }))
-                  : Number(line.quantityFulfilled) >
-                      Number(line.quantityReturned)
-                    ? [
+              const returnables = returnable
+                .flatMap((line) => {
+                  const lots: Sent[] = line.tracksLots
+                    ? line.lots
+                    : [
                         {
-                          line,
                           lotId: null,
-                          left: String(
-                            Number(line.quantityFulfilled) -
-                              Number(line.quantityReturned),
-                          ),
+                          shipped: line.quantityFulfilled,
+                          returned: line.quantityReturned,
                         },
-                      ]
-                    : [],
-              );
-              if (!parts.length) break;
-              const part = parts[action.pick % parts.length];
-              const quantity = many(part.left);
+                      ];
+                  return lots.map((lot) => ({
+                    line,
+                    lotId: lot.lotId,
+                    left: Number(lot.shipped) - Number(lot.returned),
+                  }));
+                })
+                .filter((part) => part.left > 0);
+              if (!returnables.length) break;
+              const part = returnables[action.pick % returnables.length];
+              const quantity = many(String(part.left));
               await agent
                 .post(`/v1/orders/${sale.orderId}/returns`)
                 .send({
@@ -739,9 +743,17 @@ describe('The lent records’ lists against each record’s own page, over gener
         }
       }
 
+      // fast-check stops 20 seconds before the test's limit, so a failure
+      // found and still shrinking is reported with its case as far as it
+      // shrank, where the limit would end the test with none (#920's step
+      // 6: shrinking ran past 160 s). Stopped with no failure, too few runs
+      // fail it, as the limit would.
       await fc.assert(fc.asyncProperty(runOf, run), {
         seed: SEED,
         numRuns: RUNS,
+        plugins: [
+          fc.interruptAfterTimeLimit(LIMIT - 20_000, { failOnInterrupt: true }),
+        ],
       });
 
       expect(
