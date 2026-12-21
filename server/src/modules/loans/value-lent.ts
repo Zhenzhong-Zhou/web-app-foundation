@@ -33,8 +33,9 @@ export async function valueLent(
   const org = sql`${organizationId}::uuid`;
   // The lent ones of the records given, read once; then recordLots once
   // over them, through its `records` bound, where it was read once for
-  // each record (ADR-099, amended, R3; #920). Not a comment in the SQL:
-  // the plan check reads a statement that opens with select or with.
+  // each record (ADR-099, amended, R3; #920). Not at the head of the SQL:
+  // the plan check keeps only a statement that opens with select or with
+  // (`server/perf/capture.ts`).
   const {
     rows: [row],
   } = await tx.execute<{ amount: string; provisional: boolean }>(sql`
