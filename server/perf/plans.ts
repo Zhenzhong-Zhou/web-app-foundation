@@ -1370,21 +1370,22 @@ async function buildProbes(
     'Read its plan: recordLots read once for each lent record again, or the open pools looped over for each held row, is a regression (#920). If it reads once and the organization’s lent records grew, ADR-099’s cures left are the return’s link kept when it is written (#919’s 34, Deferred) and the value read apart from the list, by a request of its own (Considered and not done).';
   probes.push(
     {
-      // Five runs at large on 20 December 2026, the Mac quiet, the figures'
-      // statement the slowest: 5.9, 5.2, 5.0, 5.5 and 6.1 ms. The trigger is
-      // twice the slowest, up to a whole millisecond.
+      // Five runs at large on 21 December 2026, the Mac quiet, the figures'
+      // statement the slowest: 5.3, 5.4, 5.2, 5.4 and 5.0 ms. The trigger is
+      // twice the slowest, up to a whole millisecond, and never under 10.
       name: 'lent records: the first page, with its counts',
       run: () => lentList.list({}),
-      trigger: { ms: 13, then: LENT_FIGURE_THEN },
+      trigger: { ms: 11, then: LENT_FIGURE_THEN },
     },
     {
       // For a reader with costs.view (R14, E9; review 16): the total
-      // every first page adds. Five runs at large on 20 December 2026, the
-      // value's statement the slowest: 69.6, 65.1, 67.0, 67.1 and 70.2 ms.
-      // The trigger is twice the slowest, up to a whole millisecond.
+      // every first page adds. Five runs at large on 21 December 2026, the
+      // Mac quiet, the value's statement the slowest: 42.2, 45.3, 42.2, 43.5
+      // and 41.6 ms, none more than 1.3 times their median. The trigger is
+      // twice the slowest, up to a whole millisecond.
       name: 'lent records: the first page, with the value lent',
       run: () => lentList.list({}, true),
-      trigger: { ms: 141, then: LENT_VALUE_THEN },
+      trigger: { ms: 91, then: LENT_VALUE_THEN },
     },
     {
       name: 'lent records: late',
@@ -1500,25 +1501,23 @@ async function buildProbes(
   if (!ownerMembership) throw new Error('The Owner has no membership.');
   probes.push(
     {
-      // Five runs at large on 20 December 2026, the Mac quiet, the figures'
-      // statement the slowest: 5.4, 5.2, 4.8, 5.3 and 5.6 ms. The trigger is
-      // twice the slowest, up to a whole millisecond.
+      // Five runs at large on 21 December 2026, the Mac quiet, the figures'
+      // statement the slowest: 4.8, 4.7, 5.0, 4.8 and 5.0 ms. The trigger is
+      // twice the slowest, up to a whole millisecond, and never under 10.
       name: 'consignment records: the first page, with its counts',
       run: () => lentList.list({ kind: 'consignment' }),
-      trigger: { ms: 12, then: LENT_FIGURE_THEN },
+      trigger: { ms: 11, then: LENT_FIGURE_THEN },
     },
     {
       // For a reader with costs.view, as the loans' is (#920, R1): the
-      // total every first page adds. Five runs at large on 20 December
-      // 2026, the Mac quiet, the value's statement the slowest: 70.1, 67.0,
-      // 63.7, 68.5 and 99.8 ms. The trigger is 141 ms, as the loans' is:
-      // twice the slowest of the four typical runs (70.1 ms), up to a whole
-      // millisecond. The fifth run, 99.8 ms, is alone far from the other
-      // four (63.7 to 70.1), so it does not set the trigger; it stays under
-      // it, and a sixth run, with the triggers in place, read 67.6 ms.
+      // total every first page adds. Five runs at large on 21 December
+      // 2026, the Mac quiet, the value's statement the slowest: 36.3, 36.6,
+      // 38.1, 37.0 and 37.4 ms, none more than 1.3 times their median, which
+      // would be named here and not set it (LS3a). The trigger is twice the
+      // slowest, up to a whole millisecond.
       name: 'consignment records: the first page, with the value lent',
       run: () => lentList.list({ kind: 'consignment' }, true),
-      trigger: { ms: 141, then: LENT_VALUE_THEN },
+      trigger: { ms: 77, then: LENT_VALUE_THEN },
     },
     {
       name: 'consignment records: late',

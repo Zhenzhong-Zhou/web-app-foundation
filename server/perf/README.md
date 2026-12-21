@@ -410,19 +410,24 @@ each figure held to its record's page by a generated test: the figures'
 statement fell from 22.9 to 5.3 ms and from 23.6 to 5.5, the value's from
 82.7 to 63.1 and from 76.6 to 63.1, in the plan check at large. It counts
 as fixed at 150 ms or less at p95 at large, half the budget, and measured
-111.2, 115.9 and 112.7 ms, medians of three rounds on the maintainer's Mac
-(the list from rounds of 111.2, 112.1 and 107.0; `?due=late` 54.7 ms and a
-next page 27.0, where they read 160 and 102). One control read level and
-one did not: `GET /orders (open)` 16.5 ms against 15.7, and `GET
-/products` 118.7 against 97.1, which the lists do not touch, on a Mac that
-read the 109 reads of the rounds 1.045 times slower at their median, the
-second and third rounds started at a load of 8 to 9; the maintainer
-accepted the rounds as met. Four triggers keep it so: the first page of
-each list with its counts, at 13 ms for the loans' and 12 for
-consignment's, and with the value lent, at 141 ms for each, twice the
-slowest of five runs at large (consignment's, of its four typical runs,
-one having read 99.8), the plan check's own comments giving the figures.
-It had no known miss.
+111.2, 115.9 and 112.7 ms, medians of three rounds on the maintainer's Mac,
+whose rounds read 107.0 to 112.1, 113.1 to 204.2 and 110.5 to 129.7;
+`?due=late` 54.7 ms (53.8 to 58.4) and a next page 27.0 (26.2 to 28.2),
+where they read 160 and 102. One control read level and one did not:
+`GET /orders (open)` 16.5 ms (15.3 to 21.8) against 15.7, and `GET
+/products` 118.7 (90.6 to 126.1) against 97.1, which the lists do not
+touch, on a Mac that read the 109 reads of the rounds 1.045 times slower
+at their median, the second and third rounds started at a load of 8 to 9;
+the maintainer accepted the rounds as met. The value's statement then
+joined the open pools by a loop over them for each held row, about 20 ms,
+planned from row guesses; a hashed lookup took it to 45.0 and 39.1 ms
+(LS4a), and one more round, on 21 December, read the three lists at 95.8,
+103.6 and 96.4 ms, `?due=late` 52.3 and a next page 25.7, the controls
+15.3 and 92.9. Four triggers keep it so: the first page of each list with
+its counts, at 11 ms for each, and with the value lent, at 91 ms for the
+loans' and 77 for consignment's, twice the slowest of five runs at large
+on 21 December, the plan check's own comments giving the figures. It had
+no known miss.
 
 Take from's places, #882, the third, ended with one set-based read
 (ADR-099's amendment for #882). `GET /lent-records/:id/hand-over/places`
