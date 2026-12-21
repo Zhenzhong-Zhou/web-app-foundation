@@ -33,8 +33,8 @@ export async function valueLent(
   const org = sql`${organizationId}::uuid`;
   // The lent ones of the records given, read once; then recordLots once
   // over them, through its `records` bound, where it was read once for
-  // each record (ADR-099, amended, R3; #920).
-  const given = sql`select g.id from given g`;
+  // each record (ADR-099, amended, R3; #920). Not a comment in the SQL:
+  // the plan check reads a statement that opens with select or with.
   const {
     rows: [row],
   } = await tx.execute<{ amount: string; provisional: boolean }>(sql`
@@ -46,7 +46,12 @@ export async function valueLent(
     ),
     held as materialized (
       select x.variant_id, x.lot_id, x.still
-      from (${recordLots(organizationId, undefined, undefined, given)}) x
+      from (${recordLots(
+        organizationId,
+        undefined,
+        undefined,
+        sql`select g.id from given g`,
+      )}) x
       where x.still > 0
     ),
     open as materialized (
