@@ -1512,11 +1512,14 @@ async function buildProbes(
       // For a reader with costs.view, as the loans' is (#920, R1): the
       // total every first page adds. Five runs at large on 20 December
       // 2026, the Mac quiet, the value's statement the slowest: 70.1, 67.0,
-      // 63.7, 68.5 and 99.8 ms, the last one alone far from the rest. The
-      // trigger is twice the slowest, up to a whole millisecond.
+      // 63.7, 68.5 and 99.8 ms. The trigger is 141 ms, as the loans' is:
+      // twice the slowest of the four typical runs (70.1 ms), up to a whole
+      // millisecond. The fifth run, 99.8 ms, is alone far from the other
+      // four (63.7 to 70.1), so it does not set the trigger; it stays under
+      // it, and a sixth run, with the triggers in place, read 67.6 ms.
       name: 'consignment records: the first page, with the value lent',
       run: () => lentList.list({ kind: 'consignment' }, true),
-      trigger: { ms: 200, then: LENT_FIGURE_THEN },
+      trigger: { ms: 141, then: LENT_FIGURE_THEN },
     },
     {
       name: 'consignment records: late',

@@ -397,6 +397,33 @@ whether this run met it or not. On CI, the median is what meets it or not.
 
 None today.
 
+The lent records' lists, #920, the fourth, ended with each figure read
+once (ADR-099's amendment for #920). `GET /lent-records` worked a row's
+figures out through `recordLots` once for each line and once more for
+each row, and the value lent once for each lent record, and read 295,
+299.7 and 295 ms at p95 for the list, `?kind=consignment` and
+`?status=lent` at large on 17 December 2026, against a budget of 300, and
+295.6, 296.9 and 295.5 on its first timing, one round on 20 December.
+The page's figures now come from one read of `recordLots` through its
+`records` bound, and the value from one read over the lent records given,
+each figure held to its record's page by a generated test: the figures'
+statement fell from 22.9 to 5.3 ms and from 23.6 to 5.5, the value's from
+82.7 to 63.1 and from 76.6 to 63.1, in the plan check at large. It counts
+as fixed at 150 ms or less at p95 at large, half the budget, and measured
+111.2, 115.9 and 112.7 ms, medians of three rounds on the maintainer's Mac
+(the list from rounds of 111.2, 112.1 and 107.0; `?due=late` 54.7 ms and a
+next page 27.0, where they read 160 and 102). One control read level and
+one did not: `GET /orders (open)` 16.5 ms against 15.7, and `GET
+/products` 118.7 against 97.1, which the lists do not touch, on a Mac that
+read the 109 reads of the rounds 1.045 times slower at their median, the
+second and third rounds started at a load of 8 to 9; the maintainer
+accepted the rounds as met. Four triggers keep it so: the first page of
+each list with its counts, at 13 ms for the loans' and 12 for
+consignment's, and with the value lent, at 141 ms for each, twice the
+slowest of five runs at large (consignment's, of its four typical runs,
+one having read 99.8), the plan check's own comments giving the figures.
+It had no known miss.
+
 Take from's places, #882, the third, ended with one set-based read
 (ADR-099's amendment for #882). `GET /lent-records/:id/hand-over/places`
 ran Hand over's whole proposal again at each place that holds some of the
