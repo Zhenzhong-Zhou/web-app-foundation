@@ -632,6 +632,12 @@ after the row lock and answered with a 409 on mismatch — an ETag by another
 name. Deferred because the response shape is a guess until a counting screen
 exists to receive it. The trigger is the first stocktake.
 
+It was decided in ADR-101: a count sheet keeps each line's book
+quantity, and Submit compares it with the stock row inside the save,
+after the locks; a line that moved answers 409, writes nothing and is
+counted again. Correct the count, for one line, still sends a change
+and not a total.
+
 ## Reopening a closed order
 
 Received and cancelled are terminal

@@ -31,6 +31,24 @@ On 21 December 2026:
   copy of the plan is a working copy. What is the company's own, its
   data, its accounts and its people, is kept privately and is not in
   this repository.
+- **The count sheet, December's branch 5,** with
+  [ADR-101](adr/0101-the-count-sheet.md): planned on 20 and 21
+  December on `adr-101-count-sheet`, from `main` at a664002f, its
+  design on the canvas rows "Count sheets v1" and "Count sheets v2".
+  A sheet lists one place's stock, in a third tab of Inventory, so the
+  rail gains no link. It is counted blind, one line at a time, and an
+  empty line is never zero. Finish counting closes the counts; review
+  then shows book, counted and difference, and can only submit, send
+  lines back or cancel. Submit writes every difference as an ordinary
+  correction in one save, or nothing, and a line whose stock moved is
+  counted again. The submitted sheet never changes and downloads as
+  CSV. No new permission and no rule for money. Six parts may drop,
+  each started only before 1 pm on 22 December. Its two dependency
+  steps take a security fix and nothing else (DF1a, 21 December), an
+  exception that ends with the freeze. **Left:** its build, by its
+  brief. **Next:** its review step by the evening of 22 December and
+  its merge by noon on 23 December, or it waits for after the
+  handover, the ADR and the boards kept as drawn and not built.
 - **The lent records' lists, each figure in one read** ([#920]), with
   [ADR-099's amendment and its as-built](adr/0099-goods-with-another-party.md):
   planned on 20 December and built that day and the next on
@@ -52,9 +70,8 @@ On 21 December 2026:
   start screen: both are on [#643], with what the traces show, a few
   files arriving 5 or 10 seconds late. The Linux browsers' part then
   passed alone, and so did every browser on CI (50875785940).
-  **Left:** its merge, by 22 December, then what follows it (Still to
-  do, by hand). **Next:** the count sheet, whose playback is in a chat
-  of its own, and [#917]'s fix runs.
+  Merged on 21 December as a merge commit (8387acc) and live the same
+  afternoon. **Next:** the count sheet, above, and [#917]'s fix runs.
 - **Dependabot's three of 21 December,** open and green, left until
   [#942] is merged, so that `main` stays still while its checks run:
   [#937], nodemailer 10.6.7 in `server/`, which that branch already
@@ -1512,6 +1529,11 @@ On 21 December 2026:
   reads over its budget again, as on 14 December, an issue is filed
   for it. From this day, a week after [#911], the lock files' indirect
   packages are due again, a pull request of its own between branches.
+  Put off that day (RF1b) to after the handover, with NestJS 12.7: the
+  count sheet needs the days, and no alert was open on 20 December.
+  Dependabot's alerts and `npm audit` in the three folders are read
+  once more just before the release candidate's tag, and an alert
+  then moves that package alone.
 - **22 December:** the lent records' list ([#920]) is back well
   inside its budget at large, before the release's first tag: its
   branch, built on 20 and 21 December as pull request [#942], is
@@ -2051,7 +2073,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
 | 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): merged, [#885] | [#882] | 9 to 12 December |
 | 4 | Consignment out, ADR-099's second branch: goods at a retail store, the organization's own until sold: merged, [#918] (Where things stand); then the lent records' list at large ([#920]): built, [#942]; and the upload fault ([#917]) | [#872], [#881] | 15 to 17 December |
-| 5 | The count sheet: a place's stock listed, counted line by line and submitted once, every difference written in one go. Its playback in a chat of its own from 20 December, beside [#920]'s build; merged by noon on 23 December, or after the handover with its ADR and boards kept | none filed | 20 to 23 December |
+| 5 | The count sheet, [ADR-101](adr/0101-the-count-sheet.md): a place's stock listed, counted blind line by line, reviewed and submitted once, every difference written in one go. Planned on 20 and 21 December; merged by noon on 23 December, or after the handover with its ADR and boards kept | none filed | 21 to 23 December |
 | 6 | Products renamed to items in the code, two pull requests over two deploys. Not in December (19 December): its second deploy cannot land by the 23rd | [#553] | After the handover |
 | 7 | The later lint rules. Not in December (19 December) | [#724] | After the handover |
 | 8 | The menu, simpler: a few main entries at the top level and the rest one level down, drawn on the canvas first. Not in December (19 December) | [#921], [#513] | After the handover |
@@ -2120,32 +2142,18 @@ feature's own playback asks it again.
 - **[#917], the upload fault,** two fix runs on the API credit, the
   gallery first, then the server, the first merged before the second
   starts.
-- **Branch 5, the count sheet.** In practice a count is blind, the
-  sheet not showing the expected quantity to whoever counts; a recount
-  is asked for a difference beyond a tolerance; and the differences
-  are approved by someone other than the counter.
+- **Branch 5, the count sheet,** is decided in
+  [ADR-101](adr/0101-the-count-sheet.md), which holds its requirements
+  as confirmed, what may drop and what is deferred.
   [Open decisions, "Counting a shelf"](adr/open-decisions.md#counting-a-shelf)
-  fires. Drawn after branches 3 and 4, it can list stock held at a
-  partner's place. One requirement to play back: a submitted sheet is
-  kept unchanged, with book, counted and difference, and downloads, so
-  it is the dated record for its place. The rail is full, 22 links of
-  22, so its link lives in a page the menu already has, or the branch
-  builds one Settings page ([#513]) first. Asked on 16 December and
-  not answered yet:
-  - **K1, kinds of sheet:** a, recommended, one kind, a period's
-    opening and closing being figures read from the movements, as the
-    stock card's Opening and Closing balance are; b, one kind with a
-    label, Cycle or Full year-end, to filter the list; c, two sheets a
-    period, an initial and a final.
-  - **K2, the very first stock:** a, recommended, stays Receive's
-    Opening stock, a big load waiting for the import ([#552]); b, the
-    count sheet also takes first stock on an empty place.
-  - **K3, stock on a past date,** such as a month's end: a,
-    recommended, not in branch 5, with Reports after the handover
-    (ADR-093's Deferred); b, built in branch 5.
-  - **K4, a schedule:** a, recommended, none in December, a sheet
-    takes any date; b, a count frequency for each place, with a line
-    on Home.
+  is decided there. What was asked on 16 December is answered: one
+  kind of sheet, a period's opening and closing being figures read
+  from the movements (K1a); the very first stock stays Receive's
+  Opening stock, a big load waiting for the import ([#552]) (K2a);
+  stock on a past date waits for Reports (K3a); and no schedule, a
+  sheet starting on any day (K4a). A place that stands for whoever
+  holds goods is not counted on a sheet (K8a): only the organization's
+  own places are, a partner-owned site among them.
 - **Row 6, the rename ([#553]):** two pull requests over two deploys,
   as the order before December has it, below.
 - **Row 7, the later lint rules ([#724]):** [#724] lists 15 later

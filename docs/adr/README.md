@@ -130,14 +130,15 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-090] | The design language: eight principles and their patterns, at every screen size | accepted | 2026-11-04 | [ADR-055], [ADR-089] | [ADR-091], [ADR-092], [ADR-093] |
 | [ADR-091] | Home, redesigned: a few large tiles that open their lists | accepted | 2026-11-04 | [ADR-051], [ADR-055], [ADR-057], [ADR-058], [ADR-069], [ADR-079], [ADR-090] | [ADR-092], [ADR-093], [ADR-098], [ADR-099] |
 | [ADR-092] | Items: everything the company keeps, by type and category | accepted | 2026-11-09 | [ADR-048], [ADR-051], [ADR-054], [ADR-056], [ADR-068], [ADR-090], [ADR-091] | [ADR-093] |
-| [ADR-093] | Inventory and Movements: one row per code, where it stands on the item's page, and a stock card | accepted | 2026-11-14 | [ADR-044], [ADR-045], [ADR-051], [ADR-057], [ADR-085], [ADR-090], [ADR-091], [ADR-092] | [ADR-094], [ADR-095], [ADR-099] |
+| [ADR-093] | Inventory and Movements: one row per code, where it stands on the item's page, and a stock card | accepted | 2026-11-14 | [ADR-044], [ADR-045], [ADR-051], [ADR-057], [ADR-085], [ADR-090], [ADR-091], [ADR-092] | [ADR-094], [ADR-095], [ADR-099], [ADR-101] |
 | [ADR-094] | Lots at receipt: a code made for us, the supplier's lot later, tracking started with stock | accepted | 2026-11-21 | [ADR-023], [ADR-044], [ADR-048], [ADR-056], [ADR-073], [ADR-074], [ADR-076], [ADR-093] | [ADR-098] |
 | [ADR-095] | The counts kept ready: facts for each code, written with the save | accepted | 2026-11-27 | [ADR-045], [ADR-051], [ADR-093] | |
 | [ADR-096] | A new password: fifteen characters, and never a leaked or obvious one | accepted | 2026-11-30 | [ADR-011] | |
 | [ADR-097] | Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf | accepted | 2026-12-02 | [ADR-032], [ADR-039], [ADR-041], [ADR-052], [ADR-054], [ADR-071] | [ADR-098], [ADR-099] |
 | [ADR-098] | Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded | accepted | 2026-12-04 | [ADR-027], [ADR-043], [ADR-047], [ADR-048], [ADR-071], [ADR-073], [ADR-080], [ADR-091], [ADR-094], [ADR-097] | |
-| [ADR-099] | Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock | accepted | 2026-12-09 | [ADR-027], [ADR-030], [ADR-042], [ADR-046], [ADR-071], [ADR-073], [ADR-091], [ADR-093], [ADR-097] | |
-| [ADR-100] | A demo organization: filled through the application's own API by one script, run again at will | accepted | 2026-12-17 | [ADR-058] | |
+| [ADR-099] | Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock | accepted | 2026-12-09 | [ADR-027], [ADR-030], [ADR-042], [ADR-046], [ADR-071], [ADR-073], [ADR-091], [ADR-093], [ADR-097] | [ADR-101] |
+| [ADR-100] | A demo organization: filled through the application's own API by one script, run again at will | accepted | 2026-12-17 | [ADR-058] | [ADR-101] |
+| [ADR-101] | The count sheet: a place listed, counted blind line by line, reviewed and submitted once | accepted | 2026-12-21 | [ADR-093], [ADR-099], [ADR-100] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md
@@ -239,6 +240,7 @@ decided is in [Open decisions](open-decisions.md).
 [ADR-098]: 0098-returns-to-a-supplier.md
 [ADR-099]: 0099-goods-with-another-party.md
 [ADR-100]: 0100-a-demo-organization.md
+[ADR-101]: 0101-the-count-sheet.md
 
 <!-- adr-index:end -->
 
@@ -258,7 +260,7 @@ same names. An area no ADR names has no line.
 - `invoices`: [ADR-046], [ADR-047], [ADR-071], [ADR-073]
 - `loans`: [ADR-099]
 - `locations`: [ADR-024], [ADR-028], [ADR-030], [ADR-042], [ADR-099]
-- `numbering`: [ADR-073], [ADR-074], [ADR-094]
+- `numbering`: [ADR-073], [ADR-074], [ADR-094], [ADR-101]
 - `orders`: [ADR-026], [ADR-027], [ADR-031], [ADR-033], [ADR-034], [ADR-035], [ADR-041], [ADR-042], [ADR-043], [ADR-045], [ADR-046], [ADR-049], [ADR-071], [ADR-097], [ADR-098]
 - `partners`: [ADR-026], [ADR-028], [ADR-056], [ADR-099]
 - `price-lists`: [ADR-049]
@@ -268,7 +270,7 @@ same names. An area no ADR names has no line.
 - `recent`: [ADR-058]
 - `return-authorizations`: [ADR-047], [ADR-098]
 - `search`: [ADR-056], [ADR-066]
-- `stock`: [ADR-023], [ADR-024], [ADR-025], [ADR-032], [ADR-039], [ADR-041], [ADR-042], [ADR-043], [ADR-044], [ADR-045], [ADR-048], [ADR-085], [ADR-093], [ADR-094], [ADR-095], [ADR-097], [ADR-099]
+- `stock`: [ADR-023], [ADR-024], [ADR-025], [ADR-032], [ADR-039], [ADR-041], [ADR-042], [ADR-043], [ADR-044], [ADR-045], [ADR-048], [ADR-085], [ADR-093], [ADR-094], [ADR-095], [ADR-097], [ADR-099], [ADR-101]
 - `supplier-returns`: [ADR-098]
 - `tax-codes`: [ADR-046]
 - `audit`: [ADR-012], [ADR-018], [ADR-022], [ADR-038], [ADR-076]
@@ -288,6 +290,6 @@ same names. An area no ADR names has no line.
 - `help`: [ADR-079]
 - `i18n`: [ADR-054], [ADR-056], [ADR-072], [ADR-076], [ADR-090], [ADR-092]
 - `ops`: [ADR-005], [ADR-008], [ADR-019], [ADR-051], [ADR-053], [ADR-059], [ADR-067], [ADR-070], [ADR-081], [ADR-084], [ADR-088], [ADR-089], [ADR-100]
-- `ui`: [ADR-007], [ADR-020], [ADR-021], [ADR-055], [ADR-056], [ADR-057], [ADR-060], [ADR-075], [ADR-082], [ADR-084], [ADR-090], [ADR-091], [ADR-092], [ADR-093]
+- `ui`: [ADR-007], [ADR-020], [ADR-021], [ADR-055], [ADR-056], [ADR-057], [ADR-060], [ADR-075], [ADR-082], [ADR-084], [ADR-090], [ADR-091], [ADR-092], [ADR-093], [ADR-101]
 
 <!-- adr-areas:end -->

@@ -3,6 +3,7 @@ status: accepted
 date: 2026-12-09
 areas: [loans, locations, partners, stock]
 amends: [ADR-027, ADR-030, ADR-042, ADR-046, ADR-071, ADR-073, ADR-091, ADR-093, ADR-097]
+amended-by: [ADR-101]
 ---
 
 # ADR-099 — Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock (amends ADR-027, ADR-030, ADR-042, ADR-046, ADR-071, ADR-073, ADR-091, ADR-093, ADR-097)
@@ -2281,3 +2282,17 @@ request of lessons:
   raise.**
 - **A long choice goes in a file the command names:** the question
   form cut one short.
+
+## Amendment (December 2026) — a count at a holder's place waits on (ADR-101)
+
+Branch 5, the count sheet, is [ADR-101](0101-the-count-sheet.md). It
+counts the organization's own places, a partner-owned site among
+them, and refuses a place that stands for whoever holds goods, since
+a correction there is refused by this ADR's own rule (K8a).
+
+- **N10 and two Deferred lines,** "The holder's statement confirmed
+  at a count" and "A store's own count on a count sheet", no longer
+  wait for branch 5. Their trigger is now someone asking to count at
+  a store, or a statement and a count disagreeing.
+- **Until then** goods lent or on consignment are checked on their
+  record: its lines, its paper, and for a store its statement.
