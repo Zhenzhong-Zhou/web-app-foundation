@@ -1364,11 +1364,10 @@ async function buildProbes(
     throw new Error('One page of lent records: seed again.');
   }
   const lentNext = firstLent.nextCursor;
-  // What the four triggers below say (#920): the lists' figures and the
-  // value lent each read recordLots once, for the page's records and for
-  // the lent records given, through its records bound.
   const LENT_FIGURE_THEN =
-    'Read its plan for a figure worked out once a row again (#920): recordLots is read once for the page’s records, or for the lent records the value is given, through its records bound, not once a line or a record.';
+    'Read its plan for a figure worked out once a row again (#920): recordLots is read once for the page’s records, through its records bound, not once a line or a record.';
+  const LENT_VALUE_THEN =
+    'Read its plan: recordLots read once for each lent record again, or the open pools looped over for each held row, is a regression (#920). If it reads once and the organization’s lent records grew, ADR-099’s cures left are the return’s link kept when it is written (#919’s 34, Deferred) and the value read apart from the list, by a request of its own (Considered and not done).';
   probes.push(
     {
       // Five runs at large on 20 December 2026, the Mac quiet, the figures'
@@ -1385,7 +1384,7 @@ async function buildProbes(
       // The trigger is twice the slowest, up to a whole millisecond.
       name: 'lent records: the first page, with the value lent',
       run: () => lentList.list({}, true),
-      trigger: { ms: 141, then: LENT_FIGURE_THEN },
+      trigger: { ms: 141, then: LENT_VALUE_THEN },
     },
     {
       name: 'lent records: late',
@@ -1519,7 +1518,7 @@ async function buildProbes(
       // it, and a sixth run, with the triggers in place, read 67.6 ms.
       name: 'consignment records: the first page, with the value lent',
       run: () => lentList.list({ kind: 'consignment' }, true),
-      trigger: { ms: 141, then: LENT_FIGURE_THEN },
+      trigger: { ms: 141, then: LENT_VALUE_THEN },
     },
     {
       name: 'consignment records: late',
