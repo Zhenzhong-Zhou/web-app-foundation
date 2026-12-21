@@ -20,12 +20,13 @@ import { TRACKING_STARTED } from '../stock/start-lot';
  * is lent less back less closed less sold, worked out here and never
  * kept. Every record of the
  * organization, or the one named, by its id or a column a query reads it
- * from; and of every item, or only the lines of the items in `variants`,
+ * from, or those `records` selects, the way to read many; and of every
+ * item, or only the lines of the items in `variants`,
  * a parenthesised list or subquery of ids, inside each arm, never after
  * the grouping, so a save's last statement reads its codes' lines alone
  * (onConsignmentByItem; #874). The record's page, Take back, Close,
- * Report sold, the record closing at none, and the walk over every
- * holder's place read this one figure.
+ * Report sold, the record closing at none, the walk over every holder's
+ * place, the lists' pages and the value lent read this one figure.
  */
 export function recordLots(
   organizationId: string,
