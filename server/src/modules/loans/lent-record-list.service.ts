@@ -191,14 +191,13 @@ export class LentRecordListService {
       const nextCursor =
         keyed.length > limit && last ? cursorOf(order, last.keys) : null;
 
-      const ids = page.map((row) => sql`${row.id}::uuid`);
       // The page's records, a select of their ids: recordLots reads their
       // lines alone, once for the page, where it read once for each line
       // and again for each row (ADR-099, amended, R2; #920).
       const onPage = sql`select unnest(${sql.param(
         page.map((row) => row.id),
       )}::uuid[])`;
-      const rows: ListRow[] = ids.length
+      const rows: ListRow[] = page.length
         ? (
             await tx.execute<ListRow>(sql`
             with line_figures as materialized (
@@ -214,8 +213,7 @@ export class LentRecordListService {
                 sum(coalesce(f.lent, 0)) as lent,
                 sum(coalesce(f.sold, 0)) as sold,
                 sum(coalesce(f.back, 0)) as back,
-                sum(coalesce(f.still, 0)) as still,
-                bool_or(f.back > 0) as any_back
+                sum(coalesce(f.still, 0)) as still
               from lent_record_lines l
               join product_variants pv
                 on pv.id = l.variant_id
@@ -228,7 +226,7 @@ export class LentRecordListService {
               group by l.lent_record_id, pv.unit_of_measure
             ),
             by_record as (
-              select u.lent_record_id, bool_or(u.any_back) as any_back,
+              select u.lent_record_id, bool_or(u.back > 0) as any_back,
                 json_agg(json_build_object(
                   'unitOfMeasure', u.unit_of_measure,
                   'quantity', u.quantity::numeric(18, 4)::text,
@@ -264,7 +262,7 @@ export class LentRecordListService {
               on p.id = r.partner_id and p.organization_id = ${org}
             left join by_record q on q.lent_record_id = r.id
             where r.organization_id = ${org}
-              and r.id in (${sql.join(ids, sql`, `)})
+              and r.id in (${onPage})
           `)
           ).rows
         : [];
