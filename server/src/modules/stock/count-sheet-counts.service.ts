@@ -130,9 +130,10 @@ export class CountSheetCountsService {
   }
 
   /**
-   * Lines sent back at review (R5): each Not counted, its earlier count
-   * not kept, its book read again with its time (J2), and the only ones to
-   * be typed now (J4). The sheet is Counting, blind again.
+   * Lines sent back at review (R5): each Not counted, its first count
+   * kept aside for the record (R18), its book read again with its time
+   * (J2), and the only ones to be typed now (J4). The sheet is Counting,
+   * blind again, to that first count too (J1).
    *
    * One statement reads the lot and the stock together, so lot
    * tracking started meanwhile is either wholly in it or not at all: a
@@ -149,6 +150,8 @@ export class CountSheetCountsService {
           update count_sheet_lines l
           set to_count = true,
             counted_again = true,
+            first_counted_quantity =
+              coalesce(l.first_counted_quantity, l.counted_quantity),
             counted_quantity = null,
             counted_by = null,
             counted_at = null,

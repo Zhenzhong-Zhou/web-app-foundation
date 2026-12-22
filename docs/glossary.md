@@ -190,6 +190,8 @@ review, Submitted and Cancelled are a sheet's four statuses.
 | Accuracy | Exactitude | 准确率 | Lines that match out of lines counted. |
 | Counted by / Submitted by | Compté par / Soumis par | 盘点人 / 提交人 | |
 | A count sheet is submitted by someone who did not count it | Une feuille de comptage est soumise par quelqu’un qui ne l’a pas comptée | 盘点单由没有参加盘点的人提交 | The organization's choice, on its Stock tab under Count sheets, off by default: while on, whoever counted a line is refused at Submit (ADR-101, R19). |
+| First count | Premier comptage | 第一次盘点 | The count a line had when Count again first sent it back, kept beside the one that stands (ADR-101, R18). |
+| Tolerance (%) / Past the tolerance | Tolérance (%) / Hors tolérance | 容差（%） / 超过容差 | How far a count may be off its book, in percent of the book, before it is counted again once; the organization's choice, empty by default (ADR-101, R18). |
 
 ### Reorder points
 

@@ -20,7 +20,8 @@ import { orderSteps } from './seed-demo-orders';
  *
  * - **Submitted,** Count shelf 1: CNT-000001, four lines. CNT-CAP one short
  *   (19 of 20), CNT-JAR two over (32 of 30), CNT-LID matching (50), and
- *   CNT-BAG not counted; so two corrections, Miscount and Found.
+ *   CNT-BAG not counted; so two corrections, Miscount and Found. CNT-JAR
+ *   was sent back once, its first count 34 (R18).
  * - **To review,** Count shelf 2: CNT-000002, both lines counted, one short.
  * - **Counting,** Count shelf 3: CNT-000003, one line of two counted.
  *
@@ -35,24 +36,30 @@ interface CountAnchors {
   supplierId: string;
 }
 
-/** Each sheet's counts by item code; a code left out is not counted. */
+/**
+ * Each sheet's counts by item code; a code left out is not counted. One
+ * under `first` is typed first, then sent back and counted as in `counts`.
+ */
 const SHEETS = [
   {
     shelf: 1,
     status: 'submitted',
     stock: { CAP: '20', JAR: '30', LID: '50', BAG: '40' },
+    first: { JAR: '34' },
     counts: { CAP: '19', JAR: '32', LID: '50' },
   },
   {
     shelf: 2,
     status: 'to_review',
     stock: { CAP: '12', JAR: '18' },
+    first: {},
     counts: { CAP: '11', JAR: '18' },
   },
   {
     shelf: 3,
     status: 'counting',
     stock: { LID: '25', BAG: '15' },
+    first: {},
     counts: { LID: '25' },
   },
 ] as const;
@@ -150,16 +157,35 @@ export async function addCountSheets(
       () => sheets.start(shelf.id, actor),
     );
     const listed = await sheets.findById(id, reader);
-    for (const [code, counted] of Object.entries(sheet.counts)) {
+    const lineOf = (code: string) => {
       const line = listed.lines.find((each) => each.sku === `CNT-${code}`);
       if (!line) throw new Error(`${listed.number} lists no CNT-${code}`);
-      await counting.saveCount(id, line.id, counted, actor, reader);
-    }
-    if (sheet.status !== 'counting') {
-      await step(id, AUDIT_ACTIONS.COUNT_SHEET_COUNTING_FINISHED, () =>
+      return line.id;
+    };
+    const count = async (counts: Record<string, string>) => {
+      for (const [code, counted] of Object.entries(counts)) {
+        await counting.saveCount(id, lineOf(code), counted, actor, reader);
+      }
+    };
+    const finish = () =>
+      step(id, AUDIT_ACTIONS.COUNT_SHEET_COUNTING_FINISHED, () =>
         counting.finish(id, actor),
       );
+
+    await count({ ...sheet.counts, ...sheet.first });
+    const again = Object.keys(sheet.first);
+    if (again.length > 0) {
+      await finish();
+      await step(id, AUDIT_ACTIONS.COUNT_SHEET_SENT_BACK, () =>
+        counting.countAgain(id, again.map(lineOf)),
+      );
+      await count(
+        Object.fromEntries(
+          Object.entries(sheet.counts).filter(([code]) => again.includes(code)),
+        ),
+      );
     }
+    if (sheet.status !== 'counting') await finish();
     if (sheet.status === 'submitted') {
       await step(id, AUDIT_ACTIONS.COUNT_SHEET_SUBMITTED, () =>
         submitting.submit(id, actor),
@@ -168,7 +194,11 @@ export async function addCountSheets(
 
     const read = await sheets.findById(id, reader);
     const counted = Object.keys(sheet.counts).length;
-    if (read.status !== sheet.status || read.countedCount !== counted) {
+    if (
+      read.status !== sheet.status ||
+      read.countedCount !== counted ||
+      read.lines.filter((line) => line.countedAgain).length !== again.length
+    ) {
       throw new Error(
         `${read.number} should be ${sheet.status} with ${counted} counted, and is ${read.status} with ${read.countedCount}`,
       );

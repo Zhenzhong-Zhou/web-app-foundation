@@ -6,6 +6,7 @@ import {
   check,
   date,
   integer,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -172,6 +173,17 @@ export const organizations = pgTable(
     countSheetNeedsSecondPerson: boolean('count_sheet_needs_second_person')
       .notNull()
       .default(false),
+
+    /**
+     * How far a line's count may be from its book, in percent of the book,
+     * before it must be counted again once to be submitted (ADR-101, R18).
+     * Null, the default, asks for no recount; zero asks for one on every
+     * difference.
+     */
+    countSheetTolerancePercent: numeric('count_sheet_tolerance_percent', {
+      precision: 5,
+      scale: 2,
+    }),
 
     /**
      * What this organization's documents print in, for partners with no
@@ -361,6 +373,10 @@ export const organizations = pgTable(
     check(
       'organizations_second_check_needs_list_check',
       sql`not ${t.shipNeedsSecondCheck} or ${t.shipNeedsPickList}`,
+    ),
+    check(
+      'organizations_count_sheet_tolerance_percent_check',
+      sql`${t.countSheetTolerancePercent} between 0 and 100`,
     ),
     check(
       'organizations_expiry_days_check',

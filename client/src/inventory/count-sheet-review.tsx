@@ -8,7 +8,11 @@ import { openDialog } from '../lib/open-dialog';
 import { STATUS_TONES } from '../theme/status';
 import { CountResults, type Ticks } from './count-results';
 import { CountAgainDialog, SubmitCountDialog } from './count-sheet-dialogs';
-import { COUNT_SHEET_RESULT, heldByShelf } from './count-sheet-words';
+import {
+  COUNT_SHEET_RESULT,
+  heldByShelf,
+  heldByTolerance,
+} from './count-sheet-words';
 import { placeName } from './stock-places';
 import type { SheetRefusal } from './use-sheet-action';
 
@@ -28,8 +32,8 @@ const TOTALS = [
  * A sheet To review, for whoever may correct counts (ADR-101, R5 to R7;
  * board 2's ③): the totals, its lines with their book, then Count again…
  * for the lines ticked, those whose stock moved ticked already, and Submit
- * count, greyed while a line moved, or differs at a shelf retired since
- * (S7a), or for whoever counted a line where someone else is to submit
+ * count, greyed while a line moved, or is past the tolerance and counted
+ * once (R18), or differs at a shelf retired since (S7a), or for whoever counted a line where someone else is to submit
  * (R19), with why above the lines.
  */
 export function CountSheetReview({
@@ -51,20 +55,24 @@ export function CountSheetReview({
   const intl = useIntl();
   const { lines } = sheet;
   const movedId = useId();
+  const toleranceId = useId();
   const retiredId = useId();
   const anotherId = useId();
   const [acting, setActing] = useState<'again' | 'submit' | null>(null);
 
-  // Ticked by hand, over what is ticked already: a line that moved, or
-  // that Submit was refused for, which is counted again to go on. One held
-  // by its shelf is not: counting it again changes nothing there.
+  // Ticked by hand, over what is ticked already: a line that moved, is
+  // past the tolerance, or that Submit was refused for, which is counted
+  // again to go on. One held by its shelf alone is not: counting it again
+  // changes nothing there.
   const [byHand, setByHand] = useState<ReadonlyMap<string, boolean>>(new Map());
   const chosen = useMemo(() => {
     const refused = new Set(refusedIds);
     return new Set(
       lines.flatMap((line) =>
         (byHand.get(line.id) ??
-        (line.moved || (refused.has(line.id) && !line.shelfRetired)))
+        (line.moved ||
+          heldByTolerance(line) ||
+          (refused.has(line.id) && !line.shelfRetired)))
           ? line.id
           : [],
       ),
@@ -77,10 +85,14 @@ export function CountSheetReview({
   const onTickAll = (ticked: boolean) =>
     setByHand(new Map(lines.map((line) => [line.id, ticked])));
 
+  const past = lines.filter(heldByTolerance).length;
   const held = lines.filter(heldByShelf);
   const heldPlace = held.map(placeName).toSorted()[0];
   const blocked =
-    totals.moved > 0 || held.length > 0 || sheet.needsAnotherSubmitter;
+    totals.moved > 0 ||
+    past > 0 ||
+    held.length > 0 ||
+    sheet.needsAnotherSubmitter;
   const chosenLines = lines.filter((line) => chosen.has(line.id));
 
   const open = (which: 'again' | 'submit') =>
@@ -133,6 +145,18 @@ export function CountSheetReview({
                 '{count, plural, one {Stock moved on # line during the count. Count it again before you submit.} other {Stock moved on # lines during the count. Count them again before you submit.}}',
             },
             { count: totals.moved },
+          )}
+        </Alert>
+      )}
+      {past > 0 && (
+        <Alert severity="warning" id={toleranceId}>
+          {intl.formatMessage(
+            {
+              id: 'countSheets.review.tolerance',
+              defaultMessage:
+                '{count, plural, one {# line differs by more than your organization’s tolerance. Count it again before you submit.} other {# lines differ by more than your organization’s tolerance. Count them again before you submit.}}',
+            },
+            { count: past },
           )}
         </Alert>
       )}
@@ -205,6 +229,7 @@ export function CountSheetReview({
           aria-describedby={
             [
               totals.moved > 0 && movedId,
+              past > 0 && toleranceId,
               held.length > 0 && retiredId,
               sheet.needsAnotherSubmitter && anotherId,
             ]

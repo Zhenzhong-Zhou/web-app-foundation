@@ -44,3 +44,21 @@ export const LINE_MOVED = sql`(
   line_stock.quantity <> csl.book_quantity
   or line_stock.lot_id is distinct from csl.lot_id
 )`;
+
+/**
+ * Whether a line's count is past the organization's tolerance and is the
+ * only one it has had (ADR-101, R18): such a line is counted again before
+ * Submit. One condition, for the read and for Submit. The difference is
+ * against the book as last read, so any count above a book of zero is
+ * past it, and a line sent back with no count has still been counted once.
+ */
+export function pastTolerance(organizationId: string): SQL {
+  return sql`coalesce(
+    csl.first_counted_quantity is null
+    and abs(csl.counted_quantity - csl.book_quantity) * 100 > (
+      select o.count_sheet_tolerance_percent from organizations o
+      where o.id = ${organizationId}::uuid
+    ) * csl.book_quantity,
+    false
+  )`;
+}

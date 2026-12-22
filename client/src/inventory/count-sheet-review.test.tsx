@@ -47,10 +47,12 @@ function line(
     countedAgain: false,
     bookQuantity,
     bookReadAt: '2026-12-21T17:12:00.000Z',
+    firstCountedQuantity: null,
     difference,
     result,
     quantityNow: bookQuantity,
     moved: false,
+    pastTolerance: false,
     shelfRetired: false,
     ...more,
   };
@@ -124,6 +126,7 @@ function submitted(sheet: CountSheetDetail): CountSheetDetail {
       ...each,
       quantityNow: undefined,
       moved: undefined,
+      pastTolerance: undefined,
       shelfRetired: undefined,
     })),
   };
@@ -159,6 +162,8 @@ function serve(first: CountSheetDetail) {
             result: undefined,
             quantityNow: undefined,
             moved: undefined,
+            pastTolerance: undefined,
+            firstCountedQuantity: undefined,
             toCount: again,
             countedAgain: again,
             countedQuantity: again ? null : each.countedQuantity,
@@ -311,6 +316,39 @@ describe('A count sheet, To review (ADR-101, R5, R7)', () => {
       expect(screen.getByRole('heading', { name: 'CNT-000008' })).toHaveFocus(),
     );
     expect(screen.getAllByRole('textbox')).toHaveLength(2);
+  });
+
+  it('greys Submit with its reason while a line is past the tolerance, first, marked and ticked to be counted again already (R18)', async () => {
+    serve(toReview(OVER, { ...SHORT, pastTolerance: true }, MATCH));
+    renderSheet();
+
+    const submit = await button('Submit count');
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription(
+      '1 line differs by more than your organization’s tolerance. Count it again before you submit.',
+    );
+    expect(rows().map((row) => row?.includes('Past the tolerance'))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(rows()[0]).toContain('VITC-60');
+    expect(tick('VITC-60 · VC-0310')).toBeChecked();
+    expect(tick('ZN-100')).not.toBeChecked();
+    expect(await button('Count 1 line again…')).toBeEnabled();
+  });
+
+  it('shows a line’s first count under the one that stands, and lets it be submitted (R18)', async () => {
+    serve(
+      toReview(
+        { ...SHORT, countedAgain: true, firstCountedQuantity: '90.0000' },
+        MATCH,
+      ),
+    );
+    renderSheet();
+    expect(await button('Submit count')).toBeEnabled();
+    expect(rows()[0]).toContain('118 eachFirst count 90 each−2 each');
+    expect(screen.getAllByText(/^First count/)).toHaveLength(1);
   });
 
   it('greys Submit in Start’s words while a line differs at a shelf retired since, and marks that shelf’s lines (S7a)', async () => {
@@ -571,7 +609,11 @@ describe('A submitted count sheet (ADR-101, R8, R9)', () => {
   it('has who counted and submitted it, its accuracy, its movements, and each line with its correction', async () => {
     serve(
       submitted(
-        toReview(MATCH, SHORT, OVER, LEFT, { ...BOTTLE, countedAgain: true }),
+        toReview(MATCH, SHORT, OVER, LEFT, {
+          ...BOTTLE,
+          countedAgain: true,
+          firstCountedQuantity: '470.0000',
+        }),
       ),
     );
     renderSheet(['stock.view', 'locations.view']);
@@ -597,6 +639,9 @@ describe('A submitted count sheet (ADR-101, R8, R9)', () => {
     );
     expect(rows().find((row) => row?.includes('BOTTLE-M'))).toContain(
       'Counted again',
+    );
+    expect(rows().find((row) => row?.includes('BOTTLE-M'))).toContain(
+      '500 eachFirst count 470 each',
     );
     expect(screen.queryByText(/by the same person/)).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();

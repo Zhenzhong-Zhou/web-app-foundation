@@ -62,12 +62,16 @@ It holds for the whole organization, every site alike, and each change is in the
 
 ## Count sheets {#count-sheets}
 
-On **Stock**, choose whether a count sheet needs a second person. Off, the default, whoever counted a sheet may also submit it, and the sheet then says that one person did both.
+On **Stock**, choose whether a count sheet needs a second person, and how far a count may be off before it is counted again. With the switch off, the default, whoever counted a sheet may also submit it, and the sheet then says that one person did both.
 
 1. Turn on **A count sheet is submitted by someone who did not count it**, and press **Save count sheets**.
 2. From then on, **Submit count** is greyed, with the reason, for whoever counted a line on the sheet. Someone else who may correct counts submits it.
 
-Leave it off where one person counts and submits. It holds for sheets already open too, and each change is in the Activity log, with who made it and when.
+Leave it off where one person counts and submits.
+
+Below it, **Tolerance (%)** is empty by default, and any difference can then be submitted. With 2 in it, a line whose count differs from its book by more than 2% of the book must be counted again once before the sheet is submitted; 0 asks for a second count of every difference.
+
+Both hold for sheets already open too, and each change is in the Activity log, with who made it and when.
 
 ## Branding {#branding}
 

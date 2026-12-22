@@ -2092,15 +2092,18 @@ follow.
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4809
 - **Count again sends chosen lines back:** each Not counted, its book
-  read again, its earlier count not kept, and the only ones to be typed;
-  the sheet is Counting and blind again. A line whose item started
+  read again, and the only ones to be typed; the sheet is Counting and
+  blind again. Its first count is kept beside the one that stands, however
+  often it is sent back, for the review, the record and its CSV; the
+  counter never sees it. A line whose item started
   tracking lots since takes the start lot.
   [ADR-101](../adr/0101-the-count-sheet.md#decision--blind-while-counting-closed-before-the-book-shows) ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "sends chosen lines back Not counted, their book read again, the only ones typed then, with no earlier count in the read (R5, J1, J2, J4)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "keeps a line’s first count beside the one that stands, however often it is sent back, for the review and the record, never while it is counted (R18)" ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "puts a line whose item started tracking lots into its start lot at Count again, its book read there (S3a)" ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "refuses Count again on a sheet not To review, on no line and on another sheet’s, changing nothing" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
-  MC-4808 · MC-4809
+  MC-4808 · MC-4809 · MC-4819
 - **Submit writes every difference in one save, or nothing:** one
   correction for each line whose count differs, at its shelf and lot,
   Miscount for a shortage and Found for an overage, with the note "Count
@@ -2118,14 +2121,26 @@ follow.
 - **Someone who did not count a sheet submits it, where the organization
   chose so,** off by default: whoever counted a line that stands on it is
   refused, nothing written, and finds Submit greyed at review with why. A
-  count sent back is not kept, so it no longer holds whoever typed it. It
-  holds for sheets already open.
+  count sent back no longer stands, though its figure is kept, so it no
+  longer holds whoever typed it. It holds for sheets already open.
   [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "is refused at Submit to whoever counted a line on it, once the organization has someone else submit it (R19)" ·
   [test](../../client/src/inventory/count-sheet-review.test.tsx) "greys Submit with its reason for whoever counted, where someone else is to submit, and still sends lines back (R19)" ·
   [test](../../client/src/settings/organization-page.test.tsx) "has a count sheet submitted by someone who did not count it once turned on, on Stock, saying what on means" ·
   [Help](../../client/src/help/guides/en/organization.md#count-sheets-count-sheets) ·
   MC-4818
+- **A line further off its book than the organization's tolerance holds
+  Submit until it has been counted again once,** a percent of the book,
+  empty by default, when nothing is held; zero holds every difference. At
+  the tolerance is within it. A line sent back before it had a count has
+  still been counted once. Once counted again, any difference is written.
+  It holds for sheets already open.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a line counted once that is off its book by more than the organization’s tolerance, naming it, until it is counted again once (R18)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "greys Submit with its reason while a line is past the tolerance, first, marked and ticked to be counted again already (R18)" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "takes a count sheet’s tolerance in percent, sends it alone, and clears it when emptied" ·
+  [Help](../../client/src/help/guides/en/organization.md#count-sheets-count-sheets) ·
+  MC-4819
 - **A line whose stock moved since its book was read holds Submit,**
   counted or not: it is marked at review, Submit writes nothing and names
   it, and Count again reads its book again. So does a line with no lot

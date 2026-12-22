@@ -8271,7 +8271,8 @@ count sheet numbered by a series of its own.
   Count shelf 2, To review, 2 of 2 counted; CNT-000003, Count shelf 3,
   Counting, 1 of 2 counted; then CNT-000001, Count shelf 1, Submitted, 3 of
   4 counted, "2 lines differ". CNT-000001 reads CNT-CAP 19 for a book of
-  20, CNT-JAR 32 for 30, CNT-LID matching at 50 and CNT-BAG Not counted.
+  20, CNT-JAR 32 for 30 with "First count 34 each" under it, CNT-LID
+  matching at 50 and CNT-BAG Not counted.
 - **MC-4815** *(ADR-101, R9)* A count sheet in the Audit log. Start one,
   finish counting, send a line back, finish again and submit; start
   another and cancel it. As the Owner, open the Audit log: Count sheet
@@ -8305,6 +8306,20 @@ count sheet numbered by a series of its own.
   Turn it off again: the counter submits. As a member who may not change
   the organization: the switch is greyed, with no Save. In Français and
   中文 each reads in that language.
+- **MC-4819** *(ADR-101, R18)* A tolerance, and both counts. On
+  Organization's Stock tab, Count sheets has Tolerance (%), empty. Type 2
+  and Save count sheets: "Count sheets saved", 2 kept, and the
+  organization's History shows it; "2,5" in English, abc or 101 is refused
+  with what to type. Count a line of 100 as 98 and one of 20 as 23, and
+  finish counting: only the second reads Past the tolerance, first and
+  ticked, and Submit count is greyed with "1 line differs by more than your
+  organization’s tolerance. Count it again before you submit." Count 1 line
+  again…: while Counting, the 23 is nowhere, for an Owner too. Count it 24
+  and finish: "First count 23 each" under 24 each, Counted again, and
+  Submit count works. The record shows both, and its CSV has 23 under First
+  count. Empty the tolerance and save: any difference can be submitted. At
+  390 px the card shows both counts. In Français and 中文 each reads in
+  that language.
 
 ## Regressions
 
@@ -11967,3 +11982,5 @@ first.
   retired place inside refuses the place.
 - 2026-12-22: ADR-101, a second person submits a count sheet where the
   organization chose so: MC-4818 added.
+- 2026-12-22: ADR-101, a line's first count kept and a tolerance past which
+  it is counted again: MC-4819 added.

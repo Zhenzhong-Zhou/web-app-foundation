@@ -38,6 +38,7 @@ erDiagram
     uuid counted_by FK
     timestamptz counted_at
     boolean counted_again
+    numeric(18,4) first_counted_quantity
     uuid movement_id FK
   }
   count_sheets {

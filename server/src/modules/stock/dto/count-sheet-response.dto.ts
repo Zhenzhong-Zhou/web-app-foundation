@@ -72,6 +72,12 @@ export class CountSheetLine {
    */
   bookQuantity?: string;
   bookReadAt?: Date;
+  /**
+   * Its first count, once sent back with one (R18), beside the count that
+   * stands; null where it was counted once or not at all. Absent as the
+   * book is, so the counter never sees it (J1).
+   */
+  firstCountedQuantity?: string | null;
   difference?: string | null;
   @ApiProperty({ enum: COUNT_SHEET_RESULTS, required: false })
   result?: CountSheetResult;
@@ -82,6 +88,12 @@ export class CountSheetLine {
    */
   quantityNow?: string;
   moved?: boolean;
+  /**
+   * Its count is off its book by more than the organization's tolerance,
+   * and is the only one it has had (R18), as `moved` is sent: refused at
+   * Submit until it is counted again once.
+   */
+  pastTolerance?: boolean;
   /**
    * The shelf was retired since the sheet started, as `moved` is sent: a
    * difference there is refused at Submit until it is in use again (S7a).

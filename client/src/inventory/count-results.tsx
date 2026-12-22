@@ -32,6 +32,7 @@ import {
   COUNT_SHEET_RESULT,
   differs,
   heldByShelf,
+  heldByTolerance,
   lineWords,
   signedWords,
 } from './count-sheet-words';
@@ -174,8 +175,8 @@ export function CountResults({
 }
 
 /**
- * What needs attention first: stock that moved, then what Submit cannot
- * write, then the differences, the largest first, then what matches, then
+ * What needs attention first: stock that moved, then what Submit
+ * refuses, then the differences, the largest first, then what matches, then
  * what was not counted. Within one, the sheet's own order.
  */
 function byAttention(
@@ -184,7 +185,9 @@ function byAttention(
 ): CountSheetLine[] {
   const rank = (line: CountSheetLine) => {
     if (line.moved) return 0;
-    if (heldByShelf(line) || refused.has(line.id)) return 1;
+    if (heldByShelf(line) || heldByTolerance(line) || refused.has(line.id)) {
+      return 1;
+    }
     if (differs(line)) return 2;
     return line.result === 'matches' ? 3 : 4;
   };
@@ -344,11 +347,33 @@ function Book({ line }: { line: CountSheetLine }) {
   );
 }
 
+/** The count that stands, and under it the first of a line sent back (R18). */
 function Counted({ line }: { line: CountSheetLine }) {
   const intl = useIntl();
-  return line.countedQuantity === null
-    ? NO_VALUE
-    : displayWithUnit(line.countedQuantity, line.unitOfMeasure, intl);
+  return (
+    <>
+      {line.countedQuantity === null
+        ? NO_VALUE
+        : displayWithUnit(line.countedQuantity, line.unitOfMeasure, intl)}
+      {line.firstCountedQuantity != null && (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {intl.formatMessage(
+            {
+              id: 'countSheets.review.firstCount',
+              defaultMessage: 'First count {quantity}',
+            },
+            {
+              quantity: displayWithUnit(
+                line.firstCountedQuantity,
+                line.unitOfMeasure,
+                intl,
+              ),
+            },
+          )}
+        </Typography>
+      )}
+    </>
+  );
 }
 
 /** None on a line that moved: its count is not to be used (K7a). */
@@ -385,7 +410,16 @@ function Result({ line, hasShelves, refused }: RowProps) {
           })}
         />
       )}
-      {refused && !line.moved && !line.shelfRetired && (
+      {heldByTolerance(line) && (
+        <StatusChip
+          tone="warning"
+          label={intl.formatMessage({
+            id: 'countSheets.review.pastTolerance',
+            defaultMessage: 'Past the tolerance',
+          })}
+        />
+      )}
+      {refused && !line.moved && !line.shelfRetired && !line.pastTolerance && (
         <StatusChip
           tone="warning"
           label={intl.formatMessage({

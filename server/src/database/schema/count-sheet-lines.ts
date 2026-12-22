@@ -83,6 +83,17 @@ export const countSheetLines = pgTable(
     /** Sent back once or more by Count again (J3). */
     countedAgain: boolean('counted_again').notNull().default(false),
 
+    /**
+     * The line's first count, kept as it is sent back (R18) and beside the
+     * one that stands from then on, however often it is sent back; null
+     * where it was never sent back with a count. Never in a read of a sheet
+     * being counted (J1).
+     */
+    firstCountedQuantity: numeric('first_counted_quantity', {
+      precision: 18,
+      scale: 4,
+    }),
+
     /** The correction Submit wrote; null where the count met the book. */
     movementId: uuid('movement_id').references(() => stockMovements.id, {
       onDelete: 'restrict',
@@ -97,6 +108,13 @@ export const countSheetLines = pgTable(
     check(
       'count_sheet_lines_counted_non_negative_check',
       sql`${t.countedQuantity} >= 0`,
+    ),
+
+    // Kept only as a line is sent back.
+    check(
+      'count_sheet_lines_first_counted_check',
+      sql`${t.firstCountedQuantity} is null
+          or (${t.firstCountedQuantity} >= 0 and ${t.countedAgain})`,
     ),
 
     // A count carries who and when; a line not counted carries neither.

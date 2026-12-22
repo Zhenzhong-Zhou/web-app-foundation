@@ -153,10 +153,13 @@ describe('Count sheet tables (e2e)', () => {
       countedQuantity: null,
       toCount: true,
       countedAgain: false,
+      firstCountedQuantity: null,
     });
     expect(await keep({ countedQuantity: '0', ...counted })).toMatchObject({
       countedQuantity: '0.0000',
     });
+    // A first count of zero, of a line sent back since (R18).
+    await keep({ countedAgain: true, firstCountedQuantity: '0' });
     // A book of zero, as Count again may read one.
     await keep({ bookQuantity: '0' });
 
@@ -172,6 +175,12 @@ describe('Count sheet tables (e2e)', () => {
         'count_sheet_lines_counted_shape_check',
       ],
       [counted, 'count_sheet_lines_counted_shape_check'],
+      // A first count of a line never sent back, and one below zero.
+      [{ firstCountedQuantity: '9' }, 'count_sheet_lines_first_counted_check'],
+      [
+        { countedAgain: true, firstCountedQuantity: '-1' },
+        'count_sheet_lines_first_counted_check',
+      ],
       // A correction on a line not counted, and on one that matches.
       [{ movementId }, 'count_sheet_lines_movement_check'],
       [

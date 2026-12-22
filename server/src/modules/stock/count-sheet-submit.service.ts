@@ -17,7 +17,7 @@ import { calendarDay, t, translate } from '../../i18n/translate';
 import { inVariantOrder } from './availability';
 import { keepCodeFacts, lockCodes } from './code-facts';
 import { retiredHoldingStock } from './count-sheet-place';
-import { joinLineStock, LINE_MOVED } from './count-sheet-stock';
+import { joinLineStock, LINE_MOVED, pastTolerance } from './count-sheet-stock';
 import { counterMayNotSubmit, lockSheet } from './count-sheets.service';
 import { pathsOf } from './place-paths';
 import { StockService } from './stock.service';
@@ -33,6 +33,8 @@ interface LineToSubmit {
   tracksLots: boolean;
   /** Its stock is no longer its book (K7a, S3a). */
   moved: boolean;
+  /** Counted once only, and too far off its book (R18). */
+  pastTolerance: boolean;
   /** Its shelf was retired since, so no correction can be written (S7a). */
   shelfRetired: boolean;
   /** What its correction moves, never signed; null where it needs none. */
@@ -85,6 +87,7 @@ export class CountSheetSubmitService {
 
         const lines = await linesToSubmit(tx, organizationId, id);
         assertNoneMoved(lines);
+        assertWithinTolerance(lines);
         const differing = lines.filter((line) => line.correction !== null);
         assertLotsKnown(differing);
         await assertShelvesInUse(tx, organizationId, differing);
@@ -200,6 +203,7 @@ async function linesToSubmit(
     lot_id: string | null;
     tracks_lots: boolean;
     moved: boolean;
+    past_tolerance: boolean;
     shelf_retired: boolean;
     correction: string | null;
     short: boolean | null;
@@ -207,6 +211,7 @@ async function linesToSubmit(
     select csl.id, pv.sku, csl.variant_id, csl.location_id,
       shelf.name as shelf_name, csl.lot_id,
       pv.tracks_lots, ${LINE_MOVED} as moved,
+      ${pastTolerance(organizationId)} as past_tolerance,
       not shelf.is_active as shelf_retired,
       nullif(abs(csl.counted_quantity - csl.book_quantity), 0)::text
         as correction,
@@ -230,6 +235,7 @@ async function linesToSubmit(
     lotId: row.lot_id,
     tracksLots: row.tracks_lots,
     moved: row.moved,
+    pastTolerance: row.past_tolerance,
     shelfRetired: row.shelf_retired,
     correction: row.correction,
     short: row.short === true,
@@ -256,6 +262,31 @@ function assertNoneMoved(lines: LineToSubmit[]): void {
       ),
       ERROR_CODES.countSheetLinesRefused,
       { lineIds: moved.map((line) => line.id) },
+    ),
+  );
+}
+
+/**
+ * Refuses a line counted once only whose count is further from its book
+ * than the organization's tolerance (R18): a second count says whether the
+ * stock or the first count was wrong. Once counted again, any difference
+ * is written.
+ */
+function assertWithinTolerance(lines: LineToSubmit[]): void {
+  const past = lines.filter((line) => line.pastTolerance);
+  if (past.length === 0) return;
+  throw new ConflictException(
+    withCode(
+      t(
+        {
+          id: 'countSheets.linesPastTolerance',
+          defaultMessage:
+            '{count, plural, one {# line differs by more than your organization’s tolerance. Nothing was written. Count it again before you submit.} other {# lines differ by more than your organization’s tolerance. Nothing was written. Count them again before you submit.}}',
+        },
+        { count: past.length },
+      ),
+      ERROR_CODES.countSheetLinesRefused,
+      { lineIds: past.map((line) => line.id) },
     ),
   );
 }

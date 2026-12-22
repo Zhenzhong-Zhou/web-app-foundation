@@ -1417,6 +1417,7 @@ export type OrganizationProfile = {
   shipNeedsSecondCheck: boolean;
   shipBackNeedsSupplierReturnNumber: boolean;
   countSheetNeedsSecondPerson: boolean;
+  countSheetTolerancePercent: string | null;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -1452,6 +1453,7 @@ export type UpdateOrganizationDto = {
   shipNeedsSecondCheck?: boolean;
   shipBackNeedsSupplierReturnNumber?: boolean;
   countSheetNeedsSecondPerson?: boolean;
+  countSheetTolerancePercent?: string | null;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages?: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -2601,9 +2603,11 @@ export type CountSheetLine = {
   countedAgain: boolean;
   bookQuantity?: string;
   bookReadAt?: string;
+  firstCountedQuantity?: string | null;
   difference?: string | null;
   quantityNow?: string;
   moved?: boolean;
+  pastTolerance?: boolean;
   shelfRetired?: boolean;
 };
 

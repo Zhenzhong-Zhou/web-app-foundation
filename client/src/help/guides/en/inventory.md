@@ -82,6 +82,7 @@ Inventory's third tab, **Count sheets**, lists them. A count sheet lists what on
 - An empty line is Not counted, never zero. It writes nothing and keeps its recorded quantity. Where there is none, type 0. Finish counting and Submit name the lines not counted before they go on.
 - What review can do: send lines back to be counted again, submit the sheet, or cancel it. A line sent back is counted blind again, and the other lines cannot be typed.
 - What review cannot do: change a count. A line whose stock moved since it was listed is marked **Moved since listed**, and **Submit count** is greyed until it is counted again.
+- Where your organization set [a tolerance](/settings/organization#count-sheets), a line whose count is further off its book than that reads **Past the tolerance**, and **Submit count** is greyed until it has been counted again once. A line sent back keeps its first count: review, the submitted sheet and its CSV show both.
 - **Submit count** writes a correction for each line whose count differs, all of them or none. The sheet never changes afterwards and cannot be undone: correct a wrong count with a new sheet, or with **Correct the count…**.
 - **Accuracy**, on a submitted sheet, is the lines that match out of the lines counted. Lines not counted are left out, and it is rounded down, so it reads 100% only when every line counted matches.
 - A submitted sheet downloads with **Download CSV**, and its **Its 2 movements** opens [Movements](/movements) with its corrections alone.

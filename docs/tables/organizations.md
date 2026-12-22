@@ -35,6 +35,7 @@ erDiagram
     boolean ship_needs_second_check
     boolean ship_back_needs_supplier_return_number
     boolean count_sheet_needs_second_person
+    numeric(5,2) count_sheet_tolerance_percent
     text document_language
     text document_second_language
     text[] required_name_languages

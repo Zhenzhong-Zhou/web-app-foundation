@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,6 +25,7 @@ const ORGANIZATION: OrganizationProfile = {
   shipNeedsSecondCheck: false,
   shipBackNeedsSupplierReturnNumber: false,
   countSheetNeedsSecondPerson: false,
+  countSheetTolerancePercent: null,
   documentLanguage: 'en',
   documentSecondLanguage: null,
   requiredNameLanguages: [],
@@ -318,6 +319,55 @@ describe('OrganizationPage', () => {
     await expect
       .poll(() => sent)
       .toEqual([{ countSheetNeedsSecondPerson: true }]);
+  });
+
+  // ADR-101, R18: beside it, empty by default.
+  it('takes a count sheet’s tolerance in percent, sends it alone, and clears it when emptied', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const kept: Partial<OrganizationProfile> = {};
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        const body = (await request.json()) as Partial<OrganizationProfile>;
+        sent.push(body);
+        Object.assign(kept, body);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    // Read again after each save, as it is kept.
+    page('stock', kept);
+
+    const field = async () =>
+      within(await section('Count sheets')).getByRole('textbox', {
+        name: 'Tolerance (%)',
+      });
+    const save = async () =>
+      within(await section('Count sheets')).getByRole('button', {
+        name: 'Save count sheets',
+      });
+    expect(await field()).toHaveValue('');
+    expect(await field()).toHaveAccessibleDescription(
+      /must be counted again once before the sheet is submitted/,
+    );
+
+    await user.type(await field(), '2.5');
+    await user.click(await save());
+    await expect
+      .poll(() => sent)
+      .toEqual([{ countSheetTolerancePercent: '2.5' }]);
+    await waitFor(async () =>
+      expect(await save()).toHaveAttribute('aria-disabled', 'true'),
+    );
+    expect(await field()).toHaveValue('2.5');
+    // The same percent written otherwise is no change.
+    await user.type(await field(), '0');
+    expect(await save()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.clear(await field());
+    await user.click(await save());
+    await expect
+      .poll(() => sent.at(-1))
+      .toEqual({ countSheetTolerancePercent: null });
   });
 
   it('takes What we do on one line', async () => {

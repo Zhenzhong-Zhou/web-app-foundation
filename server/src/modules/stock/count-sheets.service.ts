@@ -24,7 +24,7 @@ import {
   linesToCount,
   placeAndInside,
 } from './count-sheet-place';
-import { joinLineStock, LINE_MOVED } from './count-sheet-stock';
+import { joinLineStock, LINE_MOVED, pastTolerance } from './count-sheet-stock';
 import type {
   CountSheetDetail,
   CountSheetLine,
@@ -297,8 +297,9 @@ function noSuchSheet(): NotFoundException {
 /**
  * Whether the organization has someone who did not count a sheet submit it
  * and this person counted a line of it (R19): one condition, for the read
- * and for Submit. A count sent back is not kept, so whoever typed it alone
- * may submit once someone else has counted the line.
+ * and for Submit. A count sent back no longer stands, though its figure is
+ * kept (R18), so whoever typed it alone may submit once someone else has
+ * counted the line.
  */
 export function counterMayNotSubmit(
   sheetId: SQL,
@@ -407,9 +408,11 @@ export async function linesOf(
     counted_again: boolean;
     book_quantity?: string;
     book_read_at?: Date;
+    first_counted_quantity?: string | null;
     difference?: string | null;
     quantity_now?: string;
     moved?: boolean;
+    past_tolerance?: boolean;
     shelf_retired?: boolean;
   }>(sql`
     with recursive up (place_id, parent_id, path, depth) as (
@@ -446,13 +449,16 @@ export async function linesOf(
       ${
         withBook
           ? sql`, csl.book_quantity::text as book_quantity, csl.book_read_at,
+              csl.first_counted_quantity::text as first_counted_quantity,
               (csl.counted_quantity - csl.book_quantity)::text as difference`
           : sql``
       }
       ${
         withStock
           ? sql`, line_stock.quantity::text as quantity_now,
-              ${LINE_MOVED} as moved, not shelf.is_active as shelf_retired`
+              ${LINE_MOVED} as moved,
+              ${pastTolerance(organizationId)} as past_tolerance,
+              not shelf.is_active as shelf_retired`
           : sql``
       }
     from count_sheet_lines csl
@@ -507,6 +513,7 @@ export async function linesOf(
       ? {
           bookQuantity: row.book_quantity!,
           bookReadAt: new Date(row.book_read_at!),
+          firstCountedQuantity: row.first_counted_quantity ?? null,
           difference: row.difference ?? null,
           result: resultOf(row.difference ?? null),
         }
@@ -515,6 +522,7 @@ export async function linesOf(
       ? {
           quantityNow: row.quantity_now!,
           moved: row.moved!,
+          pastTolerance: row.past_tolerance!,
           shelfRetired: row.shelf_retired!,
         }
       : {}),

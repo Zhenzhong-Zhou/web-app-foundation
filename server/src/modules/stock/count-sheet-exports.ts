@@ -87,6 +87,14 @@ export function countSheetColumns(places: boolean): ExportColumn<ExportRow>[] {
       }),
       ({ line }) => line.countedQuantity,
     ),
+    // Empty where the count beside it is the only one (R18).
+    asQuantity(
+      t({
+        id: 'exports.column.firstCountedQuantity',
+        defaultMessage: 'First count',
+      }),
+      ({ line }) => line.firstCountedQuantity,
+    ),
     asQuantity(
       t({ id: 'exports.column.difference', defaultMessage: 'Difference' }),
       ({ line }) => line.difference,

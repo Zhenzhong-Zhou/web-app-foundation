@@ -77,6 +77,12 @@ export class OrganizationProfile {
    * Submit.
    */
   countSheetNeedsSecondPerson!: boolean;
+  /**
+   * The percent of its book a line's count may be off before it must be
+   * counted again once to be submitted (ADR-101, R18), as "2" or "0.5";
+   * null asks for no recount.
+   */
+  countSheetTolerancePercent!: string | null;
   /** What documents print in, unless a partner says otherwise (ADR-054). */
   documentLanguage!: Locale;
   documentSecondLanguage!: Locale | null;

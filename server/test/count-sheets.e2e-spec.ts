@@ -54,12 +54,14 @@ interface Line {
   bookQuantity?: string;
   bookReadAt?: string;
   difference?: string | null;
+  firstCountedQuantity?: string | null;
   countedByName: string | null;
   countedAt: string | null;
   countedAgain: boolean;
   result?: string;
   quantityNow?: string;
   moved?: boolean;
+  pastTolerance?: boolean;
   shelfRetired?: boolean;
 }
 
@@ -369,10 +371,12 @@ describe('Count sheets (e2e)', () => {
       for (const field of [
         'bookQuantity',
         'bookReadAt',
+        'firstCountedQuantity',
         'difference',
         'result',
         'quantityNow',
         'moved',
+        'pastTolerance',
         'shelfRetired',
       ]) {
         expect(line).not.toHaveProperty(field);
@@ -1410,6 +1414,163 @@ describe('Count sheets (e2e)', () => {
     ]);
   });
 
+  it('keeps a line’s first count beside the one that stands, however often it is sent back, for the review and the record, never while it is counted (R18)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(agent, w.main);
+    const [a3, stand, syrup, b2] = sheet.lines;
+    await counted(counter, sheet, stand, '8.75');
+    await counted(counter, sheet, syrup, '4');
+    const first = await toReview(agent, sheet.id);
+    expect(first.lines.map((line) => line.firstCountedQuantity)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+
+    // B-02 goes back with no count, so none is kept for it.
+    await sentBack(agent, sheet.id, [stand, b2]);
+    await counted(counter, sheet, stand, '9.25');
+    await counted(counter, sheet, b2, '7');
+    await toReview(counter, sheet.id);
+    // Sent back once more: the first is kept, not the second.
+    await sentBack(agent, sheet.id, [stand, b2]);
+    const typed = await counted(counter, sheet, stand, '9.5');
+    expect(typed).not.toHaveProperty('firstCountedQuantity');
+    for (const who of [agent, counter]) {
+      const reading = await read(who, sheet.id);
+      blind(reading);
+      expect(JSON.stringify(reading)).not.toMatch(/8\.75|9\.25/);
+    }
+    await toReview(agent, sheet.id);
+    const unseen = await read(counter, sheet.id);
+    blind(unseen);
+    expect(JSON.stringify(unseen)).not.toContain('8.75');
+
+    const both = [
+      [a3.id, null, null],
+      [stand.id, '9.5000', '8.7500'],
+      [syrup.id, '4.0000', null],
+      [b2.id, null, '7.0000'],
+    ];
+    const countsOf = (value: Sheet) =>
+      value.lines.map((line) => [
+        line.id,
+        line.countedQuantity,
+        line.firstCountedQuantity,
+      ]);
+    expect(countsOf(await read(agent, sheet.id))).toEqual(both);
+    expect(countsOf(await submitted(agent, sheet.id))).toEqual(both);
+    // The one that stands is what Submit corrected to.
+    expect(await onHand(w.stand, w.b1)).toEqual([[null, '9.5000']]);
+  });
+
+  it('refuses a line counted once that is off its book by more than the organization’s tolerance, naming it, until it is counted again once (R18)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const tolerance = (percent: unknown) =>
+      agent
+        .patch('/v1/organization')
+        .send({ countSheetTolerancePercent: percent });
+    const kept = async () =>
+      body<{ organization: { countSheetTolerancePercent: string | null } }>(
+        await agent.get('/v1/organization').expect(200),
+      ).organization.countSheetTolerancePercent;
+    // Another organization's tolerance says nothing here.
+    const beta = await registerOrganization(app, 'beta');
+    await beta.agent
+      .patch('/v1/organization')
+      .send({ countSheetTolerancePercent: '0' })
+      .expect(204);
+
+    // Empty by default: any difference is submitted.
+    expect(await kept()).toBeNull();
+    const sheet = await started(agent, w.main);
+    const [a3, stand, syrup, b2] = sheet.lines;
+    await counted(agent, sheet, a3, '0');
+    await counted(agent, sheet, stand, '9');
+    await counted(agent, sheet, syrup, '4');
+    const past = async () =>
+      (await read(agent, sheet.id)).lines.map((line) => line.pastTolerance);
+    expect(
+      (await toReview(agent, sheet.id)).lines.map((line) => line.pastTolerance),
+    ).toEqual([false, false, false, false]);
+
+    for (const wrong of ['-1', '100.01', '101', '2.555', '2,5', '', 2, true]) {
+      const res = await tolerance(wrong).expect(400);
+      if (typeof wrong === 'string') {
+        expect(JSON.stringify(res.body)).toContain(
+          said('en', 'validation.countSheetTolerance'),
+        );
+      }
+    }
+    // One of 10 is 10%: at the tolerance is within it, and just under is
+    // past. It holds for the sheet already open.
+    await tolerance('10').expect(204);
+    expect(await past()).toEqual([true, false, false, false]);
+    await tolerance('9.99').expect(204);
+    expect(await kept()).toBe('9.99');
+    expect(await past()).toEqual([true, true, false, false]);
+    await refusedAt(
+      agent,
+      sheet,
+      [a3, stand],
+      'countSheets.linesPastTolerance',
+      { count: 2 },
+    );
+
+    // B-02 was never counted, so its count after this is its first; the
+    // other two may be as far off as they were.
+    await sentBack(agent, sheet.id, [a3, stand, b2]);
+    await counted(agent, sheet, a3, '0');
+    await counted(agent, sheet, stand, '9');
+    await counted(agent, sheet, b2, '1');
+    await toReview(agent, sheet.id);
+    expect(await past()).toEqual([false, false, false, true]);
+    await refusedAt(agent, sheet, [b2], 'countSheets.linesPastTolerance', {
+      count: 1,
+    });
+    await sentBack(agent, sheet.id, [b2]);
+    await counted(agent, sheet, b2, '1');
+    await toReview(agent, sheet.id);
+    await submitted(agent, sheet.id);
+    expect(await corrections(sheet.id)).toHaveLength(3);
+
+    // Zero asks for a second count of any difference; null for none.
+    await tolerance('0.00').expect(204);
+    expect(await kept()).toBe('0');
+    const next = await started(agent, w.b1);
+    await counted(agent, next, next.lines[0], '8.9999');
+    await counted(agent, next, next.lines[1], '4');
+    await toReview(agent, next.id);
+    await refusedAt(
+      agent,
+      next,
+      [next.lines[0]],
+      'countSheets.linesPastTolerance',
+      { count: 1 },
+    );
+    await tolerance(null).expect(204);
+    await submitted(agent, next.id);
+
+    const changes = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.action, 'organization.updated'),
+        ),
+      )
+      .orderBy(asc(auditLog.id));
+    expect(changes.slice(0, 2).map((one) => one.payload)).toEqual([
+      { countSheetTolerancePercent: { from: null, to: '10' } },
+      { countSheetTolerancePercent: { from: '10', to: '9.99' } },
+    ]);
+  });
+
   it('refuses every write on a submitted sheet, which stays as it is (R8)', async () => {
     const w = await world();
     const { agent } = w.org;
@@ -1541,6 +1702,7 @@ describe('Count sheets (e2e)', () => {
       'Book quantity',
       'Book read at (UTC)',
       'Counted quantity',
+      'First count',
       'Difference',
       'Result',
       'Counted again',
@@ -1552,8 +1714,19 @@ describe('Count sheets (e2e)', () => {
     const by = sheet.submittedByName!;
     const shelf = (name: string) => `Main › Zone B › ${name}`;
     const expected = [
-      ['Main › A-03', 'STAND', '', '', '3', '3', '0', 'Matches', 'No'],
-      [shelf('B-01'), 'STAND', '', '', '10', '12.5', '2.5', 'Over', 'Yes'],
+      ['Main › A-03', 'STAND', '', '', '3', '3', '', '0', 'Matches', 'No'],
+      [
+        shelf('B-01'),
+        'STAND',
+        '',
+        '',
+        '10',
+        '12.5',
+        '11',
+        '2.5',
+        'Over',
+        'Yes',
+      ],
       [
         shelf('B-01'),
         'SYRUP',
@@ -1561,15 +1734,19 @@ describe('Count sheets (e2e)', () => {
         '2030-06-30',
         '4',
         '1',
+        '',
         '-3',
         'Short',
         'No',
       ],
-      [shelf('B-02'), 'STAND', '', '', '7.5', '', '', 'Not counted', 'No'],
+      [shelf('B-02'), 'STAND', '', '', '7.5', '', '', '', 'Not counted', 'No'],
     ];
     expect(rows).toEqual(
       expected.map(
-        ([place, sku, lot, expiry, book, count, off, result, twice], at) => {
+        (
+          [place, sku, lot, expiry, book, count, first, off, result, twice],
+          at,
+        ) => {
           const line = sheet.lines[at];
           return [
             sheet.number,
@@ -1583,6 +1760,7 @@ describe('Count sheets (e2e)', () => {
             book,
             csvMoment(line.bookReadAt!),
             count,
+            first,
             off,
             result,
             twice,

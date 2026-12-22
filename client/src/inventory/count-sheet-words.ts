@@ -52,6 +52,15 @@ export function heldByShelf(line: CountSheetLine): boolean {
   return !!line.shelfRetired && !line.moved && differs(line);
 }
 
+/**
+ * Counted once only, and further from its book than the organization's
+ * tolerance, so it is counted again before Submit (R18). One whose stock
+ * moved is counted again for that, so it is not one.
+ */
+export function heldByTolerance(line: CountSheetLine): boolean {
+  return !!line.pastTolerance && !line.moved;
+}
+
 /** "−2 each", "+3 each", "0": a difference, signed as Movements signs one. */
 export function signedWords(
   difference: string,

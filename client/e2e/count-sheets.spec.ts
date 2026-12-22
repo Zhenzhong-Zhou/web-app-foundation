@@ -737,3 +737,74 @@ test('Organization, Stock, someone who did not count it submits a count sheet: w
   ).toHaveCount(0);
   await colleague.dispose();
 });
+
+test('Organization, Stock, a tolerance: a line past it holds Submit count until it is counted again once; the record and its CSV keep both counts (R18)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  // Caps 98 of 100, 2% off; tablets 23 of 20, 15% off.
+  const sheet = await sheetToReview(api, await countScene(api));
+  await signInAs(page, api);
+
+  await page.goto('/settings/organization?tab=stock');
+  const tolerance = page.getByRole('textbox', { name: 'Tolerance (%)' });
+  await expect(tolerance).toHaveValue('');
+  await tolerance.fill('2');
+  await page.getByRole('button', { name: 'Save count sheets' }).click();
+  await expect(page.getByText('Count sheets saved')).toBeVisible();
+
+  // It holds for the sheet already open.
+  await openSheet(page, sheet);
+  const submit = page.getByRole('button', { name: 'Submit count' });
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAccessibleDescription(
+    /^1 line differs by more than your organization’s tolerance\./,
+  );
+  await expect(row(page, 'E2E-TABS')).toContainText('Past the tolerance');
+  await expect(row(page, 'E2E-TABS').getByRole('checkbox')).toBeChecked();
+  await page.getByRole('button', { name: 'Count 1 line again…' }).click();
+  await page
+    .getByRole('dialog', { name: 'Count 1 line again?' })
+    .getByRole('button', { name: 'Count again' })
+    .click();
+
+  // Blind to the first count too.
+  await expect(field(page, 'E2E-TABS')).toHaveValue('');
+  await expect(main(page).getByText('First count')).toHaveCount(0);
+  await field(page, 'E2E-TABS').fill('24');
+  await page.keyboard.press('Tab');
+  await expect(main(page).getByText('4 of 5 counted')).toBeVisible();
+  await page.getByRole('button', { name: 'Finish counting' }).click();
+  await page
+    .getByRole('dialog', { name: 'Finish counting?' })
+    .getByRole('button', { name: 'Finish counting' })
+    .click();
+
+  // Further off than before, and counted again once, so it may go.
+  await expect(row(page, 'E2E-TABS')).toContainText('First count 23 each');
+  await submit.click();
+  await page
+    .getByRole('dialog', { name: 'Submit CNT-000001?' })
+    .getByRole('button', { name: 'Submit count' })
+    .click();
+  await expect(
+    main(page).getByText('Submitted', { exact: true }),
+  ).toBeVisible();
+  for (const text of ['24 each', 'First count 23 each', 'Counted again']) {
+    await expect(row(page, 'E2E-TABS')).toContainText(text);
+  }
+
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download CSV' }).click();
+  const [header, ...rows] = (await readFile(await (await saved).path(), 'utf8'))
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split(','));
+  const firstOf = (sku: string) =>
+    rows.find((each) => each.includes(sku))?.[header!.indexOf('First count')];
+  expect(header).toContain('First count');
+  expect(firstOf('E2E-TABS')).toBe('23');
+  expect(firstOf('E2E-CAPS')).toBe('');
+});

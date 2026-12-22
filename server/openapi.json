@@ -18062,6 +18062,12 @@
           "countSheetNeedsSecondPerson": {
             "type": "boolean"
           },
+          "countSheetTolerancePercent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -18193,6 +18199,7 @@
           "shipNeedsSecondCheck",
           "shipBackNeedsSupplierReturnNumber",
           "countSheetNeedsSecondPerson",
+          "countSheetTolerancePercent",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -18284,6 +18291,13 @@
           },
           "countSheetNeedsSecondPerson": {
             "type": "boolean"
+          },
+          "countSheetTolerancePercent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(\\d{1,2}(\\.\\d{1,2})?|100(\\.0{1,2})?)$"
           },
           "documentLanguage": {
             "type": "string",
@@ -23496,6 +23510,12 @@
             "format": "date-time",
             "type": "string"
           },
+          "firstCountedQuantity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "difference": {
             "type": [
               "string",
@@ -23506,6 +23526,9 @@
             "type": "string"
           },
           "moved": {
+            "type": "boolean"
+          },
+          "pastTolerance": {
             "type": "boolean"
           },
           "shelfRetired": {

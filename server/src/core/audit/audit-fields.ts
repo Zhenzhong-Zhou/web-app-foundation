@@ -788,6 +788,13 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  countSheetTolerancePercent: {
+    name: t({
+      id: 'audit.field.countSheetTolerancePercent',
+      defaultMessage: 'Count sheet tolerance (%)',
+    }),
+    read: 'text',
+  },
   // A shipment beside the pick list it followed (ADR-097, R15).
   asPrinted: {
     name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),
