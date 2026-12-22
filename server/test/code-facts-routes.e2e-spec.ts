@@ -176,6 +176,8 @@ const SUPPLIER_RETURN =
   'A supplier return raised, changed or cancelled: nothing moves until Ship back (ADR-098)';
 const LENT_RECORD =
   'A lent record raised, changed or cancelled: nothing moves until Hand over (ADR-099, R2)';
+const COUNT_SHEET =
+  'A count sheet started or cancelled: nothing moves until Submit (ADR-101)';
 const SUPPLIER_ANSWER =
   'A supplier’s answer, recorded or removed: a record, no payables, nothing moves (ADR-098, R5)';
 const BORROWED_RECORD =
@@ -334,6 +336,8 @@ const NO_FACTS = new Map<string, string>([
   ['BorrowedRecordsController.undoGiveBack', BORROWED_RECORD],
   ['BorrowedRecordsController.undoLostOrDamaged', BORROWED_RECORD],
   ['BorrowedRecordsController.update', BORROWED_RECORD],
+  ['CountSheetsController.cancel', COUNT_SHEET],
+  ['CountSheetsController.start', COUNT_SHEET],
   ['LentRecordsController.cancel', LENT_RECORD],
   [
     'LentRecordsController.moveDay',

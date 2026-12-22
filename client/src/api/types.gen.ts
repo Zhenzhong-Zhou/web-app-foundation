@@ -2534,6 +2534,93 @@ export type LotTrackingStarted = {
   lot: StartedLot | null;
 };
 
+export type CountSheetListEntry = {
+  status: 'counting' | 'to_review' | 'submitted' | 'cancelled';
+  differences: number | null;
+  id: string;
+  number: string;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  lineCount: number;
+  countedCount: number;
+  startedAt: string;
+  startedByName: string;
+  submittedAt: string | null;
+  submittedByName: string | null;
+};
+
+export type CountSheetCounts = {
+  open: number;
+  submitted: number;
+  cancelled: number;
+  all: number;
+};
+
+export type CountSheetPage = {
+  entries: Array<CountSheetListEntry>;
+  nextCursor: string | null;
+  counts: CountSheetCounts | null;
+};
+
+export type CountSheetPreview = {
+  lines: number;
+};
+
+export type CountSheetLine = {
+  id: string;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  variantId: string;
+  productId: string;
+  sku: string;
+  description: string;
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  unitOfMeasure: string;
+  toCount: boolean;
+  countedQuantity: string | null;
+  countedByName: string | null;
+  countedAt: string | null;
+  countedAgain: boolean;
+  bookQuantity?: string;
+  bookReadAt?: string;
+  difference?: string | null;
+};
+
+export type CountSheetDetail = {
+  status: 'counting' | 'to_review' | 'submitted' | 'cancelled';
+  finishedAt: string | null;
+  finishedByName: string | null;
+  cancelledAt: string | null;
+  cancelledByName: string | null;
+  lines: Array<CountSheetLine>;
+  id: string;
+  number: string;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  lineCount: number;
+  countedCount: number;
+  startedAt: string;
+  startedByName: string;
+  submittedAt: string | null;
+  submittedByName: string | null;
+};
+
+export type CountSheetEnvelope = {
+  countSheet: CountSheetDetail;
+};
+
+export type StartCountSheetDto = {
+  locationId: string;
+};
+
 export type LookupResult = {
   expiry: 'date' | 'unknown' | 'none' | null;
   lentKind: 'loan' | 'consignment' | null;
@@ -5525,6 +5612,8 @@ export const AuditAction = {
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
   LENT_RECORD_SOLD_REPORTED: 'lent_record.sold_reported',
+  COUNT_SHEET_STARTED: 'count_sheet.started',
+  COUNT_SHEET_CANCELLED: 'count_sheet.cancelled',
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
   BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
@@ -5590,6 +5679,12 @@ export const ErrorCode = {
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
   LOAN_LINE_REFUSED: 'loan_line_refused',
   PARENT_HOLDS_STOCK: 'parent_holds_stock',
+  COUNT_SHEET_PLACE_HOLDER: 'count_sheet_place_holder',
+  COUNT_SHEET_PLACE_RETIRED: 'count_sheet_place_retired',
+  COUNT_SHEET_PLACE_COVERED: 'count_sheet_place_covered',
+  COUNT_SHEET_RETIRED_PLACE_INSIDE: 'count_sheet_retired_place_inside',
+  COUNT_SHEET_NOTHING_ON_HAND: 'count_sheet_nothing_on_hand',
+  COUNT_SHEET_TOO_MANY_LINES: 'count_sheet_too_many_lines',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -6239,6 +6334,8 @@ export type AuditControllerListV1Data = {
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
+      | 'count_sheet.started'
+      | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6390,6 +6487,8 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
+      | 'count_sheet.started'
+      | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6753,6 +6852,8 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
+      | 'count_sheet.started'
+      | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6904,6 +7005,8 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
+      | 'count_sheet.started'
+      | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -8538,6 +8641,92 @@ export type LotTrackingControllerStartV1Responses = {
 
 export type LotTrackingControllerStartV1Response =
   LotTrackingControllerStartV1Responses[keyof LotTrackingControllerStartV1Responses];
+
+export type CountSheetsControllerListV1Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    status?: 'open' | 'counting' | 'to_review' | 'submitted' | 'cancelled';
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/count-sheets';
+};
+
+export type CountSheetsControllerListV1Responses = {
+  200: CountSheetPage;
+};
+
+export type CountSheetsControllerListV1Response =
+  CountSheetsControllerListV1Responses[keyof CountSheetsControllerListV1Responses];
+
+export type CountSheetsControllerStartV1Data = {
+  body: StartCountSheetDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/count-sheets';
+};
+
+export type CountSheetsControllerStartV1Responses = {
+  201: CountSheetEnvelope;
+};
+
+export type CountSheetsControllerStartV1Response =
+  CountSheetsControllerStartV1Responses[keyof CountSheetsControllerStartV1Responses];
+
+export type CountSheetsControllerPreviewV1Data = {
+  body?: never;
+  path?: never;
+  query: {
+    locationId: string;
+  };
+  url: '/v1/count-sheets/preview';
+};
+
+export type CountSheetsControllerPreviewV1Responses = {
+  200: CountSheetPreview;
+};
+
+export type CountSheetsControllerPreviewV1Response =
+  CountSheetsControllerPreviewV1Responses[keyof CountSheetsControllerPreviewV1Responses];
+
+export type CountSheetsControllerGetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}';
+};
+
+export type CountSheetsControllerGetV1Responses = {
+  200: CountSheetEnvelope;
+};
+
+export type CountSheetsControllerGetV1Response =
+  CountSheetsControllerGetV1Responses[keyof CountSheetsControllerGetV1Responses];
+
+export type CountSheetsControllerCancelV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/cancel';
+};
+
+export type CountSheetsControllerCancelV1Responses = {
+  204: void;
+};
+
+export type CountSheetsControllerCancelV1Response =
+  CountSheetsControllerCancelV1Responses[keyof CountSheetsControllerCancelV1Responses];
 
 export type LookupControllerLookupV1Data = {
   body?: never;

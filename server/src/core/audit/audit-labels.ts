@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import {
   boms,
   borrowedRecords,
+  countSheets,
   creditNotes,
   exchangeRates,
   invoices,
@@ -197,6 +198,12 @@ const RESOLVERS: Record<string, Resolver> = {
         );
       return row && `${row.partnerName ?? row.whoAndWhere} · ${row.number}`;
     }),
+
+  // Its number: the place is in the row that started it (ADR-101).
+  count_sheet: async (db, id) => {
+    const [row] = await db.select(countSheets, eq(countSheets.id, id));
+    return row?.number;
+  },
 
   // The owner and the number, as a supplier return is named (ADR-099, R7).
   borrowed_record: async (db, id) => {

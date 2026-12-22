@@ -257,6 +257,28 @@ export const ERROR_CODES = {
    * it refuses, with focus on it (ADR-099, review 12, K10).
    */
   parentHoldsStock: 'parent_holds_stock',
+  /**
+   * Why no count sheet can start at a place (ADR-101, R2), said at New
+   * count sheet's Place to count, as the place is chosen and at Start: it
+   * stands for whoever holds goods, which are checked on their record.
+   */
+  countSheetPlaceHolder: 'count_sheet_place_holder',
+  /** As above: the place is retired. */
+  countSheetPlaceRetired: 'count_sheet_place_retired',
+  /**
+   * As above: an open sheet covers the place, itself or one above or under
+   * it (I3); the message says the sheet's number.
+   */
+  countSheetPlaceCovered: 'count_sheet_place_covered',
+  /**
+   * As above: a retired place under it still holds stock (S4b); the
+   * message names the first by its path.
+   */
+  countSheetRetiredPlaceInside: 'count_sheet_retired_place_inside',
+  /** As above: nothing is on hand there. */
+  countSheetNothingOnHand: 'count_sheet_nothing_on_hand',
+  /** As above: more lines than a sheet holds (A4); the message says how many. */
+  countSheetTooManyLines: 'count_sheet_too_many_lines',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

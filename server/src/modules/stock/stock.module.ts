@@ -9,6 +9,9 @@ import { AvailabilityController } from './availability.controller';
 import { AvailabilityService } from './availability.service';
 import { CodeFactsTimer } from './code-facts.timer';
 import { CodeFactsUpkeepService } from './code-facts-upkeep.service';
+import { CountSheetListService } from './count-sheet-list.service';
+import { CountSheetsController } from './count-sheets.controller';
+import { CountSheetsService } from './count-sheets.service';
 import { LotChangesService } from './lot-changes.service';
 import { LotTraceController } from './lot-trace.controller';
 import { LotTraceService } from './lot-trace.service';
@@ -56,6 +59,7 @@ import { WhereItStandsService } from './where-it-stands.service';
     ReorderPointsController,
     WhereItStandsController,
     LotTrackingController,
+    CountSheetsController,
   ],
   providers: [
     StockService,
@@ -74,6 +78,8 @@ import { WhereItStandsService } from './where-it-stands.service';
     LowStockNoticesTimer,
     CodeFactsUpkeepService,
     CodeFactsTimer,
+    CountSheetsService,
+    CountSheetListService,
   ],
   exports: [StockService],
 })
