@@ -80,6 +80,8 @@ interface More {
   supplierReturnId?: string;
   /** A return authorization on `orderId` (#671). */
   rmaId?: string;
+  /** A count sheet of the seed's place (ADR-101). */
+  countSheetId?: string;
   /** A lent record of the seed's item (ADR-099). */
   lentRecordId?: string;
   /** A borrowed record kept at the seed's place (ADR-099, R7). */
@@ -335,11 +337,12 @@ async function lentRecordOf(
 
 /** A count sheet started where the seed's lot is (ADR-101). */
 async function countSheetOf(api: APIRequestContext, seed: Seed): Promise<More> {
-  const started = await api.post('/v1/count-sheets', {
-    data: { locationId: seed.locationId },
-  });
-  expect(started.status(), await started.text()).toBe(201);
-  return {};
+  const { countSheet } = await created<{ countSheet: { id: string } }>(
+    await api.post('/v1/count-sheets', {
+      data: { locationId: seed.locationId },
+    }),
+  );
+  return { countSheetId: countSheet.id };
 }
 
 /**
@@ -757,6 +760,62 @@ const SCREENS: Screen[] = [
     ready: (page) =>
       page.getByRole('dialog').getByText(/^CNT-000001 is still open/),
   },
+  ...([null, 390] as const).flatMap((width): Screen[] => {
+    // A count sheet (ADR-101, R3), Counting: a field for each line, a
+    // count refused at its field; Finish counting's confirm; and closed,
+    // its counts as text. At a phone's width, its cards and pinned button.
+    const at = width ? ` at ${width} px` : '';
+    const sheet = {
+      path: (seed: Seed) => `/inventory/count-sheets/${seed.more.countSheetId}`,
+      more: countSheetOf,
+    };
+    const sized = async (page: Page) => {
+      if (width) await page.setViewportSize({ width, height: 844 });
+    };
+    return [
+      {
+        ...sheet,
+        name: `a count sheet, a count refused${at}`,
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('main').getByRole('textbox').first().fill('-3');
+          await page.keyboard.press('Enter');
+        },
+        ready: (page) =>
+          page
+            .getByRole('main')
+            .getByText(/^Type a number of zero or more/)
+            .first(),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Finish counting${at}`,
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: 'Finish counting' }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Finish counting?' })
+            .getByRole('listitem')
+            .first(),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, waiting for review${at}`,
+        more: async (api, seed) => {
+          const more = await countSheetOf(api, seed);
+          const finished = await api.post(
+            `/v1/count-sheets/${more.countSheetId}/finish-counting`,
+          );
+          expect(finished.ok(), await finished.text()).toBeTruthy();
+          return more;
+        },
+        open: sized,
+        ready: (page) => page.getByText(/waits for review/),
+      },
+    ];
+  }),
   { name: 'orders', path: () => '/orders', ready: heading },
   {
     // New order as it opens, no direction chosen: its field reads

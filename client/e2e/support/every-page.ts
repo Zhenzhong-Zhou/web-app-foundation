@@ -39,6 +39,7 @@ export async function everyPage(api: APIRequestContext): Promise<PageToOpen[]> {
     '/people/:userId': `/people/${ids.userId}`,
     '/settings/price-lists/:id': `/settings/price-lists/${ids.priceListId}`,
     '/items/:id': `/items/${ids.productId}`,
+    '/inventory/count-sheets/:id': `/inventory/count-sheets/${ids.countSheetId}`,
     '/lots/:id': `/lots/${ids.lotId}`,
     '/partners/:id': `/partners/${ids.partnerId}`,
     '/orders/:id': `/orders/${ids.orderId}`,
@@ -86,7 +87,7 @@ function signedInRoutes(): { path: string; narrower: boolean }[] {
 /**
  * A record for each page that opens one: an order, invoiced, issued,
  * credited and returned; a lot; a run; a price list; a record lent and one
- * borrowed; and the Owner on People.
+ * borrowed; a count sheet; and the Owner on People.
  */
 async function seedEveryPage(api: APIRequestContext) {
   const { user } = await created<{ user: { id: string } }>(
@@ -246,6 +247,11 @@ async function seedEveryPage(api: APIRequestContext) {
     }),
   );
 
+  // A count sheet of the place the lot is at (ADR-101).
+  const { countSheet } = await created<{ countSheet: { id: string } }>(
+    await api.post('/v1/count-sheets', { data: { locationId: location.id } }),
+  );
+
   const { productionOrder } = await created<{
     productionOrder: { id: string };
   }>(
@@ -284,6 +290,7 @@ async function seedEveryPage(api: APIRequestContext) {
     supplierReturnId: supplierReturn.id,
     lentRecordId: lentRecord.id,
     borrowedRecordId: borrowedRecord.id,
+    countSheetId: countSheet.id,
     runId: productionOrder.id,
     priceListId: priceList.id,
   };

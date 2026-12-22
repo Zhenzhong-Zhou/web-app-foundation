@@ -5,6 +5,7 @@ import {
   AuditPage,
   BorrowedRecordPage,
   CategoriesPage,
+  CountSheetPage,
   CreateOrderPage,
   CreditNoteDetailPage,
   CreditNotesPage,
@@ -91,6 +92,7 @@ export const SIGNED_IN_ROUTES: SignedInRoute[] = [
   { path: '/inventory', page: InventoryPage },
   // Its third tab, at an address of its own (ADR-101).
   { path: '/inventory/count-sheets', page: InventoryPage },
+  { path: '/inventory/count-sheets/:id', page: CountSheetPage },
   { path: '/movements', page: MovementsPage },
   { path: '/lots', page: LotSearchPage },
   { path: '/lots/:id', page: LotTracePage },

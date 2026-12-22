@@ -119,6 +119,11 @@ export const InventoryPage = lazyNamed(
   'InventoryPage',
 );
 
+export const CountSheetPage = lazyNamed(
+  () => import('./inventory/count-sheet-page'),
+  'CountSheetPage',
+);
+
 export const MovementsPage = lazyNamed(
   () => import('./inventory/movements-page'),
   'MovementsPage',

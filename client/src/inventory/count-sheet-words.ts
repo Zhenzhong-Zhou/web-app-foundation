@@ -1,6 +1,8 @@
 import { defineMessages, type IntlShape } from 'react-intl';
 
+import type { CountSheetLine } from '../api/types.gen';
 import type { CountSheetStatus } from '../lib/api-names';
+import { formatWhen } from '../lib/format';
 
 /** Inventory's third tab, its own address (ADR-101); a sheet's is under it. */
 export const COUNT_SHEETS_PATH = '/inventory/count-sheets';
@@ -47,5 +49,31 @@ export function accuracyOf(
   return intl.formatNumber(
     Math.floor((matches * 100) / sheet.countedCount) / 100,
     { style: 'percent' },
+  );
+}
+
+/**
+ * "Saved 09:20", in the reader's own time, with its day once that is not
+ * today; or "Not counted", never a zero (R4).
+ */
+export function savedWords(
+  line: Pick<CountSheetLine, 'countedQuantity' | 'countedAt'>,
+  intl: IntlShape,
+): string {
+  if (line.countedQuantity === null || line.countedAt === null) {
+    return intl.formatMessage({
+      id: 'countSheets.line.notCounted',
+      defaultMessage: 'Not counted',
+    });
+  }
+  const at = new Date(line.countedAt);
+  return intl.formatMessage(
+    { id: 'countSheets.line.saved', defaultMessage: 'Saved {time}' },
+    {
+      time:
+        at.toDateString() === new Date().toDateString()
+          ? intl.formatTime(at, { timeStyle: 'short' })
+          : formatWhen(at),
+    },
   );
 }

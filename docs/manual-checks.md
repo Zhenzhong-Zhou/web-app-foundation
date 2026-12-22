@@ -8194,6 +8194,33 @@ count sheet numbered by a series of its own.
   focus on New count sheet…. Start counting on a place with stock: the
   sheet is made, its number the next one, and nothing moves in Movements.
   A long path wraps in the field at 390 px, its shelf whole.
+- **MC-4806** *(ADR-101, R3, R4)* A count sheet, Counting. Start one at a
+  place with shelves: its page opens, focus on its number, with its place,
+  "0 of 5 counted" and who started it. Every line has a field, its shelf
+  first and each shelf's lines together; a sheet of one shelf has no Shelf
+  column. No book quantity is anywhere on the page, for an Owner too. Type
+  a count and press Tab: "Saved 09:20" and your name, and the progress
+  moves on. Type 0: it is counted. Empty a field: Not counted. Type -3 or
+  abc: refused under the field, what was typed kept. Offline, type a count
+  and leave the field: why, "Not saved. Try again.", the figure kept;
+  Finish counting goes to that field, and leaving the page asks first; back
+  online, Try again saves it. As a member who may not move stock: the
+  counts greyed, whom to ask, and no Finish counting.
+- **MC-4807** *(ADR-101, E1a)* Finish counting. Leave two lines empty and
+  press it: how many are counted, and the two by name, ten at most, then
+  "and 12 more". Keep counting or Escape: the page, focus on Finish
+  counting. Finish counting: To review, focus on the number, "Counting is
+  finished and waits for review." and the counts as text. In a second tab
+  left open from before, type a count: it says counting is finished, and
+  Show the sheet as it is now does so.
+- **MC-4808** *(ADR-101, R3, J4)* Counting on a phone, at 390 px. Each line
+  is a card; its field opens the number pad and names the unit. Finish
+  counting stays at the foot of the screen, 44 px tall at least, and the
+  last card scrolls clear above it; its confirm fills the screen, with a
+  Close. Turn the phone while a count is half typed: it is kept. After a
+  Count again: the lines sent back come first, empty, reading Count again,
+  the earlier count nowhere; the others follow as text, after "The other 4
+  lines do not need counting again: 3 saved, 1 not counted."
 
 ## Regressions
 
@@ -11844,3 +11871,5 @@ first.
   MC-4801 added.
 - 2026-12-21: ADR-101, Inventory's Count sheets tab and New count sheet…:
   MC-4804 and MC-4805 added.
+- 2026-12-21: ADR-101, a count sheet's page, Counting: MC-4806 to MC-4808
+  added.

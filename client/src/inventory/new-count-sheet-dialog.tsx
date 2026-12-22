@@ -73,7 +73,10 @@ export function NewCountSheetDialog({ onClose }: { onClose: () => void }) {
   const fields = useFormCheck({ locationId: FIELD });
   const { submitting, error, errorCode, reset, submit } =
     useSubmit<CountSheetEnvelope>(({ countSheet }) =>
-      navigate(`${COUNT_SHEETS_PATH}/${countSheet.id}`),
+      // Focus on the sheet's title, where its page begins.
+      navigate(`${COUNT_SHEETS_PATH}/${countSheet.id}`, {
+        state: { started: true },
+      }),
     );
 
   const asked = locationId
