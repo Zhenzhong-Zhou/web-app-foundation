@@ -577,6 +577,9 @@ describe('Organization deletion (e2e)', () => {
         '撤回时还有 undone_at、undone_by 和 undo_reason',
       );
       expect(readme).toContain('holder、partner_id —— 在 locations.csv 中');
+      // A count sheet and its lines (ADR-101, S8a).
+      expect(readme).toContain('在 count_sheets.csv 中，每一张盘点单');
+      expect(readme).toContain('count_sheet_lines.csv');
       // Times as a spreadsheet opens them: no T, no Z, no fractions, and
       // no offset, which is how Postgres writes them.
       const organization = zip.get('organization.csv')!.toString('utf8');

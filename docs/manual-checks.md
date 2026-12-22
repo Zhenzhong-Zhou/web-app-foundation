@@ -8189,7 +8189,8 @@ count sheet numbered by a series of its own.
   Choose a shelf with stock: "5 lines on hand here.". Before Start
   counting is pressed, the field itself refuses a place an open sheet
   covers, itself or one above or under it, naming the sheet; one with
-  nothing on hand; and one with more than 500 lines, saying how many.
+  nothing on hand; one with more than 500 lines, saying how many; and one
+  with a retired place inside that still holds stock, naming that place.
   Another place chosen clears it. Start counting with no place: "Choose
   the place to count.", focus on the field. Cancel or Escape: the list,
   focus on New count sheet…. Start counting on a place with stock: the
@@ -8271,6 +8272,23 @@ count sheet numbered by a series of its own.
   Counting, 1 of 2 counted; then CNT-000001, Count shelf 1, Submitted, 3 of
   4 counted, "2 lines differ". CNT-000001 reads CNT-CAP 19 for a book of
   20, CNT-JAR 32 for 30, CNT-LID matching at 50 and CNT-BAG Not counted.
+- **MC-4815** *(ADR-101, R9)* A count sheet in the Audit log. Start one,
+  finish counting, send a line back, finish again and submit; start
+  another and cancel it. As the Owner, open the Audit log: Count sheet
+  started, Counting finished, Sent back to be counted again, Count sheet
+  submitted and Count sheet cancelled, each by its number, with how many
+  lines and no quantity. A count typed adds no row. In Français and 中文
+  each reads in that language.
+- **MC-4816** *(ADR-101, R12)* Help's Count a place. In Help, open the
+  Inventory guide: Count a place says to count when nothing is being
+  received or shipped there, what an empty line means, what review can
+  and cannot do, and what accuracy counts; the guide's first paragraph
+  links to it. The same in Français and in 中文, where the record is
+  盘点单 and never 盘点表.
+- **MC-4817** *(ADR-101, S8a)* The full export's README. Download
+  everything with at least one count sheet: count_sheets.csv and
+  count_sheet_lines.csv are there, and the README's glossary says what
+  their columns hold, in the language the app shows.
 
 ## Regressions
 
@@ -11928,3 +11946,6 @@ first.
   review, and that lines were sent back.
 - 2026-12-22: ADR-101, the demo's three count sheets: MC-4814 added;
   MC-4801 and MC-4804 say where the demo's sheets change what shows.
+- 2026-12-22: ADR-101, Help's Count a place, the Audit log's rows and
+  the full export's README: MC-4815 to MC-4817 added; MC-4805 says a
+  retired place inside refuses the place.

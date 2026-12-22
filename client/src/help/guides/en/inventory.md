@@ -1,6 +1,6 @@
 # Inventory
 
-Inventory shows what you have and where: a row for each code, opening to the places it is in and the lots at each. From here you receive stock that came without an order, move it, and correct a count. Its second tab, **Reorder**, says which items run short, and buys or makes them.
+Inventory shows what you have and where: a row for each code, opening to the places it is in and the lots at each. From here you receive stock that came without an order, move it, and correct a count. Its second tab, **Reorder**, says which items run short, and buys or makes them. Its third, [**Count sheets**](/inventory#count), counts a whole place at once.
 
 ## Read the stock {#stock}
 
@@ -69,6 +69,27 @@ What each does:
 - **Change reorder point…**: the item’s reorder point, below.
 
 > Everyone who may see stock sees **Movements** and **Trace lot**. Only someone who may move stock sees **Receive stock** and what changes stock, only someone who may correct counts sees **Correct the count…** and **Count it in…**, and only someone who may change orders sees **Return to supplier…**.
+
+## Count a place {#count}
+
+Inventory's third tab, **Count sheets**, lists them. A count sheet lists what one place holds, so you count it line by line and every difference is corrected in one go, with a record of who counted it and what it held. Count when nothing is being received or shipped there: a line whose stock moves during the count has to be counted again.
+
+1. Press **New count sheet…**, choose the **Place to count** and press **Start counting**. It may be one shelf, or a place with places inside, which takes every shelf under it. The sheet lists each item and lot on hand there, under a number such as CNT-000001.
+2. Type each count and leave the field: it is saved, with **Saved** and its time. The book quantity, what the records say, is not shown while you count.
+3. Press **Finish counting**. The counts are then closed, and the sheet goes to review.
+4. At review, read **Book**, **Counted** and **Difference**. To send lines back, tick them and press **Count again…**; to write the corrections, press **Submit count**.
+
+- An empty line is Not counted, never zero. It writes nothing and keeps its recorded quantity. Where there is none, type 0. Finish counting and Submit name the lines not counted before they go on.
+- What review can do: send lines back to be counted again, submit the sheet, or cancel it. A line sent back is counted blind again, and the other lines cannot be typed.
+- What review cannot do: change a count. A line whose stock moved since it was listed is marked **Moved since listed**, and **Submit count** is greyed until it is counted again.
+- **Submit count** writes a correction for each line whose count differs, all of them or none. The sheet never changes afterwards and cannot be undone: correct a wrong count with a new sheet, or with **Correct the count…**.
+- **Accuracy**, on a submitted sheet, is the lines that match out of the lines counted. Lines not counted are left out, and it is rounded down, so it reads 100% only when every line counted matches.
+- A submitted sheet downloads with **Download CSV**, and its **Its 2 movements** opens [Movements](/movements) with its corrections alone.
+- Before it is submitted, **More**, **Cancel count sheet** gives it up: nothing is written, and its number is not used again.
+
+A place is refused, with what to do next, while an open sheet covers it, itself or a place above or under it; with nothing on hand; with more than 500 lines; with a retired place under it that still holds stock; and where the place itself is retired. Goods lent or on consignment are not counted on a sheet.
+
+> Everyone who may see stock sees count sheets. Typing counts and finishing the count is for someone who may move stock. Only someone who may correct counts starts a sheet, sees the book quantity at review, sends lines back, submits or cancels.
 
 ## What each count counts {#counts}
 
