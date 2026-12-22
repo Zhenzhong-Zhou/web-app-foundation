@@ -9,9 +9,10 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 import { csvFile } from '../../common/export';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
@@ -22,10 +23,17 @@ import type { RequestContext } from '../../core/auth/request-context';
 import { PERMISSIONS } from '../../core/authorization/permissions';
 import { PermissionsService } from '../../core/authorization/permissions.service';
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
+import { DocumentsService } from '../../core/documents/documents.service';
+import {
+  DownloadAsked,
+  PdfResponse,
+} from '../../core/documents/pdf-response.decorator';
+import { pageLocale } from '../../core/documents/refusal-page.filter';
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
 import { ChecksHolderPlacesItself } from '../locations/place-fields';
 import { CountSheetCountsService } from './count-sheet-counts.service';
+import { printableCountSheet } from './count-sheet-document';
 import { countSheetColumns } from './count-sheet-exports';
 import { CountSheetListService } from './count-sheet-list.service';
 import { CountSheetSubmitService } from './count-sheet-submit.service';
@@ -62,6 +70,7 @@ export class CountSheetsController {
     private readonly submitting: CountSheetSubmitService,
     private readonly sheetList: CountSheetListService,
     private readonly permissions: PermissionsService,
+    private readonly documents: DocumentsService,
   ) {}
 
   /** Inventory's third tab (R11): open sheets first, then the newest. */
@@ -134,6 +143,35 @@ export class CountSheetsController {
       countSheetColumns(reader.seesPlaces),
       rows,
       localeOf(acceptLanguage),
+    );
+  }
+
+  /**
+   * The sheet as a PDF (R14), for whoever may read it, with their sight:
+   * the paper to count on before Submit, blind, and the record after it.
+   * Inline for Print, an attachment with ?download=1, in the language of
+   * whoever opens it, as the pick list's.
+   */
+  @Get(':id/pdf')
+  @RequirePermissions(PERMISSIONS.STOCK_VIEW)
+  @PdfResponse('/inventory/count-sheets/:id')
+  async pdf(
+    @Param('id', ParseUUIDPipe) id: string,
+    @DownloadAsked() download: boolean,
+    @CurrentUser() user: RequestContext,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const language = pageLocale(req);
+    const reader = { ...(await this.readerOf(user)), locale: language };
+    await this.documents.send(
+      res,
+      download,
+      this.sheets
+        .forPaper(id, reader)
+        .then((sheet) =>
+          printableCountSheet({ sheet, printedAt: new Date(), language }),
+        ),
     );
   }
 

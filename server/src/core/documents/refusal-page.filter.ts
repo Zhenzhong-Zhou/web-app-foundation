@@ -28,11 +28,12 @@ function isPageVisit(req: Request): boolean {
 }
 
 /**
- * The page's language: the app's, which the link carries as ?locale=
- * since a plain link cannot otherwise say it; else the browser's; else
- * English.
+ * The language of whoever follows a PDF's link, for a refusal's page and
+ * for a paper in its reader's own language: the app's, which the link
+ * carries as ?locale= since a plain link cannot otherwise say it; else the
+ * browser's; else English.
  */
-function pageLocale(req: Request): Locale {
+export function pageLocale(req: Request): Locale {
   const { locale } = req.query;
   return recipientLocale(
     typeof locale === 'string' ? locale : undefined,

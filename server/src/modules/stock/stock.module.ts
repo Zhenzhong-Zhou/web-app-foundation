@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { AuditModule } from '../../core/audit/audit.module';
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
+import { DocumentsModule } from '../../core/documents/documents.module';
 import { NotificationsModule } from '../../core/notifications/notifications.module';
 import { OrganizationsModule } from '../../core/organizations/organizations.module';
 import { AdjustmentGuard } from './adjustment.guard';
@@ -46,12 +47,14 @@ import { WhereItStandsService } from './where-it-stands.service';
   // inside AuthorizationModule and registered in AppModule. The bell, for
   // an item fallen low (ADR-085); and the audit log, for a lot's code
   // marked as made here, its own entry (ADR-094); and a change of time
-  // zone, after which the kept facts are filled again (ADR-095, E13).
+  // zone, after which the kept facts are filled again (ADR-095, E13); and
+  // a count sheet's paper (ADR-101, R14).
   imports: [
     AuthorizationModule,
     NotificationsModule,
     AuditModule,
     OrganizationsModule,
+    DocumentsModule,
   ],
   controllers: [
     StockController,

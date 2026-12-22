@@ -15,7 +15,7 @@ import { escapeHtml } from '../../shared/mail/escape-html';
  * refusal (ADR-071, amended for #526): the order for the order's four,
  * the purchase order, the pro forma and the packing slip; the invoice,
  * the credit note, the return authorization, the supplier return, the
- * lent record and the borrowed record for theirs. Its 404's title is the
+ * lent record, the borrowed record and the count sheet for theirs. Its 404's title is the
  * app's own where the app has one.
  */
 const DOCUMENT_PAGES = {
@@ -101,6 +101,16 @@ const DOCUMENT_PAGES = {
     missing: t({
       id: 'documents.refusal.borrowedRecordMissing',
       defaultMessage: 'This borrowed record doesn’t exist',
+    }),
+  },
+  '/inventory/count-sheets/:id': {
+    back: t({
+      id: 'documents.refusal.backToCountSheet',
+      defaultMessage: 'Back to the count sheet',
+    }),
+    missing: t({
+      id: 'documents.refusal.countSheetMissing',
+      defaultMessage: 'This count sheet doesn’t exist',
     }),
   },
 } satisfies Record<

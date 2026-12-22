@@ -321,9 +321,16 @@ export function linesOf(
   widths: Size[],
   header: TableCell[],
   rows: TableCell[][],
+  /** Each row kept on one page, where one is several lines tall. */
+  wholeRows = false,
 ): Content {
   return {
-    table: { headerRows: 1, widths, body: [header, ...rows] },
+    table: {
+      headerRows: 1,
+      widths,
+      body: [header, ...rows],
+      dontBreakRows: wholeRows,
+    },
     layout: LINES_LAYOUT,
     margin: [0, 0, 0, GAP],
   };
@@ -673,6 +680,85 @@ export function itemNamesAndCode(line: {
       ...itemNames(line).stack,
       run(line.sku, { fontSize: 9, color: QUIET }),
     ],
+  };
+}
+
+/** Between a place's names, "Zone A › Shelf 1", as the screens write it. */
+export const PATH = ' › ';
+
+/**
+ * The longest code a list keeps whole on one line: one word, never broken
+ * at a hyphen or in its middle. It starts a line of its own, across every
+ * column but the shelf, so even 20 of the widest letter fit on A4. A
+ * longer code may break at any letter, so it wraps there and never runs
+ * off the page.
+ */
+const WHOLE_CODE = 20;
+
+/**
+ * An item on a paper for the floor, a pick list or a count sheet: its code
+ * first, as the shelf's label has it, then its name.
+ */
+export function codeAndName(line: {
+  sku: string;
+  description: string;
+}): ContentText {
+  return {
+    text: [
+      run(line.sku, {
+        bold: true,
+        ...(line.sku.length <= WHOLE_CODE
+          ? { noWrap: true }
+          : { wordBreak: 'break-all' }),
+      }),
+      ' ',
+      run(line.description),
+    ],
+    fontSize: 10.5,
+  };
+}
+
+/**
+ * The columns under a line's code and name, and under Item in the
+ * heading, the same widths in every row, so they align.
+ */
+export function underItem(widths: Size[], cells: Content[]): Content {
+  return {
+    columns: cells.map((each, index) => ({
+      width: widths[index],
+      stack: [each],
+    })),
+    columnGap: 8,
+  };
+}
+
+/**
+ * What is written by hand at a paper's end, Picked by and Checked by, each
+ * a ruled line with its label under it, as the packing slip's receiver
+ * signs: never split over two pages.
+ */
+export function writtenBy(doc: DocumentText, labels: Translatable[]): Content {
+  const field = (label: Translatable): Column => ({
+    width: '40%',
+    table: {
+      widths: ['*'],
+      body: [[run(doc.label(label), { fontSize: 9 })]],
+    },
+    layout: {
+      hLineWidth: (index) => (index === 0 ? 0.75 : 0),
+      vLineWidth: () => 0,
+      paddingLeft: () => 0,
+      paddingRight: () => 0,
+      paddingTop: () => 3,
+      paddingBottom: () => 0,
+    },
+  });
+
+  return {
+    stack: [{ columns: labels.map(field), columnGap: GAP }],
+    unbreakable: true,
+    // Room above the lines to write on.
+    margin: [0, 36, 0, 0],
   };
 }
 

@@ -17,7 +17,7 @@ import type {
 import { expiryColumn, pathInWords } from './stock-exports';
 
 /** How a line came out, in the record's own words (ADR-101). */
-const RESULT_WORDS: Record<CountSheetResult, Translatable> = {
+export const RESULT_WORDS: Record<CountSheetResult, Translatable> = {
   matches: t({ id: 'countSheets.result.matches', defaultMessage: 'Matches' }),
   over: t({ id: 'countSheets.result.over', defaultMessage: 'Over' }),
   short: t({ id: 'countSheets.result.short', defaultMessage: 'Short' }),
@@ -28,7 +28,7 @@ const RESULT_WORDS: Record<CountSheetResult, Translatable> = {
 };
 
 /** Why a line differs, each standing alone, as the record has it (R16). */
-const WHY_WORDS: Record<CountSheetWhy, Translatable> = {
+export const WHY_WORDS: Record<CountSheetWhy, Translatable> = {
   miscount: t({ id: 'countSheets.why.miscount', defaultMessage: 'Miscount' }),
   damaged: t({ id: 'countSheets.why.damaged', defaultMessage: 'Damaged' }),
   expired: t({ id: 'countSheets.why.expired', defaultMessage: 'Expired' }),

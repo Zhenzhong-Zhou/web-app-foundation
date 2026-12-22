@@ -1021,3 +1021,53 @@ test('Stock, a place’s row, Actions, Count this place…: New count sheet with
     saidBy('en', 'countSheets.place.covered', { number: 'CNT-000001' }),
   );
 });
+
+test('The sheet, Print and Download PDF: the paper to count on, and once submitted its record; cancelled since, a page says so with the way back (R14)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await countScene(api);
+  const sheet = await sheetToReview(api, scene);
+  await signInAs(page, api);
+  await openSheet(page, sheet);
+
+  const print = page.getByRole('link', { name: 'Print' });
+  const download = page.getByRole('link', { name: 'Download PDF' });
+  const pdf = `/api/v1/count-sheets/${sheet.id}/pdf`;
+  await expect(print).toHaveAttribute('href', `${pdf}?locale=en`);
+  await expect(print).toHaveAttribute('target', '_blank');
+  const paper = page.waitForEvent('download');
+  await download.click();
+  expect((await paper).suggestedFilename()).toBe('CNT-000001.pdf');
+  // The page stays, its sheet still to be submitted.
+  await page.getByRole('button', { name: 'Submit count' }).click();
+  await page
+    .getByRole('dialog', { name: 'Submit CNT-000001?' })
+    .getByRole('button', { name: 'Submit count' })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Download CSV' }),
+  ).toBeVisible();
+  const record = page.waitForEvent('download');
+  await download.click();
+  expect((await record).suggestedFilename()).toBe('CNT-000001.pdf');
+
+  // Another sheet, cancelled in another tab while this one shows Print.
+  const other = await startSheet(api, scene.shelfA1);
+  await openSheet(page, other);
+  const cancelled = await api.post(`/v1/count-sheets/${other.id}/cancel`);
+  expect(cancelled.ok(), await cancelled.text()).toBeTruthy();
+  const opened = page.waitForEvent('popup');
+  await print.click();
+  const tab = await opened;
+  await expect(
+    tab.getByText(
+      saidBy('en', 'countSheets.cannotPrint', { number: other.number }),
+    ),
+  ).toBeVisible();
+  await tab.getByRole('link', { name: 'Back to the count sheet' }).click();
+  await expect(titleOf(tab, other.number)).toBeVisible();
+  await expect(tab.getByText(/Nothing was written\./)).toBeVisible();
+  await expect(tab.getByRole('link', { name: 'Print' })).toHaveCount(0);
+});

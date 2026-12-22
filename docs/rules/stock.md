@@ -2222,6 +2222,20 @@ follow.
   [test](../../server/test/count-sheets.e2e-spec.ts) "has no file until it is submitted, nor once cancelled, for anyone (R3, R8)" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4803
+- **A sheet prints as a PDF for whoever may see stock,** in the app's
+  language: before Submit the paper to count on, a line to write on for
+  each count still to be typed, those typed already as text, and no book
+  quantity, whoever prints it; once submitted the record, with book,
+  count, difference, result and why, who counted and who submitted. A
+  cancelled sheet has none. A reader who may not see places finds none
+  named on it.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "prints as a PDF: before Submit the paper to count on, with no book for anyone, and once submitted the record (R14, R3)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "prints for whoever may see stock, a place unnamed without locations.view, and not once cancelled (R14)" ·
+  [test](../../server/src/modules/stock/count-sheet-document.spec.ts) "has a line to write on for each count still to be typed, and those typed already as text" ·
+  [test](../../client/e2e/count-sheets.spec.ts) "The sheet, Print and Download PDF: the paper to count on, and once submitted its record; cancelled since, a page says so with the way back (R14)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4823
 - **Each correction names its sheet** in Movements and its export, and
   the sheet opens Movements narrowed to its corrections. The Activity
   log has a row for started, counting finished, sent back, submitted and

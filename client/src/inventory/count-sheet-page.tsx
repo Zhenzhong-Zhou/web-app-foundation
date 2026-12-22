@@ -18,6 +18,7 @@ import { ExportButton } from '../components/export-button';
 import { ListError } from '../components/list-error';
 import { MoreMenu } from '../components/more-menu';
 import { PageHeader } from '../components/page-header';
+import { PdfActions } from '../components/pdf-actions';
 import { ReferencesWhole } from '../components/reference';
 import { UnsavedChangesDialog } from '../components/unsaved-changes-dialog';
 import { LoadFailure } from '../errors/load-failure';
@@ -208,27 +209,35 @@ function Sheet({
           color: COLOR_OF_TONE[STATUS_TONES.countSheet[sheet.status]],
         }}
         actions={
-          sheet.status === 'submitted' ? (
-            <ExportButton
-              path={`/count-sheets/${sheet.id}/export`}
-              label={intl.formatMessage({
-                id: 'countSheets.download',
-                defaultMessage: 'Download CSV',
-              })}
-            />
-          ) : open && canCorrect ? (
-            <MoreMenu
-              actions={[
-                {
-                  label: intl.formatMessage({
-                    id: 'countSheets.cancel',
-                    defaultMessage: 'Cancel count sheet',
-                  }),
-                  onSelect: () => setCancelling(true),
-                },
-              ]}
-            />
-          ) : undefined
+          // A cancelled sheet has nothing to print, and nothing to do.
+          sheet.status === 'cancelled' ? undefined : (
+            <>
+              {/* To count on, blind, and once submitted its record (R14). */}
+              <PdfActions path={`/count-sheets/${sheet.id}/pdf`} />
+              {sheet.status === 'submitted' && (
+                <ExportButton
+                  path={`/count-sheets/${sheet.id}/export`}
+                  label={intl.formatMessage({
+                    id: 'countSheets.download',
+                    defaultMessage: 'Download CSV',
+                  })}
+                />
+              )}
+              {open && canCorrect && (
+                <MoreMenu
+                  actions={[
+                    {
+                      label: intl.formatMessage({
+                        id: 'countSheets.cancel',
+                        defaultMessage: 'Cancel count sheet',
+                      }),
+                      onSelect: () => setCancelling(true),
+                    },
+                  ]}
+                />
+              )}
+            </>
+          )
         }
       />
 

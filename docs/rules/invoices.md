@@ -391,7 +391,7 @@ is the organization's, on Organization → Documents.
   [test](../../server/test/document-refusals.e2e-spec.ts) "answers the same request without a visit’s headers with the JSON as before" ·
   [test](../../server/test/document-refusals.e2e-spec.ts) "reads Sign in when signed out, back to the document’s page, in the browser’s language without ?locale=" ·
   [test](../../server/test/document-refusals.e2e-spec.ts) "says a member has no access when their roles do not reach the document, with the way back" ·
-  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the ten routes" ·
   [test](../../server/test/document-refusals.e2e-spec.ts) "titles a 404 with the app’s own words for the document" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "names a return authorization and a supplier return apart, and a lent and a borrowed record" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "words a lent record’s way back by its kind where the route read it, and as a record where not (CS47a)" ·

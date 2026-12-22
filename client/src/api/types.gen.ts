@@ -8794,6 +8794,25 @@ export type CountSheetsControllerExportSheetV1Responses = {
   200: unknown;
 };
 
+export type CountSheetsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/count-sheets/{id}/pdf';
+};
+
+export type CountSheetsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type CountSheetsControllerPdfV1Response =
+  CountSheetsControllerPdfV1Responses[keyof CountSheetsControllerPdfV1Responses];
+
 export type CountSheetsControllerSaveCountV1Data = {
   body: SaveCountDto;
   headers?: {

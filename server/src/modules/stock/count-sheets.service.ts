@@ -251,6 +251,28 @@ export class CountSheetsService {
   }
 
   /**
+   * A sheet for its paper (R14): the record once submitted; before that,
+   * what its counter sees, so never the book, whoever prints it (R3). A
+   * cancelled one is refused: there is nothing on it to count or to keep.
+   */
+  async forPaper(id: string, reader: SheetReader): Promise<CountSheetDetail> {
+    const sheet = await this.findById(id, { ...reader, correctsCounts: false });
+    if (sheet.status === 'cancelled') {
+      throw new ConflictException(
+        t(
+          {
+            id: 'countSheets.cannotPrint',
+            defaultMessage:
+              '{number} is cancelled, so it has nothing to print. Start a new count sheet for the place.',
+          },
+          { number: sheet.number },
+        ),
+      );
+    }
+    return sheet;
+  }
+
+  /**
    * Cancelled before Submit (R10): nothing is written to stock, and its
    * number is kept, never given again.
    */

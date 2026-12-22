@@ -241,7 +241,7 @@ describe('A refused document opened from a link (e2e)', () => {
   });
 
   // Every PDF route, its own document's page as the way back (R10).
-  it('answers an unknown id with a 404 page back to its own document, on each of the nine routes', async () => {
+  it('answers an unknown id with a 404 page back to its own document, on each of the ten routes', async () => {
     const org = await registerOrganization(app, 'alpha');
     const routes = [
       ['/orders/:id/pdf', 'order'],
@@ -254,11 +254,13 @@ describe('A refused document opened from a link (e2e)', () => {
       // Either kind, so neither is named (CS47a; Ⓗ).
       ['/lent-records/:id/pdf', 'record'],
       ['/borrowed-records/:id/pdf', 'borrowed record'],
+      // Its page in the app is inside Inventory.
+      ['/count-sheets/:id/pdf', 'count sheet', '/inventory/count-sheets'],
     ];
 
-    for (const [route, document] of routes) {
+    for (const [route, document, inApp] of routes) {
       const id = randomUUID();
-      const page = route.split('/:id')[0];
+      const page = inApp ?? route.split('/:id')[0];
 
       const html = isPage(
         await org.agent
@@ -292,6 +294,7 @@ describe('A refused document opened from a link (e2e)', () => {
       ['supplier-returns', 'This supplier return doesn’t exist'],
       ['lent-records', 'This record doesn’t exist'],
       ['borrowed-records', 'This borrowed record doesn’t exist'],
+      ['count-sheets', 'This count sheet doesn’t exist'],
     ]) {
       expect(
         isPage(

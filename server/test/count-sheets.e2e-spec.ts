@@ -4,6 +4,7 @@ import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { csvMoment } from '../src/common/csv';
 import type { ErrorCode } from '../src/common/error-codes';
 import { dayIn, momentIn } from '../src/common/today';
+import { PdfRenderer } from '../src/core/documents/pdf-renderer.service';
 import {
   type Database,
   UNSAFE_GLOBAL_DB,
@@ -22,6 +23,7 @@ import {
 import { calendarDay } from '../src/i18n/translate';
 import { lockCodes } from '../src/modules/stock/code-facts';
 import { expectFactsKept } from './utils/code-facts';
+import { wordsOf } from './utils/document-words';
 import {
   addMember,
   body,
@@ -2265,6 +2267,114 @@ describe('Count sheets (e2e)', () => {
     await refusedAs('to_review');
     await agent.post(`/v1/count-sheets/${sheet.id}/cancel`).expect(204);
     await refusedAs('cancelled');
+  });
+
+  /** Every word a sheet's PDF drew, and how it was sent. */
+  async function printed(agent: Agent, id: string, query = '') {
+    const render = vi.spyOn(app.get(PdfRenderer), 'render');
+    try {
+      const res = await agent
+        .get(`/v1/count-sheets/${id}/pdf${query}`)
+        .responseType('blob')
+        .expect(200);
+      expect((res.body as Buffer).toString('latin1')).toMatch(/^%PDF-/);
+      return {
+        words: wordsOf(render.mock.calls.at(-1)![0]),
+        disposition: res.headers['content-disposition'],
+      };
+    } finally {
+      render.mockRestore();
+    }
+  }
+
+  it('prints as a PDF: before Submit the paper to count on, with no book for anyone, and once submitted the record (R14, R3)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.main);
+    const [a3, b1, syrup] = sheet.lines;
+    const book = said('en', 'documents.countSheet.book');
+    const difference = said('en', 'documents.countSheet.difference');
+
+    const paper = await printed(agent, sheet.id);
+    expect(paper.disposition).toContain(
+      `inline; filename="${sheet.number}.pdf"`,
+    );
+    for (const part of [
+      said('en', 'documents.countSheet'),
+      sheet.number,
+      'Main',
+      'Zone B › B-01',
+      'SYRUP',
+      'L-1',
+      said('en', 'documents.countSheet.howTo'),
+      said('en', 'documents.countSheet.countedBy'),
+      said('en', 'documents.date'),
+    ]) {
+      expect(paper.words).toContain(part);
+    }
+
+    // To review, whoever may correct counts sees the book on the screen,
+    // and still not on the paper: B-02 has 7.5, which nobody typed.
+    await counted(agent, sheet, a3, '3');
+    await counted(agent, sheet, b1, '11');
+    await counted(agent, sheet, syrup, '1');
+    expect((await toReview(agent, sheet.id)).lines[0].bookQuantity).toBe(
+      '3.0000',
+    );
+    for (const { words } of [paper, await printed(agent, sheet.id)]) {
+      expect(words).not.toContain(book);
+      expect(words).not.toContain(difference);
+      expect(words).not.toContain('7.5');
+    }
+
+    await submitted(agent, sheet.id);
+    const record = await printed(agent, sheet.id, '?download=1&locale=en');
+    expect(record.disposition).toContain(
+      `attachment; filename="${sheet.number}.pdf"`,
+    );
+    for (const part of [
+      book,
+      difference,
+      said('en', 'documents.countSheet.counted', { counted: 3, lines: 4 }),
+      said('en', 'countSheets.result.short'),
+      said('en', 'countSheets.why.miscount'),
+      said('en', 'countSheets.result.notCounted'),
+      '7.5',
+    ]) {
+      expect(record.words).toContain(part);
+    }
+    expect(record.words).not.toContain(
+      said('en', 'documents.countSheet.howTo'),
+    );
+
+    // In the language of whoever opens it.
+    const french = await printed(agent, sheet.id, '?locale=fr-CA');
+    expect(french.words).toContain(
+      said('fr-CA', 'documents.countSheet.difference'),
+    );
+  });
+
+  it('prints for whoever may see stock, a place unnamed without locations.view, and not once cancelled (R14)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.zone);
+
+    const seller = await holding(w.org, 'Seller', ['stock.view']);
+    const { words } = await printed(seller, sheet.id);
+    expect(words).toContain('SYRUP');
+    expect(words).not.toContain('Zone B');
+    expect(words).not.toContain('B-01');
+
+    const outsider = await holding(w.org, 'Outsider', ['products.view']);
+    await outsider.get(`/v1/count-sheets/${sheet.id}/pdf`).expect(403);
+    const beta = await registerOrganization(app, 'beta');
+    await beta.agent.get(`/v1/count-sheets/${sheet.id}/pdf`).expect(404);
+
+    await agent.post(`/v1/count-sheets/${sheet.id}/cancel`).expect(204);
+    const res = await agent.get(`/v1/count-sheets/${sheet.id}/pdf`).expect(409);
+    expect(body<{ message: string }>(res).message).toBe(
+      said('en', 'countSheets.cannotPrint', { number: sheet.number }),
+    );
   });
 
   it('is the source of each correction in Movements, which one sheet narrows to, in its export and beside a lot’s trace (R9)', async () => {

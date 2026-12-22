@@ -8364,6 +8364,20 @@ count sheet numbered by a series of its own.
   a Viewer, a place's row has its Movements link and no Actions. At 390 px
   the place's Actions are beside its quantity, and nothing scrolls
   sideways. In Français and 中文 each reads in that language.
+- **MC-4823** *(ADR-101, R14)* A count sheet on paper. On a sheet Counting,
+  of a place with two shelves, one line counted: Print opens a PDF in a new
+  tab, Count sheet and its number, the place, who started it and when it
+  was printed; each line has its shelf, code, name, lot, expiry and unit,
+  the count typed, and a line to write on for the others, long enough for a
+  pen; no book quantity anywhere; Counted by and Date at its end. Print it
+  on paper: nothing is cut off, a line is never split over two pages, and
+  each page's foot has the number. At review, as the Owner, Print still has
+  no book. Submit it: Print is now the record, with how many lines were
+  counted, the accuracy, who counted and who submitted, Book, Counted,
+  Difference and Result, and under a line why it differs, Counted again and
+  its first count. Download PDF saves CNT-….pdf. A cancelled sheet has
+  neither button. At 390 px the buttons wrap and nothing scrolls sideways.
+  In Français and 中文 the app's language is the paper's.
 
 ## Regressions
 
@@ -12034,3 +12048,5 @@ first.
   added.
 - 2026-12-22: ADR-101, Count this place… on Stock: MC-4822 added, and
   MC-310's place row has a menu for whoever may correct counts.
+- 2026-12-22: ADR-101, a count sheet as a PDF, to count on and as the record:
+  MC-4823 added.

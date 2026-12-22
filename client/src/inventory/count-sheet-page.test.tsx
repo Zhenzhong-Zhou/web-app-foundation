@@ -726,6 +726,31 @@ describe('A count sheet on a phone (ADR-101, R3)', () => {
 });
 
 describe('A count sheet that did not load', () => {
+  it('prints, and downloads as PDF, until it is cancelled (R14)', async () => {
+    const { kept } = serve();
+    const { unmount } = renderSheet(['stock.view']);
+    expect(await screen.findByRole('link', { name: 'Print' })).toHaveAttribute(
+      'href',
+      '/api/v1/count-sheets/sheet-8/pdf?locale=en',
+    );
+    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
+      'href',
+      '/api/v1/count-sheets/sheet-8/pdf?download=1&locale=en',
+    );
+    unmount();
+
+    kept.sheet = {
+      ...SHEET,
+      status: 'cancelled',
+      cancelledAt: NOW,
+      cancelledByName: 'M. Zhou',
+    };
+    renderSheet();
+    expect(await screen.findByText(/Nothing was written\./)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Print' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Download PDF' })).toBeNull();
+  });
+
   it('says it does not exist, with the way to the list', async () => {
     server.use(
       http.get('/api/v1/count-sheets/:id', () => apiError(404, 'No such')),

@@ -194,6 +194,7 @@ review, Submitted and Cancelled are a sheet's four statuses.
 | First count | Premier comptage | 第一次盘点 | The count a line had when Count again first sent it back, kept beside the one that stands (ADR-101, R18). |
 | Tolerance (%) / Past the tolerance | Tolérance (%) / Hors tolérance | 容差（%） / 超过容差 | How far a count may be off its book, in percent of the book, before it is counted again once; the organization's choice, empty by default (ADR-101, R18). |
 | Add a line / Add a line: something else is here… | Ajouter une ligne / Ajouter une ligne : il y a autre chose ici… | 加一行 / 加一行：这里还有别的货… | While Counting, stock found that the sheet does not list, an item and one of its lots, its book zero (ADR-101, R17). A new lot stays Count it in… |
+| Print / Download PDF, on a count sheet | Imprimer / Télécharger le PDF | 打印 / 下载 PDF | The paper to count on before Submit, never with the book; the record after it. On it the title is the record's own name, 盘点单, not 盘点表 (ADR-101, R14). |
 | Why / Change why… / Save why | Motif / Changer le motif… / Enregistrer le motif | 原因 / 更改原因… / 保存原因 | At review, what a difference is corrected as: Correct the count's own Why and its five reasons, Miscount or Found until someone chooses (ADR-101, R16). |
 
 ### Reorder points
