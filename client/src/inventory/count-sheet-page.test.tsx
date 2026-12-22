@@ -68,6 +68,7 @@ const SHEET: CountSheetDetail = {
   submittedAt: null,
   submittedByName: null,
   countedAndSubmittedByOne: false,
+  needsAnotherSubmitter: false,
   cancelledAt: null,
   cancelledByName: null,
   lines: [VITAMIN, BOTTLE, CARTON],

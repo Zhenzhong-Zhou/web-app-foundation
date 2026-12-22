@@ -780,6 +780,14 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  countSheetNeedsSecondPerson: {
+    name: t({
+      id: 'audit.field.countSheetNeedsSecondPerson',
+      defaultMessage:
+        'A count sheet is submitted by someone who did not count it',
+    }),
+    read: 'boolean',
+  },
   // A shipment beside the pick list it followed (ADR-097, R15).
   asPrinted: {
     name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),

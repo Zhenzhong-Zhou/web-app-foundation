@@ -66,7 +66,14 @@ export const GUIDES = {
   organization: {
     routes: ['/settings/organization'],
     label: NAV_LABELS.organization,
-    sections: ['profile', 'numbering', 'licences', 'shipping', 'idle-sign-out'],
+    sections: [
+      'profile',
+      'numbering',
+      'licences',
+      'shipping',
+      'count-sheets',
+      'idle-sign-out',
+    ],
   },
   'tax-codes': {
     routes: ['/settings/tax-codes'],

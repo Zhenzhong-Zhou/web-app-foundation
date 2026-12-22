@@ -133,6 +133,11 @@ export class CountSheetDetail extends CountSheetHead {
   cancelledByName!: string | null;
   /** Whoever submitted it counted every line counted, one at least (I2). */
   countedAndSubmittedByOne!: boolean;
+  /**
+   * To review, and this reader counted a line of it where the organization
+   * has someone else submit it (R19): Submit refuses them.
+   */
+  needsAnotherSubmitter!: boolean;
   /** Absent while the count is blind, as a line's book is (R3). */
   totals?: CountSheetTotals;
   /** By shelf, in the order of its path, then the item's code and lot. */

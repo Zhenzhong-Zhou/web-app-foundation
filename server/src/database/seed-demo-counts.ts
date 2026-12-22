@@ -79,6 +79,7 @@ export async function addCountSheets(
   const actor = anchors.actorId;
   const ordering = orderSteps(app, audited, actor);
   const reader: SheetReader = {
+    userId: actor,
     locale: null,
     seesPlaces: true,
     correctsCounts: true,

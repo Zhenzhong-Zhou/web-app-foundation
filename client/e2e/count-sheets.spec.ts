@@ -22,7 +22,8 @@ import { receive } from './support/stock';
 /**
  * A count sheet through the browser (ADR-101): the sixteen rows of the
  * ADR's interaction table, each a test named for its row, from Inventory's
- * third tab to counting on a phone. Seeded through the API; freshOrg, since
+ * third tab to counting on a phone; then a row for each part that could
+ * have dropped, named for its requirement. Seeded through the API; freshOrg, since
  * numbers are read from CNT-000001 and figures from the organization's own
  * stock.
  */
@@ -689,4 +690,50 @@ test('The sheet on a phone, Counting: each line a card, Finish counting pinned c
   await expect(
     main(page).getByText('To review', { exact: true }),
   ).toBeVisible();
+});
+
+test('Organization, Stock, someone who did not count it submits a count sheet: whoever counted finds Submit count greyed with why, and a colleague submits it (R19)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const sheet = await sheetToReview(api, await countScene(api));
+  // Only an owner whose address is confirmed invites a member (ADR-077).
+  await confirmEmailInDatabase(freshOrg.email);
+  const colleague = await memberIn(api, 'Admin');
+  await signInAs(page, api);
+  await openSheet(page, sheet);
+  const submit = page.getByRole('button', { name: 'Submit count' });
+  await expect(submit).toBeEnabled();
+
+  await page.goto('/settings/organization?tab=stock');
+  const second = page.getByRole('switch', {
+    name: 'A count sheet is submitted by someone who did not count it',
+  });
+  await expect(second).not.toBeChecked();
+  await second.click();
+  await page.getByRole('button', { name: 'Save count sheets' }).click();
+  await expect(page.getByText('Count sheets saved')).toBeVisible();
+
+  // It holds for the sheet already open.
+  await openSheet(page, sheet);
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAccessibleDescription(
+    /^You counted on this sheet, and someone who did not count it must submit it\./,
+  );
+
+  await signInAs(page, colleague);
+  await openSheet(page, sheet);
+  await submit.click();
+  await page
+    .getByRole('dialog', { name: 'Submit CNT-000001?' })
+    .getByRole('button', { name: 'Submit count' })
+    .click();
+  await expect(
+    main(page).getByText('Submitted', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Counted and submitted by the same person.'),
+  ).toHaveCount(0);
+  await colleague.dispose();
 });

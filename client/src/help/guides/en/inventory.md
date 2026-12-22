@@ -85,6 +85,7 @@ Inventory's third tab, **Count sheets**, lists them. A count sheet lists what on
 - **Submit count** writes a correction for each line whose count differs, all of them or none. The sheet never changes afterwards and cannot be undone: correct a wrong count with a new sheet, or with **Correct the count…**.
 - **Accuracy**, on a submitted sheet, is the lines that match out of the lines counted. Lines not counted are left out, and it is rounded down, so it reads 100% only when every line counted matches.
 - A submitted sheet downloads with **Download CSV**, and its **Its 2 movements** opens [Movements](/movements) with its corrections alone.
+- Where your organization chose that [someone who did not count it submits a sheet](/settings/organization#count-sheets), **Submit count** is greyed for whoever counted a line on it: ask a colleague who may correct counts.
 - Before it is submitted, **More**, **Cancel count sheet** gives it up: nothing is written, and its number is not used again.
 
 A place is refused, with what to do next, while an open sheet covers it, itself or a place above or under it; with nothing on hand; with more than 500 lines; with a retired place under it that still holds stock; and where the place itself is retired. Goods lent or on consignment are not counted on a sheet.

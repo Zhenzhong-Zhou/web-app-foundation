@@ -69,7 +69,12 @@ export async function writeCountSheets(
     calls: 0,
     anchors: { submittedId: null, toReviewId: null },
   };
-  const reader = { locale: null, seesPlaces: false, correctsCounts: false };
+  const reader = {
+    userId: actorId,
+    locale: null,
+    seesPlaces: false,
+    correctsCounts: false,
+  };
 
   const bins: { id: string; lines: number }[] = [];
   for (const id of binIds) {

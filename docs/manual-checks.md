@@ -8289,6 +8289,22 @@ count sheet numbered by a series of its own.
   everything with at least one count sheet: count_sheets.csv and
   count_sheet_lines.csv are there, and the README's glossary says what
   their columns hold, in the language the app shows.
+- **MC-4818** *(ADR-101, R19)* A second person submits. As the Owner, on
+  Organization's Stock tab, Count sheets has "A count sheet is submitted by
+  someone who did not count it", off, the line under it reading "Off:
+  whoever counted a sheet may also submit it, as in a warehouse of one.
+  The sheet then says one person did both." Turn it on: the line reads
+  "On: whoever counted a line on a sheet cannot submit it. Someone else
+  who may correct counts must." Save count sheets: "Count sheets saved",
+  and the organization's History shows it from No to Yes. Count one line
+  of a sheet and finish counting: Submit count is greyed, and the amber
+  line says "You counted on this sheet, and someone who did not count it
+  must submit it. Ask a colleague who may correct counts to submit it."
+  Count again… and Cancel count sheet still work. As an Admin who counted
+  none of it: Submit count works. Learn more opens Help's Count sheets.
+  Turn it off again: the counter submits. As a member who may not change
+  the organization: the switch is greyed, with no Save. In Français and
+  中文 each reads in that language.
 
 ## Regressions
 
@@ -11949,3 +11965,5 @@ first.
 - 2026-12-22: ADR-101, Help's Count a place, the Audit log's rows and
   the full export's README: MC-4815 to MC-4817 added; MC-4805 says a
   retired place inside refuses the place.
+- 2026-12-22: ADR-101, a second person submits a count sheet where the
+  organization chose so: MC-4818 added.

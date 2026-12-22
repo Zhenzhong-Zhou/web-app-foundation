@@ -37,6 +37,7 @@ import { placesSeen } from './place-paths';
 
 /** What the reader of a sheet may see, by what they hold. */
 export interface SheetReader {
+  userId: string;
   /** Null reads the items' base names, as every CSV does (ADR-056). */
   locale: Locale | null;
   /** locations.view: a place by its name, not its id alone (96a). */
@@ -158,6 +159,7 @@ export class CountSheetsService {
         cancelled_at: Date | null;
         cancelled_by_name: string | null;
         one_person: boolean;
+        needs_another: boolean;
       }>(sql`
         select s.id, s.number, s.status, s.location_id, s.created_at,
           su.name as started_by_name,
@@ -170,7 +172,10 @@ export class CountSheetsService {
             where csl.organization_id = s.organization_id
               and csl.count_sheet_id = s.id
               and csl.counted_quantity is not null
-          ), false) as one_person
+          ), false) as one_person,
+          s.status = 'to_review'
+            and ${counterMayNotSubmit(sql`s.id`, organizationId, reader.userId)}
+            as needs_another
         from count_sheets s
         join users su on su.id = s.created_by
         left join users fu on fu.id = s.finished_by
@@ -204,6 +209,7 @@ export class CountSheetsService {
         submittedAt: row.submitted_at && new Date(row.submitted_at),
         submittedByName: row.submitted_by_name,
         countedAndSubmittedByOne: row.one_person,
+        needsAnotherSubmitter: row.needs_another,
         cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
         cancelledByName: row.cancelled_by_name,
         ...(showsBook(row.status, reader.correctsCounts)
@@ -286,6 +292,29 @@ function noSuchSheet(): NotFoundException {
       defaultMessage: 'No such count sheet',
     }),
   );
+}
+
+/**
+ * Whether the organization has someone who did not count a sheet submit it
+ * and this person counted a line of it (R19): one condition, for the read
+ * and for Submit. A count sent back is not kept, so whoever typed it alone
+ * may submit once someone else has counted the line.
+ */
+export function counterMayNotSubmit(
+  sheetId: SQL,
+  organizationId: string,
+  userId: string,
+): SQL {
+  return sql`exists (
+    select 1
+    from organizations o
+    join count_sheet_lines own
+      on own.organization_id = o.id
+      and own.count_sheet_id = ${sheetId}
+      and own.counted_by = ${userId}::uuid
+    where o.id = ${organizationId}::uuid
+      and o.count_sheet_needs_second_person
+  )`;
 }
 
 /**

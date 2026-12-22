@@ -18,7 +18,7 @@ import { inVariantOrder } from './availability';
 import { keepCodeFacts, lockCodes } from './code-facts';
 import { retiredHoldingStock } from './count-sheet-place';
 import { joinLineStock, LINE_MOVED } from './count-sheet-stock';
-import { lockSheet } from './count-sheets.service';
+import { counterMayNotSubmit, lockSheet } from './count-sheets.service';
 import { pathsOf } from './place-paths';
 import { StockService } from './stock.service';
 
@@ -69,6 +69,7 @@ export class CountSheetSubmitService {
         if (sheet.status !== 'to_review') {
           throw await notSubmittable(tx, organizationId, sheet);
         }
+        await assertAnotherCounted(tx, organizationId, sheet, actorId);
 
         const { rows: codes } = await tx.execute<{ variant_id: string }>(sql`
           select distinct csl.variant_id
@@ -151,6 +152,36 @@ export class CountSheetSubmitService {
       `Count sheet ${submitted.number} submitted: ${submitted.corrections} corrections`,
     );
   }
+}
+
+/**
+ * Refuses whoever counted a line of the sheet, where the organization has
+ * someone else submit it (R19). The sheet's row is held, so no count is
+ * typed meanwhile.
+ */
+async function assertAnotherCounted(
+  tx: Transaction,
+  organizationId: string,
+  sheet: { id: string; number: string },
+  actorId: string,
+): Promise<void> {
+  const {
+    rows: [row],
+  } = await tx.execute<{ refused: boolean }>(sql`
+    select ${counterMayNotSubmit(sql`${sheet.id}::uuid`, organizationId, actorId)}
+      as refused
+  `);
+  if (!row.refused) return;
+  throw new ConflictException(
+    t(
+      {
+        id: 'countSheets.needsAnotherSubmitter',
+        defaultMessage:
+          'You counted on {number}, and someone who did not count it must submit it. Ask a colleague who may correct counts to submit it.',
+      },
+      { number: sheet.number },
+    ),
+  );
 }
 
 /** Every line of the sheet, in one order whoever submits it. */

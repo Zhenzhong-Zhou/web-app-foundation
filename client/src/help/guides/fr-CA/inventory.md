@@ -84,6 +84,7 @@ Le troisième onglet de l’inventaire, **Feuilles de comptage**, les liste. Une
 - **Soumettre le comptage** enregistre une correction pour chaque ligne qui présente un écart, toutes ou aucune. La feuille ne change plus ensuite et ne peut pas être annulée : corrigez une quantité mal comptée avec une nouvelle feuille, ou avec **Corriger le compte…**.
 - L’**Exactitude**, sur une feuille soumise, est le nombre de lignes conformes sur les lignes comptées. Les lignes non comptées sont laissées de côté, et le pourcentage est arrondi vers le bas : il n’affiche 100 % que si toutes les lignes comptées sont conformes.
 - Une feuille soumise se télécharge avec **Télécharger le CSV**, et **Ses 2 mouvements** ouvre les [Mouvements](/movements) de ses seules corrections.
+- Si votre organisation a choisi qu’une feuille est [soumise par quelqu’un qui ne l’a pas comptée](/settings/organization#count-sheets), **Soumettre le comptage** est grisé pour toute personne qui en a compté une ligne : demandez à un collègue autorisé à corriger les comptes.
 - Avant la soumission, **Plus**, **Annuler la feuille de comptage** l’abandonne : rien n’est enregistré dans le stock, et le numéro n’est pas réutilisé.
 
 Un emplacement est refusé, avec la marche à suivre, tant qu’une feuille ouverte le couvre, lui-même ou un emplacement au-dessus ou en dessous; s’il n’a rien en stock; s’il compte plus de 500 lignes; si un emplacement retiré qu’il contient a encore du stock; et s’il est lui-même retiré. Les marchandises prêtées ou en consignation ne se comptent pas sur une feuille.

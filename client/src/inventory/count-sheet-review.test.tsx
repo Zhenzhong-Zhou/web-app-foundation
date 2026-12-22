@@ -100,6 +100,7 @@ function toReview(...lines: CountSheetLine[]): CountSheetDetail {
     submittedAt: null,
     submittedByName: null,
     countedAndSubmittedByOne: false,
+    needsAnotherSubmitter: false,
     cancelledAt: null,
     cancelledByName: null,
     totals: totalsOf(lines),
@@ -346,6 +347,20 @@ describe('A count sheet, To review (ADR-101, R5, R7)', () => {
     renderSheet();
     expect(await button('Submit count')).toBeEnabled();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('greys Submit with its reason for whoever counted, where someone else is to submit, and still sends lines back (R19)', async () => {
+    const user = userEvent.setup();
+    serve({ ...toReview(MATCH, SHORT), needsAnotherSubmitter: true });
+    renderSheet();
+
+    const submit = await button('Submit count');
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription(
+      'You counted on this sheet, and someone who did not count it must submit it. Ask a colleague who may correct counts to submit it.',
+    );
+    await user.click(tick('VITC-60 · VC-0310'));
+    expect(await button('Count 1 line again…')).toBeEnabled();
   });
 
   it('ticks every line at once, and none', async () => {

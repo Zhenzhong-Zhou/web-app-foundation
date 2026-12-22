@@ -142,6 +142,15 @@ export class UpdateOrganizationDto {
   shipBackNeedsSupplierReturnNumber?: boolean;
 
   /**
+   * Whether a count sheet is submitted by someone who did not count it
+   * (ADR-101, R19): while on, whoever counted a line on it is refused at
+   * Submit. Never null.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  countSheetNeedsSecondPerson?: boolean;
+
+  /**
    * What documents print in for partners with no choice of their own
    * (ADR-054). Never null: every document needs a language.
    */

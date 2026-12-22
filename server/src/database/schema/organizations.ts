@@ -164,6 +164,16 @@ export const organizations = pgTable(
       .default(false),
 
     /**
+     * Whether a count sheet is submitted by someone who did not count it
+     * (ADR-101, R19): while on, whoever counted a line that stands on it is
+     * refused at Submit, nothing written. Off by default, where the record
+     * only says that one person did both.
+     */
+    countSheetNeedsSecondPerson: boolean('count_sheet_needs_second_person')
+      .notNull()
+      .default(false),
+
+    /**
      * What this organization's documents print in, for partners with no
      * choice of their own (ADR-054): one language, or two for a bilingual
      * sheet — French with English, Chinese with English. English until

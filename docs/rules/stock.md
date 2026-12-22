@@ -2115,6 +2115,17 @@ follow.
   [test](../../server/test/count-sheets.e2e-spec.ts) "writes a count below what a confirmed sale holds as counted (A7)" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4810
+- **Someone who did not count a sheet submits it, where the organization
+  chose so,** off by default: whoever counted a line that stands on it is
+  refused, nothing written, and finds Submit greyed at review with why. A
+  count sent back is not kept, so it no longer holds whoever typed it. It
+  holds for sheets already open.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is refused at Submit to whoever counted a line on it, once the organization has someone else submit it (R19)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "greys Submit with its reason for whoever counted, where someone else is to submit, and still sends lines back (R19)" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "has a count sheet submitted by someone who did not count it once turned on, on Stock, saying what on means" ·
+  [Help](../../client/src/help/guides/en/organization.md#count-sheets-count-sheets) ·
+  MC-4818
 - **A line whose stock moved since its book was read holds Submit,**
   counted or not: it is marked at review, Submit writes nothing and names
   it, and Count again reads its book again. So does a line with no lot

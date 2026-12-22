@@ -18059,6 +18059,9 @@
           "shipBackNeedsSupplierReturnNumber": {
             "type": "boolean"
           },
+          "countSheetNeedsSecondPerson": {
+            "type": "boolean"
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -18189,6 +18192,7 @@
           "shipNeedsPickList",
           "shipNeedsSecondCheck",
           "shipBackNeedsSupplierReturnNumber",
+          "countSheetNeedsSecondPerson",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -18276,6 +18280,9 @@
             "type": "boolean"
           },
           "shipBackNeedsSupplierReturnNumber": {
+            "type": "boolean"
+          },
+          "countSheetNeedsSecondPerson": {
             "type": "boolean"
           },
           "documentLanguage": {
@@ -23568,6 +23575,9 @@
           "countedAndSubmittedByOne": {
             "type": "boolean"
           },
+          "needsAnotherSubmitter": {
+            "type": "boolean"
+          },
           "totals": {
             "$ref": "#/components/schemas/CountSheetTotals"
           },
@@ -23638,6 +23648,7 @@
           "cancelledAt",
           "cancelledByName",
           "countedAndSubmittedByOne",
+          "needsAnotherSubmitter",
           "lines",
           "id",
           "number",

@@ -29,7 +29,8 @@ const TOTALS = [
  * board 2's ③): the totals, its lines with their book, then Count again…
  * for the lines ticked, those whose stock moved ticked already, and Submit
  * count, greyed while a line moved, or differs at a shelf retired since
- * (S7a), with why above the lines.
+ * (S7a), or for whoever counted a line where someone else is to submit
+ * (R19), with why above the lines.
  */
 export function CountSheetReview({
   sheet,
@@ -51,6 +52,7 @@ export function CountSheetReview({
   const { lines } = sheet;
   const movedId = useId();
   const retiredId = useId();
+  const anotherId = useId();
   const [acting, setActing] = useState<'again' | 'submit' | null>(null);
 
   // Ticked by hand, over what is ticked already: a line that moved, or
@@ -77,7 +79,8 @@ export function CountSheetReview({
 
   const held = lines.filter(heldByShelf);
   const heldPlace = held.map(placeName).toSorted()[0];
-  const blocked = totals.moved > 0 || held.length > 0;
+  const blocked =
+    totals.moved > 0 || held.length > 0 || sheet.needsAnotherSubmitter;
   const chosenLines = lines.filter((line) => chosen.has(line.id));
 
   const open = (which: 'again' | 'submit') =>
@@ -149,6 +152,16 @@ export function CountSheetReview({
         </Alert>
       )}
 
+      {sheet.needsAnotherSubmitter && (
+        <Alert severity="warning" id={anotherId}>
+          {intl.formatMessage({
+            id: 'countSheets.review.another',
+            defaultMessage:
+              'You counted on this sheet, and someone who did not count it must submit it. Ask a colleague who may correct counts to submit it.',
+          })}
+        </Alert>
+      )}
+
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {intl.formatMessage({
           id: 'countSheets.review.help',
@@ -190,7 +203,11 @@ export function CountSheetReview({
         <Button
           disabled={blocked}
           aria-describedby={
-            [totals.moved > 0 && movedId, held.length > 0 && retiredId]
+            [
+              totals.moved > 0 && movedId,
+              held.length > 0 && retiredId,
+              sheet.needsAnotherSubmitter && anotherId,
+            ]
               .filter(Boolean)
               .join(' ') || undefined
           }

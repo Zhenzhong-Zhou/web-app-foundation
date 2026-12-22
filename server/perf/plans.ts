@@ -1653,6 +1653,7 @@ async function buildProbes(
   const countSheetsOf = app.get(CountSheetsService);
   const countSheetList = app.get(CountSheetListService);
   const sheetReader = {
+    userId: org.userId,
     locale: 'en' as const,
     seesPlaces: true,
     correctsCounts: true,

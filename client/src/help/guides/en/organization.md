@@ -60,6 +60,15 @@ Beside them, **Ship back needs the supplier’s return number** keeps a return t
 
 It holds for the whole organization, every site alike, and each change is in the Activity log, with who made it and when.
 
+## Count sheets {#count-sheets}
+
+On **Stock**, choose whether a count sheet needs a second person. Off, the default, whoever counted a sheet may also submit it, and the sheet then says that one person did both.
+
+1. Turn on **A count sheet is submitted by someone who did not count it**, and press **Save count sheets**.
+2. From then on, **Submit count** is greyed, with the reason, for whoever counted a line on the sheet. Someone else who may correct counts submits it.
+
+Leave it off where one person counts and submits. It holds for sheets already open too, and each change is in the Activity log, with who made it and when.
+
 ## Branding {#branding}
 
 On **Branding**, choose how the app looks for everyone here.

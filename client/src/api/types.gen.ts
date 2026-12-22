@@ -1416,6 +1416,7 @@ export type OrganizationProfile = {
   shipNeedsPickList: boolean;
   shipNeedsSecondCheck: boolean;
   shipBackNeedsSupplierReturnNumber: boolean;
+  countSheetNeedsSecondPerson: boolean;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -1450,6 +1451,7 @@ export type UpdateOrganizationDto = {
   shipNeedsPickList?: boolean;
   shipNeedsSecondCheck?: boolean;
   shipBackNeedsSupplierReturnNumber?: boolean;
+  countSheetNeedsSecondPerson?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages?: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -2612,6 +2614,7 @@ export type CountSheetDetail = {
   cancelledAt: string | null;
   cancelledByName: string | null;
   countedAndSubmittedByOne: boolean;
+  needsAnotherSubmitter: boolean;
   totals?: CountSheetTotals;
   lines: Array<CountSheetLine>;
   id: string;

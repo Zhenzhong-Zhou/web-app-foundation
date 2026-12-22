@@ -80,6 +80,7 @@ interface Sheet {
   cancelledByName: string | null;
   finishedByName: string | null;
   countedAndSubmittedByOne: boolean;
+  needsAnotherSubmitter: boolean;
   totals?: Record<string, number>;
   lines: Line[];
 }
@@ -1323,6 +1324,90 @@ describe('Count sheets (e2e)', () => {
     expect(await one([counter])).toBe(false);
     // Nothing counted, so nobody counted it.
     expect(await one([])).toBe(false);
+  });
+
+  it('is refused at Submit to whoever counted a line on it, once the organization has someone else submit it (R19)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const checker = await holding(w.org, 'Checker', [
+      'stock.view',
+      'stock.move',
+      'stock.adjust',
+      'locations.view',
+    ]);
+    const secondPerson = (on: unknown) =>
+      agent.patch('/v1/organization').send({ countSheetNeedsSecondPerson: on });
+    // Another organization's switch says nothing here.
+    const beta = await registerOrganization(app, 'beta');
+    await beta.agent
+      .patch('/v1/organization')
+      .send({ countSheetNeedsSecondPerson: true })
+      .expect(204);
+
+    const sheet = await started(agent, w.b1);
+    const [stand, syrup] = sheet.lines;
+    await counted(agent, sheet, stand, '9');
+    await counted(checker, sheet, syrup, '4');
+    // Off by default: whoever counted may submit.
+    expect((await toReview(agent, sheet.id)).needsAnotherSubmitter).toBe(false);
+
+    await secondPerson(null).expect(400);
+    await checker
+      .patch('/v1/organization')
+      .send({ countSheetNeedsSecondPerson: true })
+      .expect(403);
+    await secondPerson(true).expect(204);
+    const refusedTo = async (who: Agent) => {
+      expect((await read(who, sheet.id)).needsAnotherSubmitter).toBe(true);
+      const before = await db.$count(stockMovements);
+      const res = await submit(who, sheet.id).expect(409);
+      expect(body<{ message: string }>(res).message).toBe(
+        said('en', 'countSheets.needsAnotherSubmitter', {
+          number: sheet.number,
+        }),
+      );
+      expect(await db.$count(stockMovements)).toBe(before);
+      expect((await read(who, sheet.id)).status).toBe('to_review');
+    };
+    // One line of two is enough, whoever counted the other.
+    await refusedTo(agent);
+    await refusedTo(checker);
+
+    // Counted again by someone else, the first count is not kept, so its
+    // counter is no longer held; whoever counted it now is.
+    const again = await sentBack(agent, sheet.id, [stand]);
+    expect(again.needsAnotherSubmitter).toBe(false);
+    await counted(checker, sheet, stand, '9');
+    await toReview(checker, sheet.id);
+    await refusedTo(checker);
+    expect((await read(agent, sheet.id)).needsAnotherSubmitter).toBe(false);
+    const record = await submitted(agent, sheet.id);
+    expect(record.status).toBe('submitted');
+    expect(record.countedAndSubmittedByOne).toBe(false);
+    expect(record.needsAnotherSubmitter).toBe(false);
+
+    // Turned off, whoever counted may submit again; the log has each change.
+    await secondPerson(false).expect(204);
+    const next = await started(agent, w.b2);
+    await counted(agent, next, next.lines[0], '7');
+    await toReview(agent, next.id);
+    expect((await submitted(agent, next.id)).countedAndSubmittedByOne).toBe(
+      true,
+    );
+    const changes = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.action, 'organization.updated'),
+        ),
+      )
+      .orderBy(asc(auditLog.id));
+    expect(changes.map((one) => one.payload)).toEqual([
+      { countSheetNeedsSecondPerson: { from: false, to: true } },
+      { countSheetNeedsSecondPerson: { from: true, to: false } },
+    ]);
   });
 
   it('refuses every write on a submitted sheet, which stays as it is (R8)', async () => {

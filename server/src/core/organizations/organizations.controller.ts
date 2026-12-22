@@ -107,6 +107,9 @@ export class OrganizationController {
       // Whether Ship back needs the supplier's return number (ADR-098,
       // 10a): who loosened it shows afterwards, as the pick list's.
       'shipBackNeedsSupplierReturnNumber',
+      // Whether someone who did not count a count sheet submits it
+      // (ADR-101, R19): who turned it off shows afterwards.
+      'countSheetNeedsSecondPerson',
       // What documents print in (ADR-054): a change worth seeing in the log,
       // since every document made after it carries the result.
       'documentLanguage',

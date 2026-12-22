@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "count_sheet_needs_second_person" boolean DEFAULT false NOT NULL;

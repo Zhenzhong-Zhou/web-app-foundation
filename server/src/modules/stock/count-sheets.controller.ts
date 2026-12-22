@@ -262,6 +262,7 @@ export class CountSheetsController {
   ): Promise<SheetReader> {
     const held = await this.permissions.heldBy(user.membershipId);
     return {
+      userId: user.userId,
       locale: localeOf(acceptLanguage),
       seesPlaces: held.has(PERMISSIONS.LOCATIONS_VIEW),
       correctsCounts: held.has(PERMISSIONS.STOCK_ADJUST),

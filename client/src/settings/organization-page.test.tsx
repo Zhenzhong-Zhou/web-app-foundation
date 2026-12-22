@@ -24,6 +24,7 @@ const ORGANIZATION: OrganizationProfile = {
   shipNeedsPickList: false,
   shipNeedsSecondCheck: false,
   shipBackNeedsSupplierReturnNumber: false,
+  countSheetNeedsSecondPerson: false,
   documentLanguage: 'en',
   documentSecondLanguage: null,
   requiredNameLanguages: [],
@@ -282,6 +283,41 @@ describe('OrganizationPage', () => {
           shipBackNeedsSupplierReturnNumber: false,
         },
       ]);
+  });
+
+  // ADR-101, R19: a section of its own, off by default.
+  it('has a count sheet submitted by someone who did not count it once turned on, on Stock, saying what on means', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    page('stock');
+
+    const counts = await section('Count sheets');
+    const toggle = within(counts).getByRole('switch', {
+      name: 'A count sheet is submitted by someone who did not count it',
+    });
+    expect(toggle).not.toBeChecked();
+    expect(
+      within(counts).getByText(/^Off: whoever counted a sheet may also/),
+    ).toBeInTheDocument();
+    const save = within(counts).getByRole('button', {
+      name: 'Save count sheets',
+    });
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(toggle);
+    expect(
+      within(counts).getByText(/^On: whoever counted a line on a sheet cannot/),
+    ).toBeInTheDocument();
+    await user.click(save);
+    await expect
+      .poll(() => sent)
+      .toEqual([{ countSheetNeedsSecondPerson: true }]);
   });
 
   it('takes What we do on one line', async () => {

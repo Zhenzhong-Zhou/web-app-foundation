@@ -50,6 +50,7 @@ const SETTINGS_COLUMNS = {
   shipNeedsSecondCheck: organizations.shipNeedsSecondCheck,
   shipBackNeedsSupplierReturnNumber:
     organizations.shipBackNeedsSupplierReturnNumber,
+  countSheetNeedsSecondPerson: organizations.countSheetNeedsSecondPerson,
   documentLanguage: organizations.documentLanguage,
   documentSecondLanguage: organizations.documentSecondLanguage,
   requiredNameLanguages: organizations.requiredNameLanguages,
@@ -179,6 +180,7 @@ export class OrganizationsService {
         shipNeedsSecondCheck: existing.shipNeedsSecondCheck,
         shipBackNeedsSupplierReturnNumber:
           existing.shipBackNeedsSupplierReturnNumber,
+        countSheetNeedsSecondPerson: existing.countSheetNeedsSecondPerson,
         documentLanguage: existing.documentLanguage,
         documentSecondLanguage: existing.documentSecondLanguage,
         requiredNameLanguages: existing.requiredNameLanguages,
@@ -359,6 +361,9 @@ export class OrganizationsService {
               shipBackNeedsSupplierReturnNumber:
                 input.shipBackNeedsSupplierReturnNumber,
             }
+          : {}),
+        ...(input.countSheetNeedsSecondPerson !== undefined
+          ? { countSheetNeedsSecondPerson: input.countSheetNeedsSecondPerson }
           : {}),
         ...(input.documentLanguage !== undefined
           ? { documentLanguage: input.documentLanguage }
