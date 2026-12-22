@@ -2865,6 +2865,7 @@ export type Numbering = {
   lentRecord: NumberingSeries;
   borrowedRecord: NumberingSeries;
   consignmentRecord: NumberingSeries;
+  countSheet: NumberingSeries;
   documentsInDateOrder: boolean;
   today: string;
 };
@@ -2891,6 +2892,7 @@ export type UpdateNumberingDto = {
   lentRecord?: NumberingSeriesDto;
   borrowedRecord?: NumberingSeriesDto;
   consignmentRecord?: NumberingSeriesDto;
+  countSheet?: NumberingSeriesDto;
   documentsInDateOrder: boolean;
 };
 

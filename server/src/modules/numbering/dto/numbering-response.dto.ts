@@ -42,6 +42,8 @@ export class Numbering {
   borrowedRecord!: NumberingSeries;
   /** Goods on consignment at a store, CSG-000001 (ADR-099, amended). */
   consignmentRecord!: NumberingSeries;
+  /** A place counted, CNT-000001 (ADR-101). */
+  countSheet!: NumberingSeries;
   documentsInDateOrder!: boolean;
   /** The organization's today (ADR-072), which a preview prints. */
   today!: string;

@@ -23774,6 +23774,9 @@
           "consignmentRecord": {
             "$ref": "#/components/schemas/NumberingSeries"
           },
+          "countSheet": {
+            "$ref": "#/components/schemas/NumberingSeries"
+          },
           "documentsInDateOrder": {
             "type": "boolean"
           },
@@ -23792,6 +23795,7 @@
           "lentRecord",
           "borrowedRecord",
           "consignmentRecord",
+          "countSheet",
           "documentsInDateOrder",
           "today"
         ]
@@ -23871,6 +23875,9 @@
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "consignmentRecord": {
+            "$ref": "#/components/schemas/NumberingSeriesDto"
+          },
+          "countSheet": {
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "documentsInDateOrder": {

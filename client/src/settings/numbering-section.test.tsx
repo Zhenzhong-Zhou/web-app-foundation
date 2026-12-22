@@ -148,6 +148,8 @@ describe('NumberingSection', () => {
       borrowedRecord: { prefix: 'BW-', digits: 6, reset: 'never' },
       // And consignment records (ADR-099, amended).
       consignmentRecord: { prefix: 'CSG-', digits: 6, reset: 'never' },
+      // And count sheets (ADR-101).
+      countSheet: { prefix: 'CNT-', digits: 6, reset: 'never' },
       documentsInDateOrder: false,
     });
   });
@@ -519,6 +521,7 @@ describe('NumberingSection', () => {
       'Consignment records',
       'Sale orders',
       'Purchase orders',
+      'Count sheets',
       'Lot codes',
     ]);
     expect(rows[4]).toHaveTextContent('SR-000009');
@@ -527,6 +530,8 @@ describe('NumberingSection', () => {
     expect(rows[6]).toHaveTextContent('BW-000001');
     // Consignment records after them (ADR-099, amended).
     expect(rows[7]).toHaveTextContent('CSG-000001');
+    // Count sheets beside lot codes, the stock's own (ADR-101).
+    expect(rows[10]).toHaveTextContent('CNT-000001');
 
     unmount();
     serve();

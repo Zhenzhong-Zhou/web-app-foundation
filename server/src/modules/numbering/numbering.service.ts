@@ -11,6 +11,7 @@ import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import {
   borrowedRecords,
+  countSheets,
   creditNotes,
   DEFAULT_NUMBERING,
   documentNumbering,
@@ -46,8 +47,8 @@ import {
 
 /**
  * The API's name for each series, and the table's: the five documents',
- * the codes of lots made here (ADR-094), supplier returns (ADR-098), and
- * lent and borrowed records (ADR-099).
+ * the codes of lots made here (ADR-094), supplier returns (ADR-098), lent
+ * and borrowed records (ADR-099), and count sheets (ADR-101).
  */
 const SERIES = {
   invoice: 'invoice',
@@ -60,6 +61,7 @@ const SERIES = {
   lentRecord: 'lent_record',
   borrowedRecord: 'borrowed_record',
   consignmentRecord: 'consignment_record',
+  countSheet: 'count_sheet',
 } as const satisfies Record<string, DocumentType>;
 
 /**
@@ -73,6 +75,7 @@ const ADDED_LATER = [
   'lent_record',
   'borrowed_record',
   'consignment_record',
+  'count_sheet',
 ] as const;
 
 type SeriesKey = keyof typeof SERIES;
@@ -131,6 +134,7 @@ export class NumberingService {
         lentRecord: series('lentRecord'),
         borrowedRecord: series('borrowedRecord'),
         consignmentRecord: series('consignmentRecord'),
+        countSheet: series('countSheet'),
         documentsInDateOrder: await inDateOrder(tx, organizationId),
         today,
       };
@@ -141,9 +145,7 @@ export class NumberingService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       for (const key of KEYS) {
         const wanted = input[key];
-        // A tab opened before lot codes were numbered sends no lot series,
-        // one opened before supplier returns none of theirs, and one opened
-        // before lent and borrowed records neither of theirs.
+        // A tab opened before a series was added sends nothing for it.
         if (!wanted) continue;
         const problem = prefixProblem(
           wanted.prefix,
@@ -157,7 +159,7 @@ export class NumberingService {
               {
                 id: 'numbering.prefixInvalid',
                 defaultMessage:
-                  'The {series, select, invoice {invoice} credit_note {credit note} return_authorization {return authorization} sale_order {sale order} lot {lot code} supplier_return {supplier return} lent_record {lent record} borrowed_record {borrowed record} consignment_record {consignment record} other {purchase order}} prefix {problem, select, start {must start with a capital letter, a digit or the date} end {can’t end with a digit or the date, or where the number starts would be unclear} doubleSlash {can’t hold //} repeated {shows a part of the date twice} tooLong {prints more than 16 characters} tooLongWithDigits {and its digits print more than 20 characters} resetNeedsDate {needs the year, month or day it starts again by} lotCharacters {can hold only capital letters, digits, - and the date} other {can hold only capital letters, digits, -, _, / and the date}}',
+                  'The {series, select, invoice {invoice} credit_note {credit note} return_authorization {return authorization} sale_order {sale order} lot {lot code} supplier_return {supplier return} lent_record {lent record} borrowed_record {borrowed record} consignment_record {consignment record} count_sheet {count sheet} other {purchase order}} prefix {problem, select, start {must start with a capital letter, a digit or the date} end {can’t end with a digit or the date, or where the number starts would be unclear} doubleSlash {can’t hold //} repeated {shows a part of the date twice} tooLong {prints more than 16 characters} tooLongWithDigits {and its digits print more than 20 characters} resetNeedsDate {needs the year, month or day it starts again by} lotCharacters {can hold only capital letters, digits, - and the date} other {can hold only capital letters, digits, -, _, / and the date}}',
               },
               { series: SERIES[key], problem },
             ),
@@ -246,6 +248,7 @@ export class NumberingService {
         lentRecord: before('lentRecord'),
         borrowedRecord: before('borrowedRecord'),
         consignmentRecord: before('consignmentRecord'),
+        countSheet: before('countSheet'),
         documentsInDateOrder: await inDateOrder(tx, organizationId),
       });
 
@@ -260,7 +263,7 @@ export class NumberingService {
                   {
                     id: 'numbering.prefixShared',
                     defaultMessage:
-                      '{first, select, invoice {Invoices} credit_note {Credit notes} return_authorization {Return authorizations} sale_order {Sale orders} lot {Lot codes} supplier_return {Supplier returns} lent_record {Lent records} borrowed_record {Borrowed records} consignment_record {Consignment records} other {Purchase orders}} and {second, select, invoice {invoices} credit_note {credit notes} return_authorization {return authorizations} sale_order {sale orders} lot {lot codes} supplier_return {supplier returns} lent_record {lent records} borrowed_record {borrowed records} consignment_record {consignment records} other {purchase orders}} would print the same numbers. Give each its own prefix.',
+                      '{first, select, invoice {Invoices} credit_note {Credit notes} return_authorization {Return authorizations} sale_order {Sale orders} lot {Lot codes} supplier_return {Supplier returns} lent_record {Lent records} borrowed_record {Borrowed records} consignment_record {Consignment records} count_sheet {Count sheets} other {Purchase orders}} and {second, select, invoice {invoices} credit_note {credit notes} return_authorization {return authorizations} sale_order {sale orders} lot {lot codes} supplier_return {supplier returns} lent_record {lent records} borrowed_record {borrowed records} consignment_record {consignment records} count_sheet {count sheets} other {purchase orders}} would print the same numbers. Give each its own prefix.',
                   },
                   { first: SERIES[first], second: SERIES[second] },
                 ),
@@ -463,6 +466,13 @@ async function lastNumbers(
     .orderBy(desc(borrowedRecords.createdAt), desc(borrowedRecords.id))
     .limit(1);
 
+  const countSheet = await tx
+    .select({ number: countSheets.number })
+    .from(countSheets)
+    .where(eq(countSheets.organizationId, organizationId))
+    .orderBy(desc(countSheets.createdAt), desc(countSheets.id))
+    .limit(1);
+
   return {
     invoice: first(invoice),
     credit_note: first(creditNote),
@@ -474,6 +484,7 @@ async function lastNumbers(
     lent_record: first(await lentRecord('loan')),
     borrowed_record: first(borrowedRecord),
     consignment_record: first(await lentRecord('consignment')),
+    count_sheet: first(countSheet),
   };
 }
 
@@ -533,6 +544,9 @@ async function assertFree(
     union all
     select 'borrowed_record', w.number from borrowed_records as w
       where w.organization_id = ${organizationId} and w.number ~ ${pattern.source}
+    union all
+    select 'count_sheet', h.number from count_sheets as h
+      where h.organization_id = ${organizationId} and h.number ~ ${pattern.source}
   `;
   const madeLots = sql`
     select 'lot' as kind, l.code as number from lots as l
@@ -565,7 +579,7 @@ async function assertFree(
               {
                 id: 'numbering.numberTakenLater',
                 defaultMessage:
-                  '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} supplier_return {a supplier return} lent_record {a lent record} borrowed_record {a borrowed record} consignment_record {a consignment record} other {a purchase order}}, and this numbering would give it again. Choose another prefix.',
+                  '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} supplier_return {a supplier return} lent_record {a lent record} borrowed_record {a borrowed record} consignment_record {a consignment record} count_sheet {a count sheet} other {a purchase order}}, and this numbering would give it again. Choose another prefix.',
               },
               { number: row.number, kind: row.kind },
             ),
@@ -586,7 +600,7 @@ async function assertFree(
           {
             id: 'numbering.numberTaken',
             defaultMessage:
-              '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} supplier_return {a supplier return} lent_record {a lent record} borrowed_record {a borrowed record} consignment_record {a consignment record} other {a purchase order}}. {prefix, select, none {Without a prefix} other {Under {prefix}}}, the next number must be {lowest} or more.',
+              '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} supplier_return {a supplier return} lent_record {a lent record} borrowed_record {a borrowed record} consignment_record {a consignment record} count_sheet {a count sheet} other {a purchase order}}. {prefix, select, none {Without a prefix} other {Under {prefix}}}, the next number must be {lowest} or more.',
           },
           {
             number: highest.number,

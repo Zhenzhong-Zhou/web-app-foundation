@@ -8141,6 +8141,19 @@ sold, numbered by a series of their own.
   in Français: « Cette expédition a un brouillon de facture. Supprimez-le
   d’abord pour annuler l’expédition. »
 
+## 48. Count sheets (ADR-101)
+
+A place's stock listed, counted line by line and submitted once, on a
+count sheet numbered by a series of its own.
+
+- **MC-4801** *(ADR-101, R2, CW2a)* Numbering has a row for count sheets.
+  As the demo Owner, open Settings, Organization, Documents, Numbering:
+  Count sheets follows Purchase orders, before Lot codes, CNT-, 6 digits,
+  Never, Prints as CNT-000001 while no sheet has been started. Type CN-
+  as its prefix: "Credit notes and count sheets would print the same
+  numbers. Give each its own prefix.", and Save numbering stays greyed
+  out. In Français: Feuilles de comptage; in 中文: 盘点单.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -11786,3 +11799,5 @@ first.
 - 2026-12-17: ADR-099 amended, Move the report day's title keeps the
   record's number whole, which French broke at its hyphen at 390 px
   (CS46a's pictures): MC-4704 changed.
+- 2026-12-21: ADR-101, Numbering's series for count sheets: section 48 and
+  MC-4801 added.

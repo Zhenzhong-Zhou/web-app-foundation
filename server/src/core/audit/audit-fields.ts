@@ -1153,6 +1153,14 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // The count sheet series' settings (ADR-101).
+  countSheet: {
+    name: t({
+      id: 'audit.field.countSheet',
+      defaultMessage: 'Count sheets',
+    }),
+    read: 'text',
+  },
   // The supplier's own number for a return to them (ADR-098).
   supplierReturnNumber: {
     name: t({

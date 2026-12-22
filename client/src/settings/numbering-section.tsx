@@ -54,8 +54,8 @@ import { rem } from '../theme/rem';
 /**
  * The series in the order their rows show, a supplier return's beside an
  * authorization's (ADR-098, the sixth board), lent and borrowed records
- * after them (ADR-099, R2), then consignment records (ADR-099, amended),
- * lot codes last.
+ * after them (ADR-099, R2), then consignment records (ADR-099, amended);
+ * the stock's own last, count sheets (ADR-101) and lot codes.
  */
 const SERIES = [
   'invoice',
@@ -67,6 +67,7 @@ const SERIES = [
   'consignmentRecord',
   'saleOrder',
   'purchaseOrder',
+  'countSheet',
   'lot',
 ] as const;
 
@@ -87,6 +88,7 @@ const LETTERS: Record<SeriesKey, string> = {
   consignmentRecord: 'CSG',
   saleOrder: 'SO',
   purchaseOrder: 'PO',
+  countSheet: 'CNT',
   lot: 'L',
 };
 
@@ -134,6 +136,10 @@ const SERIES_NAME = defineMessages({
   purchaseOrder: {
     id: 'settings.numbering.purchaseOrder',
     defaultMessage: 'Purchase orders',
+  },
+  countSheet: {
+    id: 'settings.numbering.countSheet',
+    defaultMessage: 'Count sheets',
   },
   lot: { id: 'settings.numbering.lot', defaultMessage: 'Lot codes' },
 });

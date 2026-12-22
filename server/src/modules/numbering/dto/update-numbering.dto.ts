@@ -115,6 +115,15 @@ export class UpdateNumberingDto {
   @Type(() => NumberingSeriesDto)
   consignmentRecord?: NumberingSeriesDto;
 
+  /**
+   * Count sheets (ADR-101). Optional, as lot codes are: a tab opened before
+   * they were numbered sends none, and the series stays as it is.
+   */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NumberingSeriesDto)
+  countSheet?: NumberingSeriesDto;
+
   /** France's rule: no invoice or credit note dated before the latest. */
   @IsBoolean()
   documentsInDateOrder!: boolean;

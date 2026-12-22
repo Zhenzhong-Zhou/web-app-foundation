@@ -12,11 +12,16 @@ import {
 import * as schema from '../src/database/schema';
 import {
   auditLog,
+  countSheets,
   documentNumbering,
   documentSequences,
   lotFormerCodes,
   lots,
 } from '../src/database/schema';
+import {
+  openSeries,
+  takeNumber,
+} from '../src/modules/numbering/document-numbers';
 import { takeLotCode } from '../src/modules/numbering/lot-codes';
 import { lockTodaysCounters } from '../src/modules/numbering/numbering.service';
 import {
@@ -58,6 +63,7 @@ interface Numbering {
     next: Record<string, number>;
     last: string | null;
   };
+  countSheet: Series & { next: Record<string, number>; last: string | null };
   documentsInDateOrder: boolean;
   today: string;
 }
@@ -131,7 +137,8 @@ describe('Numbering (e2e)', () => {
         | 'lot'
         | 'supplierReturn'
         | 'lentRecord'
-        | 'borrowedRecord',
+        | 'borrowedRecord'
+        | 'countSheet',
         Series
       >
     > & {
@@ -608,6 +615,120 @@ describe('Numbering (e2e)', () => {
         message:
           'LN-000001 is already a lent record. Under LN-, the next number must be 2 or more.',
       });
+    });
+  });
+
+  describe('count sheets (ADR-101)', () => {
+    /** A sheet numbered as one is when started: its series, then a number. */
+    async function startSheet(org: Org, locationId: string) {
+      const day = (await numbering(org)).today;
+      return db.transaction(async (tx) => {
+        await openSeries(tx, org.organizationId, 'count_sheet');
+        const number = await takeNumber(
+          tx,
+          org.organizationId,
+          'count_sheet',
+          day,
+        );
+        await tx.insert(countSheets).values({
+          organizationId: org.organizationId,
+          number,
+          locationId,
+          createdBy: org.userId,
+        });
+        return number;
+      });
+    }
+
+    it('reads the series, logs its change, and refuses a prefix another series could print the same as', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      expect((await numbering(org)).countSheet).toMatchObject({
+        prefix: 'CNT-',
+        digits: 6,
+        reset: 'never',
+        next: { never: 1 },
+        last: null,
+      });
+
+      const same = await save(org, {
+        countSheet: { prefix: 'CN-', digits: 6, reset: 'never' },
+      }).expect(409);
+      expect(body<Refusal>(same)).toMatchObject({
+        code: 'numbering_prefix_shared',
+        details: { series: ['creditNote', 'countSheet'] },
+        message:
+          'Credit notes and count sheets would print the same numbers. Give each its own prefix.',
+      });
+
+      await save(org, {
+        countSheet: { prefix: 'PD-', digits: 4, reset: 'never' },
+      }).expect(204);
+      const [entry] = await db
+        .select()
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.organizationId, org.organizationId),
+            eq(auditLog.action, 'organization.numbering_updated'),
+          ),
+        )
+        .orderBy(desc(auditLog.createdAt));
+      expect(entry.payload).toMatchObject({
+        countSheet: {
+          from: { prefix: 'CNT-', digits: 6, reset: 'never' },
+          to: { prefix: 'PD-', digits: 4, reset: 'never' },
+        },
+      });
+
+      // A tab opened before they were numbered sends none: the series stays.
+      await save(org, {}).expect(204);
+      expect((await numbering(org)).countSheet.prefix).toBe('PD-');
+    });
+
+    it('gives the next sheet the prefix changed here, and refuses a number a sheet carries', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      const shelf = await createLocation(org.agent, {
+        type: 'site',
+        name: 'Main',
+      });
+      expect(await startSheet(org, shelf)).toBe('CNT-000001');
+      expect((await numbering(org)).countSheet).toMatchObject({
+        last: 'CNT-000001',
+        next: { never: 2 },
+      });
+
+      const again = await save(org, {
+        countSheet: { prefix: 'CNT-', digits: 6, reset: 'never', next: 1 },
+      }).expect(409);
+      expect(body<Refusal>(again)).toMatchObject({
+        code: 'numbering_number_taken',
+        details: { series: ['countSheet'], lowest: 2 },
+        message:
+          'CNT-000001 is already a count sheet. Under CNT-, the next number must be 2 or more.',
+      });
+
+      await save(org, {
+        countSheet: { prefix: 'PD-', digits: 4, reset: 'never' },
+      }).expect(204);
+      expect(await startSheet(org, shelf)).toBe('PD-0002');
+    });
+
+    it('opens the series for an organization registered while the deploy went on', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      await db
+        .delete(documentNumbering)
+        .where(
+          and(
+            eq(documentNumbering.organizationId, org.organizationId),
+            eq(documentNumbering.documentType, 'count_sheet'),
+          ),
+        );
+      expect((await numbering(org)).countSheet.prefix).toBe('CNT-');
+      await save(org, {}).expect(204);
+      await save(org, {
+        countSheet: { prefix: 'CNT-', digits: 4, reset: 'never' },
+      }).expect(204);
+      expect((await numbering(org)).countSheet.digits).toBe(4);
     });
   });
 

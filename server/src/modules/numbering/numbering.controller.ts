@@ -48,6 +48,7 @@ export class NumberingController {
       'saleOrder',
       'purchaseOrder',
       'lot',
+      'countSheet',
       'documentsInDateOrder',
     ],
   })
