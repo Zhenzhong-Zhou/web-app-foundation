@@ -416,6 +416,14 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.countSheetStarted',
     defaultMessage: 'Count sheet started',
   }),
+  'count_sheet.counting_finished': t({
+    id: 'audit.action.countSheetCountingFinished',
+    defaultMessage: 'Counting finished',
+  }),
+  'count_sheet.sent_back': t({
+    id: 'audit.action.countSheetSentBack',
+    defaultMessage: 'Sent back to be counted again',
+  }),
   'count_sheet.cancelled': t({
     id: 'audit.action.countSheetCancelled',
     defaultMessage: 'Count sheet cancelled',

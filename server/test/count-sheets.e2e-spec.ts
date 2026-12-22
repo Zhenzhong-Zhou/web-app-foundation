@@ -47,6 +47,12 @@ interface Line {
   bookQuantity?: string;
   bookReadAt?: string;
   difference?: string | null;
+  countedByName: string | null;
+  countedAt: string | null;
+  countedAgain: boolean;
+  result?: string;
+  quantityNow?: string;
+  moved?: boolean;
 }
 
 interface Sheet {
@@ -62,6 +68,8 @@ interface Sheet {
   finishedAt: string | null;
   cancelledAt: string | null;
   cancelledByName: string | null;
+  finishedByName: string | null;
+  totals?: Record<string, number>;
   lines: Line[];
 }
 
@@ -87,9 +95,9 @@ interface Page {
 }
 
 /**
- * Count sheets started, listed, read and cancelled (ADR-101, R2, R3, R10,
- * R11): a place's stock listed as it is, blind while it is counted, one
- * open sheet over a place at a time.
+ * Count sheets started, listed, read, counted, sent back and cancelled
+ * (ADR-101, R2 to R5, R10, R11): a place's stock listed as it is, blind
+ * while it is counted, one open sheet over a place at a time.
  */
 describe('Count sheets (e2e)', () => {
   let app: INestApplication;
@@ -157,6 +165,27 @@ describe('Count sheets (e2e)', () => {
       .expect(201);
   }
 
+  /** So many of one lot taken off a shelf, as a correction. */
+  async function adjustLot(
+    agent: Agent,
+    variantId: string,
+    fromLocationId: string,
+    quantity: string,
+    lotId: string,
+  ) {
+    await agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId,
+        fromLocationId,
+        quantity,
+        lotId,
+        reason: 'adjustment',
+        note: 'Gone',
+      })
+      .expect(201);
+  }
+
   const start = (agent: Agent, locationId: string) =>
     agent.post('/v1/count-sheets').send({ locationId });
 
@@ -200,6 +229,68 @@ describe('Count sheets (e2e)', () => {
       });
     }
     expect(await db.$count(countSheets)).toBe(before);
+  }
+
+  const finish = (agent: Agent, id: string) =>
+    agent.post(`/v1/count-sheets/${id}/finish-counting`);
+
+  async function toReview(agent: Agent, id: string): Promise<Sheet> {
+    const res = await finish(agent, id).expect(200);
+    return body<{ countSheet: Sheet }>(res).countSheet;
+  }
+
+  const save = (
+    agent: Agent,
+    sheet: Sheet,
+    line: Line,
+    countedQuantity: unknown,
+  ) =>
+    agent
+      .put(`/v1/count-sheets/${sheet.id}/lines/${line.id}/count`)
+      .send({ countedQuantity });
+
+  async function counted(
+    agent: Agent,
+    sheet: Sheet,
+    line: Line,
+    countedQuantity: string | null,
+  ): Promise<Line> {
+    const res = await save(agent, sheet, line, countedQuantity).expect(200);
+    return body<{ line: Line }>(res).line;
+  }
+
+  const again = (agent: Agent, id: string, lineIds: string[]) =>
+    agent.post(`/v1/count-sheets/${id}/count-again`).send({ lineIds });
+
+  async function sentBack(
+    agent: Agent,
+    id: string,
+    lines: Line[],
+  ): Promise<Sheet> {
+    const res = await again(
+      agent,
+      id,
+      lines.map((line) => line.id),
+    ).expect(200);
+    return body<{ countSheet: Sheet }>(res).countSheet;
+  }
+
+  /** Neither the fields nor the words of a book, a result or a total (R3). */
+  function blind(value: Sheet) {
+    expect(value).not.toHaveProperty('totals');
+    expect(JSON.stringify(value)).not.toMatch(/book|difference|short/i);
+    for (const line of value.lines) {
+      for (const field of [
+        'bookQuantity',
+        'bookReadAt',
+        'difference',
+        'result',
+        'quantityNow',
+        'moved',
+      ]) {
+        expect(line).not.toHaveProperty(field);
+      }
+    }
   }
 
   /** A person with a role of these permissions alone. */
@@ -404,7 +495,7 @@ describe('Count sheets (e2e)', () => {
       );
     }
     // To review is open too.
-    await toReview(sheet.id, w.org.userId);
+    await toReview(w.org.agent, sheet.id);
     await refused(
       w.org.agent,
       w.main,
@@ -492,14 +583,6 @@ describe('Count sheets (e2e)', () => {
     expect((await started(w.org.agent, shelf)).lines).toHaveLength(500);
   });
 
-  /** The sheet as Finish counting leaves it, until its route exists. */
-  async function toReview(id: string, userId: string) {
-    await db
-      .update(countSheets)
-      .set({ status: 'to_review', finishedAt: new Date(), finishedBy: userId })
-      .where(eq(countSheets.id, id));
-  }
-
   /** The sheet as Submit leaves it, until its route exists. */
   async function submitted(id: string, userId: string) {
     await db
@@ -512,29 +595,13 @@ describe('Count sheets (e2e)', () => {
       .where(eq(countSheets.id, id));
   }
 
-  async function counted(id: string, countedQuantity: string, by: string) {
-    await db
-      .update(countSheetLines)
-      .set({ countedQuantity, countedBy: by, countedAt: new Date() })
-      .where(eq(countSheetLines.id, id));
-  }
-
   it('holds no book and no difference while Counting, nor at To review for a role that only counts: the fields are absent (R3)', async () => {
     const w = await world();
     const counter = await holding(w.org, 'Counter', COUNTER);
     const first = await start(w.org.agent, w.b1).expect(201);
     const { countSheet: sheet } = body<{ countSheet: Sheet }>(first);
-    await counted(sheet.lines[0].id, '9', w.org.userId);
+    await counted(w.org.agent, sheet, sheet.lines[0], '9');
 
-    // Neither the fields nor the figures: 10 and 4 on the shelf, 1 short.
-    const blind = (value: Sheet) => {
-      expect(JSON.stringify(value)).not.toMatch(/book|difference|short/i);
-      for (const line of value.lines) {
-        expect(line).not.toHaveProperty('bookQuantity');
-        expect(line).not.toHaveProperty('bookReadAt');
-        expect(line).not.toHaveProperty('difference');
-      }
-    };
     blind(sheet);
     for (const agent of [w.org.agent, counter]) {
       const reading = await read(agent, sheet.id);
@@ -543,7 +610,7 @@ describe('Count sheets (e2e)', () => {
       expect(reading.lines[0].countedQuantity).toBe('9.0000');
     }
 
-    await toReview(sheet.id, w.org.userId);
+    await toReview(w.org.agent, sheet.id);
     blind(await read(counter, sheet.id));
     const review = await read(w.org.agent, sheet.id);
     expect(
@@ -561,9 +628,364 @@ describe('Count sheets (e2e)', () => {
 
     // Cancelled at review, it stays blind: its place may be counted again.
     const next = await started(w.org.agent, w.b2);
-    await toReview(next.id, w.org.userId);
+    await toReview(w.org.agent, next.id);
     await w.org.agent.post(`/v1/count-sheets/${next.id}/cancel`).expect(204);
     blind(await read(w.org.agent, next.id));
+  });
+
+  it('saves one line’s count as typed, with who and when: zero is a count, null clears it to Not counted (R3, R4)', async () => {
+    const w = await world();
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(w.org.agent, w.b1);
+    const [stand, syrup] = sheet.lines;
+
+    const line = await counted(counter, sheet, stand, '9.5');
+    expect(line).toMatchObject({
+      id: stand.id,
+      locationName: 'B-01',
+      sku: 'STAND',
+      countedQuantity: '9.5000',
+      countedByName: 'Counter',
+      countedAgain: false,
+    });
+    expect(line.countedAt).not.toBeNull();
+    blind({ ...sheet, lines: [line] });
+    // The line as the sheet lists it, the other untouched.
+    expect((await read(counter, sheet.id)).lines).toEqual([line, syrup]);
+
+    expect((await counted(counter, sheet, syrup, '0')).countedQuantity).toBe(
+      '0.0000',
+    );
+    expect((await read(counter, sheet.id)).countedCount).toBe(2);
+    expect(await counted(counter, sheet, syrup, null)).toEqual(syrup);
+    expect((await read(counter, sheet.id)).countedCount).toBe(1);
+
+    for (const wrong of ['-1', '', 'ten', '1.23456', 3, undefined]) {
+      await save(counter, sheet, stand, wrong).expect(400);
+    }
+    expect((await read(counter, sheet.id)).lines[0]).toEqual(line);
+    // Kept on the sheet, not in the log.
+    expect(await db.$count(auditLog, eq(auditLog.resourceId, sheet.id))).toBe(
+      1,
+    );
+  });
+
+  it('keeps the later of two people’s counts on one line, and one of two sent at once', async () => {
+    const w = await world();
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(w.org.agent, w.b1);
+    const [stand] = sheet.lines;
+
+    await counted(w.org.agent, sheet, stand, '9');
+    await counted(counter, sheet, stand, '8');
+    expect((await read(counter, sheet.id)).lines[0]).toMatchObject({
+      countedQuantity: '8.0000',
+      countedByName: 'Counter',
+    });
+
+    await Promise.all([
+      counted(w.org.agent, sheet, stand, '7'),
+      counted(counter, sheet, stand, '6'),
+    ]);
+    // One person's count whole, never the figure of one by the other.
+    const { countedQuantity, countedByName } = (await read(counter, sheet.id))
+      .lines[0];
+    expect([
+      ['7.0000', sheet.startedByName],
+      ['6.0000', 'Counter'],
+    ]).toContainEqual([countedQuantity, countedByName]);
+  });
+
+  it('closes the counts at Finish counting, its answer holding the lines not counted, and refuses a count after it (R5)', async () => {
+    const w = await world();
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(w.org.agent, w.b1);
+    const [stand, syrup] = sheet.lines;
+    await counted(counter, sheet, stand, '9');
+
+    const both = await Promise.all([
+      finish(counter, sheet.id),
+      finish(counter, sheet.id),
+    ]);
+    expect(both.map((res) => res.status).sort()).toEqual([200, 409]);
+    const { countSheet: finished } = body<{ countSheet: Sheet }>(
+      both.find((res) => res.status === 200)!,
+    );
+    expect(finished).toMatchObject({
+      status: 'to_review',
+      finishedByName: 'Counter',
+      lineCount: 2,
+      countedCount: 1,
+    });
+    expect(finished.finishedAt).not.toBeNull();
+    expect(
+      finished.lines
+        .filter((line) => line.countedQuantity === null)
+        .map((line) => line.id),
+    ).toEqual([syrup.id]);
+    // Whoever only counts still has no book.
+    blind(finished);
+
+    const closed = async (status: string) => {
+      for (const res of [
+        await save(counter, sheet, syrup, '4'),
+        await save(counter, sheet, stand, null),
+        await finish(counter, sheet.id),
+      ]) {
+        expect(res.status).toBe(409);
+        expect(body<{ message: string }>(res).message).toBe(
+          said('en', 'countSheets.notCounting', {
+            number: sheet.number,
+            status,
+          }),
+        );
+      }
+    };
+    await closed('to_review');
+    expect((await read(counter, sheet.id)).lines).toEqual(finished.lines);
+    await submitted(sheet.id, w.org.userId);
+    await closed('submitted');
+  });
+
+  it('gives at review each line’s book, difference, result and whether its stock moved, with the totals, to whoever may correct counts (R5, I1, I4)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.main);
+    const [a3, b1, , b2] = sheet.lines;
+    await counted(agent, sheet, a3, '3');
+    await counted(agent, sheet, b1, '12.5');
+    await counted(agent, sheet, b2, '0');
+
+    const figures = (value: Sheet) =>
+      value.lines.map((line) => [
+        line.bookQuantity,
+        line.difference,
+        line.result,
+        line.quantityNow,
+        line.moved,
+      ]);
+    const review = await toReview(agent, sheet.id);
+    expect(figures(review)).toEqual([
+      ['3.0000', '0.0000', 'matches', '3.0000', false],
+      ['10.0000', '2.5000', 'over', '10.0000', false],
+      ['4.0000', null, 'not_counted', '4.0000', false],
+      ['7.5000', '-7.5000', 'short', '7.5000', false],
+    ]);
+    expect(review.totals).toEqual({
+      matches: 1,
+      over: 1,
+      short: 1,
+      notCounted: 1,
+      moved: 0,
+    });
+
+    // Moved since: another quantity, or none left; its book stands.
+    await adjust(agent, w.stand, w.a3, '3');
+    await receive(agent, w.stand, w.b1, '2.5');
+    const moved = await read(agent, sheet.id);
+    expect(figures(moved)).toEqual([
+      ['3.0000', '0.0000', 'matches', '0.0000', true],
+      ['10.0000', '2.5000', 'over', '12.5000', true],
+      ['4.0000', null, 'not_counted', '4.0000', false],
+      ['7.5000', '-7.5000', 'short', '7.5000', false],
+    ]);
+    // Each line once: one that moved is that alone.
+    expect(moved.totals).toEqual({
+      matches: 0,
+      over: 0,
+      short: 1,
+      notCounted: 1,
+      moved: 2,
+    });
+
+    // Submitted, what the stock does next is not the record's.
+    await submitted(sheet.id, w.org.userId);
+    const record = await read(agent, sheet.id);
+    expect(record.totals).toMatchObject({ matches: 1, over: 1, moved: 0 });
+    for (const line of record.lines) {
+      expect(line).toHaveProperty('result');
+      expect(line).not.toHaveProperty('moved');
+      expect(line).not.toHaveProperty('quantityNow');
+    }
+  });
+
+  it('sends chosen lines back Not counted, their book read again, the only ones typed then, with no earlier count in the read (R5, J1, J2, J4)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(agent, w.zone);
+    const [stand, syrup, b2] = sheet.lines;
+    await counted(counter, sheet, stand, '8.75');
+    await counted(counter, sheet, syrup, '4');
+    const first = await toReview(agent, sheet.id);
+    await receive(agent, w.stand, w.b1, '5');
+
+    const back = await sentBack(agent, sheet.id, [stand, b2]);
+    expect(back).toMatchObject({
+      status: 'counting',
+      finishedAt: null,
+      finishedByName: null,
+      countedCount: 1,
+    });
+    for (const reading of [back, await read(counter, sheet.id)]) {
+      blind(reading);
+      expect(JSON.stringify(reading)).not.toContain('8.75');
+      expect(
+        reading.lines.map((line) => [
+          line.toCount,
+          line.countedAgain,
+          line.countedQuantity,
+          line.countedByName,
+        ]),
+      ).toEqual([
+        [true, true, null, null],
+        [false, false, '4.0000', 'Counter'],
+        [true, true, null, null],
+      ]);
+    }
+
+    const refusal = await save(counter, sheet, syrup, '3').expect(409);
+    expect(body<{ message: string }>(refusal).message).toBe(
+      said('en', 'countSheets.lineNotSentBack'),
+    );
+    await counted(counter, sheet, stand, '15');
+
+    const review = await toReview(agent, sheet.id);
+    expect(
+      review.lines.map((line) => [
+        line.bookQuantity,
+        line.countedQuantity,
+        line.result,
+        line.moved,
+      ]),
+    ).toEqual([
+      ['15.0000', '15.0000', 'matches', false],
+      ['4.0000', '4.0000', 'matches', false],
+      ['7.5000', null, 'not_counted', false],
+    ]);
+    const readAt = (value: Sheet) =>
+      value.lines.map((line) => Date.parse(line.bookReadAt!));
+    expect(readAt(review)[0]).toBeGreaterThan(readAt(first)[0]);
+    expect(readAt(review)[1]).toBe(readAt(first)[1]);
+
+    // A second round is its own: a line of the first is not typed in it,
+    // and stays marked as counted again.
+    const second = await sentBack(agent, sheet.id, [syrup]);
+    expect(
+      second.lines.map((line) => [line.toCount, line.countedAgain]),
+    ).toEqual([
+      [false, true],
+      [true, true],
+      [false, true],
+    ]);
+    await save(counter, sheet, stand, '1').expect(409);
+  });
+
+  it('refuses Count again on a sheet not To review, on no line and on another sheet’s, changing nothing', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.b1);
+    const other = await started(agent, w.b2);
+    const [stand] = sheet.lines;
+    const refusedAs = async (status: string) => {
+      const res = await again(agent, sheet.id, [stand.id]).expect(409);
+      expect(body<{ message: string }>(res).message).toBe(
+        said('en', 'countSheets.notToReview', {
+          number: sheet.number,
+          status,
+        }),
+      );
+    };
+    await counted(agent, sheet, stand, '9');
+    await refusedAs('counting');
+
+    const review = await toReview(agent, sheet.id);
+    await again(agent, sheet.id, []).expect(400);
+    await again(agent, sheet.id, [stand.id, stand.id]).expect(400);
+    const res = await again(agent, sheet.id, [
+      stand.id,
+      other.lines[0].id,
+    ]).expect(400);
+    expect(body<{ message: string }>(res).message).toBe(
+      said('en', 'countSheets.unknownLine'),
+    );
+    expect(await read(agent, sheet.id)).toEqual(review);
+
+    await submitted(sheet.id, w.org.userId);
+    await refusedAs('submitted');
+  });
+
+  it('puts a line whose item started tracking lots into its start lot at Count again, its book read there (S3a)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.b1);
+    const [stand] = sheet.lines;
+    await counted(agent, sheet, stand, '10');
+
+    const [{ productId }] = await db
+      .select({ productId: productVariants.productId })
+      .from(productVariants)
+      .where(eq(productVariants.id, w.stand));
+    const { lot } = body<{ lot: { id: string; code: string } }>(
+      await agent
+        .post(`/v1/products/${productId}/variants/${w.stand}/lot-tracking`)
+        .send({ expiry: 'unknown' })
+        .expect(201),
+    );
+
+    // The same 10, but in the lot now: moved, until it is counted again.
+    const review = await toReview(agent, sheet.id);
+    expect(review.lines[0]).toMatchObject({
+      lotId: null,
+      bookQuantity: '10.0000',
+      quantityNow: '10.0000',
+      moved: true,
+    });
+    expect(review.totals).toMatchObject({ matches: 0, moved: 1 });
+
+    await adjustLot(agent, w.stand, w.b1, '1', lot.id);
+    const back = await sentBack(agent, sheet.id, [stand]);
+    const line = back.lines.find(({ id }) => id === stand.id)!;
+    expect(line).toMatchObject({
+      locationId: w.b1,
+      lotId: lot.id,
+      lotCode: lot.code,
+      countedQuantity: null,
+    });
+    await counted(agent, sheet, line, '9');
+    expect(
+      (await toReview(agent, sheet.id)).lines.find(({ id }) => id === stand.id),
+    ).toMatchObject({
+      lotId: lot.id,
+      bookQuantity: '9.0000',
+      quantityNow: '9.0000',
+      moved: false,
+      result: 'matches',
+    });
+  });
+
+  it('is counted and finished by whoever may move stock, and sent back by whoever may correct counts', async () => {
+    const w = await world();
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const checker = await holding(w.org, 'Checker', [
+      'stock.view',
+      'stock.adjust',
+    ]);
+    const sheet = await started(checker, w.b1);
+    const [stand] = sheet.lines;
+    await save(checker, sheet, stand, '1').expect(403);
+    await finish(checker, sheet.id).expect(403);
+    await toReview(counter, sheet.id);
+    await again(counter, sheet.id, [stand.id]).expect(403);
+    await sentBack(checker, sheet.id, [stand]);
+
+    // Another organization's sheet, and another sheet's line, are not found.
+    const beta = await registerOrganization(app, 'beta');
+    await save(beta.agent, sheet, stand, '1').expect(404);
+    await finish(beta.agent, sheet.id).expect(404);
+    await again(beta.agent, sheet.id, [stand.id]).expect(404);
+    const other = await started(checker, w.b2);
+    await save(counter, other, stand, '1').expect(404);
   });
 
   it('lists open sheets first, then the newest, with differences only once submitted, by status and a page at a time (R11)', async () => {
@@ -572,9 +994,9 @@ describe('Count sheets (e2e)', () => {
     const one = await started(agent, w.b1);
     const two = await started(agent, w.b2);
     const three = await started(agent, w.a3);
-    await counted(one.lines[0].id, '9', userId);
-    await counted(one.lines[1].id, '4', userId);
-    await toReview(one.id, userId);
+    await counted(agent, one, one.lines[0], '9');
+    await counted(agent, one, one.lines[1], '4');
+    await toReview(agent, one.id);
     expect(
       (await list(agent)).entries.map((entry) => entry.differences),
     ).toEqual([null, null, null]);
@@ -646,7 +1068,7 @@ describe('Count sheets (e2e)', () => {
     const cancel = (id: string) => agent.post(`/v1/count-sheets/${id}/cancel`);
 
     const one = await started(agent, w.b1);
-    await counted(one.lines[0].id, '9', userId);
+    await counted(agent, one, one.lines[0], '9');
     await cancel(one.id).expect(204);
     const gone = await read(agent, one.id);
     expect(gone).toMatchObject({
@@ -660,11 +1082,11 @@ describe('Count sheets (e2e)', () => {
 
     const two = await started(agent, w.b1);
     expect(two.number).toBe('CNT-000002');
-    await toReview(two.id, userId);
+    await toReview(agent, two.id);
     await cancel(two.id).expect(204);
 
     const three = await started(agent, w.b1);
-    await toReview(three.id, userId);
+    await toReview(agent, three.id);
     await submitted(three.id, userId);
     for (const [sheet, status] of [
       [two, 'cancelled'],
@@ -708,9 +1130,12 @@ describe('Count sheets (e2e)', () => {
     });
   });
 
-  it('has a row in the Activity log for started and for cancelled, by its number, with no book quantity in it (R9)', async () => {
+  it('has a row in the Activity log for started, counting finished, sent back and cancelled, by its number, with how many lines and no quantity in it (R9)', async () => {
     const w = await world();
     const sheet = await started(w.org.agent, w.b1);
+    await counted(w.org.agent, sheet, sheet.lines[0], '9');
+    await toReview(w.org.agent, sheet.id);
+    await sentBack(w.org.agent, sheet.id, [sheet.lines[0]]);
     await w.org.agent.post(`/v1/count-sheets/${sheet.id}/cancel`).expect(204);
 
     const rows = await db
@@ -726,11 +1151,15 @@ describe('Count sheets (e2e)', () => {
       ]),
     ).toEqual([
       ['count_sheet.started', 'count_sheet', 'CNT-000001'],
+      ['count_sheet.counting_finished', 'count_sheet', 'CNT-000001'],
+      ['count_sheet.sent_back', 'count_sheet', 'CNT-000001'],
       ['count_sheet.cancelled', 'count_sheet', 'CNT-000001'],
     ]);
     expect(rows[0].payload).toEqual({
       locationId: { id: w.b1, label: 'B-01' },
       lines: 2,
     });
+    expect(rows[1].payload).toEqual({ linesCounted: 1, lines: 2 });
+    expect(rows[2].payload).toEqual({ lines: 1 });
   });
 });

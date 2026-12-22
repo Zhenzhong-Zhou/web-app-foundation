@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 
@@ -20,10 +21,13 @@ import { RequirePermissions } from '../../core/authorization/require-permissions
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
 import { ChecksHolderPlacesItself } from '../locations/place-fields';
+import { CountSheetCountsService } from './count-sheet-counts.service';
 import { CountSheetListService } from './count-sheet-list.service';
-import { CountSheetsService } from './count-sheets.service';
+import { CountSheetsService, type SheetReader } from './count-sheets.service';
+import { CountAgainDto, SaveCountDto } from './dto/count-lines.dto';
 import type {
   CountSheetEnvelope,
+  CountSheetLineEnvelope,
   CountSheetPage,
   CountSheetPreview,
 } from './dto/count-sheet-response.dto';
@@ -32,16 +36,18 @@ import { StartCountSheetDto } from './dto/start-count-sheet.dto';
 
 /**
  * Count sheets (ADR-101). No permission of their own (K5a): seeing one is
- * stock.view; starting and cancelling one stock.adjust, the right that
- * corrects a count.
+ * stock.view; typing its counts and finishing them stock.move; starting
+ * one, sending its lines back and cancelling it stock.adjust, the right
+ * that corrects a count.
  *
- * Cancel is a POST to an action, as a lent record's is: an event, not a
- * status someone edits.
+ * Finish counting, Count again and Cancel are each a POST to an action, as
+ * a lent record's are: an event, not a status someone edits.
  */
 @Controller({ path: 'count-sheets', version: '1' })
 export class CountSheetsController {
   constructor(
     private readonly sheets: CountSheetsService,
+    private readonly counts: CountSheetCountsService,
     private readonly sheetList: CountSheetListService,
     private readonly permissions: PermissionsService,
   ) {}
@@ -80,13 +86,11 @@ export class CountSheetsController {
     @CurrentUser() user: RequestContext,
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<CountSheetEnvelope> {
-    const held = await this.permissions.heldBy(user.membershipId);
     return {
-      countSheet: await this.sheets.findById(id, {
-        locale: localeOf(acceptLanguage),
-        seesPlaces: held.has(PERMISSIONS.LOCATIONS_VIEW),
-        correctsCounts: held.has(PERMISSIONS.STOCK_ADJUST),
-      }),
+      countSheet: await this.sheets.findById(
+        id,
+        await this.readerOf(user, acceptLanguage),
+      ),
     };
   }
 
@@ -111,6 +115,71 @@ export class CountSheetsController {
     return this.get(id, user, acceptLanguage);
   }
 
+  /**
+   * One line's count, saved as its field is left (R3): zero is a count,
+   * null clears it. The line as the sheet lists it, with who and when.
+   */
+  @Put(':id/lines/:lineId/count')
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  async saveCount(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lineId', ParseUUIDPipe) lineId: string,
+    @Body() dto: SaveCountDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<CountSheetLineEnvelope> {
+    return {
+      line: await this.counts.saveCount(
+        id,
+        lineId,
+        dto.countedQuantity,
+        user.userId,
+        await this.readerOf(user, acceptLanguage),
+      ),
+    };
+  }
+
+  /**
+   * The counts closed, the sheet To review (R5). The read's own detail:
+   * the lines not counted are those whose count is null, and a role that
+   * only counts still has no book.
+   */
+  @Post(':id/finish-counting')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.COUNT_SHEET_COUNTING_FINISHED,
+    resourceType: 'count_sheet',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async finishCounting(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<CountSheetEnvelope> {
+    await this.counts.finish(id, user.userId);
+    return this.get(id, user, acceptLanguage);
+  }
+
+  /** Lines sent back at review, the sheet Counting and blind again (R5). */
+  @Post(':id/count-again')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.STOCK_ADJUST)
+  @Audited({
+    action: AUDIT_ACTIONS.COUNT_SHEET_SENT_BACK,
+    resourceType: 'count_sheet',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async countAgain(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CountAgainDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<CountSheetEnvelope> {
+    await this.counts.countAgain(id, dto.lineIds);
+    return this.get(id, user, acceptLanguage);
+  }
+
   /** Cancelled before Submit (R10). 204: the screen reads it again. */
   @Post(':id/cancel')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -125,5 +194,18 @@ export class CountSheetsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.sheets.cancel(id, user.userId);
+  }
+
+  /** What this reader may see of a sheet, by what they hold. */
+  private async readerOf(
+    user: RequestContext,
+    acceptLanguage?: string,
+  ): Promise<SheetReader> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return {
+      locale: localeOf(acceptLanguage),
+      seesPlaces: held.has(PERMISSIONS.LOCATIONS_VIEW),
+      correctsCounts: held.has(PERMISSIONS.STOCK_ADJUST),
+    };
   }
 }

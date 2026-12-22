@@ -1000,6 +1000,8 @@
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
                 "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -1223,6 +1225,8 @@
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
                 "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -1827,6 +1831,8 @@
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
                 "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -2050,6 +2056,8 @@
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
                 "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -6657,6 +6665,148 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/lines/{lineId}/count": {
+      "put": {
+        "operationId": "CountSheetsController_saveCount_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetLineEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/finish-counting": {
+      "post": {
+        "operationId": "CountSheetsController_finishCounting_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/count-again": {
+      "post": {
+        "operationId": "CountSheetsController_countAgain_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountAgainDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -23107,9 +23257,45 @@
           "lines"
         ]
       },
+      "CountSheetTotals": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "number"
+          },
+          "over": {
+            "type": "number"
+          },
+          "short": {
+            "type": "number"
+          },
+          "notCounted": {
+            "type": "number"
+          },
+          "moved": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "matches",
+          "over",
+          "short",
+          "notCounted",
+          "moved"
+        ]
+      },
       "CountSheetLine": {
         "type": "object",
         "properties": {
+          "result": {
+            "enum": [
+              "matches",
+              "over",
+              "short",
+              "not_counted"
+            ],
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -23204,6 +23390,12 @@
               "string",
               "null"
             ]
+          },
+          "quantityNow": {
+            "type": "string"
+          },
+          "moved": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -23264,6 +23456,9 @@
               "string",
               "null"
             ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CountSheetTotals"
           },
           "lines": {
             "type": "array",
@@ -23367,6 +23562,49 @@
         },
         "required": [
           "locationId"
+        ]
+      },
+      "SaveCountDto": {
+        "type": "object",
+        "properties": {
+          "countedQuantity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "countedQuantity"
+        ]
+      },
+      "CountSheetLineEnvelope": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/CountSheetLine"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "CountAgainDto": {
+        "type": "object",
+        "properties": {
+          "lineIds": {
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "lineIds"
         ]
       },
       "LookupResult": {
@@ -35368,6 +35606,8 @@
           "lent_record.day_moved",
           "lent_record.sold_reported",
           "count_sheet.started",
+          "count_sheet.counting_finished",
+          "count_sheet.sent_back",
           "count_sheet.cancelled",
           "borrowed_record.created",
           "borrowed_record.given_back",

@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import { todayIn } from '../../common/today';
@@ -20,10 +20,13 @@ import {
   linesToCount,
   placeAndInside,
 } from './count-sheet-place';
+import { joinLineStock, LINE_MOVED } from './count-sheet-stock';
 import type {
   CountSheetDetail,
   CountSheetLine,
   CountSheetPreview,
+  CountSheetResult,
+  CountSheetTotals,
 } from './dto/count-sheet-response.dto';
 import { itemName, namesIn } from './item-name';
 import { placesSeen } from './place-paths';
@@ -189,6 +192,9 @@ export class CountSheetsService {
         submittedByName: row.submitted_by_name,
         cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
         cancelledByName: row.cancelled_by_name,
+        ...(showsBook(row.status, reader.correctsCounts)
+          ? { totals: totalsOf(lines) }
+          : {}),
         lines,
       };
     });
@@ -201,16 +207,7 @@ export class CountSheetsService {
   async cancel(id: string, actorId: string): Promise<void> {
     const number = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        const here = and(
-          eq(countSheets.organizationId, organizationId),
-          eq(countSheets.id, id),
-        );
-        const [sheet] = await tx
-          .select({ number: countSheets.number, status: countSheets.status })
-          .from(countSheets)
-          .where(here)
-          .for('update');
-        if (!sheet) throw noSuchSheet();
+        const sheet = await lockSheet(tx, organizationId, id, 'update');
         if (sheet.status === 'submitted' || sheet.status === 'cancelled') {
           throw new ConflictException(
             t(
@@ -231,7 +228,12 @@ export class CountSheetsService {
             cancelledAt: new Date(),
             cancelledBy: actorId,
           })
-          .where(here);
+          .where(
+            and(
+              eq(countSheets.organizationId, organizationId),
+              eq(countSheets.id, id),
+            ),
+          );
         return sheet.number;
       },
     );
@@ -249,18 +251,74 @@ function noSuchSheet(): NotFoundException {
 }
 
 /**
- * A sheet's lines, by shelf in the order of its path, then the item's
- * code, the soonest expiry and the lot. The book is not read from the
- * table at all while the count is blind.
+ * The sheet's row, held until the save ends, or a 404: `for update` by
+ * what changes its status, `for share` by a count, which only needs it to
+ * stay as it is.
  */
-async function linesOf(
+export async function lockSheet(
+  tx: Transaction,
+  organizationId: string,
+  id: string,
+  strength: 'update' | 'share',
+): Promise<{ id: string; number: string; status: CountSheetStatus }> {
+  const [sheet] = await tx
+    .select({
+      id: countSheets.id,
+      number: countSheets.number,
+      status: countSheets.status,
+    })
+    .from(countSheets)
+    .where(
+      and(
+        eq(countSheets.organizationId, organizationId),
+        eq(countSheets.id, id),
+      ),
+    )
+    .for(strength);
+  if (!sheet) throw noSuchSheet();
+  return sheet;
+}
+
+/** How a line came out, by its count less its book (ADR-101). */
+function resultOf(difference: string | null): CountSheetResult {
+  if (difference === null) return 'not_counted';
+  if (/^-?0*(\.0*)?$/.test(difference)) return 'matches';
+  return difference.startsWith('-') ? 'short' : 'over';
+}
+
+/**
+ * Every line once: one whose stock moved since its book was read counts as
+ * moved alone, since its count is not to be used (K7a).
+ */
+function totalsOf(lines: CountSheetLine[]): CountSheetTotals {
+  const of = (result: CountSheetResult) =>
+    lines.filter((line) => !line.moved && line.result === result).length;
+  return {
+    matches: of('matches'),
+    over: of('over'),
+    short: of('short'),
+    notCounted: of('not_counted'),
+    moved: lines.filter((line) => line.moved).length,
+  };
+}
+
+/**
+ * A sheet's lines, or one of them, by shelf in the order of its path, then the item's
+ * code, the soonest expiry and the lot. The book is not read from the
+ * table at all while the count is blind; the stock as it is now, only at
+ * review.
+ */
+export async function linesOf(
   tx: Transaction,
   organizationId: string,
   sheet: { id: string; status: CountSheetStatus },
   reader: SheetReader,
+  lineId?: string,
 ): Promise<CountSheetLine[]> {
   const org = sql`${organizationId}::uuid`;
   const withBook = showsBook(sheet.status, reader.correctsCounts);
+  const withStock = withBook && sheet.status === 'to_review';
+  const only = (id: SQL) => (lineId ? sql`and ${id} = ${lineId}::uuid` : sql``);
   const names = namesIn(reader.locale, organizationId);
   const { rows } = await tx.execute<{
     id: string;
@@ -282,6 +340,8 @@ async function linesOf(
     book_quantity?: string;
     book_read_at?: Date;
     difference?: string | null;
+    quantity_now?: string;
+    moved?: boolean;
   }>(sql`
     with recursive up (place_id, parent_id, path, depth) as (
       select l.id, l.parent_id, array[l.name], 0
@@ -291,6 +351,7 @@ async function linesOf(
           select x.location_id from count_sheet_lines x
           where x.organization_id = ${org}
             and x.count_sheet_id = ${sheet.id}::uuid
+            ${only(sql`x.id`)}
         )
       union all
       select up.place_id, p.parent_id, p.name || up.path, up.depth + 1
@@ -319,6 +380,12 @@ async function linesOf(
               (csl.counted_quantity - csl.book_quantity)::text as difference`
           : sql``
       }
+      ${
+        withStock
+          ? sql`, line_stock.quantity::text as quantity_now,
+              ${LINE_MOVED} as moved`
+          : sql``
+      }
     from count_sheet_lines csl
     join shelves on shelves.place_id = csl.location_id
     join product_variants
@@ -329,8 +396,10 @@ async function linesOf(
       and products.organization_id = ${org}
     left join lots on lots.id = csl.lot_id and lots.organization_id = ${org}
     left join users u on u.id = csl.counted_by
+    ${withStock ? joinLineStock(organizationId) : sql``}
     where csl.organization_id = ${org}
       and csl.count_sheet_id = ${sheet.id}::uuid
+      ${only(sql`csl.id`)}
     order by shelves.path, csl.location_id, product_variants.sku,
       lots.expires_at nulls last, lots.code, csl.id
   `);
@@ -363,7 +432,9 @@ async function linesOf(
           bookQuantity: row.book_quantity!,
           bookReadAt: new Date(row.book_read_at!),
           difference: row.difference ?? null,
+          result: resultOf(row.difference ?? null),
         }
       : {}),
+    ...(withStock ? { quantityNow: row.quantity_now!, moved: row.moved! } : {}),
   }));
 }

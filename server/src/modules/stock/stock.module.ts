@@ -9,6 +9,7 @@ import { AvailabilityController } from './availability.controller';
 import { AvailabilityService } from './availability.service';
 import { CodeFactsTimer } from './code-facts.timer';
 import { CodeFactsUpkeepService } from './code-facts-upkeep.service';
+import { CountSheetCountsService } from './count-sheet-counts.service';
 import { CountSheetListService } from './count-sheet-list.service';
 import { CountSheetsController } from './count-sheets.controller';
 import { CountSheetsService } from './count-sheets.service';
@@ -79,6 +80,7 @@ import { WhereItStandsService } from './where-it-stands.service';
     CodeFactsUpkeepService,
     CodeFactsTimer,
     CountSheetsService,
+    CountSheetCountsService,
     CountSheetListService,
   ],
   exports: [StockService],

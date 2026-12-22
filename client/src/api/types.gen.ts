@@ -2568,7 +2568,16 @@ export type CountSheetPreview = {
   lines: number;
 };
 
+export type CountSheetTotals = {
+  matches: number;
+  over: number;
+  short: number;
+  notCounted: number;
+  moved: number;
+};
+
 export type CountSheetLine = {
+  result?: 'matches' | 'over' | 'short' | 'not_counted';
   id: string;
   locationId: string;
   locationName: string | null;
@@ -2590,6 +2599,8 @@ export type CountSheetLine = {
   bookQuantity?: string;
   bookReadAt?: string;
   difference?: string | null;
+  quantityNow?: string;
+  moved?: boolean;
 };
 
 export type CountSheetDetail = {
@@ -2598,6 +2609,7 @@ export type CountSheetDetail = {
   finishedByName: string | null;
   cancelledAt: string | null;
   cancelledByName: string | null;
+  totals?: CountSheetTotals;
   lines: Array<CountSheetLine>;
   id: string;
   number: string;
@@ -2619,6 +2631,18 @@ export type CountSheetEnvelope = {
 
 export type StartCountSheetDto = {
   locationId: string;
+};
+
+export type SaveCountDto = {
+  countedQuantity: string | null;
+};
+
+export type CountSheetLineEnvelope = {
+  line: CountSheetLine;
+};
+
+export type CountAgainDto = {
+  lineIds: Array<string>;
 };
 
 export type LookupResult = {
@@ -5613,6 +5637,8 @@ export const AuditAction = {
   LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
   LENT_RECORD_SOLD_REPORTED: 'lent_record.sold_reported',
   COUNT_SHEET_STARTED: 'count_sheet.started',
+  COUNT_SHEET_COUNTING_FINISHED: 'count_sheet.counting_finished',
+  COUNT_SHEET_SENT_BACK: 'count_sheet.sent_back',
   COUNT_SHEET_CANCELLED: 'count_sheet.cancelled',
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
@@ -6335,6 +6361,8 @@ export type AuditControllerListV1Data = {
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
       | 'count_sheet.started'
+      | 'count_sheet.counting_finished'
+      | 'count_sheet.sent_back'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -6488,6 +6516,8 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
       | 'count_sheet.started'
+      | 'count_sheet.counting_finished'
+      | 'count_sheet.sent_back'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -6853,6 +6883,8 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
       | 'count_sheet.started'
+      | 'count_sheet.counting_finished'
+      | 'count_sheet.sent_back'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -7006,6 +7038,8 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.day_moved'
       | 'lent_record.sold_reported'
       | 'count_sheet.started'
+      | 'count_sheet.counting_finished'
+      | 'count_sheet.sent_back'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -8711,6 +8745,64 @@ export type CountSheetsControllerGetV1Responses = {
 
 export type CountSheetsControllerGetV1Response =
   CountSheetsControllerGetV1Responses[keyof CountSheetsControllerGetV1Responses];
+
+export type CountSheetsControllerSaveCountV1Data = {
+  body: SaveCountDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+    lineId: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/lines/{lineId}/count';
+};
+
+export type CountSheetsControllerSaveCountV1Responses = {
+  200: CountSheetLineEnvelope;
+};
+
+export type CountSheetsControllerSaveCountV1Response =
+  CountSheetsControllerSaveCountV1Responses[keyof CountSheetsControllerSaveCountV1Responses];
+
+export type CountSheetsControllerFinishCountingV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/finish-counting';
+};
+
+export type CountSheetsControllerFinishCountingV1Responses = {
+  200: CountSheetEnvelope;
+};
+
+export type CountSheetsControllerFinishCountingV1Response =
+  CountSheetsControllerFinishCountingV1Responses[keyof CountSheetsControllerFinishCountingV1Responses];
+
+export type CountSheetsControllerCountAgainV1Data = {
+  body: CountAgainDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/count-again';
+};
+
+export type CountSheetsControllerCountAgainV1Responses = {
+  200: CountSheetEnvelope;
+};
+
+export type CountSheetsControllerCountAgainV1Response =
+  CountSheetsControllerCountAgainV1Responses[keyof CountSheetsControllerCountAgainV1Responses];
 
 export type CountSheetsControllerCancelV1Data = {
   body?: never;

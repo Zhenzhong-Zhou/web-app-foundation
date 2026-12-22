@@ -10,6 +10,16 @@ import {
  * the OpenAPI document by the CLI plugin: not the organization.
  */
 
+/** How a counted line came out: its count against its book. */
+export const COUNT_SHEET_RESULTS = [
+  'matches',
+  'over',
+  'short',
+  'not_counted',
+] as const;
+
+export type CountSheetResult = (typeof COUNT_SHEET_RESULTS)[number];
+
 /** What Start would list at a place, read before it (S5a). */
 export class CountSheetPreview {
   /** Lines on hand there: an item, and its lot, at a shelf. */
@@ -51,13 +61,34 @@ export class CountSheetLine {
   countedAgain!: boolean;
   /**
    * What the stock said, when it was read, and the count less it, null
-   * where the line is not counted. Absent, all three, while the count is
+   * where the line is not counted. Absent, with the result, while the count is
    * blind (R3): the sheet Counting, To review for a reader who may not
    * correct counts, or cancelled.
    */
   bookQuantity?: string;
   bookReadAt?: Date;
   difference?: string | null;
+  @ApiProperty({ enum: COUNT_SHEET_RESULTS, required: false })
+  result?: CountSheetResult;
+  /**
+   * What the stock says now, and whether that is no longer the book, or is
+   * in the item's start lot now (I1, S3a): such a line is counted again
+   * before Submit. At To review alone, for a reader who sees the book.
+   */
+  quantityNow?: string;
+  moved?: boolean;
+}
+
+/**
+ * How the lines came out, each counted once: one that moved since its book
+ * was read is in `moved` alone, which is zero once submitted.
+ */
+export class CountSheetTotals {
+  matches!: number;
+  over!: number;
+  short!: number;
+  notCounted!: number;
+  moved!: number;
 }
 
 /** What the list and the sheet both say of it. */
@@ -90,12 +121,19 @@ export class CountSheetDetail extends CountSheetHead {
   finishedByName!: string | null;
   cancelledAt!: Date | null;
   cancelledByName!: string | null;
+  /** Absent while the count is blind, as a line's book is (R3). */
+  totals?: CountSheetTotals;
   /** By shelf, in the order of its path, then the item's code and lot. */
   lines!: CountSheetLine[];
 }
 
 export class CountSheetEnvelope {
   countSheet!: CountSheetDetail;
+}
+
+/** One line as a count saved on it leaves it, blind as the sheet is. */
+export class CountSheetLineEnvelope {
+  line!: CountSheetLine;
 }
 
 export class CountSheetListEntry extends CountSheetHead {

@@ -1177,6 +1177,14 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.lines', defaultMessage: 'Lines' }),
     read: 'text',
   },
+  // How many of a count sheet's lines were counted (ADR-101, R5).
+  linesCounted: {
+    name: t({
+      id: 'audit.field.linesCounted',
+      defaultMessage: 'Lines counted',
+    }),
+    read: 'text',
+  },
   // A supplier's answer (ADR-098, R5): each line's, by its code, and how
   // each credit came, one a currency, its amount before tax.
   answers: {
