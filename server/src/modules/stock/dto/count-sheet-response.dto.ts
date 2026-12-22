@@ -3,6 +3,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   COUNT_SHEET_STATUSES,
   type CountSheetStatus,
+  LOT_EXPIRIES,
+  type LotExpiry,
 } from '../../../database/schema';
 
 /**
@@ -46,6 +48,9 @@ export class CountSheetLine {
   lotCode!: string | null;
   /** YYYY-MM-DD (ADR-052); null where the lot has no day. */
   expiresAt!: string | null;
+  /** Which expiry the lot has (ADR-094, R9); null for an item without lots. */
+  @ApiProperty({ enum: LOT_EXPIRIES, nullable: true })
+  expiry!: LotExpiry | null;
   /** The unit the quantities were in when it was listed. */
   unitOfMeasure!: string;
   /**

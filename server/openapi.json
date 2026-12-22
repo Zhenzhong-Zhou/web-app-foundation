@@ -4374,6 +4374,15 @@
             }
           },
           {
+            "name": "countSheetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "reason",
             "required": false,
             "in": "query",
@@ -4517,6 +4526,15 @@
           },
           {
             "name": "lentRecordId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countSheetId",
             "required": false,
             "in": "query",
             "schema": {
@@ -6679,6 +6697,37 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/export": {
+      "get": {
+        "operationId": "CountSheetsController_exportSheet_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
           }
         },
         "tags": [
@@ -20042,7 +20091,8 @@
               "run",
               "order",
               "supplierReturn",
-              "lentRecord"
+              "lentRecord",
+              "countSheet"
             ]
           },
           "id": {
@@ -23329,6 +23379,18 @@
       "CountSheetLine": {
         "type": "object",
         "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "result": {
             "enum": [
               "matches",
@@ -23441,6 +23503,7 @@
           }
         },
         "required": [
+          "expiry",
           "id",
           "locationId",
           "locationName",

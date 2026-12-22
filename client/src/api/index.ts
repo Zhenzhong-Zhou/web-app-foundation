@@ -249,6 +249,8 @@ export {
   type CountSheetsControllerCountAgainV1Data,
   type CountSheetsControllerCountAgainV1Response,
   type CountSheetsControllerCountAgainV1Responses,
+  type CountSheetsControllerExportSheetV1Data,
+  type CountSheetsControllerExportSheetV1Responses,
   type CountSheetsControllerFinishCountingV1Data,
   type CountSheetsControllerFinishCountingV1Response,
   type CountSheetsControllerFinishCountingV1Responses,

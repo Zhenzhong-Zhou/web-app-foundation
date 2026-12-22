@@ -824,6 +824,7 @@
   "inventory.movements.closeMatches": "相近结果",
   "inventory.movements.closingOn": "期末（{day}）",
   "inventory.movements.consignmentRecordChip": "寄售单：{number}",
+  "inventory.movements.countSheetChip": "盘点单：{number}",
   "inventory.movements.days": "{from, select, none {截至 {until}} other {{until, select, none {自 {from} 起} other {{range}}}}}",
   "inventory.movements.deletedUser": "已删除的用户",
   "inventory.movements.discontinued": "{name}（已停用）",

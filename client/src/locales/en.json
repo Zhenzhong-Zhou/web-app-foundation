@@ -824,6 +824,7 @@
   "inventory.movements.closeMatches": "Close matches",
   "inventory.movements.closingOn": "Closing, {day}",
   "inventory.movements.consignmentRecordChip": "Consignment record: {number}",
+  "inventory.movements.countSheetChip": "Count sheet: {number}",
   "inventory.movements.days": "{from, select, none {until {until}} other {{until, select, none {from {from}} other {{range}}}}}",
   "inventory.movements.deletedUser": "Deleted user",
   "inventory.movements.discontinued": "{name} (discontinued)",

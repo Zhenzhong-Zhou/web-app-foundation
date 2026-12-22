@@ -17,6 +17,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
+  CountSheetEnvelope,
   LentRecordEnvelope,
   LotTrace,
   Movement,
@@ -99,9 +100,9 @@ const PAGE_SIZE = 25;
  * Movements' state in the address (ADR-093, R10; 95a), each filter by the
  * name the API takes and an id, never a code, since a code can change:
  * the item, the place, the lot, the order, the supplier return (ADR-098,
- * R8), the reason, and the When range's first and last day, both
- * included, in the organization's days. `sort` and `order` are the
- * sort's (useListSort).
+ * R8), the lent record, the count sheet (ADR-101, R9), the reason, and the
+ * When range's first and last day, both included, in the organization's
+ * days. `sort` and `order` are the sort's (useListSort).
  */
 const ADDRESS_FILTERS = {
   variantId: id,
@@ -110,6 +111,7 @@ const ADDRESS_FILTERS = {
   orderId: id,
   supplierReturnId: id,
   lentRecordId: id,
+  countSheetId: id,
   reason: oneOf<(typeof MOVEMENT_REASONS)[number] | ''>(
     ['', ...MOVEMENT_REASONS],
     '',
@@ -172,10 +174,13 @@ export function MovementsPage() {
   const orderId = seesOrders ? filters.orderId : '';
   const supplierReturnId = seesOrders ? filters.supplierReturnId : '';
   // A lent record's, for whoever may see stock, as its page (ADR-099, R10).
-  const lentRecordId = filters.lentRecordId;
-  // A document's movements, an order's, a supplier return's or a lent
-  // record's, keep In and Out alone, as the server's cardOf reads them.
-  const ofDocument = !!orderId || !!supplierReturnId || !!lentRecordId;
+  // A count sheet's the same (ADR-101, R9).
+  const { lentRecordId, countSheetId } = filters;
+  // A document's movements, an order's, a supplier return's, a lent
+  // record's or a count sheet's, keep In and Out alone, as the server's
+  // cardOf reads them.
+  const ofDocument =
+    !!orderId || !!supplierReturnId || !!lentRecordId || !!countSheetId;
   const range = dayRangeProps(filters, setFilters, {
     from: 'from',
     to: 'until',
@@ -204,6 +209,7 @@ export function MovementsPage() {
     orderId: orderId || undefined,
     supplierReturnId: supplierReturnId || undefined,
     lentRecordId: lentRecordId || undefined,
+    countSheetId: countSheetId || undefined,
     reason: reason || undefined,
   };
   /**
@@ -299,6 +305,18 @@ export function MovementsPage() {
   // The chip names a consignment record by its kind (ADR-099, amended).
   const recordConsigned =
     (listedRecord?.kind ?? readRecord?.kind) === 'consignment';
+  const listedSheet =
+    rows?.find(
+      (row) =>
+        row.document?.kind === 'countSheet' && row.document.id === countSheetId,
+    )?.document?.number ?? null;
+  const readSheet =
+    useResource<CountSheetEnvelope>(
+      countSheetId && rows?.length === 0
+        ? `/count-sheets/${countSheetId}`
+        : null,
+    ).data?.countSheet.number ?? null;
+  const sheetNumber = listedSheet ?? readSheet;
   // A code the picker does not list, an archived one opened from Where
   // it stands, named from its rows (review 32), and kept while a filter
   // added after leaves none to name it.
@@ -356,6 +374,7 @@ export function MovementsPage() {
     !!orderId ||
     !!supplierReturnId ||
     !!lentRecordId ||
+    !!countSheetId ||
     !!reason ||
     !!filters.from ||
     !!filters.until;
@@ -369,12 +388,13 @@ export function MovementsPage() {
       orderId: null,
       supplierReturnId: null,
       lentRecordId: null,
+      countSheetId: null,
       reason: null,
       from: null,
       until: null,
     } satisfies Record<keyof typeof ADDRESS_FILTERS, null>);
   // A phone's Filters sheet clears its own fields alone (review 48): the
-  // lot's, the order's and the return's chips sit outside it, each with
+  // lot's and the documents' chips sit outside it, each with
   // its ×.
   const clearSheet = () =>
     writeAddress({
@@ -501,6 +521,7 @@ export function MovementsPage() {
     orderId && orderNumber,
     supplierReturnId && returnNumber,
     lentRecordId && recordNumber,
+    countSheetId && sheetNumber,
     reason && inSentence(reasonLabel(reason, intl), intl),
     days,
   ].filter((name): name is string => !!name);
@@ -653,6 +674,17 @@ export function MovementsPage() {
                   { number: recordNumber ?? '…' },
                 ),
             onRemove: () => setFilters({ lentRecordId: '' }),
+          },
+          countSheetId !== '' && {
+            id: 'countSheet',
+            label: intl.formatMessage(
+              {
+                id: 'inventory.movements.countSheetChip',
+                defaultMessage: 'Count sheet: {number}',
+              },
+              { number: sheetNumber ?? '…' },
+            ),
+            onRemove: () => setFilters({ countSheetId: '' }),
           },
           reason !== '' && {
             id: 'reason',

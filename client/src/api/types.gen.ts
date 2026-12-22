@@ -1883,7 +1883,7 @@ export type OrderReportedFrom = {
 };
 
 export type MovementDocument = {
-  kind: 'run' | 'order' | 'supplierReturn' | 'lentRecord';
+  kind: 'run' | 'order' | 'supplierReturn' | 'lentRecord' | 'countSheet';
   id: string;
   number: string | null;
   lentKind: 'loan' | 'consignment' | null;
@@ -2577,6 +2577,7 @@ export type CountSheetTotals = {
 };
 
 export type CountSheetLine = {
+  expiry: 'date' | 'unknown' | 'none' | null;
   result?: 'matches' | 'over' | 'short' | 'not_counted';
   id: string;
   locationId: string;
@@ -8040,6 +8041,7 @@ export type StockControllerListMovementsV1Data = {
     orderId?: string;
     supplierReturnId?: string;
     lentRecordId?: string;
+    countSheetId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -8094,6 +8096,7 @@ export type StockControllerExportMovementsV1Data = {
     orderId?: string;
     supplierReturnId?: string;
     lentRecordId?: string;
+    countSheetId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -8752,6 +8755,22 @@ export type CountSheetsControllerGetV1Responses = {
 
 export type CountSheetsControllerGetV1Response =
   CountSheetsControllerGetV1Responses[keyof CountSheetsControllerGetV1Responses];
+
+export type CountSheetsControllerExportSheetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/export';
+};
+
+export type CountSheetsControllerExportSheetV1Responses = {
+  200: unknown;
+};
 
 export type CountSheetsControllerSaveCountV1Data = {
   body: SaveCountDto;

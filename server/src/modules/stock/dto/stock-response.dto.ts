@@ -53,20 +53,20 @@ export class StockCounts {
 /**
  * The document a movement was for (55a): the order it was received,
  * shipped or returned on, the run it was issued to or made by, the
- * supplier return it was shipped back or undone on (ADR-098, R8), or the
- * lent record it was handed over, taken back or closed on (ADR-099, R10).
+ * supplier return it was shipped back or undone on (ADR-098, R8), the
+ * lent record it was handed over, taken back or closed on (ADR-099, R10),
+ * or the count sheet whose correction it is (ADR-101, R9).
  */
 export class MovementDocument {
   /**
-   * Which page opens it: an order's, a run's, a supplier return's or a
-   * lent record's.
+   * Which page opens it: an order's, a run's, a supplier return's, a lent
+   * record's or a count sheet's.
    */
-  kind!: 'order' | 'run' | 'supplierReturn' | 'lentRecord';
-  /** The order's, the run's, the supplier return's or the record's id. */
+  kind!: 'order' | 'run' | 'supplierReturn' | 'lentRecord' | 'countSheet';
+  /** The document's own id. */
   id!: string;
   /**
-   * The order's, the supplier return's or the lent record's number; a
-   * run's reference, null when it has none.
+   * The document's own number; a run's reference, null when it has none.
    */
   number!: string | null;
   /**

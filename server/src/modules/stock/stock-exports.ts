@@ -102,25 +102,29 @@ function supplierLotColumn<T>(
 function lotDetailColumns<T>(
   lotOf: (row: T) => LotDetails | null,
 ): ExportColumn<T>[] {
-  return [
-    supplierLotColumn(lotOf),
-    {
-      header: HEADERS.expiry,
-      value: (row, locale) => {
-        const lot = lotOf(row);
-        if (!lot) return null;
-        return lot.lotExpiry === 'unknown'
-          ? translate(
-              t({
-                id: 'exports.value.expiryToAdd',
-                defaultMessage: 'Expiry to add',
-              }),
-              locale,
-            )
-          : lot.lotExpiresAt;
-      },
+  return [supplierLotColumn(lotOf), expiryColumn(lotOf)];
+}
+
+/** Expiry alone, as lotDetailColumns says it; a count sheet's too. */
+export function expiryColumn<T>(
+  lotOf: (row: T) => Pick<LotDetails, 'lotExpiry' | 'lotExpiresAt'> | null,
+): ExportColumn<T> {
+  return {
+    header: HEADERS.expiry,
+    value: (row, locale) => {
+      const lot = lotOf(row);
+      if (!lot) return null;
+      return lot.lotExpiry === 'unknown'
+        ? translate(
+            t({
+              id: 'exports.value.expiryToAdd',
+              defaultMessage: 'Expiry to add',
+            }),
+            locale,
+          )
+        : lot.lotExpiresAt;
     },
-  ];
+  };
 }
 
 /** A unit in the reader's words, "each", « unité », 个 (#473's 29). */
@@ -730,6 +734,15 @@ function placeInWords(movement: Movement, side: 'from' | 'to'): string | null {
           movement.toLocationName,
           movement.toLocationCode,
         ];
+  return pathInWords(path, name, code);
+}
+
+/** A place by its whole path, its code after its name; null unnamed. */
+export function pathInWords(
+  path: string[],
+  name: string | null,
+  code: string | null,
+): string | null {
   if (name === null) return null;
   return [...path, code ? `${name} (${code})` : name].join(' › ');
 }

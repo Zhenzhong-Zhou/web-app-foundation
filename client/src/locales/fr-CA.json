@@ -824,6 +824,7 @@
   "inventory.movements.closeMatches": "Résultats proches",
   "inventory.movements.closingOn": "Clôture, {day}",
   "inventory.movements.consignmentRecordChip": "Bon de consignation : {number}",
+  "inventory.movements.countSheetChip": "Feuille de comptage : {number}",
   "inventory.movements.days": "{from, select, none {jusqu’au {until}} other {{until, select, none {à partir du {from}} other {{range}}}}}",
   "inventory.movements.deletedUser": "Utilisateur supprimé",
   "inventory.movements.discontinued": "{name} (abandonné)",

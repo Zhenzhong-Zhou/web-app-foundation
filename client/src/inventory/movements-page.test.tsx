@@ -35,6 +35,7 @@ const ORDER = '44444444-4444-4444-8444-444444444444';
 const PARTNER = '55555555-5555-4555-8555-555555555555';
 const SUPPLIER_RETURN = '66666666-6666-4666-8666-666666666666';
 const LENT_RECORD = '77777777-7777-4777-8777-777777777777';
+const COUNT_SHEET = '88888888-8888-4888-8888-888888888888';
 
 const SHELF_A2: Location = {
   id: SHELF,
@@ -739,6 +740,26 @@ describe('MovementsPage', () => {
     expect(
       within(cellUnder(row, 'For')).getByRole('link', { name: 'LN-000001' }),
     ).toHaveAttribute('href', '/lent-records/lr-1');
+  });
+
+  it('reads a count sheet’s correction For the sheet, a link to its page (ADR-101, R9)', async () => {
+    const row = await rowFor(
+      movement({
+        reason: 'adjustment',
+        reasonDetail: 'miscount',
+        document: {
+          kind: 'countSheet',
+          id: 'cs-1',
+          number: 'CNT-000001',
+          lentKind: null,
+          reportedFrom: null,
+        },
+      }),
+    );
+
+    expect(
+      within(cellUnder(row, 'For')).getByRole('link', { name: 'CNT-000001' }),
+    ).toHaveAttribute('href', '/inventory/count-sheets/cs-1');
   });
 
   // ADR-099, S14a: a server deployed after the tab opened may name a
@@ -1882,6 +1903,58 @@ describe('MovementsPage', () => {
     ).toBeVisible();
     expect(screen.getByText(/^No movements match/)).toHaveTextContent(
       'No movements match: PO-000009 and from Oct 1, 2026.',
+    );
+  });
+
+  // ADR-101, R9: a sheet's corrections, reached from the sheet, its chip
+  // named from their rows, or by the sheet's own read where none is left.
+  it('narrows to a count sheet’s corrections under its chip, In and Out kept, × clearing it', async () => {
+    const user = userEvent.setup();
+    const asked = answer([
+      movement({
+        reason: 'adjustment',
+        reasonDetail: 'found',
+        document: {
+          kind: 'countSheet',
+          id: COUNT_SHEET,
+          number: 'CNT-000008',
+          lentKind: null,
+          reportedFrom: null,
+        },
+      }),
+    ]);
+    renderAt(`/movements?countSheetId=${COUNT_SHEET}`);
+
+    const chip = await screen.findByRole('button', {
+      name: 'Remove filter: Count sheet: CNT-000008',
+    });
+    expect(asked.at(-1)!.get('countSheetId')).toBe(COUNT_SHEET);
+    expect(screen.getByRole('columnheader', { name: 'Out' })).toBeVisible();
+    expect(screen.queryByRole('columnheader', { name: 'Change' })).toBeNull();
+
+    await user.click(chip);
+    await waitFor(() => expect(asked.at(-1)!.has('countSheetId')).toBe(false));
+    expect(addressOf()).not.toHaveTextContent('countSheetId');
+  });
+
+  it('names a count sheet no row carries, on its chip and in what no result names', async () => {
+    answer([]);
+    server.use(
+      http.get(`/api/v1/count-sheets/${COUNT_SHEET}`, () =>
+        HttpResponse.json({
+          countSheet: { id: COUNT_SHEET, number: 'CNT-000008' },
+        }),
+      ),
+    );
+    renderAt(`/movements?countSheetId=${COUNT_SHEET}&from=2026-10-01`);
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Remove filter: Count sheet: CNT-000008',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText(/^No movements match/)).toHaveTextContent(
+      'No movements match: CNT-000008 and from Oct 1, 2026.',
     );
   });
 

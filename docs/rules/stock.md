@@ -530,7 +530,11 @@ follow.
   an item sets the item, a lot its item and the lot, an order the order,
   a supplier return the return, a lent record the record, "Lent record:
   LN-000012", In and Out kept as for an order, each
-  then a chip, the box emptied; what is typed alone never filters. An archived code,
+  then a chip, the box emptied; what is typed alone never filters. A
+  count sheet's corrections are narrowed to by the address alone, never
+  the find box, "Count sheet: CNT-000008", In and Out kept, and each
+  correction is For its sheet, for every reader of Movements (ADR-101,
+  R9). An archived code,
   which the item list does not hold, is named on its chip from its
   movements, and kept once a
   filter leaves none; one that neither the list nor a movement names,
@@ -559,6 +563,8 @@ follow.
   [test](../../client/e2e/stock.spec.ts) "Stock, a lot’s Actions › Movements, Location › its shelf, then × Lot and × Item: Movements of the shelf alone, its chip left" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a lot no row carries, on its chip and in what no result names" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names an order no row carries, on its chip and in what no result names" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "narrows to a count sheet’s corrections under its chip, In and Out kept, × clearing it" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is the source of each correction in Movements, which one sheet narrows to, in its export and beside a lot’s trace (R9)" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a code the picker does not list from its rows, and keeps it when none match" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a discontinued code no row and no option names by its own read, said discontinued" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a code in use by its own read for a reader whose picker is empty, nothing added" ·

@@ -9,9 +9,13 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 
+import { csvFile } from '../../common/export';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
+import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import type { RequestContext } from '../../core/auth/request-context';
@@ -22,6 +26,7 @@ import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
 import { ChecksHolderPlacesItself } from '../locations/place-fields';
 import { CountSheetCountsService } from './count-sheet-counts.service';
+import { countSheetColumns } from './count-sheet-exports';
 import { CountSheetListService } from './count-sheet-list.service';
 import { CountSheetSubmitService } from './count-sheet-submit.service';
 import { CountSheetsService, type SheetReader } from './count-sheets.service';
@@ -94,6 +99,37 @@ export class CountSheetsController {
         await this.readerOf(user, acceptLanguage),
       ),
     };
+  }
+
+  /**
+   * A submitted sheet as CSV (R8, ADR-057), a row a line, with its reader's
+   * sight; refused before Submit, 409.
+   */
+  @Get(':id/export')
+  @RequirePermissions(PERMISSIONS.STOCK_VIEW)
+  @Audited({
+    action: AUDIT_ACTIONS.LIST_EXPORTED,
+    resourceType: 'count_sheet',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async exportSheet(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+    @Res({ passthrough: true }) res: Response,
+    @AcceptLanguage() acceptLanguage?: string,
+  ) {
+    // The base names, as every CSV keeps them (ADR-056).
+    const reader = { ...(await this.readerOf(user)), locale: null };
+    const sheet = await this.sheets.submittedById(id, reader);
+    const rows = sheet.lines.map((line) => ({ sheet, line }));
+    recordContext({ list: 'count_sheet', filters: { id }, rows: rows.length });
+    return csvFile(
+      res,
+      'count-sheet',
+      countSheetColumns(reader.seesPlaces),
+      rows,
+      localeOf(acceptLanguage),
+    );
   }
 
   /** Started, Counting: nothing moves (R2). The read's own detail. */

@@ -11,7 +11,11 @@ import { todayIn } from '../../common/today';
 import { recordContext } from '../../core/audit/audit-context';
 import { timeZoneOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
-import { countSheets, type CountSheetStatus } from '../../database/schema';
+import {
+  countSheets,
+  type CountSheetStatus,
+  type LotExpiry,
+} from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
@@ -33,7 +37,8 @@ import { placesSeen } from './place-paths';
 
 /** What the reader of a sheet may see, by what they hold. */
 export interface SheetReader {
-  locale: Locale;
+  /** Null reads the items' base names, as every CSV does (ADR-056). */
+  locale: Locale | null;
   /** locations.view: a place by its name, not its id alone (96a). */
   seesPlaces: boolean;
   /** stock.adjust: the book at review. */
@@ -201,6 +206,30 @@ export class CountSheetsService {
   }
 
   /**
+   * A submitted sheet, for its file (R8), or a refusal: before Submit its
+   * counts are not final, and its book may not be this reader's to see.
+   */
+  async submittedById(
+    id: string,
+    reader: SheetReader,
+  ): Promise<CountSheetDetail> {
+    const sheet = await this.findById(id, reader);
+    if (sheet.status !== 'submitted') {
+      throw new ConflictException(
+        t(
+          {
+            id: 'countSheets.cannotExport',
+            defaultMessage:
+              '{status, select, cancelled {{number} is cancelled, so it has no file to download.} other {{number} is not submitted yet. Submit it, then download it.}}',
+          },
+          { number: sheet.number, status: sheet.status },
+        ),
+      );
+    }
+    return sheet;
+  }
+
+  /**
    * Cancelled before Submit (R10): nothing is written to stock, and its
    * number is kept, never given again.
    */
@@ -331,6 +360,7 @@ export async function linesOf(
     lot_id: string | null;
     lot_code: string | null;
     expires_at: string | null;
+    expiry: LotExpiry | null;
     unit_of_measure: string;
     to_count: boolean;
     counted_quantity: string | null;
@@ -370,7 +400,7 @@ export async function linesOf(
       ${names.productName} as product_name,
       ${names.variantName} as variant_name,
       csl.lot_id, lots.code as lot_code,
-      lots.expires_at::text as expires_at,
+      lots.expires_at::text as expires_at, lots.expiry,
       csl.unit_of_measure, csl.to_count,
       csl.counted_quantity::text as counted_quantity,
       u.name as counted_by_name, csl.counted_at, csl.counted_again
@@ -421,6 +451,7 @@ export async function linesOf(
     lotId: row.lot_id,
     lotCode: row.lot_code,
     expiresAt: row.expires_at,
+    expiry: row.expiry,
     unitOfMeasure: row.unit_of_measure,
     toCount: row.to_count,
     countedQuantity: row.counted_quantity,

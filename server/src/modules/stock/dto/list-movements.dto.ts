@@ -58,6 +58,14 @@ export class ListMovementsDto extends KeysetQueryDto {
   @IsUUID()
   lentRecordId?: string;
 
+  /**
+   * A count sheet's corrections (ADR-101, R9): what its Submit wrote, each
+   * naming the sheet. Seen with stock.view, as the sheet is.
+   */
+  @IsOptional()
+  @IsUUID()
+  countSheetId?: string;
+
   @IsOptional()
   @IsIn([...MOVEMENT_REASONS])
   reason?: (typeof MOVEMENT_REASONS)[number];

@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { and, asc, eq, gt, sql } from 'drizzle-orm';
 
+import { csvMoment } from '../src/common/csv';
 import type { ErrorCode } from '../src/common/error-codes';
 import { dayIn, momentIn } from '../src/common/today';
 import {
@@ -1321,6 +1322,233 @@ describe('Count sheets (e2e)', () => {
     await toReview(agent, sheet.id);
     await submitted(agent, sheet.id);
     expect(await corrections(sheet.id)).toEqual([]);
+  });
+
+  /** Main counted: A-03 as its book, B-01 over, SYRUP short, B-02 not. */
+  async function mainSubmitted(w: Awaited<ReturnType<typeof world>>) {
+    const { agent } = w.org;
+    const sheet = await started(agent, w.main);
+    const [a3, b1, syrup] = sheet.lines;
+    await counted(agent, sheet, a3, '3');
+    await counted(agent, sheet, b1, '11');
+    await counted(agent, sheet, syrup, '1');
+    await toReview(agent, sheet.id);
+    await sentBack(agent, sheet.id, [b1]);
+    await counted(agent, sheet, b1, '12.5');
+    await toReview(agent, sheet.id);
+    return submitted(agent, sheet.id);
+  }
+
+  /** A CSV's rows, its header first; no value here holds a comma. */
+  const rowsOf = (text: string) =>
+    text
+      .replace(/^\uFEFF/, '')
+      .trimEnd()
+      .split('\r\n')
+      .map((row) => row.split(','));
+
+  it('downloads a submitted sheet as CSV, a row a line, with every column of its record (R8)', async () => {
+    const w = await world();
+    const sheet = await mainSubmitted(w);
+    const { agent } = w.org;
+
+    const res = await agent
+      .get(`/v1/count-sheets/${sheet.id}/export`)
+      .expect(200);
+    expect(res.headers['content-type']).toMatch(/text\/csv/);
+    const [header, ...rows] = rowsOf(res.text);
+    expect(header).toEqual([
+      'Number',
+      'Place counted',
+      'Shelf',
+      'Code',
+      'Item',
+      'Lot',
+      'Expiry',
+      'Unit',
+      'Book quantity',
+      'Book read at (UTC)',
+      'Counted quantity',
+      'Difference',
+      'Result',
+      'Counted again',
+      'Counted by',
+      'Counted at (UTC)',
+      'Submitted by',
+      'Submitted at (UTC)',
+    ]);
+    const by = sheet.submittedByName!;
+    const shelf = (name: string) => `Main › Zone B › ${name}`;
+    const expected = [
+      ['Main › A-03', 'STAND', '', '', '3', '3', '0', 'Matches', 'No'],
+      [shelf('B-01'), 'STAND', '', '', '10', '12.5', '2.5', 'Over', 'Yes'],
+      [
+        shelf('B-01'),
+        'SYRUP',
+        'L-1',
+        '2030-06-30',
+        '4',
+        '1',
+        '-3',
+        'Short',
+        'No',
+      ],
+      [shelf('B-02'), 'STAND', '', '', '7.5', '', '', 'Not counted', 'No'],
+    ];
+    expect(rows).toEqual(
+      expected.map(
+        ([place, sku, lot, expiry, book, count, off, result, twice], at) => {
+          const line = sheet.lines[at];
+          return [
+            sheet.number,
+            'Main',
+            place,
+            sku,
+            sku,
+            lot,
+            expiry,
+            'each',
+            book,
+            csvMoment(line.bookReadAt!),
+            count,
+            off,
+            result,
+            twice,
+            line.countedByName ?? '',
+            line.countedAt ? csvMoment(line.countedAt) : '',
+            by,
+            csvMoment(sheet.submittedAt!),
+          ];
+        },
+      ),
+    );
+
+    const [exported] = await db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'list.exported'));
+    expect(exported).toMatchObject({
+      resourceType: 'count_sheet',
+      resourceLabel: sheet.number,
+      payload: { list: 'count_sheet', rows: 4 },
+    });
+
+    // Its two places, only for a reader who may see places (96a).
+    const seller = await holding(w.org, 'Seller', ['stock.view']);
+    const [unplaced, first] = rowsOf(
+      (await seller.get(`/v1/count-sheets/${sheet.id}/export`).expect(200))
+        .text,
+    );
+    expect(unplaced.slice(0, 2)).toEqual(['Number', 'Code']);
+    expect(first).toHaveLength(header.length - 2);
+  });
+
+  it('has no file until it is submitted, nor once cancelled, for anyone (R3, R8)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.b1);
+    const refusedAs = async (status: string) => {
+      const res = await agent
+        .get(`/v1/count-sheets/${sheet.id}/export`)
+        .expect(409);
+      expect(body<{ message: string }>(res).message).toBe(
+        said('en', 'countSheets.cannotExport', {
+          number: sheet.number,
+          status,
+        }),
+      );
+    };
+    await refusedAs('counting');
+    await toReview(agent, sheet.id);
+    await refusedAs('to_review');
+    await agent.post(`/v1/count-sheets/${sheet.id}/cancel`).expect(204);
+    await refusedAs('cancelled');
+  });
+
+  it('is the source of each correction in Movements, which one sheet narrows to, in its export and beside a lot’s trace (R9)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await mainSubmitted(w);
+    const other = await started(agent, w.a3);
+    await counted(agent, other, other.lines[0], '1');
+    await toReview(agent, other.id);
+    await submitted(agent, other.id);
+
+    interface Moved {
+      sku: string;
+      quantityIn: string | null;
+      quantityOut: string | null;
+      reasonDetail: string | null;
+      balance: string | null;
+      document: object | null;
+    }
+    const movements = async (reader: Agent, query: string) =>
+      body<{ entries: Moved[]; period: object | null }>(
+        await reader.get(`/v1/stock/movements?${query}`).expect(200),
+      );
+    const document = {
+      kind: 'countSheet',
+      id: sheet.id,
+      number: sheet.number,
+      lentKind: null,
+      reportedFrom: null,
+    };
+    // Seen with stock.view alone, as the sheet is.
+    const seller = await holding(w.org, 'Seller', ['stock.view']);
+    for (const reader of [agent, seller]) {
+      const { entries } = await movements(reader, `countSheetId=${sheet.id}`);
+      expect(
+        entries
+          .map((one) => [
+            one.sku,
+            one.quantityIn,
+            one.quantityOut,
+            one.reasonDetail,
+            one.document,
+          ])
+          .toSorted(),
+      ).toEqual([
+        ['STAND', '2.5000', null, 'found', document],
+        ['SYRUP', null, '3.0000', 'miscount', document],
+      ]);
+    }
+
+    // One code of the sheet's keeps In and Out alone, its period too.
+    const one = await movements(
+      agent,
+      `countSheetId=${sheet.id}&variantId=${w.stand}&from=2020-01-01T00:00:00Z`,
+    );
+    expect(one.entries.map((entry) => entry.balance)).toEqual([null]);
+    expect(one.period).toEqual({
+      opening: null,
+      quantityIn: '2.5000',
+      quantityOut: '0.0000',
+      closing: null,
+    });
+
+    const [header, ...rows] = rowsOf(
+      (
+        await agent
+          .get(`/v1/stock/movements/export?countSheetId=${sheet.id}`)
+          .expect(200)
+      ).text,
+    );
+    expect(rows.map((row) => row[header.indexOf('For')])).toEqual([
+      sheet.number,
+      sheet.number,
+    ]);
+
+    // A lot's trace counts the correction as any other.
+    const { lotId } = sheet.lines[2];
+    const trace = body<{ balances: { quantity: string }[] }>(
+      await agent.get(`/v1/stock/lots/${lotId}/trace`).expect(200),
+    );
+    expect(trace.balances.map((balance) => balance.quantity)).toEqual([
+      '1.0000',
+    ]);
+    expect(
+      (await movements(agent, `lotId=${lotId}`)).entries[0].document,
+    ).toEqual(document);
   });
 
   it('is submitted from To review alone, by whoever may correct counts', async () => {

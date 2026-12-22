@@ -8153,6 +8153,21 @@ count sheet numbered by a series of its own.
   as its prefix: "Credit notes and count sheets would print the same
   numbers. Give each its own prefix.", and Save numbering stays greyed
   out. In Français: Feuilles de comptage; in 中文: 盘点单.
+- **MC-4802** *(ADR-101, R9)* A submitted sheet's corrections in
+  Movements. Submit a sheet with one line short and one over, and open
+  Movements: both corrections are at the top, "Corrected: miscount" and
+  "Corrected: found", each For the sheet's number, a link to the sheet.
+  From the sheet, follow its movements: only those two are listed, under
+  the chip "Count sheet: CNT-…", with In and Out and no Balance. Export:
+  For holds the sheet's number on both rows. × on the chip lists every
+  movement again. In Français: « Feuille de comptage : CNT-… »; in 中文:
+  盘点单：CNT-….
+- **MC-4803** *(ADR-101, R8)* A submitted sheet's CSV. Download it: a row
+  for each line, with its number, the place counted and the shelf by
+  their whole paths, the book, the count, the difference with its minus,
+  and Matches, Over, Short or Not counted; the line not counted has no
+  count, difference, person or time. The times are in UTC, as their
+  headers say. The Activity log says a count sheet was exported.
 
 ## Regressions
 

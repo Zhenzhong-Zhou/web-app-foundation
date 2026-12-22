@@ -207,6 +207,10 @@ const LIST_WORDS: Record<string, Translatable> = {
     id: 'audit.value.list.recall',
     defaultMessage: 'A lot’s recall list',
   }),
+  count_sheet: t({
+    id: 'audit.value.list.countSheet',
+    defaultMessage: 'A count sheet',
+  }),
   movements: t({
     id: 'audit.value.list.movements',
     defaultMessage: 'Movements',
