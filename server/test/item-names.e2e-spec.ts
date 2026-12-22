@@ -1310,6 +1310,11 @@ describe('Names in the reader’s language (e2e)', () => {
     );
     expect(slip.items[0].description).toBe(NAMES.item.en);
 
+    // A count sheet's file is a submitted sheet's alone (ADR-101, R8).
+    const { id: sheetId } = await startSheet(agent, world.shelf);
+    await sheetAfter(world, 'finish-counting', 'en', sheetId);
+    await sheetAfter(world, 'submit', 'en', sheetId);
+
     for (const path of [
       `/v1/price-lists/${priceListId}/export`,
       '/v1/stock/by-code/export',
@@ -1317,6 +1322,7 @@ describe('Names in the reader’s language (e2e)', () => {
       '/v1/stock/movements/export',
       '/v1/stock/reorder-points/export',
       '/v1/supplier-returns/export',
+      `/v1/count-sheets/${sheetId}/export`,
     ]) {
       const csv = (
         await agent.get(path).set('Accept-Language', 'zh-Hans').expect(200)
