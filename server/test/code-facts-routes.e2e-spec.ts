@@ -340,10 +340,18 @@ const NO_FACTS = new Map<string, string>([
   ['BorrowedRecordsController.undoGiveBack', BORROWED_RECORD],
   ['BorrowedRecordsController.undoLostOrDamaged', BORROWED_RECORD],
   ['BorrowedRecordsController.update', BORROWED_RECORD],
+  [
+    'CountSheetsController.addLine',
+    'A line added to a sheet for stock found, its book zero: the item is read, and no stock row, lot or movement is written until Submit (ADR-101, R17)',
+  ],
   ['CountSheetsController.cancel', COUNT_SHEET],
   ['CountSheetsController.countAgain', COUNT_SHEET],
   ['CountSheetsController.finishCounting', COUNT_SHEET],
   ['CountSheetsController.saveCount', COUNT_SHEET],
+  [
+    'CountSheetsController.saveWhy',
+    'Why a line differs and its note, kept on the line: Submit writes them on the correction (ADR-101, R16)',
+  ],
   ['CountSheetsController.start', COUNT_SHEET],
   ['LentRecordsController.cancel', LENT_RECORD],
   [

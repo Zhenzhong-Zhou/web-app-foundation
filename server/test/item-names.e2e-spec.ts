@@ -41,6 +41,11 @@ interface World {
   priceListId: string;
   /** A recipe of the scoop that uses the item. */
   bomId: string;
+  /** A sheet being counted, at a place of its own (ADR-101): the item. */
+  countSheetId: string;
+  countLineId: string;
+  /** A place with the scoop alone, for a line of the item to be added. */
+  scoopShelf: string;
 }
 
 /** Each read's item, as an item (product and variant) or a product alone. */
@@ -122,6 +127,58 @@ function authorizationOf(world: World) {
     reason: 'Cracked in transit',
     lines: [{ lineId: world.lineId, quantity: '1', resolution: 'credit' }],
   };
+}
+
+interface CountSheet {
+  id: string;
+  lines: (Line & { id: string })[];
+}
+
+/** A count sheet started for a place, in English unless its words are asked. */
+async function startSheet(
+  agent: Agent,
+  locationId: string,
+  language: Language = 'en',
+): Promise<CountSheet> {
+  return body<{ countSheet: CountSheet }>(
+    await agent
+      .post('/v1/count-sheets')
+      .set('Accept-Language', language)
+      .send({ locationId })
+      .expect(201),
+  ).countSheet;
+}
+
+/** An action on a sheet that answers it whole, and its one line's item. */
+async function sheetAfter(
+  world: World,
+  action: 'finish-counting' | 'count-again' | 'submit',
+  language: Language = 'en',
+  id = world.countSheetId,
+): Promise<string> {
+  return body<{ countSheet: CountSheet }>(
+    await world.agent
+      .post(`/v1/count-sheets/${id}/${action}`)
+      .set('Accept-Language', language)
+      .send(action === 'count-again' ? { lineIds: [world.countLineId] } : {})
+      .expect(200),
+  ).countSheet.lines[0].description;
+}
+
+/** The world's line counted, one short of its book of 5. */
+async function countLine(
+  world: World,
+  language: Language = 'en',
+): Promise<string> {
+  return body<{ line: Line }>(
+    await world.agent
+      .put(
+        `/v1/count-sheets/${world.countSheetId}/lines/${world.countLineId}/count`,
+      )
+      .set('Accept-Language', language)
+      .send({ countedQuantity: '4' })
+      .expect(200),
+  ).line.description;
 }
 
 /** A return shipped back, undone and cancelled: nothing of it stays. */
@@ -787,6 +844,107 @@ const NAMED_READS: NamedRead[] = [
           .expect(200),
       ).item.description,
   },
+  {
+    // A count sheet's lines (ADR-101, R2), counted, reviewed or kept.
+    operation: 'GET /v1/count-sheets/{id}',
+    of: 'item',
+    ask: async (world, language) =>
+      (
+        await read<{ countSheet: CountSheet }>(
+          world,
+          language,
+          `/v1/count-sheets/${world.countSheetId}`,
+        )
+      ).countSheet.lines[0].description,
+  },
+  {
+    // Cancelled after: a place has one open sheet (R2).
+    operation: 'POST /v1/count-sheets',
+    of: 'item',
+    ask: async (world, language) => {
+      const { id, lines } = await startSheet(
+        world.agent,
+        world.shelf,
+        language,
+      );
+      await world.agent.post(`/v1/count-sheets/${id}/cancel`).expect(204);
+      return lines[0].description;
+    },
+  },
+  {
+    operation: 'PUT /v1/count-sheets/{id}/lines/{lineId}/count',
+    of: 'item',
+    ask: (world, language) => countLine(world, language),
+  },
+  {
+    // The item found where the sheet does not list it (R17).
+    operation: 'POST /v1/count-sheets/{id}/lines',
+    of: 'item',
+    ask: async (world, language) => {
+      const { id } = await startSheet(world.agent, world.scoopShelf);
+      const { line } = body<{ line: Line }>(
+        await world.agent
+          .post(`/v1/count-sheets/${id}/lines`)
+          .set('Accept-Language', language)
+          .send({
+            locationId: world.scoopShelf,
+            variantId: world.variantId,
+            lotId: world.lotId,
+          })
+          .expect(201),
+      );
+      await world.agent.post(`/v1/count-sheets/${id}/cancel`).expect(204);
+      return line.description;
+    },
+  },
+  {
+    // Sent back after, so the world's sheet is Counting again.
+    operation: 'POST /v1/count-sheets/{id}/finish-counting',
+    of: 'item',
+    ask: async (world, language) => {
+      const named = await sheetAfter(world, 'finish-counting', language);
+      await sheetAfter(world, 'count-again');
+      return named;
+    },
+  },
+  {
+    operation: 'POST /v1/count-sheets/{id}/count-again',
+    of: 'item',
+    ask: async (world, language) => {
+      await sheetAfter(world, 'finish-counting');
+      return sheetAfter(world, 'count-again', language);
+    },
+  },
+  {
+    // Why the line is short, at review (R16).
+    operation: 'PUT /v1/count-sheets/{id}/lines/{lineId}/why',
+    of: 'item',
+    ask: async (world, language) => {
+      await countLine(world);
+      await sheetAfter(world, 'finish-counting');
+      const { line } = body<{ line: Line }>(
+        await world.agent
+          .put(
+            `/v1/count-sheets/${world.countSheetId}/lines/${world.countLineId}/why`,
+          )
+          .set('Accept-Language', language)
+          .send({ why: 'damaged', note: null })
+          .expect(200),
+      );
+      await sheetAfter(world, 'count-again');
+      return line.description;
+    },
+  },
+  {
+    // A sheet of its own, no line counted, so Submit corrects nothing.
+    operation: 'POST /v1/count-sheets/{id}/submit',
+    of: 'item',
+    ask: async (world, language) => {
+      const { id } = await startSheet(world.agent, world.shelf);
+      await sheetAfter(world, 'finish-counting', 'en', id);
+      return sheetAfter(world, 'submit', language, id);
+    },
+  },
 ];
 
 /**
@@ -1043,6 +1201,37 @@ describe('Names in the reader’s language (e2e)', () => {
       })
       .expect(201);
 
+    // A sheet counting it, at a place the other reads' writes leave alone,
+    // and a place with the scoop alone (ADR-101).
+    const countShelf = await createLocation(agent, {
+      type: 'site',
+      name: 'Shop',
+    });
+    await agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId,
+        toLocationId: countShelf,
+        quantity: '5',
+        reason: 'receipt',
+        lot: { code: 'L-01', expiresAt: '2030-01-01' },
+      })
+      .expect(201);
+    const countSheet = await startSheet(agent, countShelf);
+    const scoopShelf = await createLocation(agent, {
+      type: 'site',
+      name: 'Shop, scoops',
+    });
+    await agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId: scoopId,
+        toLocationId: scoopShelf,
+        quantity: '5',
+        reason: 'receipt',
+      })
+      .expect(201);
+
     // Opened, so Recently opened and the welcome name it.
     await agent
       .post('/v1/recent')
@@ -1062,6 +1251,9 @@ describe('Names in the reader’s language (e2e)', () => {
       lotId,
       priceListId,
       bomId,
+      countSheetId: countSheet.id,
+      countLineId: countSheet.lines[0].id,
+      scoopShelf,
     };
   });
 
