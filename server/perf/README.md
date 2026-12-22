@@ -122,6 +122,16 @@ Expires first, have rows whenever the volume is read that year, GitHub's
 cached one included. The expired are never drawn on by the seed's sales,
 since no sale may hold them.
 
+Count sheets (ADR-101, R13): one for each bin that holds stock, the
+largest first, submitted but for one in ten cancelled, one line in ten
+counted a unit over or short of its book. The first organization alone
+keeps one to review and one counting, so that in the others New count
+sheet reads the whole site, past the cap, line by line. `perf` times
+Start and Submit with 10, 50 and 200 differences at 10 connections alone,
+each at a bin of its own, with 30 requests each, since a request is set up
+by a request a line; a size no bin holds, as 200 at small, is left out.
+Submit's budget is 5 seconds.
+
 Lots as ADR-094 makes them, each by position and never from the random
 source, so the rest of the year is the year it was: one lot received in
 20, from its third, has a code the lot series made (`L-2026-11-22-1`), and

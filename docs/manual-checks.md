@@ -8149,7 +8149,8 @@ count sheet numbered by a series of its own.
 - **MC-4801** *(ADR-101, R2, CW2a)* Numbering has a row for count sheets.
   As the demo Owner, open Settings, Organization, Documents, Numbering:
   Count sheets follows Purchase orders, before Lot codes, CNT-, 6 digits,
-  Never, Prints as CNT-000001 while no sheet has been started. Type CN-
+  Never, Prints as CNT-000004 after `npm run seed:demo`'s three sheets,
+  CNT-000001 where no sheet has been started. Type CN-
   as its prefix: "Credit notes and count sheets would print the same
   numbers. Give each its own prefix.", and Save numbering stays greyed
   out. In Français: Feuilles de comptage; in 中文: 盘点单.
@@ -8172,7 +8173,7 @@ count sheet numbered by a series of its own.
   From Stock with Low stock on, press it: the address is
   /inventory/count-sheets, Inventory stays lit in the menu, which gains no
   link, and the browser's Back returns to Stock with Low stock still on.
-  With no sheet yet: "No count sheets yet.", what one is for and New count
+  In an organization with no sheet yet: "No count sheets yet.", what one is for and New count
   sheet…; as a member who may not correct counts, "Whoever may correct
   counts can start a count sheet." and no button. With sheets: the open
   ones first, then the newest; each its number, its place by its path, its
@@ -8264,6 +8265,12 @@ count sheet numbered by a series of its own.
   sheet: the list, "CNT-000008 cancelled", nothing in Movements; the sheet
   itself says who cancelled it and when. As a member who may not correct
   counts: no More.
+- **MC-4814** *(ADR-101, R13)* The demo's count sheets. As the Owner of a
+  demo made by `npm run seed:demo`, open Inventory, Count sheets: CNT-000002,
+  Count shelf 2, To review, 2 of 2 counted; CNT-000003, Count shelf 3,
+  Counting, 1 of 2 counted; then CNT-000001, Count shelf 1, Submitted, 3 of
+  4 counted, "2 lines differ". CNT-000001 reads CNT-CAP 19 for a book of
+  20, CNT-JAR 32 for 30, CNT-LID matching at 50 and CNT-BAG Not counted.
 
 ## Regressions
 
@@ -11919,3 +11926,5 @@ first.
 - 2026-12-22: ADR-101, a count sheet's review, Submit, record and Cancel:
   MC-4809 to MC-4813 added; MC-4807 and MC-4808 say who sees the wait for
   review, and that lines were sent back.
+- 2026-12-22: ADR-101, the demo's three count sheets: MC-4814 added;
+  MC-4801 and MC-4804 say where the demo's sheets change what shows.

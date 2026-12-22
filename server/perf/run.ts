@@ -13,6 +13,7 @@ import {
 } from './report';
 import {
   concurrencyCheck,
+  countSheetWrites,
   discover,
   type Org,
   readScenarios,
@@ -198,6 +199,14 @@ async function runPhase(
   results.push(await measure(phase, chain.issue(), writes, day));
   results.push(await measure(phase, chain.credit(), writes, day));
 
+  // Count sheets (ADR-101), last: a Submit takes most of its lines' stock.
+  // At 10 connections alone, since each needs a bin of its own.
+  if (connections === BUDGET.connections) {
+    for (const scenario of countSheetWrites(orgs, connections)) {
+      results.push(await measure(phase, scenario, writes, day));
+    }
+  }
+
   return results;
 }
 
@@ -207,7 +216,12 @@ async function measure(
   options: { connections: number; requests: number; warmup: number },
   day: string,
 ): Promise<Result> {
-  const stats = await runLoad(scenario.send, options);
+  // A scenario that sets up each request asks for few of them.
+  const stats = await runLoad(
+    scenario.send,
+    { ...options, ...scenario.sample },
+    scenario.before,
+  );
   const knownMiss = scenario.knownMiss ?? null;
 
   const verdict =

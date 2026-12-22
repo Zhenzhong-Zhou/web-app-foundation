@@ -7,6 +7,9 @@ import { type ApiResponse, RateLimited } from './client';
  */
 export type Send = (worker: number, n: number) => Promise<ApiResponse>;
 
+/** What a request needs done first, not timed with it. */
+export type Before = (worker: number, n: number) => Promise<void>;
+
 export interface LoadOptions {
   connections: number;
   /** Timed requests, across all connections. */
@@ -45,6 +48,7 @@ export function quota(total: number, workers: number, worker: number): number {
 export async function runLoad(
   send: Send,
   options: LoadOptions,
+  before?: Before,
 ): Promise<Stats> {
   const durations: number[] = [];
   const samples = new Set<string>();
@@ -58,6 +62,7 @@ export async function runLoad(
     const timed = quota(options.requests, options.connections, index);
 
     for (let n = 0; n < warm + timed && !stopped; n++) {
+      await before?.(index, n);
       const start = performance.now();
       let failure: string | null = null;
 
