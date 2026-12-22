@@ -100,7 +100,7 @@ export const GUIDES = {
     sections: ['add'],
   },
   inventory: {
-    routes: ['/inventory'],
+    routes: ['/inventory', '/inventory/count-sheets'],
     label: NAV_LABELS.inventory,
     sections: ['receive', 'reorder-points', 'position'],
   },

@@ -3,6 +3,7 @@ import type { ChipProps } from '@mui/material';
 import type {
   BomStatus,
   BorrowedRecordStatus,
+  CountSheetStatus,
   InvitationLinkStatus,
   InvoiceStatus,
   LentRecordStatus,
@@ -33,6 +34,7 @@ export const STATUS_TONES: {
   supplierReturn: Record<SupplierReturnStatus, ToneName>;
   lentRecord: Record<LentRecordStatus, ToneName>;
   borrowedRecord: Record<BorrowedRecordStatus, ToneName>;
+  countSheet: Record<CountSheetStatus, ToneName>;
   run: Record<RunStatus, ToneName>;
   recipe: Record<BomStatus, ToneName>;
   invitation: Record<InvitationLinkStatus, ToneName>;
@@ -72,6 +74,14 @@ export const STATUS_TONES: {
     cancelled: 'neutral',
   },
   borrowedRecord: { borrowed: 'info', closed: 'neutral', cancelled: 'neutral' },
+  // A count sheet (ADR-101): under way, then waiting for whoever may
+  // correct counts, in warning; written once submitted.
+  countSheet: {
+    counting: 'info',
+    to_review: 'warning',
+    submitted: 'positive',
+    cancelled: 'neutral',
+  },
   run: {
     draft: 'neutral',
     released: 'info',

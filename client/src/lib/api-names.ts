@@ -4,6 +4,7 @@ import type {
   BorrowedRecordSummary,
   ClosePileDto,
   CostsControllerStockValuationV1Data,
+  CountSheetListEntry,
   HomeCard,
   HomeResponse,
   Invitation,
@@ -215,6 +216,9 @@ export type CloseOutcome = ClosePileDto['outcome'];
 
 /** A borrowed record's two statuses (ADR-099, R7): borrowed, closed. */
 export type BorrowedRecordStatus = BorrowedRecordSummary['status'];
+
+/** A count sheet's four statuses (ADR-101). */
+export type CountSheetStatus = CountSheetListEntry['status'];
 
 /** Why another party's goods are here: the fixed four (ADR-099, E12). */
 export type BorrowedPurpose = BorrowedRecordSummary['purpose'];

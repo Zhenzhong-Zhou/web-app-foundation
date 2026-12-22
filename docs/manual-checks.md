@@ -8168,6 +8168,32 @@ count sheet numbered by a series of its own.
   and Matches, Over, Short or Not counted; the line not counted has no
   count, difference, person or time. The times are in UTC, as their
   headers say. The Activity log says a count sheet was exported.
+- **MC-4804** *(ADR-101, R1, R11)* Inventory's third tab, Count sheets.
+  From Stock with Low stock on, press it: the address is
+  /inventory/count-sheets, Inventory stays lit in the menu, which gains no
+  link, and the browser's Back returns to Stock with Low stock still on.
+  With no sheet yet: "No count sheets yet.", what one is for and New count
+  sheet…; as a member who may not correct counts, "Whoever may correct
+  counts can start a count sheet." and no button. With sheets: the open
+  ones first, then the newest; each its number, its place by its path, its
+  status and "3 of 5 counted". Differences reads Shown once submitted
+  until then, "3 lines differ · Accuracy 92%" after, and a dash on a
+  cancelled sheet. Press Open, Submitted or Cancelled: only those, and
+  pressed again, all; one with none names itself, with Clear filters. At
+  390 px: a card each, its place never cut before its shelf. In Français:
+  Feuilles de comptage; in 中文: 盘点单, 盘点中, 待复核, 已提交, 已取消.
+- **MC-4805** *(ADR-101, R2, S5a)* New count sheet…. Place to count offers
+  every place of our own in use by its path, one with places inside before
+  them; no retired place and none that stands for whoever holds goods.
+  Choose a shelf with stock: "5 lines on hand here.". Before Start
+  counting is pressed, the field itself refuses a place an open sheet
+  covers, itself or one above or under it, naming the sheet; one with
+  nothing on hand; and one with more than 500 lines, saying how many.
+  Another place chosen clears it. Start counting with no place: "Choose
+  the place to count.", focus on the field. Cancel or Escape: the list,
+  focus on New count sheet…. Start counting on a place with stock: the
+  sheet is made, its number the next one, and nothing moves in Movements.
+  A long path wraps in the field at 390 px, its shelf whole.
 
 ## Regressions
 
@@ -11816,3 +11842,5 @@ first.
   (CS46a's pictures): MC-4704 changed.
 - 2026-12-21: ADR-101, Numbering's series for count sheets: section 48 and
   MC-4801 added.
+- 2026-12-21: ADR-101, Inventory's Count sheets tab and New count sheet…:
+  MC-4804 and MC-4805 added.

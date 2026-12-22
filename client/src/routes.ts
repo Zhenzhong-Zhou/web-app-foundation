@@ -89,6 +89,8 @@ export const SIGNED_IN_ROUTES: SignedInRoute[] = [
   { path: '/items/:id', page: ProductDetailPage },
   { path: '/licences', page: LicencesPage },
   { path: '/inventory', page: InventoryPage },
+  // Its third tab, at an address of its own (ADR-101).
+  { path: '/inventory/count-sheets', page: InventoryPage },
   { path: '/movements', page: MovementsPage },
   { path: '/lots', page: LotSearchPage },
   { path: '/lots/:id', page: LotTracePage },

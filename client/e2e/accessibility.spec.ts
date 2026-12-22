@@ -333,6 +333,15 @@ async function lentRecordOf(
   return { lentRecordId: lentRecord.id };
 }
 
+/** A count sheet started where the seed's lot is (ADR-101). */
+async function countSheetOf(api: APIRequestContext, seed: Seed): Promise<More> {
+  const started = await api.post('/v1/count-sheets', {
+    data: { locationId: seed.locationId },
+  });
+  expect(started.status(), await started.text()).toBe(201);
+  return {};
+}
+
 /**
  * A borrowed record of two units kept at the seed's place, from its
  * partner, late by three days (ADR-099, R7).
@@ -712,6 +721,41 @@ const SCREENS: Screen[] = [
       page
         .getByRole('dialog', { name: 'Correct the count' })
         .getByRole('radiogroup', { name: 'Which lot' }),
+  },
+  ...([null, 390] as const).map((width) => ({
+    // Inventory's Count sheets (ADR-101, R11): a sheet open, as a row, and
+    // at a phone's width as a card.
+    name: `inventory, Count sheets${width ? ` at ${width} px, its cards` : ''}`,
+    path: () => '/inventory/count-sheets',
+    more: countSheetOf,
+    open: width
+      ? (page: Page) => page.setViewportSize({ width, height: 844 })
+      : undefined,
+    ready: (page: Page) => page.getByRole('link', { name: 'CNT-000001' }),
+  })),
+  {
+    // No sheet yet: what one is for, and New count sheet….
+    name: 'inventory, no count sheet yet',
+    path: () => '/inventory/count-sheets',
+    ready: (page) =>
+      page
+        .getByRole('main')
+        .getByRole('button', { name: 'New count sheet…' })
+        .last(),
+  },
+  {
+    // A place an open sheet covers, refused at its field as it is chosen
+    // (ADR-101, R2, S5a).
+    name: 'inventory, New count sheet…, its place refused',
+    path: () => '/inventory/count-sheets',
+    more: countSheetOf,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'New count sheet…' }).click();
+      await page.getByRole('combobox', { name: 'Place to count' }).click();
+      await page.getByRole('option').nth(1).click();
+    },
+    ready: (page) =>
+      page.getByRole('dialog').getByText(/^CNT-000001 is still open/),
   },
   { name: 'orders', path: () => '/orders', ready: heading },
   {
