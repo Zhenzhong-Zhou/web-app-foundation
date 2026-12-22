@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-01
 areas: [database, ops]
 amends: [ADR-071]
-amended-by: [ADR-081, ADR-082, ADR-091, ADR-092, ADR-093, ADR-095]
+amended-by: [ADR-081, ADR-082, ADR-091, ADR-092, ADR-093, ADR-095, ADR-101]
 ---
 
 # ADR-051 — Performance: a volume seed, response-time budgets, plan checks
@@ -1324,3 +1324,39 @@ at 25 to 26 ms and the lot search by a whole code at 12 to 13.
 
 The Watch lines above are closed or dated with these figures, and six
 are added below Inventory's by-code counts.
+
+## Amendment (December 2026) — the count sheet, timed at large (ADR-101)
+
+ADR-101's reads and saves, timed on 22 December 2026 on the Mac at ten
+connections, p95 in ms, the median of three rounds, on a large volume
+seeded that morning: migrations up to 0123, 600 count sheets with
+102,261 lines, 120 sheets an organization. The Mac ran on battery, and
+its load was not under 3 throughout.
+
+| Read or save | Large |
+| --- | ---: |
+| `GET /count-sheets` | 28 |
+| `GET /count-sheets/:id`, submitted, 222 to 228 lines | 41 |
+| `GET /count-sheets/:id`, to review, 219 lines | 44 |
+| `GET /count-sheets/:id`, submitted, 334 to 393 lines | 45 |
+| New count sheet's read, the largest bin under the cap | 24 |
+| New count sheet's read, the site, past the cap | 24 |
+| `POST /count-sheets`, the two largest bins | 95 |
+| Submit with 10 differences | 196 |
+| Submit with 50 differences | 684 |
+| Submit with 200 differences | 2,545 |
+| `GET /stock/movements?countSheetId` | 24 |
+
+- **Controls:** Movements' first page 32 in the first run and 30 in a
+  second one, against 25 to 26 on 29 November, so 25 % and then 18 %
+  over; the lot search by a whole code 13 both times, against 12 to 13.
+  Open orders (14) and Items (97), run again beside them, read as on 20
+  December.
+- **500 lines holds as the cap.** The largest bin has 393 lines and
+  starts in about 0.1 s. A sheet of 374 lines, every line differing,
+  submitted alone, took 1.6 to 2.3 s, so 500 lines would take about
+  3 s, under Submit's 5 s.
+- **Submit holds the organization's stock lock for the whole of it.** A
+  Receive takes 27 to 31 ms alone; started 0.1 s into a Submit of 200
+  differences, it took 852 to 1,320 ms, while that Submit took 936 to
+  1,404 ms.

@@ -88,7 +88,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-048] | Cost: value is a ledger, like quantity | accepted | 2026-09-28 | | [ADR-092], [ADR-094], [ADR-098] |
 | [ADR-049] | Price lists: a default that becomes the line's price | accepted | 2026-09-28 | | |
 | [ADR-050] | Licence status at release | accepted | 2026-09-30 | [ADR-040] | |
-| [ADR-051] | Performance: a volume seed, response-time budgets, plan checks | accepted | 2026-10-01 | [ADR-071] | [ADR-081], [ADR-082], [ADR-091], [ADR-092], [ADR-093], [ADR-095] |
+| [ADR-051] | Performance: a volume seed, response-time budgets, plan checks | accepted | 2026-10-01 | [ADR-071] | [ADR-081], [ADR-082], [ADR-091], [ADR-092], [ADR-093], [ADR-095], [ADR-101] |
 | [ADR-052] | Calendar days are `date`, sent as YYYY-MM-DD | accepted | 2026-10-02 | [ADR-040] | [ADR-072], [ADR-081], [ADR-097] |
 | [ADR-053] | Backups: an encrypted nightly dump we own, at another provider, restored monthly | accepted | 2026-10-02 | | |
 | [ADR-054] | Languages: the person's language for the app, the customer's for documents | accepted | 2026-10-03 | | [ADR-071], [ADR-076], [ADR-081], [ADR-092], [ADR-097] |
@@ -138,7 +138,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-098] | Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded | accepted | 2026-12-04 | [ADR-027], [ADR-043], [ADR-047], [ADR-048], [ADR-071], [ADR-073], [ADR-080], [ADR-091], [ADR-094], [ADR-097] | |
 | [ADR-099] | Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock | accepted | 2026-12-09 | [ADR-027], [ADR-030], [ADR-042], [ADR-046], [ADR-071], [ADR-073], [ADR-091], [ADR-093], [ADR-097] | [ADR-101] |
 | [ADR-100] | A demo organization: filled through the application's own API by one script, run again at will | accepted | 2026-12-17 | [ADR-058] | [ADR-101] |
-| [ADR-101] | The count sheet: a place listed, counted blind line by line, reviewed and submitted once | accepted | 2026-12-21 | [ADR-093], [ADR-099], [ADR-100] | |
+| [ADR-101] | The count sheet: a place listed, counted blind line by line, reviewed and submitted once | accepted | 2026-12-21 | [ADR-051], [ADR-093], [ADR-099], [ADR-100] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md

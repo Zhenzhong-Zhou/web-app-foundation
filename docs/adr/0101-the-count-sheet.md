@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-21
 areas: [numbering, stock, ui]
-amends: [ADR-093, ADR-099, ADR-100]
+amends: [ADR-051, ADR-093, ADR-099, ADR-100]
 ---
 
 # ADR-101 — The count sheet: a place listed, counted blind line by line, reviewed and submitted once (amends ADR-093, ADR-099, ADR-100)
