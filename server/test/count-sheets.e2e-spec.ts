@@ -1,7 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
 
 import type { ErrorCode } from '../src/common/error-codes';
+import { dayIn, momentIn } from '../src/common/today';
 import {
   type Database,
   UNSAFE_GLOBAL_DB,
@@ -10,11 +11,15 @@ import {
   auditLog,
   countSheetLines,
   countSheets,
+  organizations,
   products,
   productVariants,
   stockLevels,
   stockMovements,
 } from '../src/database/schema';
+import { calendarDay } from '../src/i18n/translate';
+import { lockCodes } from '../src/modules/stock/code-facts';
+import { expectFactsKept } from './utils/code-facts';
 import {
   addMember,
   body,
@@ -25,7 +30,7 @@ import {
   registerOrganization,
 } from './utils/fixtures';
 import { lendToHolder } from './utils/holders';
-import { item, receive } from './utils/reorder-world';
+import { item, order, receive } from './utils/reorder-world';
 import type { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
 import { type MessageId, said } from './utils/said';
@@ -66,6 +71,8 @@ interface Sheet {
   countedCount: number;
   startedByName: string;
   finishedAt: string | null;
+  submittedAt: string | null;
+  submittedByName: string | null;
   cancelledAt: string | null;
   cancelledByName: string | null;
   finishedByName: string | null;
@@ -95,9 +102,10 @@ interface Page {
 }
 
 /**
- * Count sheets started, listed, read, counted, sent back and cancelled
- * (ADR-101, R2 to R5, R10, R11): a place's stock listed as it is, blind
- * while it is counted, one open sheet over a place at a time.
+ * Count sheets started, listed, read, counted, sent back, submitted and
+ * cancelled (ADR-101, R2 to R11): a place's stock listed as it is, blind
+ * while it is counted, one open sheet over a place at a time, and every
+ * difference written in one save or none.
  */
 describe('Count sheets (e2e)', () => {
   let app: INestApplication;
@@ -273,6 +281,79 @@ describe('Count sheets (e2e)', () => {
       lines.map((line) => line.id),
     ).expect(200);
     return body<{ countSheet: Sheet }>(res).countSheet;
+  }
+
+  const submit = (agent: Agent, id: string) =>
+    agent.post(`/v1/count-sheets/${id}/submit`);
+
+  async function submitted(agent: Agent, id: string): Promise<Sheet> {
+    const res = await submit(agent, id).expect(200);
+    return body<{ countSheet: Sheet }>(res).countSheet;
+  }
+
+  /** The corrections a sheet wrote, by item, shelf and lot. */
+  const corrections = (sheetId: string) =>
+    db
+      .select()
+      .from(stockMovements)
+      .where(
+        and(
+          eq(stockMovements.referenceType, 'count_sheet'),
+          eq(stockMovements.referenceId, sheetId),
+        ),
+      )
+      .orderBy(asc(stockMovements.id));
+
+  /** What one shelf holds of an item, lot by lot, as the stock says. */
+  async function onHand(variantId: string, locationId: string) {
+    const rows = await db
+      .select({ lotId: stockLevels.lotId, quantity: stockLevels.quantity })
+      .from(stockLevels)
+      .where(
+        and(
+          eq(stockLevels.variantId, variantId),
+          eq(stockLevels.locationId, locationId),
+          gt(stockLevels.quantity, '0'),
+        ),
+      );
+    return rows.map((row) => [row.lotId, row.quantity]);
+  }
+
+  /** Submit refused at these lines: nothing written, the sheet as it was. */
+  async function refusedAt(
+    agent: Agent,
+    sheet: Sheet,
+    lines: Line[],
+    id: MessageId,
+    values: Parameters<typeof said>[2],
+  ) {
+    const before = await db.$count(stockMovements);
+    const res = await submit(agent, sheet.id).expect(409);
+    const refusal = body<{
+      message: string;
+      code: string;
+      details: { lineIds: string[] };
+    }>(res);
+    expect(refusal.message).toBe(said('en', id, values));
+    expect(refusal.code).toBe('count_sheet_lines_refused');
+    expect(refusal.details.lineIds.toSorted()).toEqual(
+      lines.map((line) => line.id).toSorted(),
+    );
+    expect(await db.$count(stockMovements)).toBe(before);
+    expect((await read(agent, sheet.id)).status).toBe('to_review');
+  }
+
+  /** Lot tracking started on an item: its start lot, none if none on hand. */
+  async function startLots(agent: Agent, variantId: string) {
+    const [{ productId }] = await db
+      .select({ productId: productVariants.productId })
+      .from(productVariants)
+      .where(eq(productVariants.id, variantId));
+    const res = await agent
+      .post(`/v1/products/${productId}/variants/${variantId}/lot-tracking`)
+      .send({ expiry: 'unknown' })
+      .expect(201);
+    return body<{ lot: { id: string; code: string } | null }>(res).lot;
   }
 
   /** Neither the fields nor the words of a book, a result or a total (R3). */
@@ -583,18 +664,6 @@ describe('Count sheets (e2e)', () => {
     expect((await started(w.org.agent, shelf)).lines).toHaveLength(500);
   });
 
-  /** The sheet as Submit leaves it, until its route exists. */
-  async function submitted(id: string, userId: string) {
-    await db
-      .update(countSheets)
-      .set({
-        status: 'submitted',
-        submittedAt: new Date(),
-        submittedBy: userId,
-      })
-      .where(eq(countSheets.id, id));
-  }
-
   it('holds no book and no difference while Counting, nor at To review for a role that only counts: the fields are absent (R3)', async () => {
     const w = await world();
     const counter = await holding(w.org, 'Counter', COUNTER);
@@ -620,7 +689,7 @@ describe('Count sheets (e2e)', () => {
       ['4.0000', null],
     ]);
 
-    await submitted(sheet.id, w.org.userId);
+    await submitted(w.org.agent, sheet.id);
     expect((await read(counter, sheet.id)).lines[0]).toMatchObject({
       bookQuantity: '10.0000',
       difference: '-1.0000',
@@ -743,7 +812,7 @@ describe('Count sheets (e2e)', () => {
     };
     await closed('to_review');
     expect((await read(counter, sheet.id)).lines).toEqual(finished.lines);
-    await submitted(sheet.id, w.org.userId);
+    await submitted(w.org.agent, sheet.id);
     await closed('submitted');
   });
 
@@ -799,7 +868,10 @@ describe('Count sheets (e2e)', () => {
     });
 
     // Submitted, what the stock does next is not the record's.
-    await submitted(sheet.id, w.org.userId);
+    await receive(agent, w.stand, w.a3, '3');
+    await adjust(agent, w.stand, w.b1, '2.5');
+    await submitted(agent, sheet.id);
+    await receive(agent, w.stand, w.a3, '1');
     const record = await read(agent, sheet.id);
     expect(record.totals).toMatchObject({ matches: 1, over: 1, moved: 0 });
     for (const line of record.lines) {
@@ -911,7 +983,7 @@ describe('Count sheets (e2e)', () => {
     );
     expect(await read(agent, sheet.id)).toEqual(review);
 
-    await submitted(sheet.id, w.org.userId);
+    await submitted(w.org.agent, sheet.id);
     await refusedAs('submitted');
   });
 
@@ -922,16 +994,7 @@ describe('Count sheets (e2e)', () => {
     const [stand] = sheet.lines;
     await counted(agent, sheet, stand, '10');
 
-    const [{ productId }] = await db
-      .select({ productId: productVariants.productId })
-      .from(productVariants)
-      .where(eq(productVariants.id, w.stand));
-    const { lot } = body<{ lot: { id: string; code: string } }>(
-      await agent
-        .post(`/v1/products/${productId}/variants/${w.stand}/lot-tracking`)
-        .send({ expiry: 'unknown' })
-        .expect(201),
-    );
+    const lot = (await startLots(agent, w.stand))!;
 
     // The same 10, but in the lot now: moved, until it is counted again.
     const review = await toReview(agent, sheet.id);
@@ -964,6 +1027,325 @@ describe('Count sheets (e2e)', () => {
     });
   });
 
+  it('writes a correction for each line whose count differs, at its shelf and lot, and nothing for one that matches or is not counted (R6, R8)', async () => {
+    const w = await world();
+    const { agent, organizationId, userId } = w.org;
+    const sheet = await started(agent, w.main);
+    const [a3, b1, syrup, b2] = sheet.lines;
+    await counted(agent, sheet, a3, '3');
+    await counted(agent, sheet, b1, '12.5');
+    await counted(agent, sheet, syrup, '1');
+    const before = await db.$count(stockMovements);
+    await toReview(agent, sheet.id);
+
+    const record = await submitted(agent, sheet.id);
+    expect(record).toMatchObject({
+      status: 'submitted',
+      submittedByName: sheet.startedByName,
+      countedCount: 3,
+      totals: { matches: 1, over: 1, short: 1, notCounted: 1, moved: 0 },
+    });
+    expect(record.submittedAt).not.toBeNull();
+
+    const written = await corrections(sheet.id);
+    expect(await db.$count(stockMovements)).toBe(before + 2);
+    const note = said('en', 'countSheets.correctionNote', {
+      number: sheet.number,
+    });
+    const common = { reason: 'adjustment', note, actorId: userId };
+    const found = written.find((one) => one.variantId === w.stand)!;
+    const missing = written.find((one) => one.variantId === w.syrup)!;
+    expect(found).toMatchObject({
+      ...common,
+      fromLocationId: null,
+      toLocationId: w.b1,
+      lotId: null,
+      quantity: '2.5000',
+      reasonDetail: 'found',
+    });
+    expect(missing).toMatchObject({
+      ...common,
+      fromLocationId: w.b1,
+      toLocationId: null,
+      lotId: syrup.lotId,
+      quantity: '3.0000',
+      reasonDetail: 'miscount',
+    });
+
+    // The stock is what was counted, and the line keeps its movement.
+    expect(await onHand(w.stand, w.a3)).toEqual([[null, '3.0000']]);
+    expect(await onHand(w.stand, w.b1)).toEqual([[null, '12.5000']]);
+    expect(await onHand(w.syrup, w.b1)).toEqual([[syrup.lotId, '1.0000']]);
+    expect(await onHand(w.stand, w.b2)).toEqual([[null, '7.5000']]);
+    const kept = await db
+      .select()
+      .from(countSheetLines)
+      .where(eq(countSheetLines.countSheetId, sheet.id));
+    expect(new Map(kept.map((line) => [line.id, line.movementId]))).toEqual(
+      new Map([
+        [a3.id, null],
+        [b1.id, found.id],
+        [syrup.id, missing.id],
+        [b2.id, null],
+      ]),
+    );
+
+    await expectFactsKept(db, organizationId);
+    expect((await list(agent)).entries[0].differences).toBe(2);
+  });
+
+  it('writes the note of its corrections in the organization’s language', async () => {
+    const w = await world();
+    const { agent, organizationId } = w.org;
+    await db
+      .update(organizations)
+      .set({ documentLanguage: 'zh-Hans', documentSecondLanguage: null })
+      .where(eq(organizations.id, organizationId));
+    const sheet = await started(agent, w.a3);
+    await counted(agent, sheet, sheet.lines[0], '2');
+    await toReview(agent, sheet.id);
+    await submitted(agent, sheet.id);
+    expect((await corrections(sheet.id)).map((one) => one.note)).toEqual([
+      said('zh-Hans', 'countSheets.correctionNote', { number: sheet.number }),
+    ]);
+  });
+
+  it('submits once of two sent at once: the other reads who submitted and when (R6)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.b1);
+    await counted(agent, sheet, sheet.lines[0], '9');
+    await toReview(agent, sheet.id);
+
+    const both = await Promise.all([
+      submit(agent, sheet.id),
+      submit(agent, sheet.id),
+    ]);
+    expect(both.map((res) => res.status).sort()).toEqual([200, 409]);
+    const lost = both.find((res) => res.status === 409)!;
+    const record = await read(agent, sheet.id);
+    const [{ timeZone }] = await db
+      .select({ timeZone: organizations.timeZone })
+      .from(organizations)
+      .where(eq(organizations.id, w.org.organizationId));
+    expect(body<{ message: string }>(lost).message).toBe(
+      said('en', 'countSheets.alreadySubmitted', {
+        name: sheet.startedByName,
+        day: calendarDay(dayIn(timeZone, record.submittedAt!)),
+        time: momentIn(timeZone, record.submittedAt!).slice(11, 16),
+      }),
+    );
+    expect(await corrections(sheet.id)).toHaveLength(1);
+    expect(await onHand(w.stand, w.b1)).toEqual([[null, '9.0000']]);
+  });
+
+  it('refuses with the lines whose stock moved since it was listed, counted or not, and writes nothing until they are counted again (R7, K7a)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.main);
+    const [a3, b1, , b2] = sheet.lines;
+    await counted(agent, sheet, a3, '2');
+    await counted(agent, sheet, b1, '9');
+    await toReview(agent, sheet.id);
+    // b1's count would now match, and b2 was never counted: both moved.
+    await adjust(agent, w.stand, w.b1, '1');
+    await receive(agent, w.stand, w.b2, '1');
+    await refusedAt(agent, sheet, [b1, b2], 'countSheets.linesMoved', {
+      count: 2,
+    });
+
+    await sentBack(agent, sheet.id, [b1, b2]);
+    await counted(agent, sheet, b1, '9');
+    await toReview(agent, sheet.id);
+    await submitted(agent, sheet.id);
+    expect(
+      (await corrections(sheet.id)).map((one) => [
+        one.fromLocationId,
+        one.quantity,
+      ]),
+    ).toEqual([[w.a3, '1.0000']]);
+  });
+
+  it('waits for a movement under way on one of its items, then finds its line moved', async () => {
+    const w = await world();
+    const { agent, organizationId } = w.org;
+    const sheet = await started(agent, w.b1);
+    const [stand] = sheet.lines;
+    await counted(agent, sheet, stand, '9');
+    await toReview(agent, sheet.id);
+
+    // A save that holds the item's lock and has not committed yet.
+    const waiting = await db.transaction(async (tx) => {
+      await lockCodes(tx, organizationId, [w.stand]);
+      await tx
+        .update(stockLevels)
+        .set({ quantity: '8' })
+        .where(
+          and(
+            eq(stockLevels.variantId, w.stand),
+            eq(stockLevels.locationId, w.b1),
+          ),
+        );
+      const response = submit(agent, sheet.id).then((res) => res);
+      await vi.waitFor(
+        async () => {
+          const { rows } = await db.execute(
+            sql`select 1 from pg_locks l
+              join pg_database d on d.oid = l.database
+              where d.datname = current_database()
+                and l.locktype = 'advisory' and not l.granted`,
+          );
+          expect(rows).toHaveLength(1);
+        },
+        { timeout: 5000 },
+      );
+      return { response };
+    });
+    const res = await waiting.response;
+    expect(res.status).toBe(409);
+    expect(
+      body<{ details: { lineIds: string[] } }>(res).details.lineIds,
+    ).toEqual([stand.id]);
+    expect(await corrections(sheet.id)).toEqual([]);
+    expect(await onHand(w.stand, w.b1)).toEqual([[null, '8.0000']]);
+  });
+
+  it('writes nothing when one line’s correction is refused, the sheet still To review (R6)', async () => {
+    const w = await world();
+    const { agent, organizationId } = w.org;
+    const sheet = await started(agent, w.main);
+    for (const line of sheet.lines) await counted(agent, sheet, line, '1');
+    const review = await toReview(agent, sheet.id);
+    const movements = await db.$count(stockMovements);
+
+    // A3 is the last made of the item's shelves, so its correction comes
+    // after the others are written.
+    const use = (isActive: boolean) =>
+      agent.patch(`/v1/locations/${w.a3}`).send({ isActive }).expect(204);
+    await use(false);
+    const res = await submit(agent, sheet.id).expect(409);
+    expect(body<{ message: string }>(res).message).toBe(
+      said('en', 'stock.nameRetired', { name: 'A-03' }),
+    );
+    expect(await db.$count(stockMovements)).toBe(movements);
+    expect(await read(agent, sheet.id)).toEqual(review);
+    expect(await onHand(w.stand, w.b1)).toEqual([[null, '10.0000']]);
+    await expectFactsKept(db, organizationId);
+
+    await use(true);
+    await submitted(agent, sheet.id);
+    expect(await corrections(sheet.id)).toHaveLength(4);
+  });
+
+  it('refuses every write on a submitted sheet, which stays as it is (R8)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.b1);
+    const [stand] = sheet.lines;
+    await counted(agent, sheet, stand, '9');
+    await toReview(agent, sheet.id);
+    const record = await submitted(agent, sheet.id);
+    const movements = await db.$count(stockMovements);
+
+    for (const write of [
+      save(agent, sheet, stand, '8'),
+      save(agent, sheet, stand, null),
+      finish(agent, sheet.id),
+      again(agent, sheet.id, [stand.id]),
+      submit(agent, sheet.id),
+      agent.post(`/v1/count-sheets/${sheet.id}/cancel`),
+    ]) {
+      expect((await write).status).toBe(409);
+    }
+    expect(await read(agent, sheet.id)).toEqual(record);
+    expect(await db.$count(stockMovements)).toBe(movements);
+  });
+
+  it('writes a count below what a confirmed sale holds as counted (A7)', async () => {
+    const w = await world();
+    const { agent, organizationId } = w.org;
+    const customer = await createPartner(agent, { name: 'Acme Retail' });
+    // All 20.5 STAND of the three shelves.
+    await order(agent, 'sale', customer, w.stand, '20.5');
+    const sheet = await started(agent, w.b1);
+    await counted(agent, sheet, sheet.lines[0], '0');
+    await toReview(agent, sheet.id);
+    await submitted(agent, sheet.id);
+    expect(await onHand(w.stand, w.b1)).toEqual([]);
+    await expectFactsKept(db, organizationId);
+  });
+
+  it('refuses a counted line whose item started tracking lots since, until it is counted again in its lot (S3a)', async () => {
+    const w = await world();
+    const { agent, organizationId } = w.org;
+    const sheet = await started(agent, w.b1);
+    const [stand] = sheet.lines;
+    await counted(agent, sheet, stand, '9');
+    await toReview(agent, sheet.id);
+    const lot = (await startLots(agent, w.stand))!;
+    await refusedAt(agent, sheet, [stand], 'countSheets.linesMoved', {
+      count: 1,
+    });
+
+    await sentBack(agent, sheet.id, [stand]);
+    await counted(agent, sheet, stand, '9');
+    await toReview(agent, sheet.id);
+    await submitted(agent, sheet.id);
+    expect(await corrections(sheet.id)).toMatchObject([
+      { lotId: lot.id, quantity: '1.0000', fromLocationId: w.b1 },
+    ]);
+    expect(await onHand(w.stand, w.b1)).toEqual([[lot.id, '9.0000']]);
+    await expectFactsKept(db, organizationId);
+  });
+
+  it('refuses a count with no lot to go into, of an item that started tracking lots with none on hand, naming it (S3a)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.a3);
+    const [stand] = sheet.lines;
+    await adjust(agent, w.stand, w.a3, '3');
+    await adjust(agent, w.stand, w.b1, '10');
+    await adjust(agent, w.stand, w.b2, '7.5');
+    await startLots(agent, w.stand);
+    await toReview(agent, sheet.id);
+    await sentBack(agent, sheet.id, [stand]);
+    await counted(agent, sheet, stand, '2');
+    await toReview(agent, sheet.id);
+    await refusedAt(agent, sheet, [stand], 'countSheets.linesWithoutLot', {
+      items: ['STAND'],
+    });
+
+    // The way out it says: counted again as 0.
+    await sentBack(agent, sheet.id, [stand]);
+    await counted(agent, sheet, stand, '0');
+    await toReview(agent, sheet.id);
+    await submitted(agent, sheet.id);
+    expect(await corrections(sheet.id)).toEqual([]);
+  });
+
+  it('is submitted from To review alone, by whoever may correct counts', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(agent, w.b1);
+    const refusedAs = async (status: string) => {
+      const res = await submit(agent, sheet.id).expect(409);
+      expect(body<{ message: string }>(res).message).toBe(
+        said('en', 'countSheets.cannotSubmit', {
+          number: sheet.number,
+          status,
+        }),
+      );
+    };
+    await refusedAs('counting');
+    await toReview(agent, sheet.id);
+    await submit(counter, sheet.id).expect(403);
+    const beta = await registerOrganization(app, 'beta');
+    await submit(beta.agent, sheet.id).expect(404);
+    await agent.post(`/v1/count-sheets/${sheet.id}/cancel`).expect(204);
+    await refusedAs('cancelled');
+  });
+
   it('is counted and finished by whoever may move stock, and sent back by whoever may correct counts', async () => {
     const w = await world();
     const counter = await holding(w.org, 'Counter', COUNTER);
@@ -990,7 +1372,7 @@ describe('Count sheets (e2e)', () => {
 
   it('lists open sheets first, then the newest, with differences only once submitted, by status and a page at a time (R11)', async () => {
     const w = await world();
-    const { agent, userId } = w.org;
+    const { agent } = w.org;
     const one = await started(agent, w.b1);
     const two = await started(agent, w.b2);
     const three = await started(agent, w.a3);
@@ -1000,7 +1382,7 @@ describe('Count sheets (e2e)', () => {
     expect(
       (await list(agent)).entries.map((entry) => entry.differences),
     ).toEqual([null, null, null]);
-    await submitted(one.id, userId);
+    await submitted(agent, one.id);
     await agent.post(`/v1/count-sheets/${three.id}/cancel`).expect(204);
     const four = await started(agent, w.a3);
 
@@ -1063,7 +1445,7 @@ describe('Count sheets (e2e)', () => {
 
   it('cancels a sheet Counting or To review, writing nothing and keeping its number, and refuses one submitted or cancelled (R10)', async () => {
     const w = await world();
-    const { agent, userId } = w.org;
+    const { agent } = w.org;
     const movements = await db.$count(stockMovements);
     const cancel = (id: string) => agent.post(`/v1/count-sheets/${id}/cancel`);
 
@@ -1087,7 +1469,7 @@ describe('Count sheets (e2e)', () => {
 
     const three = await started(agent, w.b1);
     await toReview(agent, three.id);
-    await submitted(three.id, userId);
+    await submitted(agent, three.id);
     for (const [sheet, status] of [
       [two, 'cancelled'],
       [three, 'submitted'],
@@ -1130,7 +1512,7 @@ describe('Count sheets (e2e)', () => {
     });
   });
 
-  it('has a row in the Activity log for started, counting finished, sent back and cancelled, by its number, with how many lines and no quantity in it (R9)', async () => {
+  it('has a row in the Activity log for started, counting finished, sent back, submitted and cancelled, by its number, with how many lines and no quantity in it (R9)', async () => {
     const w = await world();
     const sheet = await started(w.org.agent, w.b1);
     await counted(w.org.agent, sheet, sheet.lines[0], '9');
@@ -1161,5 +1543,20 @@ describe('Count sheets (e2e)', () => {
     });
     expect(rows[1].payload).toEqual({ linesCounted: 1, lines: 2 });
     expect(rows[2].payload).toEqual({ lines: 1 });
+
+    const next = await started(w.org.agent, w.b1);
+    await counted(w.org.agent, next, next.lines[0], '9');
+    await toReview(w.org.agent, next.id);
+    await submitted(w.org.agent, next.id);
+    const [, , last] = await db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.resourceId, next.id))
+      .orderBy(asc(auditLog.id));
+    expect(last).toMatchObject({
+      action: 'count_sheet.submitted',
+      resourceLabel: 'CNT-000002',
+      payload: { corrections: 1 },
+    });
   });
 });

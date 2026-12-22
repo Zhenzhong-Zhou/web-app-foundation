@@ -1185,6 +1185,11 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // How many a count sheet's Submit wrote (ADR-101, R6).
+  corrections: {
+    name: t({ id: 'audit.field.corrections', defaultMessage: 'Corrections' }),
+    read: 'text',
+  },
   // A supplier's answer (ADR-098, R5): each line's, by its code, and how
   // each credit came, one a currency, its amount before tax.
   answers: {

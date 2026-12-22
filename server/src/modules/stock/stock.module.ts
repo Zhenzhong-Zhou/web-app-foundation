@@ -11,6 +11,7 @@ import { CodeFactsTimer } from './code-facts.timer';
 import { CodeFactsUpkeepService } from './code-facts-upkeep.service';
 import { CountSheetCountsService } from './count-sheet-counts.service';
 import { CountSheetListService } from './count-sheet-list.service';
+import { CountSheetSubmitService } from './count-sheet-submit.service';
 import { CountSheetsController } from './count-sheets.controller';
 import { CountSheetsService } from './count-sheets.service';
 import { LotChangesService } from './lot-changes.service';
@@ -81,6 +82,7 @@ import { WhereItStandsService } from './where-it-stands.service';
     CodeFactsTimer,
     CountSheetsService,
     CountSheetCountsService,
+    CountSheetSubmitService,
     CountSheetListService,
   ],
   exports: [StockService],

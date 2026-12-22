@@ -5639,6 +5639,7 @@ export const AuditAction = {
   COUNT_SHEET_STARTED: 'count_sheet.started',
   COUNT_SHEET_COUNTING_FINISHED: 'count_sheet.counting_finished',
   COUNT_SHEET_SENT_BACK: 'count_sheet.sent_back',
+  COUNT_SHEET_SUBMITTED: 'count_sheet.submitted',
   COUNT_SHEET_CANCELLED: 'count_sheet.cancelled',
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
@@ -5711,6 +5712,7 @@ export const ErrorCode = {
   COUNT_SHEET_RETIRED_PLACE_INSIDE: 'count_sheet_retired_place_inside',
   COUNT_SHEET_NOTHING_ON_HAND: 'count_sheet_nothing_on_hand',
   COUNT_SHEET_TOO_MANY_LINES: 'count_sheet_too_many_lines',
+  COUNT_SHEET_LINES_REFUSED: 'count_sheet_lines_refused',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -5732,6 +5734,7 @@ export type ErrorDetails = {
   lotId?: string;
   lotCode?: string;
   lineId?: string;
+  lineIds?: Array<string>;
 };
 
 export type ErrorBody = {
@@ -6363,6 +6366,7 @@ export type AuditControllerListV1Data = {
       | 'count_sheet.started'
       | 'count_sheet.counting_finished'
       | 'count_sheet.sent_back'
+      | 'count_sheet.submitted'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -6518,6 +6522,7 @@ export type AuditControllerExportAuditV1Data = {
       | 'count_sheet.started'
       | 'count_sheet.counting_finished'
       | 'count_sheet.sent_back'
+      | 'count_sheet.submitted'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -6885,6 +6890,7 @@ export type WorkControllerActivityV1Data = {
       | 'count_sheet.started'
       | 'count_sheet.counting_finished'
       | 'count_sheet.sent_back'
+      | 'count_sheet.submitted'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -7040,6 +7046,7 @@ export type WorkControllerExportActivityV1Data = {
       | 'count_sheet.started'
       | 'count_sheet.counting_finished'
       | 'count_sheet.sent_back'
+      | 'count_sheet.submitted'
       | 'count_sheet.cancelled'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
@@ -8803,6 +8810,25 @@ export type CountSheetsControllerCountAgainV1Responses = {
 
 export type CountSheetsControllerCountAgainV1Response =
   CountSheetsControllerCountAgainV1Responses[keyof CountSheetsControllerCountAgainV1Responses];
+
+export type CountSheetsControllerSubmitV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/submit';
+};
+
+export type CountSheetsControllerSubmitV1Responses = {
+  200: CountSheetEnvelope;
+};
+
+export type CountSheetsControllerSubmitV1Response =
+  CountSheetsControllerSubmitV1Responses[keyof CountSheetsControllerSubmitV1Responses];
 
 export type CountSheetsControllerCancelV1Data = {
   body?: never;

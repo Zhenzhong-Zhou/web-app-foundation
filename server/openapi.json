@@ -1002,6 +1002,7 @@
                 "count_sheet.started",
                 "count_sheet.counting_finished",
                 "count_sheet.sent_back",
+                "count_sheet.submitted",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -1227,6 +1228,7 @@
                 "count_sheet.started",
                 "count_sheet.counting_finished",
                 "count_sheet.sent_back",
+                "count_sheet.submitted",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -1833,6 +1835,7 @@
                 "count_sheet.started",
                 "count_sheet.counting_finished",
                 "count_sheet.sent_back",
+                "count_sheet.submitted",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -2058,6 +2061,7 @@
                 "count_sheet.started",
                 "count_sheet.counting_finished",
                 "count_sheet.sent_back",
+                "count_sheet.submitted",
                 "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
@@ -6807,6 +6811,44 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/submit": {
+      "post": {
+        "operationId": "CountSheetsController_submit_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -35608,6 +35650,7 @@
           "count_sheet.started",
           "count_sheet.counting_finished",
           "count_sheet.sent_back",
+          "count_sheet.submitted",
           "count_sheet.cancelled",
           "borrowed_record.created",
           "borrowed_record.given_back",
@@ -35678,7 +35721,8 @@
           "count_sheet_place_covered",
           "count_sheet_retired_place_inside",
           "count_sheet_nothing_on_hand",
-          "count_sheet_too_many_lines"
+          "count_sheet_too_many_lines",
+          "count_sheet_lines_refused"
         ]
       },
       "ApiVocabulary": {
@@ -35758,6 +35802,13 @@
           "lineId": {
             "type": "string",
             "format": "uuid"
+          },
+          "lineIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

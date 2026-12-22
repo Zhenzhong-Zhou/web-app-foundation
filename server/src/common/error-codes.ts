@@ -279,6 +279,13 @@ export const ERROR_CODES = {
   countSheetNothingOnHand: 'count_sheet_nothing_on_hand',
   /** As above: more lines than a sheet holds (A4); the message says how many. */
   countSheetTooManyLines: 'count_sheet_too_many_lines',
+  /**
+   * Submit count refused for some of its lines (ADR-101, R7, S3a), nothing
+   * written: their stock moved since it was listed, or what was counted
+   * needs a lot the sheet has none of; the message says which.
+   * `details.lineIds` are the lines, so the review marks them.
+   */
+  countSheetLinesRefused: 'count_sheet_lines_refused',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
@@ -317,6 +324,8 @@ export interface ErrorDetails {
    * or borrowed record's (ADR-099, review 11).
    */
   lineId?: string;
+  /** The lines a refusal is about: a count sheet's, at Submit (ADR-101). */
+  lineIds?: string[];
 }
 
 /**

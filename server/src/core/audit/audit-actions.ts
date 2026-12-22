@@ -239,6 +239,8 @@ export const AUDIT_ACTIONS = {
   COUNT_SHEET_COUNTING_FINISHED: 'count_sheet.counting_finished',
   /** Lines sent back to be counted again (ADR-101, R5); how many. */
   COUNT_SHEET_SENT_BACK: 'count_sheet.sent_back',
+  /** Its differences written in one save (ADR-101, R6); how many. */
+  COUNT_SHEET_SUBMITTED: 'count_sheet.submitted',
   /** Before Submit, nothing written, its number kept (ADR-101, R10). */
   COUNT_SHEET_CANCELLED: 'count_sheet.cancelled',
   /** Another party's goods recorded (ADR-099, R7); carries what, as items. */

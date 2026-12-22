@@ -23,6 +23,7 @@ import { localeOf } from '../../i18n/translate';
 import { ChecksHolderPlacesItself } from '../locations/place-fields';
 import { CountSheetCountsService } from './count-sheet-counts.service';
 import { CountSheetListService } from './count-sheet-list.service';
+import { CountSheetSubmitService } from './count-sheet-submit.service';
 import { CountSheetsService, type SheetReader } from './count-sheets.service';
 import { CountAgainDto, SaveCountDto } from './dto/count-lines.dto';
 import type {
@@ -37,10 +38,10 @@ import { StartCountSheetDto } from './dto/start-count-sheet.dto';
 /**
  * Count sheets (ADR-101). No permission of their own (K5a): seeing one is
  * stock.view; typing its counts and finishing them stock.move; starting
- * one, sending its lines back and cancelling it stock.adjust, the right
- * that corrects a count.
+ * one, sending its lines back, submitting and cancelling it stock.adjust,
+ * the right that corrects a count.
  *
- * Finish counting, Count again and Cancel are each a POST to an action, as
+ * Finish counting, Count again, Submit and Cancel are each a POST to an action, as
  * a lent record's are: an event, not a status someone edits.
  */
 @Controller({ path: 'count-sheets', version: '1' })
@@ -48,6 +49,7 @@ export class CountSheetsController {
   constructor(
     private readonly sheets: CountSheetsService,
     private readonly counts: CountSheetCountsService,
+    private readonly submitting: CountSheetSubmitService,
     private readonly sheetList: CountSheetListService,
     private readonly permissions: PermissionsService,
   ) {}
@@ -177,6 +179,27 @@ export class CountSheetsController {
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<CountSheetEnvelope> {
     await this.counts.countAgain(id, dto.lineIds);
+    return this.get(id, user, acceptLanguage);
+  }
+
+  /**
+   * Every difference written as a correction in one save, or nothing (R6,
+   * R7): the sheet is Submitted, and no route changes it afterwards (R8).
+   */
+  @Post(':id/submit')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.STOCK_ADJUST)
+  @Audited({
+    action: AUDIT_ACTIONS.COUNT_SHEET_SUBMITTED,
+    resourceType: 'count_sheet',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async submit(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<CountSheetEnvelope> {
+    await this.submitting.submit(id, user.userId);
     return this.get(id, user, acceptLanguage);
   }
 

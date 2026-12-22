@@ -112,6 +112,10 @@ const KEEPS_FACTS = new Map<string, string>([
     'A released run’s output stops coming and its components stop being subtracted, with no movement',
   ],
   [
+    'CountSheetsController.submit',
+    'Each difference a correction: usable stock, expiry and listed; an overage may wait for a cost; every line’s code locked before its stock is read (ADR-101, R6)',
+  ],
+  [
     'StockController.record',
     'A movement by hand: usable stock, expiry and listed; it may wait',
   ],
