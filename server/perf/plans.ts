@@ -173,19 +173,6 @@ const ALLOWED: { probe?: string; table: string; reason: string }[] = [
       'summed, not the partners: ADR-051 watches it, the label stored ' +
       'once it passes 150 ms at large.',
   },
-  {
-    probe: 'count sheets: the first page',
-    table: 'count_sheet_lines',
-    reason:
-      'The page counts the lines of every sheet on it. At small it holds ' +
-      'all 24 of the organization’s sheets, a fifth of the table, so the ' +
-      'planner rightly reads it whole, in 1.3 ms. At large it reads it ' +
-      'whole too, 244,473 rows in 13 ms, for 6 % of them. A lateral join, ' +
-      'each sheet seeking its own lines, was tried: 0.8 and 4.9 ms and no ' +
-      'scan, but at large 12,110 buffers against 5,756, the same heap ' +
-      'pages read again and again, and it was to stay only within a fifth ' +
-      'of them. Look again once the page’s time matters at large.',
-  },
 ];
 
 /**

@@ -81,9 +81,6 @@ export class CountSheetListService {
       const page = keyed.slice(0, limit);
       const last = page.at(-1);
 
-      const onPage = sql`select unnest(${sql.param(
-        page.map((row) => row.id),
-      )}::uuid[])`;
       const { rows } = await tx.execute<{
         id: string;
         number: string;
@@ -104,20 +101,22 @@ export class CountSheetListService {
           s.created_at, su.name as started_by_name,
           s.submitted_at, bu.name as submitted_by_name
         from count_sheets s
-        join (
-          select l.count_sheet_id, count(*)::int as line_count,
+        -- Each sheet counts its own lines, one seek of their unique key: the
+        -- page's size is its bound, however large a share of the table the
+        -- page holds.
+        cross join lateral (
+          select count(*)::int as line_count,
             count(l.counted_quantity)::int as counted_count,
             (count(*) filter (where l.counted_quantity <> l.book_quantity))::int
               as differences
           from count_sheet_lines l
           where l.organization_id = ${org}
-            and l.count_sheet_id in (${onPage})
-          group by l.count_sheet_id
-        ) f on f.count_sheet_id = s.id
+            and l.count_sheet_id = s.id
+        ) f
         join users su on su.id = s.created_by
         left join users bu on bu.id = s.submitted_by
         where s.organization_id = ${org}
-          and s.id in (${onPage})
+          and s.id = any(${sql.param(page.map((row) => row.id))}::uuid[])
       `);
       const byId = new Map(rows.map((row) => [row.id, row]));
       const seen = await placesSeen(
