@@ -770,6 +770,16 @@ How this file is kept is in the [README](README.md).
   [test](../../server/test/files.e2e-spec.ts) "goes by the bytes, and refuses what will not decode" ·
   partly tested ·
   MC-1801
+- **Several images are sent one at a time, in the order chosen, the rest
+  reading Waiting; a 502, 503, 504 or no answer is tried again three
+  times, after about 5, 15 and 45 seconds, counted across the line (#917).**
+  An add tried again and answered that the image is already there counts
+  as added.
+  [ADR-062](../adr/0062-product-images.md#amendment-december-2026--several-images-sent-one-after-another-and-tried-again-917) ·
+  [test](../../client/src/products/product-gallery.test.tsx) "sends one image at a time, a file pasted meanwhile joining the end" ·
+  [test](../../client/src/products/product-gallery.test.tsx) "tries a 502 again, the row saying so" ·
+  [test](../../client/src/products/product-gallery.test.tsx) "ends Not added once three tries are spent, the rest sent once each" ·
+  MC-R135
 - **The same photo twice on one product is refused,** by its content.
   [ADR-062](../adr/0062-product-images.md#decision--adding-removing-reordering) ·
   [test](../../server/test/product-images.e2e-spec.ts) "refuses the same photo twice on one product" ·
