@@ -3,7 +3,7 @@ import { type SQL, sql } from 'drizzle-orm';
 
 import { ERROR_CODES, withCode } from '../../common/error-codes';
 import type { Transaction } from '../../database/database.module';
-import { t } from '../../i18n/translate';
+import { t, type Translatable } from '../../i18n/translate';
 import { placeInRefusal } from './place-paths';
 
 /** A sheet holds this many lines at most (ADR-101, A4). */
@@ -169,13 +169,8 @@ export async function linesToCount(
   if (retired) {
     throw new ConflictException(
       withCode(
-        t(
-          {
-            id: 'countSheets.place.retiredInside',
-            defaultMessage:
-              '{name} is retired and still holds stock. Put it back in use in Locations first, or count the other places one by one.',
-          },
-          { name: await placeInRefusal(tx, organizationId, retired.id) },
+        retiredHoldingStock(
+          await placeInRefusal(tx, organizationId, retired.id),
         ),
         ERROR_CODES.countSheetRetiredPlaceInside,
       ),
@@ -195,6 +190,22 @@ export async function linesToCount(
   `);
   assertCountable(lines);
   return lines;
+}
+
+/**
+ * A retired place that still holds stock, by its path: what Start says of
+ * one under the place (S4b), and Submit of a shelf retired since, where a
+ * line differs (S7a).
+ */
+export function retiredHoldingStock(name: string | Translatable): Translatable {
+  return t(
+    {
+      id: 'countSheets.place.retiredInside',
+      defaultMessage:
+        '{name} is retired and still holds stock. Put it back in use in Locations first, or count the other places one by one.',
+    },
+    { name },
+  );
 }
 
 /** Between one line and the most a sheet holds (A4), or the refusal. */

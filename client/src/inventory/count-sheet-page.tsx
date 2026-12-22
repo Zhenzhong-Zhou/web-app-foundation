@@ -9,13 +9,16 @@ import {
 } from '@mui/material';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { WhomToAskRead } from '../account/whom-to-ask';
 import type { CountSheetDetail, CountSheetEnvelope } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
+import { ExportButton } from '../components/export-button';
 import { ListError } from '../components/list-error';
+import { MoreMenu } from '../components/more-menu';
 import { PageHeader } from '../components/page-header';
+import { ReferencesWhole } from '../components/reference';
 import { UnsavedChangesDialog } from '../components/unsaved-changes-dialog';
 import { LoadFailure } from '../errors/load-failure';
 import {
@@ -33,6 +36,9 @@ import { useResource } from '../lib/use-resource';
 import { useUnsavedChanges } from '../lib/use-unsaved-changes';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 import { CountLines } from './count-lines';
+import { CancelCountSheetDialog } from './count-sheet-dialogs';
+import { CountSheetRecord } from './count-sheet-record';
+import { CountSheetReview } from './count-sheet-review';
 import {
   COUNT_SHEET_STATUS,
   COUNT_SHEETS_PATH,
@@ -40,9 +46,14 @@ import {
   savedWords,
 } from './count-sheet-words';
 import { FinishCountingDialog } from './finish-counting-dialog';
+import { LineNames, MOST_NAMED } from './line-names';
 import { PlacePath } from './place-path';
 import { PlacesHidden } from './places-hidden';
 import { useFocusOnCount, useLineCounts } from './use-line-counts';
+import type { SheetRefusal } from './use-sheet-action';
+
+/** No line refused; one array, so the review's ticks stay as they are. */
+const NONE: readonly string[] = [];
 
 /** Where Finish counting would be, to a role without stock.move. */
 const NO_COUNT = defineMessages({
@@ -58,12 +69,14 @@ const NO_COUNT = defineMessages({
 });
 
 /**
- * One count sheet (ADR-101; board 2's ②, board 3's ①): its place, how many
- * lines are counted, and while Counting a field for each line, saved as it
+ * One count sheet (ADR-101; board 2's ② to ④, board 3's ①): its place, how
+ * many lines are counted, and while Counting a field for each line, saved as it
  * is left, then Finish counting. Blind (R3): no book quantity is here, nor
  * in what the page reads.
  *
- * Once counting is finished, the counts are text for everyone.
+ * Once counting is finished, the counts are text for everyone. To review,
+ * whoever may correct counts sees the book (CountSheetReview), and anyone
+ * else that it waits; submitted, everyone reads its record.
  */
 export function CountSheetPage() {
   const { id } = useParams<{ id: string }>();
@@ -148,7 +161,30 @@ function Sheet({
 
   const counting = sheet.status === 'counting';
   const canCount = can('stock.move');
-  const { blocker } = useUnsavedChanges(unsaved.length > 0);
+  const canCorrect = can('stock.adjust');
+  const open = counting || sheet.status === 'to_review';
+  const { blocker, release } = useUnsavedChanges(unsaved.length > 0);
+  const navigate = useNavigate();
+  const [cancelling, setCancelling] = useState(false);
+
+  // An action refused as the sheet or its stock has changed since: said
+  // here, with focus on it, over the sheet read again (ADR-101, R7).
+  const [refusal, setRefusal] = useState<SheetRefusal | null>(null);
+  const refused = useRef<HTMLDivElement>(null);
+  const [refusals, setRefusals] = useState(0);
+  useFocusWhen(refused, refusals);
+  const sayRefused = async (why: SheetRefusal) => {
+    setRefusal(why);
+    await reload();
+    setRefusals((count) => count + 1);
+  };
+  const refusedLines = lines.filter((line) =>
+    refusal?.lineIds.includes(line.id),
+  );
+  // Sent back by Count again, and to be counted now (S6a).
+  const sentBack = counting
+    ? lines.filter((line) => line.toCount && line.countedAgain).length
+    : 0;
 
   const hasShelves =
     can('locations.view') &&
@@ -165,21 +201,47 @@ function Sheet({
           label: intl.formatMessage(COUNT_SHEET_STATUS[sheet.status]),
           color: COLOR_OF_TONE[STATUS_TONES.countSheet[sheet.status]],
         }}
+        actions={
+          sheet.status === 'submitted' ? (
+            <ExportButton
+              path={`/count-sheets/${sheet.id}/export`}
+              label={intl.formatMessage({
+                id: 'countSheets.download',
+                defaultMessage: 'Download CSV',
+              })}
+            />
+          ) : open && canCorrect ? (
+            <MoreMenu
+              actions={[
+                {
+                  label: intl.formatMessage({
+                    id: 'countSheets.cancel',
+                    defaultMessage: 'Cancel count sheet',
+                  }),
+                  onSelect: () => setCancelling(true),
+                },
+              ]}
+            />
+          ) : undefined
+        }
       />
 
       <Stack spacing={0.5}>
         {can('locations.view') && <PlacePath place={sheet} />}
-        <Typography>
-          {countedWords(
-            {
-              countedCount: lines.filter(
-                (line) => line.countedQuantity !== null,
-              ).length,
-              lineCount: lines.length,
-            },
-            intl,
-          )}
-        </Typography>
+        {/* The record's head says it, beside its accuracy. */}
+        {sheet.status !== 'submitted' && (
+          <Typography>
+            {countedWords(
+              {
+                countedCount: lines.filter(
+                  (line) => line.countedQuantity !== null,
+                ).length,
+                lineCount: lines.length,
+              },
+              intl,
+            )}
+          </Typography>
+        )}
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {intl.formatMessage(
             {
@@ -196,13 +258,81 @@ function Sheet({
             },
           )}
         </Typography>
+        {sheet.status === 'to_review' &&
+          sheet.finishedAt &&
+          sheet.finishedByName && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {intl.formatMessage(
+                {
+                  id: 'countSheets.finishedBy',
+                  defaultMessage: 'Counting finished {when} by {name}',
+                },
+                {
+                  when: formatWhen(sheet.finishedAt),
+                  name: (
+                    <span key="name" translate="no">
+                      {sheet.finishedByName}
+                    </span>
+                  ),
+                },
+              )}
+            </Typography>
+          )}
+        {sheet.cancelledAt && sheet.cancelledByName && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {intl.formatMessage(
+              {
+                id: 'countSheets.cancelledBy',
+                defaultMessage:
+                  'Cancelled {when} by {name}. Nothing was written.',
+              },
+              {
+                when: formatWhen(sheet.cancelledAt),
+                name: (
+                  <span key="name" translate="no">
+                    {sheet.cancelledByName}
+                  </span>
+                ),
+              },
+            )}
+          </Typography>
+        )}
       </Stack>
 
       {!can('locations.view') && <PlacesHidden />}
       <ListError error={error} onRetry={() => void reload()} />
 
       {counting && !canCount && <WhomToAskRead {...NO_COUNT} />}
-      {sheet.status === 'to_review' && (
+      {refusal && (
+        <Alert
+          ref={refused}
+          tabIndex={-1}
+          severity="error"
+          onClose={() => setRefusal(null)}
+        >
+          <ReferencesWhole text={refusal.message} />
+          {refusedLines.length > 0 && (
+            <LineNames
+              lines={refusedLines}
+              hasShelves={hasShelves}
+              most={MOST_NAMED}
+            />
+          )}
+        </Alert>
+      )}
+      {sentBack > 0 && (
+        <Alert severity="info">
+          {intl.formatMessage(
+            {
+              id: 'countSheets.sentBack',
+              defaultMessage:
+                '{count, plural, one {# line was sent back to be counted again.} other {# lines were sent back to be counted again.}}',
+            },
+            { count: sentBack },
+          )}
+        </Alert>
+      )}
+      {sheet.status === 'to_review' && !sheet.totals && (
         <Alert severity="info">
           {intl.formatMessage({
             id: 'countSheets.waitsForReview',
@@ -211,16 +341,32 @@ function Sheet({
         </Alert>
       )}
 
-      <CountLines
-        sheet={sheet}
-        lines={lines}
-        hasShelves={hasShelves}
-        disabled={!canCount}
-        drafts={counts.drafts}
-        onType={counts.type}
-        onLeave={counts.leave}
-        onReload={rereadAtTitle}
-      />
+      {sheet.status === 'to_review' && sheet.totals ? (
+        <CountSheetReview
+          sheet={sheet}
+          totals={sheet.totals}
+          hasShelves={hasShelves}
+          refusedIds={refusal?.lineIds ?? NONE}
+          onActed={() => {
+            setRefusal(null);
+            return rereadAtTitle();
+          }}
+          onRefused={sayRefused}
+        />
+      ) : sheet.status === 'submitted' ? (
+        <CountSheetRecord sheet={sheet} hasShelves={hasShelves} />
+      ) : (
+        <CountLines
+          sheet={sheet}
+          lines={lines}
+          hasShelves={hasShelves}
+          disabled={!canCount}
+          drafts={counts.drafts}
+          onType={counts.type}
+          onLeave={counts.leave}
+          onReload={rereadAtTitle}
+        />
+      )}
 
       {/* Heard as each count is saved or refused, since focus has moved
           to the next field by then. */}
@@ -290,6 +436,22 @@ function Sheet({
             // Refused, as when a colleague finished it: shown as it is now.
             if (refused) void reload();
           }}
+        />
+      )}
+
+      {cancelling && (
+        <CancelCountSheetDialog
+          sheet={sheet}
+          onDone={() => {
+            // A count not saved is no loss on a sheet cancelled.
+            release();
+            void navigate(COUNT_SHEETS_PATH);
+          }}
+          onRefused={(why) => {
+            setCancelling(false);
+            return sayRefused(why);
+          }}
+          onClose={() => setCancelling(false)}
         />
       )}
 

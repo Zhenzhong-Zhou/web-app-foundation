@@ -16,6 +16,8 @@ export interface MovementsOf {
   lotId?: string | null;
   orderId?: string;
   lentRecordId?: string;
+  /** A count sheet's corrections (ADR-101, R9). */
+  countSheetId?: string;
   from?: string;
   until?: string;
 }
@@ -32,6 +34,7 @@ export function movementsPath(of: MovementsOf): string {
     lotId: of.lotId ?? undefined,
     orderId: of.orderId,
     lentRecordId: of.lentRecordId,
+    countSheetId: of.countSheetId,
     from: of.from,
     until: of.until,
   });

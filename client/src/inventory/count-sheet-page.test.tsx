@@ -67,6 +67,7 @@ const SHEET: CountSheetDetail = {
   finishedByName: null,
   submittedAt: null,
   submittedByName: null,
+  countedAndSubmittedByOne: false,
   cancelledAt: null,
   cancelledByName: null,
   lines: [VITAMIN, BOTTLE, CARTON],
@@ -168,6 +169,7 @@ describe('A count sheet, Counting (ADR-101, R3, R4)', () => {
     expect(await field('BOTTLE-M')).toHaveValue('');
     expect(await rowOf('BOTTLE-M')).toHaveTextContent('Not counted');
     expect(await rowOf('VITC-60')).toHaveTextContent(/Saved .*20.* · R\. Chen/);
+    expect(screen.queryByText(/sent back/)).toBeNull();
     // One shelf, so no Shelf column.
     expect(screen.queryByRole('columnheader', { name: 'Shelf' })).toBeNull();
   });
@@ -384,6 +386,10 @@ describe('A count sheet, Counting (ADR-101, R3, R4)', () => {
     renderSheet();
 
     expect(await screen.findAllByRole('textbox')).toHaveLength(1);
+    // Who sent it back is not said: the sheet keeps no name for it (S6a).
+    expect(
+      screen.getByText('1 line was sent back to be counted again.'),
+    ).toBeVisible();
     expect(await field('BOTTLE-M')).toHaveValue('');
     expect(await rowOf('BOTTLE-M')).toHaveTextContent('Count again');
     const rows = screen.getAllByRole('row').map((row) => row.textContent);

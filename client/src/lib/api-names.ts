@@ -4,6 +4,7 @@ import type {
   BorrowedRecordSummary,
   ClosePileDto,
   CostsControllerStockValuationV1Data,
+  CountSheetLine,
   CountSheetListEntry,
   HomeCard,
   HomeResponse,
@@ -219,6 +220,9 @@ export type BorrowedRecordStatus = BorrowedRecordSummary['status'];
 
 /** A count sheet's four statuses (ADR-101). */
 export type CountSheetStatus = CountSheetListEntry['status'];
+
+/** How a count sheet's counted line came out, against its book (ADR-101). */
+export type CountSheetResult = NonNullable<CountSheetLine['result']>;
 
 /** Why another party's goods are here: the fixed four (ADR-099, E12). */
 export type BorrowedPurpose = BorrowedRecordSummary['purpose'];

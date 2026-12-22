@@ -14,7 +14,14 @@ import { FootSnackbar } from './foot-snackbar';
  * other: no button but its Close, so gone after 4 seconds unless focus or
  * the pointer is on it (ADR-090, amended December 2026).
  */
-export function ExportButton({ path }: { path: string }) {
+export function ExportButton({
+  path,
+  label,
+}: {
+  path: string;
+  /** In place of Export, on one record's file: "Download CSV". */
+  label?: string;
+}) {
   const intl = useIntl();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +53,8 @@ export function ExportButton({ path }: { path: string }) {
         onClick={() => void run()}
         disabled={busy}
       >
-        {intl.formatMessage({ id: 'export.button', defaultMessage: 'Export' })}
+        {label ??
+          intl.formatMessage({ id: 'export.button', defaultMessage: 'Export' })}
       </Button>
       <FootSnackbar
         open={error !== null}

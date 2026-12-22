@@ -3,6 +3,7 @@ import type { ChipProps } from '@mui/material';
 import type {
   BomStatus,
   BorrowedRecordStatus,
+  CountSheetResult,
   CountSheetStatus,
   InvitationLinkStatus,
   InvoiceStatus,
@@ -35,6 +36,7 @@ export const STATUS_TONES: {
   lentRecord: Record<LentRecordStatus, ToneName>;
   borrowedRecord: Record<BorrowedRecordStatus, ToneName>;
   countSheet: Record<CountSheetStatus, ToneName>;
+  countSheetLine: Record<CountSheetResult | 'moved', ToneName>;
   run: Record<RunStatus, ToneName>;
   recipe: Record<BomStatus, ToneName>;
   invitation: Record<InvitationLinkStatus, ToneName>;
@@ -81,6 +83,15 @@ export const STATUS_TONES: {
     to_review: 'warning',
     submitted: 'positive',
     cancelled: 'neutral',
+  },
+  // Its lines (ADR-101): over and short as the board draws them, and one
+  // that moved, or that cannot be written, in warning.
+  countSheetLine: {
+    matches: 'positive',
+    over: 'info',
+    short: 'critical',
+    not_counted: 'neutral',
+    moved: 'warning',
   },
   run: {
     draft: 'neutral',

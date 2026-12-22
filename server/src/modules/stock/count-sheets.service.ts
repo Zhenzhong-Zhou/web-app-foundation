@@ -157,12 +157,20 @@ export class CountSheetsService {
         submitted_by_name: string | null;
         cancelled_at: Date | null;
         cancelled_by_name: string | null;
+        one_person: boolean;
       }>(sql`
         select s.id, s.number, s.status, s.location_id, s.created_at,
           su.name as started_by_name,
           s.finished_at, fu.name as finished_by_name,
           s.submitted_at, bu.name as submitted_by_name,
-          s.cancelled_at, cu.name as cancelled_by_name
+          s.cancelled_at, cu.name as cancelled_by_name,
+          s.submitted_by is not null and coalesce((
+            select bool_and(csl.counted_by = s.submitted_by)
+            from count_sheet_lines csl
+            where csl.organization_id = s.organization_id
+              and csl.count_sheet_id = s.id
+              and csl.counted_quantity is not null
+          ), false) as one_person
         from count_sheets s
         join users su on su.id = s.created_by
         left join users fu on fu.id = s.finished_by
@@ -195,6 +203,7 @@ export class CountSheetsService {
         finishedByName: row.finished_by_name,
         submittedAt: row.submitted_at && new Date(row.submitted_at),
         submittedByName: row.submitted_by_name,
+        countedAndSubmittedByOne: row.one_person,
         cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
         cancelledByName: row.cancelled_by_name,
         ...(showsBook(row.status, reader.correctsCounts)
@@ -372,6 +381,7 @@ export async function linesOf(
     difference?: string | null;
     quantity_now?: string;
     moved?: boolean;
+    shelf_retired?: boolean;
   }>(sql`
     with recursive up (place_id, parent_id, path, depth) as (
       select l.id, l.parent_id, array[l.name], 0
@@ -413,7 +423,7 @@ export async function linesOf(
       ${
         withStock
           ? sql`, line_stock.quantity::text as quantity_now,
-              ${LINE_MOVED} as moved`
+              ${LINE_MOVED} as moved, not shelf.is_active as shelf_retired`
           : sql``
       }
     from count_sheet_lines csl
@@ -426,7 +436,13 @@ export async function linesOf(
       and products.organization_id = ${org}
     left join lots on lots.id = csl.lot_id and lots.organization_id = ${org}
     left join users u on u.id = csl.counted_by
-    ${withStock ? joinLineStock(organizationId) : sql``}
+    ${
+      withStock
+        ? sql`join locations shelf
+              on shelf.id = csl.location_id and shelf.organization_id = ${org}
+            ${joinLineStock(organizationId)}`
+        : sql``
+    }
     where csl.organization_id = ${org}
       and csl.count_sheet_id = ${sheet.id}::uuid
       ${only(sql`csl.id`)}
@@ -466,6 +482,12 @@ export async function linesOf(
           result: resultOf(row.difference ?? null),
         }
       : {}),
-    ...(withStock ? { quantityNow: row.quantity_now!, moved: row.moved! } : {}),
+    ...(withStock
+      ? {
+          quantityNow: row.quantity_now!,
+          moved: row.moved!,
+          shelfRetired: row.shelf_retired!,
+        }
+      : {}),
   }));
 }

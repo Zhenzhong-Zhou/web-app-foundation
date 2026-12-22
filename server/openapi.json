@@ -23500,6 +23500,9 @@
           },
           "moved": {
             "type": "boolean"
+          },
+          "shelfRetired": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -23561,6 +23564,9 @@
               "string",
               "null"
             ]
+          },
+          "countedAndSubmittedByOne": {
+            "type": "boolean"
           },
           "totals": {
             "$ref": "#/components/schemas/CountSheetTotals"
@@ -23631,6 +23637,7 @@
           "finishedByName",
           "cancelledAt",
           "cancelledByName",
+          "countedAndSubmittedByOne",
           "lines",
           "id",
           "number",

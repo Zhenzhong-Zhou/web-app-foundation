@@ -1,0 +1,227 @@
+import { Alert, Button, Stack, Typography } from '@mui/material';
+import { useCallback, useId, useMemo, useState } from 'react';
+import { useIntl } from 'react-intl';
+
+import type { CountSheetDetail, CountSheetTotals } from '../api/types.gen';
+import { StatusChip } from '../components/status-chip';
+import { openDialog } from '../lib/open-dialog';
+import { STATUS_TONES } from '../theme/status';
+import { CountResults, type Ticks } from './count-results';
+import { CountAgainDialog, SubmitCountDialog } from './count-sheet-dialogs';
+import { COUNT_SHEET_RESULT, heldByShelf } from './count-sheet-words';
+import { placeName } from './stock-places';
+import type { SheetRefusal } from './use-sheet-action';
+
+/** The totals in the board's order, and which key of the read each is. */
+const TOTALS = [
+  ['matches', 'matches'],
+  ['over', 'over'],
+  ['short', 'short'],
+  ['moved', 'moved'],
+  ['not_counted', 'notCounted'],
+] as const satisfies readonly [
+  keyof typeof COUNT_SHEET_RESULT,
+  keyof CountSheetTotals,
+][];
+
+/**
+ * A sheet To review, for whoever may correct counts (ADR-101, R5 to R7;
+ * board 2's ③): the totals, its lines with their book, then Count again…
+ * for the lines ticked, those whose stock moved ticked already, and Submit
+ * count, greyed while a line moved, or differs at a shelf retired since
+ * (S7a), with why above the lines.
+ */
+export function CountSheetReview({
+  sheet,
+  totals,
+  hasShelves,
+  refusedIds,
+  onActed,
+  onRefused,
+}: {
+  sheet: CountSheetDetail;
+  totals: CountSheetTotals;
+  hasShelves: boolean;
+  /** The lines the last Submit was refused for. */
+  refusedIds: readonly string[];
+  onActed: () => Promise<void>;
+  onRefused: (refusal: SheetRefusal) => Promise<void>;
+}) {
+  const intl = useIntl();
+  const { lines } = sheet;
+  const movedId = useId();
+  const retiredId = useId();
+  const [acting, setActing] = useState<'again' | 'submit' | null>(null);
+
+  // Ticked by hand, over what is ticked already: a line that moved, or
+  // that Submit was refused for, which is counted again to go on. One held
+  // by its shelf is not: counting it again changes nothing there.
+  const [byHand, setByHand] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const chosen = useMemo(() => {
+    const refused = new Set(refusedIds);
+    return new Set(
+      lines.flatMap((line) =>
+        (byHand.get(line.id) ??
+        (line.moved || (refused.has(line.id) && !line.shelfRetired)))
+          ? line.id
+          : [],
+      ),
+    );
+  }, [lines, byHand, refusedIds]);
+  const onTick = useCallback<Ticks['onTick']>(
+    (lineId, ticked) => setByHand((all) => new Map(all).set(lineId, ticked)),
+    [],
+  );
+  const onTickAll = (ticked: boolean) =>
+    setByHand(new Map(lines.map((line) => [line.id, ticked])));
+
+  const held = lines.filter(heldByShelf);
+  const heldPlace = held.map(placeName).toSorted()[0];
+  const blocked = totals.moved > 0 || held.length > 0;
+  const chosenLines = lines.filter((line) => chosen.has(line.id));
+
+  const open = (which: 'again' | 'submit') =>
+    openDialog(() => setActing(which));
+  const close = () => setActing(null);
+  const refusedAs = (refusal: SheetRefusal) => {
+    close();
+    return onRefused(refusal);
+  };
+  const acted = () => {
+    close();
+    return onActed();
+  };
+
+  return (
+    <>
+      <Stack
+        component="ul"
+        direction="row"
+        useFlexGap
+        sx={{ m: 0, p: 0, gap: 1, flexWrap: 'wrap', listStyle: 'none' }}
+      >
+        {TOTALS.filter(
+          ([result, key]) => result !== 'moved' || totals[key],
+        ).map(([result, key]) => (
+          <li key={result}>
+            <StatusChip
+              tone={STATUS_TONES.countSheetLine[result]}
+              label={intl.formatMessage(
+                {
+                  id: 'countSheets.review.total',
+                  defaultMessage: '{result} {count, number}',
+                },
+                {
+                  result: intl.formatMessage(COUNT_SHEET_RESULT[result]),
+                  count: totals[key],
+                },
+              )}
+            />
+          </li>
+        ))}
+      </Stack>
+
+      {totals.moved > 0 && (
+        <Alert severity="warning" id={movedId}>
+          {intl.formatMessage(
+            {
+              id: 'countSheets.review.moved',
+              defaultMessage:
+                '{count, plural, one {Stock moved on # line during the count. Count it again before you submit.} other {Stock moved on # lines during the count. Count them again before you submit.}}',
+            },
+            { count: totals.moved },
+          )}
+        </Alert>
+      )}
+      {held.length > 0 && (
+        <Alert severity="warning" id={retiredId}>
+          {intl.formatMessage(
+            {
+              id: 'countSheets.review.retired',
+              defaultMessage:
+                '{known, select, yes {{name} is retired and still holds stock.} other {A shelf here is retired and still holds stock.}} Put it back in use in Locations first, or count the other places one by one.',
+            },
+            {
+              known: held[0].locationName === null ? 'no' : 'yes',
+              name: heldPlace,
+            },
+          )}
+        </Alert>
+      )}
+
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {intl.formatMessage({
+          id: 'countSheets.review.help',
+          defaultMessage:
+            'A count cannot be changed here. Tick a line to send it back to be counted again.',
+        })}
+      </Typography>
+
+      <CountResults
+        label={intl.formatMessage({
+          id: 'countSheets.review.lines',
+          defaultMessage: 'Lines to review',
+        })}
+        lines={lines}
+        hasShelves={hasShelves}
+        ticks={{ chosen, onTick, onTickAll }}
+        refusedIds={refusedIds}
+      />
+
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
+        sx={{ justifyContent: 'flex-end' }}
+      >
+        <Button
+          variant="outlined"
+          disabled={chosen.size === 0}
+          onClick={open('again')}
+        >
+          {intl.formatMessage(
+            {
+              id: 'countSheets.again.open',
+              defaultMessage:
+                '{count, plural, =0 {Count again…} one {Count # line again…} other {Count # lines again…}}',
+            },
+            { count: chosen.size },
+          )}
+        </Button>
+        <Button
+          disabled={blocked}
+          aria-describedby={
+            [totals.moved > 0 && movedId, held.length > 0 && retiredId]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+          onClick={open('submit')}
+        >
+          {intl.formatMessage({
+            id: 'countSheets.submit',
+            defaultMessage: 'Submit count',
+          })}
+        </Button>
+      </Stack>
+
+      {acting === 'again' && (
+        <CountAgainDialog
+          sheet={sheet}
+          lines={chosenLines}
+          hasShelves={hasShelves}
+          onDone={acted}
+          onRefused={refusedAs}
+          onClose={close}
+        />
+      )}
+      {acting === 'submit' && (
+        <SubmitCountDialog
+          sheet={sheet}
+          hasShelves={hasShelves}
+          onDone={acted}
+          onRefused={refusedAs}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}

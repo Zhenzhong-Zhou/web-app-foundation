@@ -1,8 +1,11 @@
 import { defineMessages, type IntlShape } from 'react-intl';
 
 import type { CountSheetLine } from '../api/types.gen';
-import type { CountSheetStatus } from '../lib/api-names';
-import { formatWhen } from '../lib/format';
+import type { CountSheetResult, CountSheetStatus } from '../lib/api-names';
+import { isZero } from '../lib/decimal';
+import { formatWhen, SEPARATOR } from '../lib/format';
+import { displayWithUnit } from '../products/units';
+import { placeName } from './stock-places';
 
 /** Inventory's third tab, its own address (ADR-101); a sheet's is under it. */
 export const COUNT_SHEETS_PATH = '/inventory/count-sheets';
@@ -20,6 +23,53 @@ export const COUNT_SHEET_STATUS = defineMessages<CountSheetStatus>({
     defaultMessage: 'Cancelled',
   },
 });
+
+/** How a line came out, its chip and the review's totals (ADR-101). */
+export const COUNT_SHEET_RESULT = defineMessages<CountSheetResult | 'moved'>({
+  matches: { id: 'countSheets.result.matches', defaultMessage: 'Matches' },
+  over: { id: 'countSheets.result.over', defaultMessage: 'Over' },
+  short: { id: 'countSheets.result.short', defaultMessage: 'Short' },
+  not_counted: {
+    id: 'countSheets.line.notCounted',
+    defaultMessage: 'Not counted',
+  },
+  moved: {
+    id: 'countSheets.result.moved',
+    defaultMessage: 'Moved since listed',
+  },
+});
+
+/** A line's count differs from its book, so Submit writes a correction. */
+export function differs(line: CountSheetLine): boolean {
+  return line.result === 'over' || line.result === 'short';
+}
+
+/**
+ * A difference no correction can be written for, its shelf retired since
+ * (S7a). One whose stock moved is counted again first, so it is not one.
+ */
+export function heldByShelf(line: CountSheetLine): boolean {
+  return !!line.shelfRetired && !line.moved && differs(line);
+}
+
+/** "−2 each", "+3 each", "0": a difference, signed as Movements signs one. */
+export function signedWords(
+  difference: string,
+  unit: string,
+  intl: IntlShape,
+): string {
+  const short = difference.startsWith('-');
+  const size = short ? difference.slice(1) : difference;
+  if (isZero(size)) return '0';
+  return `${short ? '−' : '+'}${displayWithUnit(size, unit, intl)}`;
+}
+
+/** "VITC-60 · VC-0310 · Main warehouse › Shelf A2": one line, in a name. */
+export function lineWords(line: CountSheetLine, hasShelves: boolean): string {
+  return [line.sku, line.lotCode, hasShelves ? placeName(line) : null]
+    .filter((part) => part !== null)
+    .join(SEPARATOR);
+}
 
 /** "38 of 40 counted" (I4): a line left out is seen, zero being a count. */
 export function countedWords(

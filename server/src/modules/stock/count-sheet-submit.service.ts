@@ -16,8 +16,10 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t, translate } from '../../i18n/translate';
 import { inVariantOrder } from './availability';
 import { keepCodeFacts, lockCodes } from './code-facts';
+import { retiredHoldingStock } from './count-sheet-place';
 import { joinLineStock, LINE_MOVED } from './count-sheet-stock';
 import { lockSheet } from './count-sheets.service';
+import { pathsOf } from './place-paths';
 import { StockService } from './stock.service';
 
 /** A line as Submit reads it, once nothing can move its stock. */
@@ -26,10 +28,13 @@ interface LineToSubmit {
   sku: string;
   variantId: string;
   locationId: string;
+  shelfName: string;
   lotId: string | null;
   tracksLots: boolean;
   /** Its stock is no longer its book (K7a, S3a). */
   moved: boolean;
+  /** Its shelf was retired since, so no correction can be written (S7a). */
+  shelfRetired: boolean;
   /** What its correction moves, never signed; null where it needs none. */
   correction: string | null;
   short: boolean;
@@ -81,6 +86,7 @@ export class CountSheetSubmitService {
         assertNoneMoved(lines);
         const differing = lines.filter((line) => line.correction !== null);
         assertLotsKnown(differing);
+        await assertShelvesInUse(tx, organizationId, differing);
 
         const note = await correctionNote(tx, organizationId, sheet.number);
         const corrected: { lineId: string; movementId: string }[] = [];
@@ -159,20 +165,26 @@ async function linesToSubmit(
     sku: string;
     variant_id: string;
     location_id: string;
+    shelf_name: string;
     lot_id: string | null;
     tracks_lots: boolean;
     moved: boolean;
+    shelf_retired: boolean;
     correction: string | null;
     short: boolean | null;
   }>(sql`
-    select csl.id, pv.sku, csl.variant_id, csl.location_id, csl.lot_id,
+    select csl.id, pv.sku, csl.variant_id, csl.location_id,
+      shelf.name as shelf_name, csl.lot_id,
       pv.tracks_lots, ${LINE_MOVED} as moved,
+      not shelf.is_active as shelf_retired,
       nullif(abs(csl.counted_quantity - csl.book_quantity), 0)::text
         as correction,
       csl.counted_quantity < csl.book_quantity as short
     from count_sheet_lines csl
     join product_variants pv
       on pv.id = csl.variant_id and pv.organization_id = ${org}
+    join locations shelf
+      on shelf.id = csl.location_id and shelf.organization_id = ${org}
     ${joinLineStock(organizationId)}
     where csl.organization_id = ${org}
       and csl.count_sheet_id = ${sheetId}::uuid
@@ -183,9 +195,11 @@ async function linesToSubmit(
     sku: row.sku,
     variantId: row.variant_id,
     locationId: row.location_id,
+    shelfName: row.shelf_name,
     lotId: row.lot_id,
     tracksLots: row.tracks_lots,
     moved: row.moved,
+    shelfRetired: row.shelf_retired,
     correction: row.correction,
     short: row.short === true,
   }));
@@ -239,6 +253,34 @@ function assertLotsKnown(differing: LineToSubmit[]): void {
       ERROR_CODES.countSheetLinesRefused,
       { lineIds: without.map((line) => line.id) },
     ),
+  );
+}
+
+/**
+ * Refuses a correction at a shelf retired since the sheet started (S7a),
+ * in Start's own words for a retired place that holds stock, naming the
+ * first by its path. A line there that matches or is not counted writes
+ * nothing, so it refuses nothing.
+ */
+async function assertShelvesInUse(
+  tx: Transaction,
+  organizationId: string,
+  differing: LineToSubmit[],
+): Promise<void> {
+  const retired = differing.filter((line) => line.shelfRetired);
+  if (retired.length === 0) return;
+  const paths = await pathsOf(
+    tx,
+    organizationId,
+    retired.map((line) => line.locationId),
+  );
+  const pathOf = (line: LineToSubmit) =>
+    [...(paths.get(line.locationId) ?? []), line.shelfName].join(' › ');
+  const [first] = retired.map(pathOf).toSorted();
+  throw new ConflictException(
+    withCode(retiredHoldingStock(first), ERROR_CODES.countSheetLinesRefused, {
+      lineIds: retired.map((line) => line.id),
+    }),
   );
 }
 

@@ -82,6 +82,11 @@ export class CountSheetLine {
    */
   quantityNow?: string;
   moved?: boolean;
+  /**
+   * The shelf was retired since the sheet started, as `moved` is sent: a
+   * difference there is refused at Submit until it is in use again (S7a).
+   */
+  shelfRetired?: boolean;
 }
 
 /**
@@ -126,6 +131,8 @@ export class CountSheetDetail extends CountSheetHead {
   finishedByName!: string | null;
   cancelledAt!: Date | null;
   cancelledByName!: string | null;
+  /** Whoever submitted it counted every line counted, one at least (I2). */
+  countedAndSubmittedByOne!: boolean;
   /** Absent while the count is blind, as a line's book is (R3). */
   totals?: CountSheetTotals;
   /** By shelf, in the order of its path, then the item's code and lot. */

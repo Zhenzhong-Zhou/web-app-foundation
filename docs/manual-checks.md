@@ -8209,8 +8209,9 @@ count sheet numbered by a series of its own.
 - **MC-4807** *(ADR-101, E1a)* Finish counting. Leave two lines empty and
   press it: how many are counted, and the two by name, ten at most, then
   "and 12 more". Keep counting or Escape: the page, focus on Finish
-  counting. Finish counting: To review, focus on the number, "Counting is
-  finished and waits for review." and the counts as text. In a second tab
+  counting. Finish counting: To review, focus on the number and the counts
+  as text; as a member who may not correct counts, "Counting is finished
+  and waits for review." and no book quantity. In a second tab
   left open from before, type a count: it says counting is finished, and
   Show the sheet as it is now does so.
 - **MC-4808** *(ADR-101, R3, J4)* Counting on a phone, at 390 px. Each line
@@ -8218,9 +8219,51 @@ count sheet numbered by a series of its own.
   counting stays at the foot of the screen, 44 px tall at least, and the
   last card scrolls clear above it; its confirm fills the screen, with a
   Close. Turn the phone while a count is half typed: it is kept. After a
-  Count again: the lines sent back come first, empty, reading Count again,
+  Count again: "1 line was sent back to be counted again.", which names no
+  one; the lines sent back come first, empty, reading Count again,
   the earlier count nowhere; the others follow as text, after "The other 4
   lines do not need counting again: 3 saved, 1 not counted."
+- **MC-4809** *(ADR-101, R5, R7, I1)* A count sheet, To review, as whoever
+  may correct counts. Count one line short, one over, one as its book, and
+  leave one empty; finish counting, then receive some of a fifth line's
+  item at its shelf and reload. The totals: Matches, Over, Short, Moved
+  since listed, Not counted. The line that moved is first, ticked, "Now
+  470 each" under its book and no difference; then the largest difference;
+  the line not counted last. No count can be typed. Submit count is greyed
+  and the amber line says why; See what moved opens Movements at that item
+  and shelf, and Back returns. Count 1 line again…: its confirm names the
+  line; Count again: Counting, focus on the number, the line sent back
+  first.
+- **MC-4810** *(ADR-101, R6, R7)* Submit count. Its confirm says the sheet
+  cannot be changed or undone afterwards, then lists each correction with
+  its sign and each line not counted; on a phone it fills the screen, with
+  a Close. Submit count: "Submitted CNT-000008: 2 corrections.", the
+  record, focus on the number. With the confirm open, move stock of one
+  line in a second tab, then submit: nothing is written, the reason names
+  the line with focus on it, and the line is marked and ticked. Submit one
+  sheet in two tabs: the second reads who submitted it, and when, over the
+  record.
+- **MC-4811** *(ADR-101, S7a)* A shelf retired after Start. At review,
+  retire in Locations a shelf where a line differs and reload: that
+  shelf's lines read Shelf retired, and Submit count is greyed with "… is
+  retired and still holds stock. Put it back in use in Locations first, or
+  count the other places one by one." Put it back in use and reload: it
+  can be submitted. Where the retired shelf's lines all match or are not
+  counted, nothing holds it.
+- **MC-4812** *(ADR-101, R8, R9)* The record of a submitted sheet: how many
+  lines were counted, its accuracy, who counted it, who submitted it and
+  when; "Counted and submitted by the same person." only where one person
+  did both. A line counted again says so. Download CSV gives the file. Its
+  2 movements opens Movements under the chip Count sheet: CNT-000008, a
+  line's own Corrected −2 each opens that correction alone, and Back
+  returns to the sheet. Nothing on it can be changed. As a member who only
+  sees stock: the same record.
+- **MC-4813** *(ADR-101, R10)* More, Cancel count sheet, on a sheet Counting
+  or To review: its confirm says nothing is written and the number is not
+  used again. Keep it or Escape: the page, focus on More. Cancel count
+  sheet: the list, "CNT-000008 cancelled", nothing in Movements; the sheet
+  itself says who cancelled it and when. As a member who may not correct
+  counts: no More.
 
 ## Regressions
 
@@ -11873,3 +11916,6 @@ first.
   MC-4804 and MC-4805 added.
 - 2026-12-21: ADR-101, a count sheet's page, Counting: MC-4806 to MC-4808
   added.
+- 2026-12-22: ADR-101, a count sheet's review, Submit, record and Cancel:
+  MC-4809 to MC-4813 added; MC-4807 and MC-4808 say who sees the wait for
+  review, and that lines were sent back.

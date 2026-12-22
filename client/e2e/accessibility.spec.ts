@@ -346,6 +346,50 @@ async function countSheetOf(api: APIRequestContext, seed: Seed): Promise<More> {
 }
 
 /**
+ * That sheet counted one over on its first line and To review; then, as
+ * `then` says, the line's stock moved since, or the sheet submitted.
+ */
+async function reviewedSheetOf(
+  api: APIRequestContext,
+  seed: Seed,
+  then?: 'moved' | 'submitted',
+): Promise<More> {
+  const more = await countSheetOf(api, seed);
+  const path = `/v1/count-sheets/${more.countSheetId}`;
+  const read = await api.get(path);
+  expect(read.ok(), await read.text()).toBeTruthy();
+  const { countSheet } = (await read.json()) as {
+    countSheet: { lines: { id: string; variantId: string; lotId: string }[] };
+  };
+  const [line] = countSheet.lines;
+  const counted = await api.put(`${path}/lines/${line.id}/count`, {
+    data: { countedQuantity: '99999' },
+  });
+  expect(counted.ok(), await counted.text()).toBeTruthy();
+  const finished = await api.post(`${path}/finish-counting`);
+  expect(finished.ok(), await finished.text()).toBeTruthy();
+  if (then === 'moved') {
+    await created(
+      await api.post('/v1/stock/movements', {
+        data: {
+          variantId: line.variantId,
+          lotId: line.lotId ?? undefined,
+          toLocationId: seed.locationId,
+          quantity: '1',
+          reason: 'adjustment',
+          note: 'Found since',
+        },
+      }),
+    );
+  }
+  if (then === 'submitted') {
+    const done = await api.post(`${path}/submit`);
+    expect(done.ok(), await done.text()).toBeTruthy();
+  }
+  return more;
+}
+
+/**
  * A borrowed record of two units kept at the seed's place, from its
  * partner, late by three days (ADR-099, R7).
  */
@@ -762,15 +806,19 @@ const SCREENS: Screen[] = [
   },
   ...([null, 390] as const).flatMap((width): Screen[] => {
     // A count sheet (ADR-101, R3), Counting: a field for each line, a
-    // count refused at its field; Finish counting's confirm; and closed,
-    // its counts as text. At a phone's width, its cards and pinned button.
+    // count refused at its field; Finish counting's confirm; then To
+    // review, its two confirms, and submitted. At a phone's width, its
+    // cards and pinned button.
     const at = width ? ` at ${width} px` : '';
     const sheet = {
       path: (seed: Seed) => `/inventory/count-sheets/${seed.more.countSheetId}`,
       more: countSheetOf,
     };
     const sized = async (page: Page) => {
-      if (width) await page.setViewportSize({ width, height: 844 });
+      if (!width) return;
+      await page.setViewportSize({ width, height: 844 });
+      // The table's fields go as its cards come: none is typed in before.
+      await expect(page.getByRole('main').getByRole('table')).toHaveCount(0);
     };
     return [
       {
@@ -801,18 +849,47 @@ const SCREENS: Screen[] = [
             .first(),
       },
       {
+        // To review, its book shown (ADR-101, R5, R7): a line that moved,
+        // marked and ticked, and Submit count greyed with why.
         ...sheet,
-        name: `a count sheet, waiting for review${at}`,
-        more: async (api, seed) => {
-          const more = await countSheetOf(api, seed);
-          const finished = await api.post(
-            `/v1/count-sheets/${more.countSheetId}/finish-counting`,
-          );
-          expect(finished.ok(), await finished.text()).toBeTruthy();
-          return more;
-        },
+        name: `a count sheet, To review, a line moved${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed, 'moved'),
         open: sized,
-        ready: (page) => page.getByText(/waits for review/),
+        ready: (page) => page.getByText(/^Stock moved on 1 line during/),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Count again…${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed, 'moved'),
+        open: async (page) => {
+          await sized(page);
+          await page
+            .getByRole('button', { name: 'Count 1 line again…' })
+            .click();
+        },
+        ready: (page) =>
+          page.getByRole('dialog', { name: 'Count 1 line again?' }),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Submit count${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed),
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: 'Submit count' }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Submit CNT-000001?' })
+            .getByRole('listitem')
+            .first(),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, submitted${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed, 'submitted'),
+        open: sized,
+        ready: (page) => page.getByRole('link', { name: 'Its 1 movement' }),
       },
     ];
   }),

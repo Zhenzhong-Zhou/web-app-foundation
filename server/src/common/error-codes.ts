@@ -280,9 +280,10 @@ export const ERROR_CODES = {
   /** As above: more lines than a sheet holds (A4); the message says how many. */
   countSheetTooManyLines: 'count_sheet_too_many_lines',
   /**
-   * Submit count refused for some of its lines (ADR-101, R7, S3a), nothing
-   * written: their stock moved since it was listed, or what was counted
-   * needs a lot the sheet has none of; the message says which.
+   * Submit count refused for some of its lines (ADR-101, R7, S3a, S7a),
+   * nothing written: their stock moved since it was listed, what was
+   * counted needs a lot the sheet has none of, or their shelf was retired;
+   * the message says which.
    * `details.lineIds` are the lines, so the review marks them.
    */
   countSheetLinesRefused: 'count_sheet_lines_refused',

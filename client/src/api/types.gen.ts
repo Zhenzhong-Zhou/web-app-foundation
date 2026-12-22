@@ -2602,6 +2602,7 @@ export type CountSheetLine = {
   difference?: string | null;
   quantityNow?: string;
   moved?: boolean;
+  shelfRetired?: boolean;
 };
 
 export type CountSheetDetail = {
@@ -2610,6 +2611,7 @@ export type CountSheetDetail = {
   finishedByName: string | null;
   cancelledAt: string | null;
   cancelledByName: string | null;
+  countedAndSubmittedByOne: boolean;
   totals?: CountSheetTotals;
   lines: Array<CountSheetLine>;
   id: string;

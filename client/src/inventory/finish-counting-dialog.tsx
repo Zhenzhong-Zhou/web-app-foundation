@@ -15,14 +15,9 @@ import type {
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
-import { Reference } from '../components/reference';
 import { api } from '../lib/api';
-import { SEPARATOR } from '../lib/format';
 import { useSubmit } from '../lib/use-submit';
-import { placeName } from './stock-places';
-
-/** Lines not counted are named, ten at most, then "and 12 more". */
-const MOST_NAMED = 10;
+import { LineNames, MOST_NAMED } from './line-names';
 
 /**
  * Finish counting (ADR-101, E1a, R4): it says how many lines are counted
@@ -117,38 +112,11 @@ export function FinishCountingDialog({
                     { count: notCounted.length },
                   )}
                 </Typography>
-                <Stack component="ul" sx={{ m: 0, mt: 1, pl: 3 }}>
-                  {notCounted.slice(0, MOST_NAMED).map((line) => (
-                    <li key={line.id}>
-                      {line.description}
-                      {SEPARATOR}
-                      <Reference>{line.sku}</Reference>
-                      {line.lotCode && (
-                        <>
-                          {SEPARATOR}
-                          <Reference>{line.lotCode}</Reference>
-                        </>
-                      )}
-                      {hasShelves && (
-                        <>
-                          {SEPARATOR}
-                          {placeName(line)}
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </Stack>
-                {notCounted.length > MOST_NAMED && (
-                  <Typography sx={{ mt: 1 }}>
-                    {intl.formatMessage(
-                      {
-                        id: 'countSheets.finish.more',
-                        defaultMessage: 'and {count} more',
-                      },
-                      { count: notCounted.length - MOST_NAMED },
-                    )}
-                  </Typography>
-                )}
+                <LineNames
+                  lines={notCounted}
+                  hasShelves={hasShelves}
+                  most={MOST_NAMED}
+                />
               </div>
             )}
           </Stack>

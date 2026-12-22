@@ -12,6 +12,7 @@ import {
   auditLog,
   countSheetLines,
   countSheets,
+  locations,
   organizations,
   products,
   productVariants,
@@ -59,6 +60,7 @@ interface Line {
   result?: string;
   quantityNow?: string;
   moved?: boolean;
+  shelfRetired?: boolean;
 }
 
 interface Sheet {
@@ -77,6 +79,7 @@ interface Sheet {
   cancelledAt: string | null;
   cancelledByName: string | null;
   finishedByName: string | null;
+  countedAndSubmittedByOne: boolean;
   totals?: Record<string, number>;
   lines: Line[];
 }
@@ -369,6 +372,7 @@ describe('Count sheets (e2e)', () => {
         'result',
         'quantityNow',
         'moved',
+        'shelfRetired',
       ]) {
         expect(line).not.toHaveProperty(field);
       }
@@ -1220,22 +1224,105 @@ describe('Count sheets (e2e)', () => {
     const movements = await db.$count(stockMovements);
 
     // A3 is the last made of the item's shelves, so its correction comes
-    // after the others are written.
-    const use = (isActive: boolean) =>
-      agent.patch(`/v1/locations/${w.a3}`).send({ isActive }).expect(204);
-    await use(false);
+    // after the others are written: refused, as something is put inside it.
+    const [inside] = await db
+      .insert(locations)
+      .values({
+        organizationId,
+        parentId: w.a3,
+        type: 'bin',
+        name: 'Bin 1',
+      })
+      .returning({ id: locations.id });
     const res = await submit(agent, sheet.id).expect(409);
     expect(body<{ message: string }>(res).message).toBe(
-      said('en', 'stock.nameRetired', { name: 'A-03' }),
+      said('en', 'stock.nameContainsOtherLocations', { name: 'A-03' }),
     );
     expect(await db.$count(stockMovements)).toBe(movements);
     expect(await read(agent, sheet.id)).toEqual(review);
     expect(await onHand(w.stand, w.b1)).toEqual([[null, '10.0000']]);
     await expectFactsKept(db, organizationId);
 
-    await use(true);
+    await db.delete(locations).where(eq(locations.id, inside.id));
     await submitted(agent, sheet.id);
     expect(await corrections(sheet.id)).toHaveLength(4);
+  });
+
+  it('refuses a difference at a shelf retired since, naming it by its path, and marks its lines, until it is in use again (S7a)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const use = (id: string, isActive: boolean) =>
+      agent.patch(`/v1/locations/${id}`).send({ isActive }).expect(204);
+    const sheet = await started(agent, w.main);
+    const [a3, stand, syrup, b2] = sheet.lines;
+    await counted(agent, sheet, a3, '2');
+    await counted(agent, sheet, stand, '9');
+    await counted(agent, sheet, syrup, '4');
+    await counted(agent, sheet, b2, '7');
+    await toReview(agent, sheet.id);
+
+    await use(w.b1, false);
+    await use(w.b2, false);
+    expect(
+      (await read(agent, sheet.id)).lines.map((line) => line.shelfRetired),
+    ).toEqual([false, true, true, true]);
+    // SYRUP matches, so it refuses nothing.
+    await refusedAt(
+      agent,
+      sheet,
+      [stand, b2],
+      'countSheets.place.retiredInside',
+      { name: 'Main › Zone B › B-01' },
+    );
+    await use(w.b1, true);
+    await refusedAt(agent, sheet, [b2], 'countSheets.place.retiredInside', {
+      name: 'Main › Zone B › B-02',
+    });
+
+    await use(w.b2, true);
+    expect(await submitted(agent, sheet.id)).toMatchObject({
+      status: 'submitted',
+    });
+    expect(await corrections(sheet.id)).toHaveLength(3);
+  });
+
+  it('submits over a retired shelf whose lines match or are not counted, writing nothing there (S7a)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.main);
+    const [a3, stand] = sheet.lines;
+    await counted(agent, sheet, a3, '2');
+    await counted(agent, sheet, stand, '10');
+    await toReview(agent, sheet.id);
+    await agent
+      .patch(`/v1/locations/${w.b1}`)
+      .send({ isActive: false })
+      .expect(204);
+    await submitted(agent, sheet.id);
+    expect(
+      (await corrections(sheet.id)).map((one) => one.fromLocationId),
+    ).toEqual([w.a3]);
+  });
+
+  it('says whether whoever submitted it counted every line counted (I2)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const one = async (countedBy: Agent[]) => {
+      const sheet = await started(agent, w.b1);
+      for (const [index, who] of countedBy.entries()) {
+        const line = sheet.lines[index];
+        await counted(who, sheet, line, line.sku === 'STAND' ? '10' : '4');
+      }
+      const review = await toReview(agent, sheet.id);
+      expect(review.countedAndSubmittedByOne).toBe(false);
+      return (await submitted(agent, sheet.id)).countedAndSubmittedByOne;
+    };
+    expect(await one([agent])).toBe(true);
+    expect(await one([agent, counter])).toBe(false);
+    expect(await one([counter])).toBe(false);
+    // Nothing counted, so nobody counted it.
+    expect(await one([])).toBe(false);
   });
 
   it('refuses every write on a submitted sheet, which stays as it is (R8)', async () => {
