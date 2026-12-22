@@ -52,6 +52,7 @@ const LANGUAGES = [
     title: 'Your account',
     changePassword: 'Change password',
     ship: 'Ship',
+    newSheet: 'New count sheet…',
   },
   {
     tag: 'fr-CA',
@@ -62,6 +63,7 @@ const LANGUAGES = [
     title: 'Votre compte',
     changePassword: 'Changer le mot de passe',
     ship: 'Expédier',
+    newSheet: 'Nouvelle feuille de comptage…',
   },
   {
     tag: 'zh-Hans',
@@ -72,6 +74,7 @@ const LANGUAGES = [
     title: '我的账户',
     changePassword: '修改密码',
     ship: '发货',
+    newSheet: '新建盘点单…',
   },
   {
     // To the server and the account, en-XA is English.
@@ -83,6 +86,7 @@ const LANGUAGES = [
     title: '[Ýóúŕ áççóúñť one two]',
     changePassword: '[Çĥáñğé páššŵóŕď one two]',
     ship: '[Šĥíp one]',
+    newSheet: '[Ñéŵ çóúñť šĥééť… one two]',
   },
 ] as const;
 
@@ -159,6 +163,24 @@ const KNOWN: {
       screen === 'The Ship dialog' &&
       width === 320 &&
       cut.text === '[Ťŕáçķíñğ ñúmbéŕ one two]',
+  },
+  {
+    // Inventory's row of tabs, three with Count sheets (ADR-101): on a
+    // narrow screen the row is wider than its box and scrolls, by its
+    // arrow, a swipe or the keyboard (inventory.spec.ts holds that), so the
+    // name at its edge is cut. In English at 320 px, in French and en-XA at
+    // 390 too; in Chinese it fits. One design for every row of tabs is
+    // #955's.
+    issue: '#955',
+    is: (cut, { screen, width }) =>
+      ['Stock', 'The Lot view', 'Reorder', 'Count sheets'].includes(screen) &&
+      cut.where === 'main › MuiTabs-root' &&
+      ((width === 320 && cut.text === 'Stock Reorder Count sheets') ||
+        (width <= 390 &&
+          [
+            'Stock Réapprovisionner Feuilles de comptage',
+            '[Šťóçķ one] [Ŕéóŕďéŕ one] [Çóúñť šĥééťš one two]',
+          ].includes(cut.text))),
   },
   {
     // A person's email under their name, as Movements' By and Where it
@@ -539,10 +561,10 @@ for (const language of LANGUAGES) {
 
 /**
  * Inventory's screens (ADR-093, R14): Stock with a row opened to its
- * places, the Lot view, Reorder, the item's Where it stands, Movements,
- * every item and one, and a lot's page; and the Ship dialog of the sale
- * short of magnesium, its place chosen and the line saying why the rest
- * cannot ship (ADR-097), at the
+ * places, the Lot view, Reorder, Count sheets with none yet (ADR-101), the
+ * item's Where it stands, Movements, every item and one, and a lot's
+ * page; and the Ship dialog of the sale short of magnesium, its place
+ * chosen and the line saying why the rest cannot ship (ADR-097), at the
  * reflow width, a phone's and a tablet's, each text size and language,
  * signed in as the owner of an organization with stock in two places, a
  * lot expired, an order short and a reorder point low (support/stock.ts).
@@ -623,6 +645,14 @@ for (const language of LANGUAGES) {
         await page.goto('/inventory?tab=reorder');
         await expect(named('E2E Vitamin C')).toBeVisible();
         found.push(...(await cuts(page, { ...walk, screen: 'Reorder' })));
+
+        // Count sheets with no sheet yet, as the scene leaves it: its button
+        // stands in the header and in the empty list.
+        await page.goto('/inventory/count-sheets');
+        await expect(
+          page.getByRole('button', { name: language.newSheet, exact: true }),
+        ).toHaveCount(2);
+        found.push(...(await cuts(page, { ...walk, screen: 'Count sheets' })));
 
         await page.goto(`/items/${scene.vitamin.id}`);
         await expect(named('VC-LATE')).toBeVisible();
