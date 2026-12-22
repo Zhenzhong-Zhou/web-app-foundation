@@ -27,12 +27,15 @@ import {
 import {
   accountEvents,
   auditLog,
+  countSheetLines,
+  countSheets,
   files,
   membershipRoles,
   memberships,
   organizations,
   roles,
   sessions,
+  stockMovements,
   users,
 } from '../src/database/schema';
 import english from '../src/i18n/en.json';
@@ -233,6 +236,41 @@ describe('Organization deletion (e2e)', () => {
         ownerToldOn: '2020-01-01',
       })
       .expect(204);
+    // A count sheet submitted, its line short by one (ADR-101): its place,
+    // its item and its movement each restrict their delete.
+    const [movement] = await db
+      .select({ id: stockMovements.id })
+      .from(stockMovements)
+      .where(eq(stockMovements.organizationId, org.organizationId))
+      .limit(1);
+    const at = new Date();
+    const [sheet] = await db
+      .insert(countSheets)
+      .values({
+        organizationId: org.organizationId,
+        number: 'CNT-000001',
+        locationId: shelf,
+        status: 'submitted',
+        createdBy: org.userId,
+        finishedAt: at,
+        finishedBy: org.userId,
+        submittedAt: at,
+        submittedBy: org.userId,
+      })
+      .returning({ id: countSheets.id });
+    await db.insert(countSheetLines).values({
+      organizationId: org.organizationId,
+      countSheetId: sheet.id,
+      locationId: shelf,
+      variantId: vitamin,
+      unitOfMeasure: 'each',
+      bookQuantity: '5',
+      bookReadAt: at,
+      countedQuantity: '4',
+      countedBy: org.userId,
+      countedAt: at,
+      movementId: movement.id,
+    });
     // A category under another, holding an item (ADR-092): the keys among
     // them refuse a delete, so closing must still take them all.
     const vitamins = body<{ category: { id: string } }>(
@@ -966,6 +1004,11 @@ describe('Organization deletion (e2e)', () => {
       expect((await rowsOf(alpha.organizationId)).get('code_fact_fills')).toBe(
         1,
       );
+      // A count sheet and its line (ADR-101).
+      expect((await rowsOf(alpha.organizationId)).get('count_sheets')).toBe(1);
+      expect(
+        (await rowsOf(alpha.organizationId)).get('count_sheet_lines'),
+      ).toBe(1);
       // A partner's holder's place, holding stock (ADR-099, F56).
       const [lent] = (
         await db.execute<{ quantity: string }>(sql`

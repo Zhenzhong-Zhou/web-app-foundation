@@ -2755,9 +2755,9 @@ export type RecentEntry = {
   kind:
     | 'run'
     | 'partner'
+    | 'return'
     | 'invoice'
     | 'lot'
-    | 'return'
     | 'order'
     | 'product'
     | 'priceList'
@@ -2931,8 +2931,8 @@ export type LotCostEntry = {
   carried: 'to' | 'from' | null;
   id: string;
   kind:
-    | 'issued'
     | 'lot_change'
+    | 'issued'
     | 'movement'
     | 'run_close'
     | 'correction'
@@ -3005,8 +3005,8 @@ export type RunCostEnvelope = {
 export type NeedsCostEntry = {
   id: string;
   kind:
-    | 'issued'
     | 'lot_change'
+    | 'issued'
     | 'movement'
     | 'run_close'
     | 'correction'

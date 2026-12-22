@@ -23376,9 +23376,9 @@
             "enum": [
               "run",
               "partner",
+              "return",
               "invoice",
               "lot",
-              "return",
               "order",
               "product",
               "priceList",
@@ -24050,8 +24050,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "issued",
               "lot_change",
+              "issued",
               "movement",
               "run_close",
               "correction",
@@ -24363,8 +24363,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "issued",
               "lot_change",
+              "issued",
               "movement",
               "run_close",
               "correction",

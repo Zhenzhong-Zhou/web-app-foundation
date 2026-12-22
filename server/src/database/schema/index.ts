@@ -14,6 +14,8 @@ export * from './boms';
 export * from './borrowed-records';
 export * from './code-facts';
 export * from './contacts';
+export * from './count-sheet-lines';
+export * from './count-sheets';
 export * from './credit-note-lines';
 export * from './credit-note-taxes';
 export * from './credit-notes';

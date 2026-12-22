@@ -24,6 +24,37 @@ erDiagram
     date true_through
     integer rule_version
   }
+  count_sheet_lines {
+    uuid id PK
+    uuid count_sheet_id FK
+    uuid location_id FK
+    uuid variant_id FK
+    uuid lot_id FK
+    text unit_of_measure
+    numeric(18,4) book_quantity
+    timestamptz book_read_at
+    boolean to_count
+    numeric(18,4) counted_quantity
+    uuid counted_by FK
+    timestamptz counted_at
+    boolean counted_again
+    uuid movement_id FK
+  }
+  count_sheets {
+    uuid id PK
+    text number
+    uuid location_id FK
+    text status
+    uuid created_by FK
+    timestamptz finished_at
+    uuid finished_by FK
+    timestamptz submitted_at
+    uuid submitted_by FK
+    timestamptz cancelled_at
+    uuid cancelled_by FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
   lot_former_codes {
     uuid id PK
     uuid lot_id FK
@@ -119,6 +150,17 @@ erDiagram
     integer rule_version
   }
   code_facts }o--|| product_variants : "variant_id"
+  count_sheet_lines }o--|| count_sheets : "count_sheet_id"
+  count_sheet_lines }o--|| locations : "location_id"
+  count_sheet_lines }o--|| product_variants : "variant_id"
+  count_sheet_lines }o--o| lots : "lot_id"
+  count_sheet_lines }o--o| users : "counted_by"
+  count_sheet_lines }o--o| stock_movements : "movement_id"
+  count_sheets }o--|| locations : "location_id"
+  count_sheets }o--|| users : "created_by"
+  count_sheets }o--o| users : "finished_by"
+  count_sheets }o--o| users : "submitted_by"
+  count_sheets }o--o| users : "cancelled_by"
   lot_former_codes }o--|| lots : "lot_id"
   lot_former_codes }o--|| users : "changed_by"
   lots }o--|| product_variants : "variant_id"
