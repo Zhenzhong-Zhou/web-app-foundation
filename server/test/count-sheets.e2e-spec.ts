@@ -248,6 +248,22 @@ describe('Count sheets (e2e)', () => {
     expect(await db.$count(countSheets)).toBe(before);
   }
 
+  const add = (
+    agent: Agent,
+    id: string,
+    found: { locationId: unknown; variantId: unknown; lotId?: unknown },
+  ) =>
+    agent.post(`/v1/count-sheets/${id}/lines`).send({ lotId: null, ...found });
+
+  async function added(
+    agent: Agent,
+    id: string,
+    found: Parameters<typeof add>[2],
+  ): Promise<Line> {
+    const res = await add(agent, id, found).expect(201);
+    return body<{ line: Line }>(res).line;
+  }
+
   const finish = (agent: Agent, id: string) =>
     agent.post(`/v1/count-sheets/${id}/finish-counting`);
 
@@ -641,8 +657,8 @@ describe('Count sheets (e2e)', () => {
     }
   });
 
-  it('takes 500 lines and refuses 501, saying how many (A4)', async () => {
-    const w = await world();
+  /** A shelf with one each of so many items, and those items. */
+  async function manyOn(w: Awaited<ReturnType<typeof world>>, count: number) {
     const shelf = await createLocation(w.org.agent, {
       type: 'shelf',
       name: 'Full',
@@ -656,7 +672,7 @@ describe('Count sheets (e2e)', () => {
     const many = await db
       .insert(productVariants)
       .values(
-        Array.from({ length: 501 }, (_, index) => ({
+        Array.from({ length: count }, (_, index) => ({
           organizationId,
           productId: product.id,
           sku: `MANY-${index}`,
@@ -671,6 +687,12 @@ describe('Count sheets (e2e)', () => {
         quantity: '1',
       })),
     );
+    return { shelf, many };
+  }
+
+  it('takes 500 lines and refuses 501, saying how many (A4)', async () => {
+    const w = await world();
+    const { shelf, many } = await manyOn(w, 501);
     await refused(
       w.org.agent,
       shelf,
@@ -1719,6 +1741,235 @@ describe('Count sheets (e2e)', () => {
     expect(late.status).toBe(409);
   });
 
+  it('takes a line for stock found that it does not list, an item and one of its lots, its book zero, and Submit writes it as found (R17)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(agent, w.zone);
+    const syrup = sheet.lines.find((line) => line.sku === 'SYRUP')!;
+    const before = await db.$count(stockMovements);
+
+    // By whoever counts, as blind to them as any line, and not counted yet.
+    const box = await added(counter, sheet.id, {
+      locationId: w.b2,
+      variantId: w.box,
+    });
+    expect(box).toMatchObject({
+      sku: 'BOX',
+      locationId: w.b2,
+      locationPath: ['Main', 'Zone B'],
+      lotId: null,
+      toCount: true,
+      countedQuantity: null,
+      countedAgain: false,
+    });
+    const lot = await added(agent, sheet.id, {
+      locationId: w.b2,
+      variantId: w.syrup,
+      lotId: syrup.lotId,
+    });
+    expect(lot).toMatchObject({ lotCode: 'L-1', expiresAt: '2030-06-30' });
+    const counting = await read(agent, sheet.id);
+    blind(counting);
+    expect(counting).toMatchObject({ lineCount: 5, countedCount: 0 });
+    // At its shelf, by its code, as a line listed at the start is.
+    expect(
+      counting.lines
+        .filter((line) => line.locationId === w.b2)
+        .map((line) => line.sku),
+    ).toEqual(['BOX', 'STAND', 'SYRUP']);
+    expect(await db.$count(stockMovements)).toBe(before);
+
+    await counted(counter, sheet, box, '6');
+    // One left empty writes nothing (R4).
+    const review = await toReview(agent, sheet.id);
+    const [{ createdAt }] = await db.select().from(countSheets);
+    expect(review.lines.find(({ id }) => id === box.id)).toMatchObject({
+      bookQuantity: '0.0000',
+      bookReadAt: createdAt.toISOString(),
+      difference: '6.0000',
+      result: 'over',
+      why: 'found',
+      quantityNow: '0.0000',
+      moved: false,
+    });
+    await submitted(agent, sheet.id);
+
+    const written = await corrections(sheet.id);
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({
+      variantId: w.box,
+      toLocationId: w.b2,
+      fromLocationId: null,
+      quantity: '6.0000',
+      reasonDetail: 'found',
+      note: 'Count sheet CNT-000001',
+    });
+    expect(await onHand(w.box, w.b2)).toEqual([[null, '6.0000']]);
+    await expectFactsKept(db, w.org.organizationId);
+  });
+
+  it('adds no line the sheet lists already, its item with no lot there among them, and says to count that one (R17, S3a)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.b1);
+    const [stand, syrup] = sheet.lines;
+    const listed = async (found: Parameters<typeof add>[2], line: Line) => {
+      const res = await add(agent, sheet.id, found);
+      expect(res.status).toBe(409);
+      expect(body<object>(res)).toMatchObject({
+        message: said('en', 'countSheets.add.listed', { sku: line.sku }),
+        code: 'count_sheet_lines_refused',
+        details: { lineIds: [line.id] },
+      });
+    };
+    await listed({ locationId: w.b1, variantId: w.stand }, stand);
+    await listed(
+      { locationId: w.b1, variantId: w.syrup, lotId: syrup.lotId },
+      syrup,
+    );
+
+    // Listed with no lot, its item tracking lots since: Count again puts
+    // that line in the start lot, so no second one names it.
+    const lot = (await startLots(agent, w.stand))!;
+    await listed(
+      { locationId: w.b1, variantId: w.stand, lotId: lot.id },
+      stand,
+    );
+    await toReview(agent, sheet.id);
+    const back = await sentBack(agent, sheet.id, [stand]);
+    expect(back.lines).toHaveLength(2);
+    expect(back.lines[0].lotId).toBe(lot.id);
+    await listed(
+      { locationId: w.b1, variantId: w.stand, lotId: lot.id },
+      stand,
+    );
+
+    // Two at once for one line: one of them is added.
+    const twice = await Promise.all(
+      [1, 2].map(() =>
+        add(agent, sheet.id, { locationId: w.b1, variantId: w.box }),
+      ),
+    );
+    expect(twice.map((res) => res.status).sort()).toEqual([201, 409]);
+    expect((await read(agent, sheet.id)).lines).toHaveLength(3);
+  });
+
+  it('has a line added counted again where stock came in since the start, its book read then (R17, K7a)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.b1);
+    await receive(agent, w.box, w.b1, '5');
+    const box = await added(agent, sheet.id, {
+      locationId: w.b1,
+      variantId: w.box,
+    });
+    await counted(agent, sheet, box, '5');
+    const review = await toReview(agent, sheet.id);
+    expect(review.lines.find(({ id }) => id === box.id)).toMatchObject({
+      bookQuantity: '0.0000',
+      quantityNow: '5.0000',
+      moved: true,
+    });
+    await submit(agent, sheet.id).expect(409);
+
+    await sentBack(agent, sheet.id, [box]);
+    await counted(agent, sheet, box, '5');
+    await toReview(agent, sheet.id);
+    await submitted(agent, sheet.id);
+    expect(await corrections(sheet.id)).toEqual([]);
+    expect(await onHand(w.box, w.b1)).toEqual([[null, '5.0000']]);
+  });
+
+  it('adds a line only while Counting, at a shelf of its place in use, for an item and a lot of its own, up to 500 (R17)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const sheet = await started(agent, w.zone);
+    const box = { locationId: w.b1, variantId: w.box };
+    const refusedAs = async (
+      found: Parameters<typeof add>[2],
+      status: number,
+      id: MessageId,
+      values?: Parameters<typeof said>[2],
+    ) => {
+      const res = await add(agent, sheet.id, found);
+      expect(res.status, id).toBe(status);
+      expect(body<{ message: string }>(res).message).toBe(
+        said('en', id, values),
+      );
+    };
+
+    // Beside the place, above its shelves, and nowhere.
+    for (const locationId of [w.a3, w.zone, w.main, sheet.id]) {
+      await refusedAs(
+        { ...box, locationId },
+        400,
+        'countSheets.add.notItsShelf',
+      );
+    }
+    const old = await createLocation(agent, {
+      type: 'shelf',
+      name: 'B-03',
+      parentId: w.zone,
+    });
+    await agent
+      .patch(`/v1/locations/${old}`)
+      .send({ isActive: false })
+      .expect(204);
+    await refusedAs(
+      { ...box, locationId: old },
+      409,
+      'countSheets.place.retired',
+      { name: 'Main › Zone B › B-03' },
+    );
+
+    const beta = await world('beta');
+    const [theirs] = (await started(beta.org.agent, beta.b1)).lines.filter(
+      (line) => line.lotId,
+    );
+    await refusedAs(
+      { ...box, variantId: beta.box },
+      400,
+      'stock.unknownVariant',
+    );
+    await refusedAs(
+      { locationId: w.b2, variantId: w.syrup, lotId: theirs.lotId },
+      400,
+      'stock.unknownLotVariant',
+    );
+    await refusedAs(
+      { locationId: w.b2, variantId: w.syrup },
+      400,
+      'stock.lotTrackingStarted',
+      { sku: 'SYRUP' },
+    );
+    await add(agent, sheet.id, { ...box, lotId: 'L-1' }).expect(400);
+    await add(agent, sheet.id, { ...box, variantId: undefined }).expect(400);
+    await add(beta.org.agent, sheet.id, box).expect(404);
+    const reader = await holding(w.org, 'Reader', ['stock.view']);
+    await add(reader, sheet.id, box).expect(403);
+    expect((await read(agent, sheet.id)).lines).toHaveLength(3);
+
+    await toReview(agent, sheet.id);
+    await refusedAs(box, 409, 'countSheets.notCounting', {
+      number: sheet.number,
+      status: 'to_review',
+    });
+    await agent.post(`/v1/count-sheets/${sheet.id}/cancel`).expect(204);
+    await refusedAs(box, 409, 'countSheets.notCounting', {
+      number: sheet.number,
+      status: 'cancelled',
+    });
+
+    const { shelf } = await manyOn(w, 500);
+    const full = await started(agent, shelf);
+    const res = await add(agent, full.id, { ...box, locationId: shelf });
+    expect(res.status).toBe(409);
+    expect(body<{ message: string }>(res).message).toBe(
+      said('en', 'countSheets.add.full', { number: full.number, max: 500 }),
+    );
+  });
+
   it('refuses every write on a submitted sheet, which stays as it is (R8)', async () => {
     const w = await world();
     const { agent } = w.org;
@@ -1732,6 +1983,7 @@ describe('Count sheets (e2e)', () => {
     for (const write of [
       save(agent, sheet, stand, '8'),
       save(agent, sheet, stand, null),
+      add(agent, sheet.id, { locationId: w.b1, variantId: w.box }),
       finish(agent, sheet.id),
       again(agent, sheet.id, [stand.id]),
       explain(agent, sheet, stand, { why: 'lost', note: null }),

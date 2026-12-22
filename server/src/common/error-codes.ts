@@ -283,7 +283,8 @@ export const ERROR_CODES = {
    * Submit count refused for some of its lines (ADR-101, R7, S3a, S7a),
    * nothing written: their stock moved since it was listed, what was
    * counted needs a lot the sheet has none of, or their shelf was retired;
-   * the message says which.
+   * the message says which. Or a line refused as the sheet lists it
+   * already (R17).
    * `details.lineIds` are the lines, so the review marks them.
    */
   countSheetLinesRefused: 'count_sheet_lines_refused',

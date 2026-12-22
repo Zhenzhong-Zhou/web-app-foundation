@@ -11,17 +11,18 @@ export interface SheetRefusal {
 type Outcome<T> = { done: T } | { refused: SheetRefusal };
 
 /**
- * A review's action, Submit, Count again, Cancel or a line's why (ADR-101). Refused
- * because the sheet or its stock has changed since (409), it is the page's
- * to say, over the sheet read again; any other failure stays in the
- * dialog, to be tried again there.
+ * A sheet's action, Submit, Count again, Cancel, a line's why or a line
+ * added (ADR-101). Refused because the sheet or its stock has changed since
+ * (409), it is the page's to say, over the sheet read again; any other
+ * failure stays in the dialog, to be tried again there.
  */
 export function useSheetAction<T>(
   onDone: (result: T) => void | Promise<void>,
   onRefused: (refusal: SheetRefusal) => void | Promise<void>,
 ) {
-  const { submitting, error, submit } = useSubmit<Outcome<T>>((outcome) =>
-    'refused' in outcome ? onRefused(outcome.refused) : onDone(outcome.done),
+  const { submitting, error, reset, submit } = useSubmit<Outcome<T>>(
+    (outcome) =>
+      'refused' in outcome ? onRefused(outcome.refused) : onDone(outcome.done),
   );
 
   const send = (method: 'POST' | 'PUT') => (path: string, body?: unknown) =>
@@ -47,5 +48,5 @@ export function useSheetAction<T>(
       }
     });
 
-  return { submitting, error, post: send('POST'), put: send('PUT') };
+  return { submitting, error, reset, post: send('POST'), put: send('PUT') };
 }

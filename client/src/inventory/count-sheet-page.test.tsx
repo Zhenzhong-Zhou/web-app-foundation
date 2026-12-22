@@ -518,6 +518,193 @@ describe('A count typed and never left', () => {
   });
 });
 
+describe('A line added while Counting (ADR-101, R17)', () => {
+  const ADDER = [...COUNTER, 'products.view'];
+  const ADD = 'Add a line: something else is here…';
+
+  const place = (id: string, name: string, more = {}) => ({
+    id,
+    parentId: 'main',
+    type: 'shelf',
+    code: null,
+    name,
+    isActive: true,
+    isAvailable: true,
+    holder: null,
+    partnerId: null,
+    ...more,
+  });
+  const PLACES = [
+    place('main', 'Main warehouse', { parentId: null, type: 'site' }),
+    place('shelf-a3', 'Shelf A3', { code: 'A-03' }),
+    place('shelf-a4', 'Shelf A4'),
+    place('shelf-a5', 'Shelf A5', { isActive: false }),
+    place('annex', 'Annex', { parentId: null, type: 'site' }),
+  ];
+  const variant = (id: string, tracksLots: boolean) => ({
+    id: `variant-${id}`,
+    productId: `product-${id}`,
+    sku: id.toUpperCase(),
+    variantName: null,
+    productName: `Item ${id}`,
+    type: 'good',
+    unitOfMeasure: 'each',
+    tracksLots,
+    hasActiveRecipe: false,
+  });
+
+  /** The sheet, the lists the dialog reads, and what it sends. */
+  function serveAdd(sheet: CountSheetDetail = SHEET) {
+    const { kept } = serve(sheet);
+    const sent: unknown[] = [];
+    server.use(
+      http.get('/api/v1/locations', () => HttpResponse.json(PLACES)),
+      http.get('/api/v1/products/variants', () =>
+        HttpResponse.json([variant('zinc', true), variant('caps', false)]),
+      ),
+      http.get('/api/v1/stock/lots', () =>
+        HttpResponse.json([
+          {
+            id: 'lot-z',
+            code: 'ZN-0207',
+            expiresAt: null,
+            expiry: 'none',
+            isAssigned: false,
+            supplierLot: null,
+            formerCodes: [],
+          },
+        ]),
+      ),
+      http.post('/api/v1/count-sheets/:id/lines', async ({ request }) => {
+        sent.push(await request.json());
+        const made = line('zinc', { lotId: 'lot-z', lotCode: 'ZN-0207' });
+        kept.sheet = { ...kept.sheet, lines: [...kept.sheet.lines, made] };
+        return HttpResponse.json({ line: made }, { status: 201 });
+      }),
+    );
+    return { sent, kept };
+  }
+
+  async function openAdd(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: ADD }));
+    return screen.findByRole('dialog', { name: 'Add a line' });
+  }
+
+  async function chooseItem(
+    user: ReturnType<typeof userEvent.setup>,
+    name: RegExp,
+  ) {
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await user.click(await screen.findByRole('option', { name }));
+  }
+
+  it('adds an item’s lot at the sheet’s one shelf, keeps what is typed elsewhere, and goes to the new line’s field', async () => {
+    const { sent } = serveAdd();
+    renderSheet(ADDER);
+    const user = userEvent.setup();
+    const dialog = within(await openAdd(user));
+    expect(dialog.queryByRole('combobox', { name: 'Shelf' })).toBeNull();
+    expect(dialog.queryByRole('combobox', { name: 'Lot' })).toBeNull();
+
+    // Each thing missing is said at its field, and nothing is sent.
+    await user.click(dialog.getByRole('button', { name: 'Add line' }));
+    expect(
+      dialog.getByRole('combobox', { name: 'Item' }),
+    ).toHaveAccessibleDescription('Choose the item you found.');
+    await chooseItem(user, /ZINC/);
+    const lot = await dialog.findByRole('combobox', { name: /^Lot/ });
+    await user.click(dialog.getByRole('button', { name: 'Add line' }));
+    expect(lot).toHaveAccessibleDescription(
+      'Choose one of its lots. A lot not in this list goes in by Count it in… on Stock.',
+    );
+    expect(sent).toEqual([]);
+
+    await user.click(lot);
+    await user.click(await screen.findByRole('option', { name: /ZN-0207/ }));
+    await user.click(dialog.getByRole('button', { name: 'Add line' }));
+
+    await waitFor(async () => expect(await field('ZINC')).toHaveFocus());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('1 of 4 counted')).toBeVisible();
+    expect(sent).toEqual([
+      { locationId: 'shelf-a3', variantId: 'variant-zinc', lotId: 'lot-z' },
+    ]);
+  });
+
+  it('asks which shelf in use where the place has several, and no lot for an item without lots', async () => {
+    const { sent } = serveAdd({
+      ...SHEET,
+      locationId: 'main',
+      locationName: 'Main warehouse',
+      locationCode: null,
+      locationPath: [],
+    });
+    renderSheet(ADDER);
+    const user = userEvent.setup();
+    const dialog = within(await openAdd(user));
+    await chooseItem(user, /CAPS/);
+    expect(dialog.queryByRole('combobox', { name: /^Lot/ })).toBeNull();
+    const shelf = await dialog.findByRole('combobox', { name: /^Shelf/ });
+    await user.click(dialog.getByRole('button', { name: 'Add line' }));
+    expect(shelf).toHaveAccessibleDescription('Choose the shelf it is on.');
+
+    await user.click(shelf);
+    expect(
+      (await screen.findAllByRole('option')).map((each) => each.textContent),
+    ).toEqual([
+      'Choose a shelf',
+      'Main warehouse › Shelf A3 (A-03)',
+      'Main warehouse › Shelf A4',
+    ]);
+    await user.click(screen.getByRole('option', { name: /Shelf A4/ }));
+    await user.click(dialog.getByRole('button', { name: 'Add line' }));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { locationId: 'shelf-a4', variantId: 'variant-caps', lotId: null },
+      ]),
+    );
+  });
+
+  it('names the line the sheet lists already, to be counted instead', async () => {
+    serveAdd();
+    const message =
+      'BOTTLE-M is already listed at that shelf, so no line was added. Count the listed line.';
+    server.use(
+      http.post('/api/v1/count-sheets/:id/lines', () =>
+        apiError(409, message, 'count_sheet_lines_refused', {
+          lineIds: ['bottle-m'],
+        }),
+      ),
+    );
+    renderSheet(ADDER);
+    const user = userEvent.setup();
+    const dialog = within(await openAdd(user));
+    await chooseItem(user, /CAPS/);
+    await user.click(dialog.getByRole('button', { name: 'Add line' }));
+
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(alert).toHaveTextContent(message);
+    expect(within(alert).getByRole('listitem')).toHaveTextContent(
+      'Medium bottle · BOTTLE-M',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('is offered only while Counting, to a role that counts and sees items and places', async () => {
+    serveAdd();
+    const view = renderSheet(COUNTER);
+    await field('BOTTLE-M');
+    expect(screen.queryByRole('button', { name: ADD })).toBeNull();
+    view.unmount();
+
+    serveAdd({ ...SHEET, status: 'to_review' });
+    renderSheet(ADDER);
+    await screen.findByText('Counting is finished and waits for review.');
+    expect(screen.queryByRole('button', { name: ADD })).toBeNull();
+  });
+});
+
 describe('A count sheet on a phone (ADR-101, R3)', () => {
   it('is a card for each line, its field labelled with its unit and opening the number pad', async () => {
     serve();

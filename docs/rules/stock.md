@@ -2049,8 +2049,8 @@ follow.
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4805
 - **A sheet is Counting, then To review, then Submitted, or
-  Cancelled.** Seeing one needs stock.view; typing its counts and
-  finishing them stock.move; starting it, sending lines back, submitting
+  Cancelled.** Seeing one needs stock.view; typing its counts, adding a
+  line and finishing them stock.move; starting it, sending lines back, submitting
   and cancelling it stock.adjust. It has no permission of its own.
   [ADR-101](../adr/0101-the-count-sheet.md#decision--counting-to-review-submitted-and-cancelled) ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "is counted and finished by whoever may move stock, and sent back by whoever may correct counts" ·
@@ -2074,6 +2074,22 @@ follow.
   [test](../../client/src/inventory/count-sheet-page.test.tsx) "keeps the figure typed when it could not be saved, says why, holds Finish counting, and saves it by Try again" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4806
+- **A line may be added while Counting, for stock found that the sheet
+  does not list,** by whoever may type its counts: an item, and one of its
+  lots where it tracks lots, at a shelf of the sheet's place in use. Its
+  book is zero, so its count is corrected as Found; where stock came in
+  after the start it moved, and is counted again. Refused where the sheet
+  lists that lot at that shelf already, or the item there with no lot,
+  naming the line to count; and past 500 lines. A lot the item does not
+  have yet stays Count it in's.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "takes a line for stock found that it does not list, an item and one of its lots, its book zero, and Submit writes it as found (R17)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "adds no line the sheet lists already, its item with no lot there among them, and says to count that one (R17, S3a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "has a line added counted again where stock came in since the start, its book read then (R17, K7a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "adds a line only while Counting, at a shelf of its place in use, for an item and a lot of its own, up to 500 (R17)" ·
+  [test](../../client/src/inventory/count-sheet-page.test.tsx) "is offered only while Counting, to a role that counts and sees items and places" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4821
 - **An empty line is Not counted, never zero,** and zero is typed. It
   writes no correction and keeps its recorded quantity; Finish counting
   and Submit list the lines not counted before they go on.

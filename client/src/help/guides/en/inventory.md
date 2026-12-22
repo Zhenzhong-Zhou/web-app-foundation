@@ -80,6 +80,7 @@ Inventory's third tab, **Count sheets**, lists them. A count sheet lists what on
 4. At review, read **Book**, **Counted** and **Difference**. To send lines back, tick them and press **Count again…**; to write the corrections, press **Submit count**.
 
 - An empty line is Not counted, never zero. It writes nothing and keeps its recorded quantity. Where there is none, type 0. Finish counting and Submit name the lines not counted before they go on.
+- Found something the sheet does not list? Press **Add a line: something else is here…** under the last line, then choose the item, one of its lots where it tracks lots, and the shelf where there are several. Its book is zero, so what you count is corrected as Found. A lot the item does not have yet goes in by **Count it in…** on Stock, and an item listed at that shelf already is counted on its own line.
 - What review can do: send lines back to be counted again, submit the sheet, or cancel it. A line sent back is counted blind again, and the other lines cannot be typed.
 - What review cannot do: change a count. A line whose stock moved since it was listed is marked **Moved since listed**, and **Submit count** is greyed until it is counted again.
 - Where your organization set [a tolerance](/settings/organization#count-sheets), a line whose count is further off its book than that reads **Past the tolerance**, and **Submit count** is greyed until it has been counted again once. A line sent back keeps its first count: review, the submitted sheet and its CSV show both.

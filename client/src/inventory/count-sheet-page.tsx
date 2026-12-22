@@ -35,6 +35,7 @@ import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { useUnsavedChanges } from '../lib/use-unsaved-changes';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
+import { CountAddLineDialog } from './count-add-line-dialog';
 import { CountLines } from './count-lines';
 import { CancelCountSheetDialog } from './count-sheet-dialogs';
 import { CountSheetRecord } from './count-sheet-record';
@@ -71,8 +72,8 @@ const NO_COUNT = defineMessages({
 /**
  * One count sheet (ADR-101; board 2's ② to ④, board 3's ①): its place, how
  * many lines are counted, and while Counting a field for each line, saved as it
- * is left, then Finish counting. Blind (R3): no book quantity is here, nor
- * in what the page reads.
+ * is left, a line added for what else is there (R17), then Finish counting.
+ * Blind (R3): no book quantity is here, nor in what the page reads.
  *
  * Once counting is finished, the counts are text for everyone. To review,
  * whoever may correct counts sees the book (CountSheetReview), and anyone
@@ -150,7 +151,8 @@ function Sheet({
   useFocusWhen(title, started);
   useFocusWhen(title, landed);
 
-  // A count not saved holds Finish counting: focus on its field.
+  // A count not saved holds Finish counting, and a line just added is to be
+  // counted: focus on its field.
   const focusOnCount = useFocusOnCount();
 
   /** Read again, then focus on the title: what had it may have gone. */
@@ -162,10 +164,14 @@ function Sheet({
   const counting = sheet.status === 'counting';
   const canCount = can('stock.move');
   const canCorrect = can('stock.adjust');
+  // It names an item and a shelf, so it needs the lists of both.
+  const canAdd =
+    counting && canCount && can('products.view') && can('locations.view');
   const open = counting || sheet.status === 'to_review';
   const { blocker, release } = useUnsavedChanges(unsaved.length > 0);
   const navigate = useNavigate();
   const [cancelling, setCancelling] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   // An action refused as the sheet or its stock has changed since: said
   // here, with focus on it, over the sheet read again (ADR-101, R7).
@@ -369,6 +375,22 @@ function Sheet({
         />
       )}
 
+      {canAdd && (
+        <Box>
+          <Button
+            variant="text"
+            onClick={openDialog(() => setAdding(true))}
+            // A long label wraps on a phone, and is as tall as a finger.
+            sx={{ minHeight: { xs: 44, sm: 36 }, textAlign: 'start' }}
+          >
+            {intl.formatMessage({
+              id: 'countSheets.add.open',
+              defaultMessage: 'Add a line: something else is here…',
+            })}
+          </Button>
+        </Box>
+      )}
+
       {/* Heard as each count is saved or refused, since focus has moved
           to the next field by then. */}
       <Box role="status" sx={HIDDEN}>
@@ -437,6 +459,23 @@ function Sheet({
             // Refused, as when a colleague finished it: shown as it is now.
             if (refused) void reload();
           }}
+        />
+      )}
+
+      {adding && (
+        <CountAddLineDialog
+          sheet={sheet}
+          onAdded={async (line) => {
+            setAdding(false);
+            setRefusal(null);
+            await reload();
+            focusOnCount(line.id);
+          }}
+          onRefused={(why) => {
+            setAdding(false);
+            return sayRefused(why);
+          }}
+          onClose={() => setAdding(false)}
         />
       )}
 

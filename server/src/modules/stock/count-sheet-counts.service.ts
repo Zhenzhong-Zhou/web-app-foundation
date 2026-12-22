@@ -5,24 +5,29 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, or, sql } from 'drizzle-orm';
 
+import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { recordContext } from '../../core/audit/audit-context';
+import type { Transaction } from '../../database/database.module';
 import {
   countSheetLines,
   countSheets,
   type CountSheetStatus,
   type CountSheetWhy,
+  lots,
+  productVariants,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { assertShelfOfPlace, COUNT_SHEET_MAX_LINES } from './count-sheet-place';
 import { joinLineStock } from './count-sheet-stock';
 import { linesOf, lockSheet, type SheetReader } from './count-sheets.service';
 import type { CountSheetLine } from './dto/count-sheet-response.dto';
 
 /**
  * A count sheet's counts (ADR-101, R3 to R5): typed while it is Counting,
- * closed by Finish counting, and at review sent back by Count again or each
+ * a line added then for stock found that it does not list (R17), closed by Finish counting, and at review sent back by Count again or each
  * difference given its why (R16). Stock is only read: nothing moves before Submit.
  */
 @Injectable()
@@ -76,6 +81,114 @@ export class CountSheetCountsService {
 
       const [saved] = await linesOf(tx, organizationId, sheet, reader, lineId);
       return saved;
+    });
+  }
+
+  /**
+   * A line for stock found at a shelf that the sheet does not list there
+   * (R17), an item and one of its lots, to be counted as any other. A lot
+   * the item does not have yet is Count it in's to make.
+   *
+   * Its book is zero as of the start: Start listed every stock row above
+   * zero, so there was none. Stock that came in since then differs from
+   * it, and review has the line counted again, as one that moved (K7a).
+   *
+   * The sheet is held `for update`, so of two adding one line at once the
+   * second finds it listed, and none is added past the most a sheet holds.
+   */
+  addLine(
+    id: string,
+    found: { locationId: string; variantId: string; lotId: string | null },
+    reader: SheetReader,
+  ): Promise<CountSheetLine> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const sheet = await lockSheet(tx, organizationId, id, 'update');
+      if (sheet.status !== 'counting') throw notCounting(sheet);
+
+      const [{ locationId: placeId, startedAt }] = await tx
+        .select({
+          locationId: countSheets.locationId,
+          startedAt: countSheets.createdAt,
+        })
+        .from(countSheets)
+        .where(
+          and(
+            eq(countSheets.organizationId, organizationId),
+            eq(countSheets.id, id),
+          ),
+        );
+      await assertShelfOfPlace(tx, organizationId, placeId, found.locationId);
+      const item = await itemFound(tx, organizationId, found);
+
+      const onSheet = and(
+        eq(countSheetLines.organizationId, organizationId),
+        eq(countSheetLines.countSheetId, id),
+      );
+      // The same lot, or the item with no lot: Count again may put that
+      // line in the item's start lot (S3a), and two would then name one.
+      const [listed] = await tx
+        .select({ id: countSheetLines.id })
+        .from(countSheetLines)
+        .where(
+          and(
+            onSheet,
+            eq(countSheetLines.locationId, found.locationId),
+            eq(countSheetLines.variantId, found.variantId),
+            or(
+              isNull(countSheetLines.lotId),
+              found.lotId ? eq(countSheetLines.lotId, found.lotId) : undefined,
+            ),
+          ),
+        );
+      if (listed) {
+        throw new ConflictException(
+          withCode(
+            t(
+              {
+                id: 'countSheets.add.listed',
+                defaultMessage:
+                  '{sku} is already listed at that shelf, so no line was added. Count the listed line.',
+              },
+              { sku: item.sku },
+            ),
+            ERROR_CODES.countSheetLinesRefused,
+            { lineIds: [listed.id] },
+          ),
+        );
+      }
+      assertLotGiven(item, found.lotId);
+
+      if (
+        (await tx.$count(countSheetLines, onSheet)) >= COUNT_SHEET_MAX_LINES
+      ) {
+        throw new ConflictException(
+          t(
+            {
+              id: 'countSheets.add.full',
+              defaultMessage:
+                '{number} has {max} lines, the most a sheet takes. Stock found here goes in by Count it in….',
+            },
+            { number: sheet.number, max: COUNT_SHEET_MAX_LINES },
+          ),
+        );
+      }
+
+      const [{ id: lineId }] = await tx
+        .insert(countSheetLines)
+        .values({
+          organizationId,
+          countSheetId: id,
+          locationId: found.locationId,
+          variantId: found.variantId,
+          lotId: found.lotId,
+          unitOfMeasure: item.unitOfMeasure,
+          bookQuantity: '0',
+          bookReadAt: startedAt,
+        })
+        .returning({ id: countSheetLines.id });
+
+      const [line] = await linesOf(tx, organizationId, sheet, reader, lineId);
+      return line;
     });
   }
 
@@ -239,6 +352,81 @@ export class CountSheetCountsService {
     recordContext({ lines: lineIds.length });
     this.logger.log(`Count sheet ${number} sent back to be counted again`);
   }
+}
+
+interface ItemFound {
+  sku: string;
+  unitOfMeasure: string;
+  tracksLots: boolean;
+}
+
+/**
+ * The item found, and its lot where one is given, both this
+ * organization's. Its row is read `for share`, as a movement reads it, so
+ * the start of its lot tracking waits for the line, or it for the start.
+ */
+async function itemFound(
+  tx: Transaction,
+  organizationId: string,
+  found: { variantId: string; lotId: string | null },
+): Promise<ItemFound> {
+  const [item] = await tx
+    .select({
+      sku: productVariants.sku,
+      unitOfMeasure: productVariants.unitOfMeasure,
+      tracksLots: productVariants.tracksLots,
+    })
+    .from(productVariants)
+    .where(
+      and(
+        eq(productVariants.organizationId, organizationId),
+        eq(productVariants.id, found.variantId),
+      ),
+    )
+    .for('share');
+  if (!item) {
+    throw new BadRequestException(
+      t({
+        id: 'stock.unknownVariant',
+        defaultMessage:
+          'That item is not in this organization. Choose one from the list.',
+      }),
+    );
+  }
+  if (found.lotId) {
+    const its = await tx.$count(
+      lots,
+      and(
+        eq(lots.organizationId, organizationId),
+        eq(lots.id, found.lotId),
+        eq(lots.variantId, found.variantId),
+      ),
+    );
+    if (its === 0) {
+      throw new BadRequestException(
+        t({
+          id: 'stock.unknownLotVariant',
+          defaultMessage: 'Unknown lot for this variant',
+        }),
+      );
+    }
+  }
+  return item;
+}
+
+/** Refuses no lot for an item that tracks lots, in a movement's words. */
+function assertLotGiven(item: ItemFound, lotId: string | null): void {
+  if (!item.tracksLots || lotId !== null) return;
+  throw new BadRequestException(
+    t(
+      {
+        id: 'stock.lotTrackingStarted',
+        defaultMessage:
+          'Lot tracking has started for {sku}. Reload to give its lot.',
+      },
+      { sku: item.sku },
+    ),
+  );
 }
 
 /** One line of a sheet, in its organization. */

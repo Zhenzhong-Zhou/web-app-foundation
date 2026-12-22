@@ -2653,6 +2653,12 @@ export type CountSheetLineEnvelope = {
   line: CountSheetLine;
 };
 
+export type AddLineDto = {
+  locationId: string;
+  variantId: string;
+  lotId: string | null;
+};
+
 export type CountAgainDto = {
   lineIds: Array<string>;
 };
@@ -8807,6 +8813,25 @@ export type CountSheetsControllerSaveCountV1Responses = {
 
 export type CountSheetsControllerSaveCountV1Response =
   CountSheetsControllerSaveCountV1Responses[keyof CountSheetsControllerSaveCountV1Responses];
+
+export type CountSheetsControllerAddLineV1Data = {
+  body: AddLineDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/lines';
+};
+
+export type CountSheetsControllerAddLineV1Responses = {
+  201: CountSheetLineEnvelope;
+};
+
+export type CountSheetsControllerAddLineV1Response =
+  CountSheetsControllerAddLineV1Responses[keyof CountSheetsControllerAddLineV1Responses];
 
 export type CountSheetsControllerFinishCountingV1Data = {
   body?: never;

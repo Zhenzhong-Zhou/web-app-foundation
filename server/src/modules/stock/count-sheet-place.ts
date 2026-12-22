@@ -102,19 +102,7 @@ export async function linesToCount(
     );
   }
   if (!place.is_active) {
-    throw new ConflictException(
-      withCode(
-        t(
-          {
-            id: 'countSheets.place.retired',
-            defaultMessage:
-              '{name} is retired. Choose a place still in use, or put it back in use in Locations.',
-          },
-          { name: await placeInRefusal(tx, organizationId, locationId) },
-        ),
-        ERROR_CODES.countSheetPlaceRetired,
-      ),
-    );
+    throw await retiredPlace(tx, organizationId, locationId);
   }
 
   const {
@@ -190,6 +178,63 @@ export async function linesToCount(
   `);
   assertCountable(lines);
   return lines;
+}
+
+/** A retired place, by its path: Start's, and a shelf a line is added at. */
+async function retiredPlace(
+  tx: Transaction,
+  organizationId: string,
+  locationId: string,
+): Promise<ConflictException> {
+  return new ConflictException(
+    withCode(
+      t(
+        {
+          id: 'countSheets.place.retired',
+          defaultMessage:
+            '{name} is retired. Choose a place still in use, or put it back in use in Locations.',
+        },
+        { name: await placeInRefusal(tx, organizationId, locationId) },
+      ),
+      ERROR_CODES.countSheetPlaceRetired,
+    ),
+  );
+}
+
+/**
+ * Refuses a line added anywhere but at a shelf of the sheet's place (R17),
+ * itself or one under it, still in use: its correction could not be
+ * written.
+ */
+export async function assertShelfOfPlace(
+  tx: Transaction,
+  organizationId: string,
+  placeId: string,
+  shelfId: string,
+): Promise<void> {
+  const org = sql`${organizationId}::uuid`;
+  const {
+    rows: [shelf],
+  } = await tx.execute<{ is_active: boolean }>(sql`
+    select l.is_active
+    from (${placeAndInside(organizationId, placeId)}) i
+    join locations l on l.id = i.id and l.organization_id = ${org}
+    where l.id = ${shelfId}::uuid
+      and not exists (
+        select 1 from locations c
+        where c.organization_id = ${org} and c.parent_id = l.id
+      )
+  `);
+  if (!shelf) {
+    throw new BadRequestException(
+      t({
+        id: 'countSheets.add.notItsShelf',
+        defaultMessage:
+          'That is not a shelf of the place this count sheet is for. Choose one from the list.',
+      }),
+    );
+  }
+  if (!shelf.is_active) throw await retiredPlace(tx, organizationId, shelfId);
 }
 
 /**

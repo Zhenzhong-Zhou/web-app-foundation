@@ -70,8 +70,9 @@ export const countSheetLines = pgTable(
 
     /**
      * What the stock said, and when it was read: at the start, and again
-     * at each Count again (J2). Never in a read of a sheet being counted
-     * (R3).
+     * at each Count again (J2). Zero, as of the start, on a line added for
+     * stock found that the sheet did not list (R17). Never in a read of a
+     * sheet being counted (R3).
      */
     bookQuantity: numeric('book_quantity', {
       precision: 18,

@@ -886,3 +886,85 @@ test('The sheet, To review, Change why…: a difference’s reason and note, kep
   );
   await expect(row(page, 'E2E-TABS')).toContainText('Corrected: found');
 });
+
+test('The sheet, Counting, Add a line: a lot found on a shelf that did not list it, counted and submitted as found; one listed already is named instead (R17)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const sheet = await startSheet(api, (await countScene(api)).warehouse);
+  await signInAs(page, api);
+  await openSheet(page, sheet);
+
+  const open = main(page).getByRole('button', {
+    name: 'Add a line: something else is here…',
+  });
+  const dialog = page.getByRole('dialog', { name: 'Add a line' });
+  const item = dialog.getByRole('combobox', { name: 'Item' });
+  await open.click();
+  await expect(item).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+
+  /** What was found, chosen in the dialog and sent. */
+  const addLine = async (sku: string, shelf: string, lot?: string) => {
+    await open.click();
+    await item.fill(sku);
+    await page.getByRole('option', { name: sku }).click();
+    if (lot) {
+      await dialog.getByRole('combobox', { name: 'Lot' }).click();
+      await page.getByRole('option', { name: lot }).click();
+    }
+    await dialog.getByRole('combobox', { name: 'Shelf' }).click();
+    await page
+      .getByRole('option', { name: `E2E Warehouse › ${shelf}`, exact: true })
+      .click();
+    await dialog.getByRole('button', { name: 'Add line' }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  // The lot is listed on Shelf A2: that line is named, and none is added.
+  await addLine('E2E-VITC', 'E2E Shelf A2', 'VC-0310');
+  const refusal = page.getByRole('alert').filter({
+    hasText: saidBy('en', 'countSheets.add.listed', { sku: 'E2E-VITC' }),
+  });
+  await expect(refusal).toBeFocused();
+  await expect(linesIn(refusal)).toHaveText([
+    'E2E Vitamin C · E2E-VITC · VC-0310 · E2E Warehouse › E2E Shelf A2',
+  ]);
+  await expect(main(page).getByText('0 of 5 counted')).toBeVisible();
+
+  await addLine('E2E-VITC', 'E2E Shelf A1', 'VC-0310');
+  await expect(refusal).toHaveCount(0);
+  await expect(main(page).getByText('0 of 6 counted')).toBeVisible();
+  const found = main(page)
+    .getByRole('row')
+    .filter({ hasText: 'E2E-VITC' })
+    .filter({ hasText: 'E2E Shelf A1' });
+  await expect(found.getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('4');
+  await page.keyboard.press('Tab');
+  await expect(found).toContainText('Saved');
+  await expect(main(page).getByText('1 of 6 counted')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Finish counting' }).click();
+  await page
+    .getByRole('dialog', { name: 'Finish counting?' })
+    .getByRole('button', { name: 'Finish counting' })
+    .click();
+  // Its book is zero, so all of it is over, as found; no line is added now.
+  await expect(found).toContainText('+4 each');
+  await expect(found).toContainText('Found');
+  await expect(open).toHaveCount(0);
+  await page.getByRole('button', { name: 'Submit count' }).click();
+  await page
+    .getByRole('dialog', { name: 'Submit CNT-000001?' })
+    .getByRole('button', { name: 'Submit count' })
+    .click();
+  await page.getByRole('link', { name: 'Its 1 movement' }).click();
+  await expect(page).toHaveURL(/\/movements\?/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Movements');
+  await expect(row(page, 'E2E-VITC')).toContainText('Corrected: found');
+  expect((await onHand(api))['E2E-VITC']).toBe('34.0000');
+});

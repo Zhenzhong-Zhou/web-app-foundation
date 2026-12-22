@@ -6791,6 +6791,54 @@
         ]
       }
     },
+    "/v1/count-sheets/{id}/lines": {
+      "post": {
+        "operationId": "CountSheetsController_addLine_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetLineEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
     "/v1/count-sheets/{id}/finish-counting": {
       "post": {
         "operationId": "CountSheetsController_finishCounting_v1",
@@ -23809,6 +23857,31 @@
         },
         "required": [
           "line"
+        ]
+      },
+      "AddLineDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "locationId",
+          "variantId",
+          "lotId"
         ]
       },
       "CountAgainDto": {

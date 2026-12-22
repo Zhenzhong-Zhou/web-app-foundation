@@ -30,7 +30,12 @@ import { countSheetColumns } from './count-sheet-exports';
 import { CountSheetListService } from './count-sheet-list.service';
 import { CountSheetSubmitService } from './count-sheet-submit.service';
 import { CountSheetsService, type SheetReader } from './count-sheets.service';
-import { CountAgainDto, SaveCountDto, SaveWhyDto } from './dto/count-lines.dto';
+import {
+  AddLineDto,
+  CountAgainDto,
+  SaveCountDto,
+  SaveWhyDto,
+} from './dto/count-lines.dto';
 import type {
   CountSheetEnvelope,
   CountSheetLineEnvelope,
@@ -42,8 +47,8 @@ import { StartCountSheetDto } from './dto/start-count-sheet.dto';
 
 /**
  * Count sheets (ADR-101). No permission of their own (K5a): seeing one is
- * stock.view; typing its counts and finishing them stock.move; starting
- * one, sending its lines back, saying why one differs, submitting and cancelling it stock.adjust,
+ * stock.view; typing its counts, adding a line to count and finishing them
+ * stock.move; starting one, sending its lines back, saying why one differs, submitting and cancelling it stock.adjust,
  * the right that corrects a count.
  *
  * Finish counting, Count again, Submit and Cancel are each a POST to an action, as
@@ -172,6 +177,29 @@ export class CountSheetsController {
         lineId,
         dto.countedQuantity,
         user.userId,
+        await this.readerOf(user, acceptLanguage),
+      ),
+    };
+  }
+
+  /**
+   * A line added while Counting, for stock found that the sheet does not
+   * list (R17): an item and one of its lots at a shelf, not counted yet.
+   * The line as the sheet lists it, blind.
+   */
+  @Post(':id/lines')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  async addLine(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AddLineDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<CountSheetLineEnvelope> {
+    return {
+      line: await this.counts.addLine(
+        id,
+        dto,
         await this.readerOf(user, acceptLanguage),
       ),
     };

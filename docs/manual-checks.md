@@ -8336,6 +8336,21 @@ count sheet numbered by a series of its own.
   with no note. At 390 px the card has Why, the dialog fills the screen,
   and nothing scrolls sideways. In Français and 中文 each reads in that
   language.
+- **MC-4821** *(ADR-101, R17)* A line added while Counting. On a sheet of a
+  place with two shelves, press Add a line: something else is here… under
+  the last line: the dialog, focus on Item. Press Add line at once: what is
+  missing, at each field. Choose an item that tracks lots: Lot lists its
+  own lots, and says a new one goes in by Count it in…; an item without
+  lots has no Lot. Shelf lists the place's shelves in use, by path. Add
+  line: the dialog closes, the line is at its shelf, focus in its field,
+  and the progress counts one line more; a count half typed on another
+  line is kept. Count it, finish and submit: over by all of it, Found, and
+  in Movements. Add the same again on a sheet Counting: "… is already
+  listed at that shelf, so no line was added. Count the listed line.", the
+  line named. On a sheet of one shelf there is no Shelf. At review, and as
+  a member who may not move stock, there is no Add a line. At 390 px the
+  button is above Finish counting, the dialog fills the screen, and nothing
+  scrolls sideways. In Français and 中文 each reads in that language.
 
 ## Regressions
 
@@ -12002,3 +12017,5 @@ first.
   it is counted again: MC-4819 added.
 - 2026-12-22: ADR-101, why each line differs, chosen at review: MC-4820
   added, and MC-4814's CNT-CAP is Damaged.
+- 2026-12-22: ADR-101, a line added for stock found while counting: MC-4821
+  added.

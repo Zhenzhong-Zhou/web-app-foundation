@@ -150,6 +150,10 @@ const NOT_AUDITED = new Map<string, string>([
     'One line’s count, saved as its field is left: kept on the sheet itself with who and when, and it moves no stock (ADR-101, R3)',
   ],
   [
+    'CountSheetsController.addLine',
+    'A line for stock found, added while Counting: kept on the sheet itself, and it moves no stock before Submit, which is audited (ADR-101, R17)',
+  ],
+  [
     'CountSheetsController.saveWhy',
     'Why one line differs, chosen at review: kept on the sheet, and in stock’s history once Submit, which is audited, writes its correction (ADR-101, R16)',
   ],

@@ -26,6 +26,21 @@ export class SaveCountDto {
   countedQuantity!: string | null;
 }
 
+/** Stock found that the sheet does not list, as a line (ADR-101, R17). */
+export class AddLineDto {
+  /** The shelf it is on: the sheet's own place, or one under it. */
+  @IsUUID()
+  locationId!: string;
+
+  @IsUUID()
+  variantId!: string;
+
+  /** One of the item's lots; null for an item without lots. */
+  @ValidateIf((_dto, value) => value !== null)
+  @IsUUID()
+  lotId!: string | null;
+}
+
 /** The lines Count again sends back (ADR-101, R5, J4). */
 export class CountAgainDto {
   @IsArray()
