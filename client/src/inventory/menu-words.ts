@@ -35,6 +35,11 @@ export function useMenuWords() {
       id: 'inventory.menu.moveToLot',
       defaultMessage: 'Move to another lot…',
     }),
+    // Whatever is there, not the item alone (ADR-101, R15).
+    countPlace: intl.formatMessage({
+      id: 'inventory.menu.countPlace',
+      defaultMessage: 'Count this place…',
+    }),
     movements: intl.formatMessage({
       id: 'layout.nav.movements',
       defaultMessage: 'Movements',

@@ -1132,7 +1132,8 @@ a second organization.
   place moves straight. A lot's menu: Move…, Ship out…, Send sample…,
   Correct the count…; Edit lot details…, Move to another lot…, Trace lot;
   Movements, Move to another lot… only with `stock.adjust`. A place's
-  row has a Movements link, not a menu. With Include empty, an emptied
+  row has Movements and Count this place… (MC-4822), and with no
+  `stock.adjust` a Movements link, not a menu. With Include empty, an emptied
   lot reads "Emptied" and its day, and its Move…, Ship out… and Send
   sample… are greyed, "Nothing in this lot" beneath, still reached by the
   arrow keys. An item with nothing on hand greys the same three, "Nothing
@@ -8351,6 +8352,18 @@ count sheet numbered by a series of its own.
   a member who may not move stock, there is no Add a line. At 390 px the
   button is above Finish counting, the dialog fills the screen, and nothing
   scrolls sideways. In Français and 中文 each reads in that language.
+- **MC-4822** *(ADR-101, R15)* Count this place… on Stock. As the demo
+  Owner, open an item that tracks lots to its places: each place's row has
+  Actions, with Movements and Count this place…. Choose it: New count
+  sheet, the place in Place to count by its path, and how many lines are on
+  hand there, every item's. Escape: focus is back on that row's Actions.
+  Start counting: the sheet; the browser's Back: Stock, the item still
+  open. On a place an open sheet covers, the refusal is at the field at
+  once. An item without lots has it in its place's own menu, after
+  Movements; a lot's row has none, nor a place with whoever holds goods. As
+  a Viewer, a place's row has its Movements link and no Actions. At 390 px
+  the place's Actions are beside its quantity, and nothing scrolls
+  sideways. In Français and 中文 each reads in that language.
 
 ## Regressions
 
@@ -12019,3 +12032,5 @@ first.
   added, and MC-4814's CNT-CAP is Damaged.
 - 2026-12-22: ADR-101, a line added for stock found while counting: MC-4821
   added.
+- 2026-12-22: ADR-101, Count this place… on Stock: MC-4822 added, and
+  MC-310's place row has a menu for whoever may correct counts.

@@ -662,10 +662,11 @@ test('Stock, a place row, Movements: ?variantId=&locationId=, Movements on that 
   });
   await places.click();
   await page
-    .getByRole('link', {
-      name: `Movements of E2E Vitamin C at ${scene.shelfB.name}`,
+    .getByRole('button', {
+      name: `Actions for E2E Vitamin C at ${scene.shelfB.name}`,
     })
     .click();
+  await page.getByRole('menuitem', { name: 'Movements' }).click();
 
   await expect(page).toHaveURL(
     new RegExp(

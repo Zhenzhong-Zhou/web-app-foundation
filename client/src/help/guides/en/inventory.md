@@ -51,7 +51,7 @@ Goods a supplier sends against a purchase are received on its order, so the orde
 Each row has **Actions**, by what the row is:
 
 - An item’s row: **Move…**, **Ship out…**, **Send sample…** and **Correct the count…**; **Receive stock…**, with the item filled in; **Movements** and **Change reorder point…**; and, for an item that doesn’t track lots yet, **Start tracking lots…** (see [Start tracking lots](/items#tracking)). When the item is one lot at one place, the first four act on it straight. With more, the menu says a lot comes next, and the row opens to its lots under “Choose the lot to move”, each lot with its own Actions. With nothing on hand, Move, Ship out and Send sample are greyed, with why beneath; Correct the count opens its emptied places and lots; an item never stocked there says to receive it first.
-- A place’s row: its name, a link to everything that moved there, every item’s; its **Movements** there, a link, and **Lend…**.
+- A place’s row: its name, a link to everything that moved there, every item’s; its **Movements** there, **Lend…**, and **Count this place…**, which opens [New count sheet](/inventory#count) with the place filled in.
 - A lot’s row: **Move…**, **Ship out…**, **Send sample…** and **Correct the count…**; **Move to another lot…**, **Edit lot details…** and **Trace lot**; **Movements**; and **Lend…**. An emptied lot says when it was emptied.
 
 What each does:
@@ -68,13 +68,13 @@ What each does:
 - **Return to supplier…**: goods going back to the supplier they came from, on an item’s row or a lot’s, for whoever may change orders. It raises a supplier return and moves nothing; the goods leave when it is shipped back, and the supplier, the purchase and the credit follow them, which **Ship out…** does not know. An open return does not hold its goods: they can still be picked for a sale until it is shipped back, so move them to a place marked not available to set them apart. See [Returns](/return-authorizations#supplier).
 - **Change reorder point…**: the item’s reorder point, below.
 
-> Everyone who may see stock sees **Movements** and **Trace lot**. Only someone who may move stock sees **Receive stock** and what changes stock, only someone who may correct counts sees **Correct the count…** and **Count it in…**, and only someone who may change orders sees **Return to supplier…**.
+> Everyone who may see stock sees **Movements** and **Trace lot**. Only someone who may move stock sees **Receive stock** and what changes stock, only someone who may correct counts sees **Correct the count…**, **Count it in…** and **Count this place…**, and only someone who may change orders sees **Return to supplier…**.
 
 ## Count a place {#count}
 
 Inventory's third tab, **Count sheets**, lists them. A count sheet lists what one place holds, so you count it line by line and every difference is corrected in one go, with a record of who counted it and what it held. Count when nothing is being received or shipped there: a line whose stock moves during the count has to be counted again.
 
-1. Press **New count sheet…**, choose the **Place to count** and press **Start counting**. It may be one shelf, or a place with places inside, which takes every shelf under it. The sheet lists each item and lot on hand there, under a number such as CNT-000001.
+1. Press **New count sheet…**, choose the **Place to count** and press **Start counting**. It may be one shelf, or a place with places inside, which takes every shelf under it. The sheet lists each item and lot on hand there, under a number such as CNT-000001. From Stock, open an item to its places: **Count this place…** in a place’s **Actions** opens the same dialog with that place chosen.
 2. Type each count and leave the field: it is saved, with **Saved** and its time. The book quantity, what the records say, is not shown while you count.
 3. Press **Finish counting**. The counts are then closed, and the sheet goes to review.
 4. At review, read **Book**, **Counted** and **Difference**. To send lines back, tick them and press **Count again…**; to write the corrections, press **Submit count**.

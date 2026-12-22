@@ -46,12 +46,16 @@ const PLACE_REFUSALS: readonly ErrorCode[] = [
 const refusesPlace = (code: string | null) =>
   PLACE_REFUSALS.some((each) => hasCode(code, each));
 
-/** Every place in use, each before the places inside it, as the tree reads. */
-function placesInUse(locations: Location[]): Location[] {
+/**
+ * Every place in use, each before the places inside it, as the tree reads;
+ * and the one the dialog opened for, in use or not, so a retired one is
+ * shown with why it is refused.
+ */
+function placesToCount(locations: Location[], placeId: string): Location[] {
   const childrenOf = treeOf(locations);
   const walk = (parentId: string | null): Location[] =>
     childrenOf(parentId).flatMap((place) => [place, ...walk(place.id)]);
-  return walk(null).filter((place) => place.isActive);
+  return walk(null).filter((place) => place.isActive || place.id === placeId);
 }
 
 /**
@@ -63,13 +67,25 @@ function placesInUse(locations: Location[]): Location[] {
  * pressed. Start is never held back by it, since a sheet in the way may
  * have been submitted since: the server checks again.
  */
-export function NewCountSheetDialog({ onClose }: { onClose: () => void }) {
+export function NewCountSheetDialog({
+  placeId = '',
+  onClose,
+}: {
+  /** Count this place…'s, filled in (R15); empty from the list. */
+  placeId?: string;
+  onClose: () => void;
+}) {
   const intl = useIntl();
   const navigate = useNavigate();
   const { locations, answered, failure: unread, retry } = useLocations(true);
-  const places = useMemo(() => placesInUse(locations), [locations]);
+  const places = useMemo(
+    () => placesToCount(locations, placeId),
+    [locations, placeId],
+  );
   const pathOf = useMemo(() => placePaths(locations), [locations]);
-  const [locationId, setLocationId] = useState('');
+  const [chosen, setChosen] = useState(placeId);
+  // Filled in once the places are read, never sent unseen.
+  const locationId = places.some((place) => place.id === chosen) ? chosen : '';
   const fields = useFormCheck({ locationId: FIELD });
   const { submitting, error, errorCode, reset, submit } =
     useSubmit<CountSheetEnvelope>(({ countSheet }) =>
@@ -162,7 +178,7 @@ export function NewCountSheetDialog({ onClose }: { onClose: () => void }) {
               })}
               value={locationId}
               onChange={(event) => {
-                setLocationId(event.target.value);
+                setChosen(event.target.value);
                 fields.clear('locationId');
                 reset();
               }}

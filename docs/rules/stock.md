@@ -2048,6 +2048,19 @@ follow.
   [test](../../client/src/inventory/count-sheets-tab.test.tsx) "refuses at the field before Start is pressed, and another place chosen clears it" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4805
+- **Count this place… starts a sheet from a place's row on Stock,** the
+  item opened to its places: New count sheet with that place filled in,
+  refused as from the list. It is for whoever may correct counts and see
+  places, and never at a place that stands for whoever holds goods; a
+  lot's own row has none. A place's row then has Actions, and for
+  everyone else its Movements stay a link.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "opens New count sheet with the place filled in, Escape back on its Actions" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "is offered on a place’s row alone, to whoever may correct counts, never at a holder’s place" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "shows a retired place it was opened for, with why it is refused" ·
+  [test](../../client/e2e/count-sheets.spec.ts) "Stock, a place’s row, Actions, Count this place…: New count sheet with the place filled in, the sheet started; Back, Stock with the row open (R15)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4822
 - **A sheet is Counting, then To review, then Submitted, or
   Cancelled.** Seeing one needs stock.view; typing its counts, adding a
   line and finishing them stock.move; starting it, sending lines back, submitting

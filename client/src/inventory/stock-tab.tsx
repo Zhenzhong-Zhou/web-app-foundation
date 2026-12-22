@@ -83,6 +83,7 @@ import { CountInDialog, type CountInItem } from './count-in-dialog';
 import { EditLotDialog } from './edit-lot-dialog';
 import { type MoveMode, MoveStockDialog } from './move-stock-dialog';
 import { MoveToLotDialog } from './move-to-lot-dialog';
+import { NewCountSheetDialog } from './new-count-sheet-dialog';
 import { PlaceFilter } from './place-filter';
 import { ReceiveStockDialog } from './receive-stock-dialog';
 import { type ReorderItem, ReorderPointDialog } from './reorder-point-dialog';
@@ -338,6 +339,8 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
   const [returning, setReturning] = useState<Pile | null>(null);
   // Lend… (ADR-099, D7a): the pile's item filled in, its place asked for.
   const [lending, setLending] = useState<Pile | null>(null);
+  // Count this place… (ADR-101, R15): the place filled in.
+  const [countingPlace, setCountingPlace] = useState<string | null>(null);
   const [countingIn, setCountingIn] = useState<CountInItem | null>(null);
   // Count it in… from Receive stock's Found in a count, at its place (R12).
   const [foundAt, setFoundAt] = useState<string | null>(null);
@@ -373,6 +376,8 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
     onMoveToLot: setMovingToLot,
     onReturnToSupplier: can('orders.update') ? setReturning : undefined,
     onLend: can('stock.move') ? setLending : undefined,
+    onCountPlace:
+      can('stock.adjust') && seesPlaces ? setCountingPlace : undefined,
     onReorder: setReordering,
     onReceive: (variantId) => {
       setReceivingItem(variantId);
@@ -1182,6 +1187,13 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
             placeId: lending.locationId,
           }}
           onClose={() => setLending(null)}
+        />
+      )}
+
+      {countingPlace && (
+        <NewCountSheetDialog
+          placeId={countingPlace}
+          onClose={() => setCountingPlace(null)}
         />
       )}
 

@@ -884,6 +884,7 @@
   "inventory.lots.placeOf": "第 {index} 个存放地点，共 {count} 个",
   "inventory.menu.changePoint": "修改库存下限…",
   "inventory.menu.correct": "更正库存数量…",
+  "inventory.menu.countPlace": "盘点这个地点…",
   "inventory.menu.editLot": "编辑批次信息…",
   "inventory.menu.issuedToRun": "已领用给生产订单 {run}，仍未关闭",
   "inventory.menu.lotsHereNext": "{lots, plural, other {此处有 # 个批次}}：接下来请选择批次",

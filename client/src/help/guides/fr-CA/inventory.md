@@ -51,7 +51,7 @@ Les marchandises envoyées par un fournisseur pour un achat sont reçues sur sa 
 Chaque ligne a ses **Actions**, selon ce qu’elle est :
 
 - La ligne d’un article : **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**; **Recevoir du stock…**, l’article déjà choisi; **Mouvements** et **Modifier le point de commande…**; et, pour un article pas encore suivi par lot, **Commencer le suivi par lot…** (voir [Commencer le suivi par lot](/items#tracking)). Quand l’article est un seul lot à un seul emplacement, les quatre premières agissent dessus directement. Sinon, le menu dit qu’un lot est à choisir ensuite, et la ligne s’ouvre sur ses lots sous « Choisissez le lot à déplacer », chaque lot avec ses propres Actions. Sans rien en stock, Déplacer, Sortie de stock et Envoyer un échantillon sont grisés, la raison en dessous; Corriger le compte ouvre ses emplacements et ses lots vidés; un article jamais en stock à cet endroit dit de le recevoir d’abord.
-- La ligne d’un emplacement : son nom, un lien vers tous les mouvements à cet endroit, de tous les articles; ses **Mouvements** à cet endroit, un lien, et **Prêter…**.
+- La ligne d’un emplacement : son nom, un lien vers tous les mouvements à cet endroit, de tous les articles; ses **Mouvements** à cet endroit, **Prêter…**, et **Compter cet emplacement…**, qui ouvre [Nouvelle feuille de comptage](/inventory#count) avec l’emplacement déjà choisi.
 - La ligne d’un lot : **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**; **Déplacer vers un autre lot…**, **Modifier le lot…** et **Tracer le lot**; **Mouvements**; et **Prêter…**. Un lot vidé dit quand il l’a été.
 
 Ce que fait chacune :
@@ -67,13 +67,13 @@ Ce que fait chacune :
 - **Tracer le lot** et **Mouvements** : où le lot est allé, et ses mouvements.
 - **Modifier le point de commande…** : le point de commande de l’article, plus bas.
 
-> Toute personne qui peut voir le stock voit **Mouvements** et **Tracer le lot**. Seule une personne qui peut déplacer du stock voit **Recevoir du stock** et ce qui change le stock, seule une personne qui peut corriger les comptes voit **Corriger le compte…** et **Ajouter au compte…**, et seule une personne qui peut modifier les commandes voit **Retourner au fournisseur…**.
+> Toute personne qui peut voir le stock voit **Mouvements** et **Tracer le lot**. Seule une personne qui peut déplacer du stock voit **Recevoir du stock** et ce qui change le stock, seule une personne qui peut corriger les comptes voit **Corriger le compte…**, **Ajouter au compte…** et **Compter cet emplacement…**, et seule une personne qui peut modifier les commandes voit **Retourner au fournisseur…**.
 
 ## Compter un emplacement {#count}
 
 Le troisième onglet de l’inventaire, **Feuilles de comptage**, les liste. Une feuille de comptage liste ce que contient un emplacement : vous le comptez ligne par ligne, tous les écarts sont corrigés en une seule fois, et il reste une trace de qui a compté et de ce qu’il contenait. Comptez quand rien n’y est reçu ni expédié : une ligne dont le stock bouge pendant le comptage doit être recomptée.
 
-1. Appuyez sur **Nouvelle feuille de comptage…**, choisissez l’**Emplacement à compter** et appuyez sur **Commencer le comptage**. Ce peut être une tablette, ou un emplacement qui en contient d’autres, et qui prend alors toutes ses tablettes. La feuille liste chaque article et lot en stock à cet endroit, sous un numéro comme CNT-000001.
+1. Appuyez sur **Nouvelle feuille de comptage…**, choisissez l’**Emplacement à compter** et appuyez sur **Commencer le comptage**. Ce peut être une tablette, ou un emplacement qui en contient d’autres, et qui prend alors toutes ses tablettes. La feuille liste chaque article et lot en stock à cet endroit, sous un numéro comme CNT-000001. Depuis Stock, ouvrez un article sur ses emplacements : **Compter cet emplacement…**, dans les **Actions** d’un emplacement, ouvre la même fenêtre avec cet emplacement déjà choisi.
 2. Tapez chaque quantité et quittez le champ : elle est enregistrée, avec **Enregistré** et l’heure. La quantité théorique, ce que disent les registres, n’est pas montrée pendant le comptage.
 3. Appuyez sur **Terminer le comptage**. Les comptes sont alors fermés et la feuille passe à la vérification.
 4. À la vérification, lisez **Quantité théorique**, **Quantité comptée** et **Écart**. Pour renvoyer des lignes, cochez-les et appuyez sur **Recompter…**; pour enregistrer les corrections, appuyez sur **Soumettre le comptage**.

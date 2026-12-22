@@ -180,6 +180,7 @@ review, Submitted and Cancelled are a sheet's four statuses.
 | Count sheet / Count sheets | Feuille de comptage / Feuilles de comptage | 盘点单 | The record, and Inventory's third tab. 盘点单, never 盘点表: the application's records are all 单, as 借出单 and 拣货单 are, and 盘点表 is the paper people fill in (ADR-101, W1a). |
 | New count sheet… / Start counting | Nouvelle feuille de comptage… / Commencer le comptage | 新建盘点单… / 开始盘点 | |
 | Place to count | Emplacement à compter | 盘点地点 | |
+| Count this place… | Compter cet emplacement… | 盘点这个地点… | In a place's row Actions on Stock: New count sheet, its place filled in (ADR-101, R15). |
 | Counting / To review / Submitted / Cancelled | Comptage en cours / À vérifier / Soumise / Annulée | 盘点中 / 待复核 / 已提交 / 已取消 | 复核 is the pick list's word for a second person's look. The list's Open filter, both of the first two, is En cours / 未完成. |
 | Book | Quantité théorique | 账面数量 | What the records say, never shown while counting. |
 | Counted / Difference | Quantité comptée / Écart | 实盘数量 / 差异 | |

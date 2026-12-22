@@ -968,3 +968,56 @@ test('The sheet, Counting, Add a line: a lot found on a shelf that did not list 
   await expect(row(page, 'E2E-VITC')).toContainText('Corrected: found');
   expect((await onHand(api))['E2E-VITC']).toBe('34.0000');
 });
+
+test('Stock, a place’s row, Actions, Count this place…: New count sheet with the place filled in, the sheet started; Back, Stock with the row open (R15)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await countScene(api);
+  await signInAs(page, api);
+  await page.goto('/inventory?search=E2E-VITC');
+
+  const places = page.getByRole('button', {
+    name: /: (show|hide) where E2E Vitamin C is$/,
+  });
+  await places.click();
+  const actions = page.getByRole('button', {
+    name: 'Actions for E2E Vitamin C at E2E Warehouse › E2E Shelf A2',
+  });
+  const dialog = page.getByRole('dialog', { name: 'New count sheet' });
+  const place = dialog.getByRole('combobox', { name: 'Place to count' });
+  const countPlace = async () => {
+    await actions.click();
+    await page.getByRole('menuitem', { name: 'Count this place…' }).click();
+    await expect(place).toHaveText('E2E Warehouse › E2E Shelf A2');
+  };
+
+  await countPlace();
+  await expect(place).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(actions).toBeFocused();
+
+  // The whole shelf, not the item alone: its labels too.
+  await countPlace();
+  await expect(dialog.getByText('2 lines on hand here.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Start counting' }).click();
+  await expect(titleOf(page, 'CNT-000001')).toBeFocused();
+  await expect(main(page).getByRole('textbox')).toHaveCount(2);
+  await expect(row(page, 'E2E-LABELS')).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(
+    new URL(
+      `/inventory?search=E2E-VITC&open=${scene.vitamin.variantId}`,
+      page.url(),
+    ).href,
+  );
+  await expect(places).toHaveAttribute('aria-expanded', 'true');
+  // The sheet just started covers it: said at the field at once.
+  await countPlace();
+  await expect(place).toHaveAccessibleDescription(
+    saidBy('en', 'countSheets.place.covered', { number: 'CNT-000001' }),
+  );
+});

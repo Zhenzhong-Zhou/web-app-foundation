@@ -92,6 +92,11 @@ export interface StockHandlers {
   onReturnToSupplier?: (row: Pile) => void;
   /** Lend… (ADR-099, D7a), for whoever moves stock. */
   onLend?: (row: Pile) => void;
+  /**
+   * Count this place… (ADR-101, R15), for whoever may correct counts and
+   * see places.
+   */
+  onCountPlace?: (locationId: string) => void;
   onReorder: (item: ReorderItem) => void;
   /** Receive stock, the dialog with this item filled in (ADR-093 v3). */
   onReceive: (variantId: string) => void;
@@ -1169,6 +1174,10 @@ function FoundLine({
   );
 }
 
+/** Whether a place's row has its lots beneath it, or is its one pile. */
+const tracksLots = (place: StockPlace) =>
+  place.lots.some((lot) => lot.lotId !== null);
+
 /**
  * A place's row: its name, why it is not usable, its lots behind a
  * button, open as the address says, so Back finds them open (R11), and
@@ -1198,7 +1207,7 @@ function PlaceTableRow({
 }) {
   const intl = useIntl();
   const lotsId = useId();
-  const tracked = place.lots.some((lot) => lot.lotId !== null);
+  const tracked = tracksLots(place);
   const where = placeName(place);
   // At a holder's place, the records its goods are on (ADR-099, R10).
   const records = recordsOf(place.lots);
@@ -1261,16 +1270,17 @@ function PlaceTableRow({
         <TableCell colSpan={2} />
         <TableCell padding="checkbox">
           {/* Not tracked by lot: the place's one pile is the row. Tracked:
-              the code's Movements at this place, a plain link. */}
+              the place's own, or its Movements alone, a plain link. */}
           {!tracked && place.lots[0] ? (
             <PileActions
               pile={place.lots[0]}
               handlers={handlers}
               buttonRef={actionsRef}
               lentOnBeside
+              ofPlace
             />
           ) : (
-            <PlaceMovements
+            <PlaceActions
               row={row}
               place={place}
               records={records}
@@ -1380,6 +1390,76 @@ function NotUsableHere() {
         defaultMessage: 'Not usable: a place not available',
       })}
     </Typography>
+  );
+}
+
+/**
+ * The Actions of a place whose lots have their own: the code's Movements
+ * there and Count this place… (ADR-101, R15). A menu of one is a plain
+ * link, so whoever may not count has Movements alone, as everyone has at
+ * a holder's place, where no sheet is started.
+ */
+function PlaceActions({
+  row,
+  place,
+  records,
+  handlers,
+}: {
+  row: StockCodeRow;
+  place: StockPlace;
+  /** The records whose goods are at a holder's place; none elsewhere. */
+  records: PileLentOn[];
+  handlers: StockHandlers;
+}) {
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const words = useMenuWords();
+  const { onCountPlace } = handlers;
+
+  if (!onCountPlace || records.length > 0) {
+    return (
+      <PlaceMovements
+        row={row}
+        place={place}
+        records={records}
+        handlers={handlers}
+      />
+    );
+  }
+  return (
+    <ActionsMenu
+      name={intl.formatMessage(
+        {
+          id: 'inventory.actions.itemAt',
+          defaultMessage: 'Actions for {item} at {place}',
+        },
+        {
+          item: itemName(row.productName, row.variantName),
+          place: placeName(place),
+        },
+      )}
+      groups={[
+        [
+          {
+            label: words.movements,
+            onSelect: () => {
+              handlers.onLeave(row.variantId);
+              void navigate(
+                movementsPath({
+                  variantId: row.variantId,
+                  locationId: place.locationId,
+                }),
+                { state: OFFER_BACK },
+              );
+            },
+          },
+          {
+            label: words.countPlace,
+            onSelect: () => onCountPlace(place.locationId),
+          },
+        ],
+      ]}
+    />
   );
 }
 
@@ -1528,12 +1608,15 @@ export function PileActions({
   handlers,
   buttonRef,
   lentOnBeside = false,
+  ofPlace = false,
 }: {
   pile: Pile;
   handlers: StockHandlers;
   buttonRef?: RefObject<HTMLButtonElement | null>;
   /** Its row's Lent on line links the record already (2nd 22). */
   lentOnBeside?: boolean;
+  /** Its row is its place's own, so it counts the place too (R15). */
+  ofPlace?: boolean;
 }) {
   // Goods with a holder move only on their record (ADR-099, S5a).
   if (pile.lentOn.length > 0) {
@@ -1550,6 +1633,7 @@ export function PileActions({
       onMoveToLot={handlers.onMoveToLot}
       onReturnToSupplier={handlers.onReturnToSupplier}
       onLend={handlers.onLend}
+      onCountPlace={ofPlace ? handlers.onCountPlace : undefined}
       buttonRef={buttonRef}
     />
   );
@@ -1725,9 +1809,22 @@ function OpenedCard({
                   {!each.isAvailable && <NotUsableHere />}
                 </Stack>
               )}
-              <span>
+              {/* Whole beside its Actions; a long path wraps instead. */}
+              <Box component="span" sx={{ whiteSpace: 'nowrap', ml: 'auto' }}>
                 {displayWithUnit(each.onHand, row.unitOfMeasure, intl)}
-              </span>
+              </Box>
+              {/* A place whose lots have their own: its name leads to its
+                  Movements, so only with something to add. */}
+              {handlers.onCountPlace &&
+                !isLent(each.lots) &&
+                tracksLots(each) && (
+                  <PlaceActions
+                    row={row}
+                    place={each}
+                    records={[]}
+                    handlers={handlers}
+                  />
+                )}
             </Stack>
           )}
           {each.lots.map((lot) => (
@@ -1773,6 +1870,7 @@ function OpenedCard({
                 handlers={handlers}
                 buttonRef={lot.id === firstPile ? first : undefined}
                 lentOnBeside={!showPlaces}
+                ofPlace={showPlaces && !tracksLots(each)}
               />
             </Stack>
           ))}
