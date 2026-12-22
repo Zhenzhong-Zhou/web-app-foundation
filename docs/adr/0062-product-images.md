@@ -125,3 +125,31 @@ Whoever has `products.view` sees them.
   errors that a picture would have prevented.
 - **Product images outside the organization** (a catalogue, a customer
   portal), which brings ADR-059's CDN deferral. Trigger: either one.
+
+## Amendment (December 2026) — several images sent one after another, and tried again (#917)
+
+On 16 December 2026 eight photos chosen at once took the live API down
+for about a minute (#917): every file was sent at the same moment. The
+gallery now sends one image at a time; this is the client's half of the
+limit, the server's own coming in a pull request of its own.
+
+- **One line**: an image's upload, then its add, before the next starts.
+  The others wait in the list in the order chosen, each reading
+  "Waiting"; files chosen, dropped or pasted meanwhile join the end. One
+  refused (a PDF, too large) still says why and does not stop the others.
+- **Tried again while the API is away**: a 502, a 503, a 504 or no answer
+  at all, on the upload or on the add, three more times, after 5, 15 and
+  45 seconds, each wait made longer by a random part of up to half of
+  itself, so two galleries do not come back at the same moment. The row
+  reads "Trying again, 1 of 3". A refusal about the tab's version
+  (ADR-081), a 429, a 500 or any other 4xx says what it says, untried.
+- **Counted across the line**: a file added starts the count again. Once
+  the three are spent the file is "Not added", and each file still
+  waiting is sent once, with no wait.
+- **An add tried again and answered 409** reads the images again: the
+  file there means the first try arrived, and it counts as added. On a
+  first try the refusal stays what it is. A retried upload may leave a
+  file never attached, which the purge releases (ADR-059).
+- **Not in this amendment**: reading a 503's `Retry-After`, a Try again
+  button on a "Not added" row, and waiting for the browser to be online
+  again.
