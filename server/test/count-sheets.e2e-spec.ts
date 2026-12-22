@@ -59,6 +59,8 @@ interface Line {
   countedAt: string | null;
   countedAgain: boolean;
   result?: string;
+  why?: string | null;
+  whyNote?: string | null;
   quantityNow?: string;
   moved?: boolean;
   pastTolerance?: boolean;
@@ -290,6 +292,14 @@ describe('Count sheets (e2e)', () => {
     return body<{ countSheet: Sheet }>(res).countSheet;
   }
 
+  const explain = (
+    agent: Agent,
+    sheet: Sheet,
+    line: Line,
+    chosen: { why?: unknown; note?: unknown },
+  ) =>
+    agent.put(`/v1/count-sheets/${sheet.id}/lines/${line.id}/why`).send(chosen);
+
   const submit = (agent: Agent, id: string) =>
     agent.post(`/v1/count-sheets/${id}/submit`);
 
@@ -374,6 +384,8 @@ describe('Count sheets (e2e)', () => {
         'firstCountedQuantity',
         'difference',
         'result',
+        'why',
+        'whyNote',
         'quantityNow',
         'moved',
         'pastTolerance',
@@ -1571,6 +1583,142 @@ describe('Count sheets (e2e)', () => {
     ]);
   });
 
+  it('writes each correction with the why and the note chosen at review, and Miscount or Found where none was (R16)', async () => {
+    const w = await world();
+    const { agent, organizationId } = w.org;
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(agent, w.main);
+    const [a3, stand, syrup, b2] = sheet.lines;
+    await counted(counter, sheet, a3, '2');
+    await counted(counter, sheet, stand, '9');
+    await counted(counter, sheet, syrup, '6');
+    const review = await toReview(agent, sheet.id);
+    const whys = (value: Sheet) =>
+      value.lines.map((line) => [line.why, line.whyNote]);
+    expect(whys(review)).toEqual([
+      ['miscount', null],
+      ['miscount', null],
+      ['found', null],
+      [null, null],
+    ]);
+    const movements = await db.$count(stockMovements);
+
+    const res = await explain(agent, sheet, stand, {
+      why: 'damaged',
+      note: '  Crushed {box}, <b>  ',
+    }).expect(200);
+    expect(body<{ line: Line }>(res).line).toMatchObject({
+      id: stand.id,
+      countedQuantity: '9.0000',
+      why: 'damaged',
+      whyNote: 'Crushed {box}, <b>',
+    });
+    // Chosen, then changed, its note taken away; and one with no note.
+    await explain(agent, sheet, a3, { why: 'lost', note: 'Gone' }).expect(200);
+    await explain(agent, sheet, a3, { why: 'expired', note: null }).expect(200);
+    const chosen = [
+      ['expired', null],
+      ['damaged', 'Crushed {box}, <b>'],
+      ['found', null],
+      [null, null],
+    ];
+    expect(whys(await read(agent, sheet.id))).toEqual(chosen);
+    expect(await db.$count(stockMovements)).toBe(movements);
+    // Not to a role that only counts, whose read is still blind.
+    const unseen = await read(counter, sheet.id);
+    blind(unseen);
+    expect(JSON.stringify(unseen)).not.toContain('Crushed');
+
+    const record = await submitted(agent, sheet.id);
+    expect(whys(record)).toEqual(chosen);
+    const plain = said('en', 'countSheets.correctionNote', {
+      number: sheet.number,
+    });
+    const written = new Map(
+      (await corrections(sheet.id)).map((one) => [
+        `${one.variantId} ${one.fromLocationId ?? one.toLocationId}`,
+        [one.reason, one.reasonDetail, one.quantity, one.note],
+      ]),
+    );
+    expect(written).toEqual(
+      new Map([
+        [`${w.stand} ${w.a3}`, ['adjustment', 'expired', '1.0000', plain]],
+        [
+          `${w.stand} ${w.b1}`,
+          ['adjustment', 'damaged', '1.0000', `${plain}: Crushed {box}, <b>`],
+        ],
+        [`${w.syrup} ${w.b1}`, ['adjustment', 'found', '2.0000', plain]],
+      ]),
+    );
+    expect(b2.countedQuantity).toBeNull();
+    await expectFactsKept(db, organizationId);
+  });
+
+  it('takes a why only at review, on a line that differs, from the correction’s reasons and whoever may correct counts, and clears it as the line is sent back (R16)', async () => {
+    const w = await world();
+    const { agent } = w.org;
+    const counter = await holding(w.org, 'Counter', COUNTER);
+    const sheet = await started(agent, w.b1);
+    const [stand, syrup] = sheet.lines;
+    const damaged = { why: 'damaged', note: 'Crushed' };
+    const refusedWith = async (id: MessageId, values?: object) => {
+      const res = await explain(agent, sheet, stand, damaged).expect(409);
+      expect(body<{ message: string }>(res).message).toBe(
+        said('en', id, values as Parameters<typeof said>[2]),
+      );
+    };
+    const as = (status: string) =>
+      refusedWith('countSheets.notExplainable', {
+        number: sheet.number,
+        status,
+      });
+
+    await counted(agent, sheet, stand, '9');
+    await as('counting');
+    await toReview(agent, sheet.id);
+
+    // A line not counted, and one that matches, have no difference.
+    await explain(agent, sheet, syrup, damaged).expect(409);
+    await sentBack(agent, sheet.id, [syrup]);
+    await counted(agent, sheet, syrup, '4');
+    await toReview(agent, sheet.id);
+    const res = await explain(agent, sheet, syrup, damaged).expect(409);
+    expect(body<{ message: string }>(res).message).toBe(
+      said('en', 'countSheets.lineDoesNotDiffer'),
+    );
+
+    for (const wrong of [
+      { why: 'shipment_voided', note: null },
+      { why: null, note: null },
+      { note: null },
+      { why: 'damaged', note: '   ' },
+      { why: 'damaged', note: 'x'.repeat(501) },
+      { why: 'damaged', note: 5 },
+    ]) {
+      await explain(agent, sheet, stand, wrong).expect(400);
+    }
+    await explain(counter, sheet, stand, damaged).expect(403);
+    const beta = await registerOrganization(app, 'beta');
+    await explain(beta.agent, sheet, stand, damaged).expect(404);
+    const other = await started(agent, w.b2);
+    await counted(agent, other, other.lines[0], '1');
+    await toReview(agent, other.id);
+    await explain(agent, other, stand, damaged).expect(404);
+
+    // Another difference than the one it was about.
+    await explain(agent, sheet, stand, damaged).expect(200);
+    await sentBack(agent, sheet.id, [stand]);
+    await counted(agent, sheet, stand, '8');
+    const again = await toReview(agent, sheet.id);
+    expect(again.lines[0]).toMatchObject({ why: 'miscount', whyNote: null });
+
+    await submitted(agent, sheet.id);
+    await as('submitted');
+    await agent.post(`/v1/count-sheets/${other.id}/cancel`).expect(204);
+    const late = await explain(agent, other, other.lines[0], damaged);
+    expect(late.status).toBe(409);
+  });
+
   it('refuses every write on a submitted sheet, which stays as it is (R8)', async () => {
     const w = await world();
     const { agent } = w.org;
@@ -1586,6 +1734,7 @@ describe('Count sheets (e2e)', () => {
       save(agent, sheet, stand, null),
       finish(agent, sheet.id),
       again(agent, sheet.id, [stand.id]),
+      explain(agent, sheet, stand, { why: 'lost', note: null }),
       submit(agent, sheet.id),
       agent.post(`/v1/count-sheets/${sheet.id}/cancel`),
     ]) {
@@ -1669,6 +1818,10 @@ describe('Count sheets (e2e)', () => {
     await sentBack(agent, sheet.id, [b1]);
     await counted(agent, sheet, b1, '12.5');
     await toReview(agent, sheet.id);
+    await explain(agent, sheet, syrup, {
+      why: 'damaged',
+      note: 'Leaking',
+    }).expect(200);
     return submitted(agent, sheet.id);
   }
 
@@ -1705,6 +1858,8 @@ describe('Count sheets (e2e)', () => {
       'First count',
       'Difference',
       'Result',
+      'Why',
+      'Note',
       'Counted again',
       'Counted by',
       'Counted at (UTC)',
@@ -1714,7 +1869,20 @@ describe('Count sheets (e2e)', () => {
     const by = sheet.submittedByName!;
     const shelf = (name: string) => `Main › Zone B › ${name}`;
     const expected = [
-      ['Main › A-03', 'STAND', '', '', '3', '3', '', '0', 'Matches', 'No'],
+      [
+        'Main › A-03',
+        'STAND',
+        '',
+        '',
+        '3',
+        '3',
+        '',
+        '0',
+        'Matches',
+        '',
+        '',
+        'No',
+      ],
       [
         shelf('B-01'),
         'STAND',
@@ -1725,6 +1893,8 @@ describe('Count sheets (e2e)', () => {
         '11',
         '2.5',
         'Over',
+        'Found',
+        '',
         'Yes',
       ],
       [
@@ -1737,14 +1907,42 @@ describe('Count sheets (e2e)', () => {
         '',
         '-3',
         'Short',
+        'Damaged',
+        'Leaking',
         'No',
       ],
-      [shelf('B-02'), 'STAND', '', '', '7.5', '', '', '', 'Not counted', 'No'],
+      [
+        shelf('B-02'),
+        'STAND',
+        '',
+        '',
+        '7.5',
+        '',
+        '',
+        '',
+        'Not counted',
+        '',
+        '',
+        'No',
+      ],
     ];
     expect(rows).toEqual(
       expected.map(
         (
-          [place, sku, lot, expiry, book, count, first, off, result, twice],
+          [
+            place,
+            sku,
+            lot,
+            expiry,
+            book,
+            count,
+            first,
+            off,
+            result,
+            why,
+            note,
+            twice,
+          ],
           at,
         ) => {
           const line = sheet.lines[at];
@@ -1763,6 +1961,8 @@ describe('Count sheets (e2e)', () => {
             first,
             off,
             result,
+            why,
+            note,
             twice,
             line.countedByName ?? '',
             line.countedAt ? csvMoment(line.countedAt) : '',
@@ -1859,7 +2059,7 @@ describe('Count sheets (e2e)', () => {
           .toSorted(),
       ).toEqual([
         ['STAND', '2.5000', null, 'found', document],
-        ['SYRUP', null, '3.0000', 'miscount', document],
+        ['SYRUP', null, '3.0000', 'damaged', document],
       ]);
     }
 

@@ -39,6 +39,8 @@ erDiagram
     timestamptz counted_at
     boolean counted_again
     numeric(18,4) first_counted_quantity
+    text why
+    text why_note
     uuid movement_id FK
   }
   count_sheets {

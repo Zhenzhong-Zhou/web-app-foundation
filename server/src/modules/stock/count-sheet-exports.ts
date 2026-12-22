@@ -7,6 +7,7 @@ import {
 } from '../../common/export';
 import { HEADERS } from '../../common/export-headers';
 import { UNIT_WORDS } from '../../common/units';
+import type { CountSheetWhy } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
 import type {
   CountSheetDetail,
@@ -24,6 +25,15 @@ const RESULT_WORDS: Record<CountSheetResult, Translatable> = {
     id: 'countSheets.result.notCounted',
     defaultMessage: 'Not counted',
   }),
+};
+
+/** Why a line differs, each standing alone, as the record has it (R16). */
+const WHY_WORDS: Record<CountSheetWhy, Translatable> = {
+  miscount: t({ id: 'countSheets.why.miscount', defaultMessage: 'Miscount' }),
+  damaged: t({ id: 'countSheets.why.damaged', defaultMessage: 'Damaged' }),
+  expired: t({ id: 'countSheets.why.expired', defaultMessage: 'Expired' }),
+  lost: t({ id: 'countSheets.why.lost', defaultMessage: 'Lost' }),
+  found: t({ id: 'countSheets.why.found', defaultMessage: 'Found' }),
 };
 
 /** A line of the sheet, beside the sheet it is on. */
@@ -104,6 +114,16 @@ export function countSheetColumns(places: boolean): ExportColumn<ExportRow>[] {
       RESULT_WORDS,
       ({ line }) => line.result ?? null,
     ),
+    // Empty on a line with no difference, which has no correction (R16).
+    inWords(
+      t({ id: 'exports.column.why', defaultMessage: 'Why' }),
+      WHY_WORDS,
+      ({ line }) => line.why ?? null,
+    ),
+    {
+      header: t({ id: 'exports.column.note', defaultMessage: 'Note' }),
+      value: ({ line }) => line.whyNote,
+    },
     inYesNo(
       t({ id: 'exports.column.countedAgain', defaultMessage: 'Counted again' }),
       ({ line }) => line.countedAgain,

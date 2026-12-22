@@ -2583,6 +2583,7 @@ export type CountSheetTotals = {
 export type CountSheetLine = {
   expiry: 'date' | 'unknown' | 'none' | null;
   result?: 'matches' | 'over' | 'short' | 'not_counted';
+  why?: 'miscount' | 'damaged' | 'expired' | 'lost' | 'found' | null;
   id: string;
   locationId: string;
   locationName: string | null;
@@ -2605,6 +2606,7 @@ export type CountSheetLine = {
   bookReadAt?: string;
   firstCountedQuantity?: string | null;
   difference?: string | null;
+  whyNote?: string | null;
   quantityNow?: string;
   moved?: boolean;
   pastTolerance?: boolean;
@@ -2653,6 +2655,11 @@ export type CountSheetLineEnvelope = {
 
 export type CountAgainDto = {
   lineIds: Array<string>;
+};
+
+export type SaveWhyDto = {
+  why: 'miscount' | 'damaged' | 'expired' | 'lost' | 'found';
+  note: string | null;
 };
 
 export type LookupResult = {
@@ -8838,6 +8845,26 @@ export type CountSheetsControllerCountAgainV1Responses = {
 
 export type CountSheetsControllerCountAgainV1Response =
   CountSheetsControllerCountAgainV1Responses[keyof CountSheetsControllerCountAgainV1Responses];
+
+export type CountSheetsControllerSaveWhyV1Data = {
+  body: SaveWhyDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+    lineId: string;
+  };
+  query?: never;
+  url: '/v1/count-sheets/{id}/lines/{lineId}/why';
+};
+
+export type CountSheetsControllerSaveWhyV1Responses = {
+  200: CountSheetLineEnvelope;
+};
+
+export type CountSheetsControllerSaveWhyV1Response =
+  CountSheetsControllerSaveWhyV1Responses[keyof CountSheetsControllerSaveWhyV1Responses];
 
 export type CountSheetsControllerSubmitV1Data = {
   body?: never;

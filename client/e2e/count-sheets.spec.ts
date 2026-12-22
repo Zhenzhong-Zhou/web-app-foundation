@@ -808,3 +808,81 @@ test('Organization, Stock, a tolerance: a line past it holds Submit count until 
   expect(firstOf('E2E-TABS')).toBe('23');
   expect(firstOf('E2E-CAPS')).toBe('');
 });
+
+test('The sheet, To review, Change why…: a difference’s reason and note, kept through a reload, on Submit’s confirm, the record, its CSV and Movements (R16)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const sheet = await sheetToReview(api, await countScene(api));
+  await signInAs(page, api);
+  await openSheet(page, sheet);
+
+  // Miscount and Found until someone chooses; none where nothing differs.
+  await expect(row(page, 'E2E-CAPS')).toContainText('Miscount');
+  await expect(row(page, 'E2E-TABS')).toContainText('Found');
+  await expect(
+    main(page).getByRole('button', { name: /^Change why/ }),
+  ).toHaveCount(2);
+
+  const change = row(page, 'E2E-CAPS').getByRole('button', {
+    name: /^Change why…/,
+  });
+  await change.click();
+  const dialog = page.getByRole('dialog', {
+    name: 'Why does this line differ?',
+  });
+  await expect(linesIn(dialog)).toContainText('−2 each');
+  const why = dialog.getByRole('combobox', { name: 'Why' });
+  await expect(why).toHaveText('Miscount');
+  await why.click();
+  await page.getByRole('option', { name: 'Damaged' }).click();
+  await expect(why).toHaveText('Damaged');
+  await dialog
+    .getByRole('textbox', { name: 'Note' })
+    .fill('Crushed in the aisle');
+  await dialog.getByRole('button', { name: 'Save why' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Why saved')).toBeVisible();
+  await expect(change).toBeFocused();
+
+  await page.reload();
+  for (const text of ['Damaged', 'Crushed in the aisle']) {
+    await expect(row(page, 'E2E-CAPS')).toContainText(text);
+  }
+  await page.getByRole('button', { name: 'Submit count' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Submit CNT-000001?' });
+  await expect(linesIn(confirm).filter({ hasText: 'E2E-CAPS' })).toContainText(
+    '−2 each · Damaged',
+  );
+  await confirm.getByRole('button', { name: 'Submit count' }).click();
+  await expect(
+    main(page).getByText('Submitted', { exact: true }),
+  ).toBeVisible();
+  await expect(row(page, 'E2E-CAPS')).toContainText('Crushed in the aisle');
+  await expect(
+    main(page).getByRole('button', { name: /^Change why/ }),
+  ).toHaveCount(0);
+
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download CSV' }).click();
+  const [header, ...rows] = (await readFile(await (await saved).path(), 'utf8'))
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split(','));
+  const whyOf = (sku: string) => {
+    const at = header!.indexOf('Why');
+    return rows.find((each) => each.includes(sku))?.slice(at, at + 2);
+  };
+  expect(whyOf('E2E-CAPS')).toEqual(['Damaged', 'Crushed in the aisle']);
+  expect(whyOf('E2E-TABS')).toEqual(['Found', '']);
+  expect(whyOf('E2E-BOXES')).toEqual(['', '']);
+
+  await page.getByRole('link', { name: 'Its 2 movements' }).click();
+  await expect(row(page, 'E2E-CAPS')).toContainText('Corrected: damaged');
+  await expect(row(page, 'E2E-CAPS')).toContainText(
+    'Count sheet CNT-000001: Crushed in the aisle',
+  );
+  await expect(row(page, 'E2E-TABS')).toContainText('Corrected: found');
+});

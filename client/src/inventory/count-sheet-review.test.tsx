@@ -50,6 +50,8 @@ function line(
     firstCountedQuantity: null,
     difference,
     result,
+    why: result === 'over' ? 'found' : result === 'short' ? 'miscount' : null,
+    whyNote: null,
     quantityNow: bookQuantity,
     moved: false,
     pastTolerance: false,
@@ -64,6 +66,8 @@ const SHORT = line('vitc-60', ['120.0000', '118.0000', '-2.0000', 'short'], {
   lotCode: 'VC-0310',
 });
 const OVER = line('zn-100', ['45.0000', '48.0000', '3.0000', 'over']);
+/** Why it differs, chosen at review (R16). */
+const BROKEN = { why: 'damaged', whyNote: 'Two crushed' } as const;
 const LEFT = line('box-s', ['200.0000', null, null, 'not_counted']);
 const BOTTLE = line('bottle-m', ['500.0000', '500.0000', '0.0000', 'matches']);
 const MOVED: CountSheetLine = {
@@ -71,6 +75,11 @@ const MOVED: CountSheetLine = {
   moved: true,
   quantityNow: '470.0000',
 };
+
+const MOVED_SHORT = line('cap-2', ['9.0000', '8.0000', '-1.0000', 'short'], {
+  moved: true,
+  quantityNow: '7.0000',
+});
 
 function totalsOf(lines: CountSheetLine[]) {
   const of = (result: string) =>
@@ -160,6 +169,8 @@ function serve(first: CountSheetDetail) {
             bookQuantity: undefined,
             difference: undefined,
             result: undefined,
+            why: undefined,
+            whyNote: undefined,
             quantityNow: undefined,
             moved: undefined,
             pastTolerance: undefined,
@@ -172,6 +183,28 @@ function serve(first: CountSheetDetail) {
       };
       return HttpResponse.json({ countSheet: kept.sheet });
     }),
+    http.put(
+      '/api/v1/count-sheets/:id/lines/:lineId/why',
+      async ({ request, params }) => {
+        const body = (await request.json()) as {
+          why: CountSheetLine['why'];
+          note: string | null;
+        };
+        asked.push({ path: `why ${String(params.lineId)}`, body });
+        const saved = {
+          ...kept.sheet.lines.find((each) => each.id === params.lineId)!,
+          why: body.why,
+          whyNote: body.note,
+        };
+        kept.sheet = {
+          ...kept.sheet,
+          lines: kept.sheet.lines.map((each) =>
+            each.id === saved.id ? saved : each,
+          ),
+        };
+        return HttpResponse.json({ line: saved });
+      },
+    ),
     http.post('/api/v1/count-sheets/:id/submit', () => {
       asked.push({ path: 'submit' });
       kept.sheet = submitted(kept.sheet);
@@ -401,6 +434,79 @@ describe('A count sheet, To review (ADR-101, R5, R7)', () => {
     expect(await button('Count 1 line again…')).toBeEnabled();
   });
 
+  it('has why each line differs, changed there with a note, what is ticked kept (R16)', async () => {
+    const { asked } = serve(toReview(MATCH, SHORT, OVER, MOVED_SHORT));
+    renderSheet();
+    const user = userEvent.setup();
+    await button('Submit count');
+    // Only a difference whose count is to be used has one.
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Change why/ })
+        .map((each) => each.getAttribute('aria-label')),
+    ).toEqual(['Change why… · ZN-100', 'Change why… · VITC-60 · VC-0310']);
+    expect(rows()[1]).toContain('OverFound');
+    expect(rows()[2]).toContain('ShortMiscount');
+    await user.click(tick('VITC-80'));
+
+    const change = await button('Change why… · VITC-60 · VC-0310');
+    await user.click(change);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Why does this line differ?',
+    });
+    expect(within(dialog).getByRole('listitem')).toHaveTextContent(
+      'Item vitc-60 · VITC-60 · VC-0310 · −2 each',
+    );
+    await user.click(within(dialog).getByRole('combobox', { name: 'Why' }));
+    expect(
+      screen.getAllByRole('option').map((option) => option.textContent),
+    ).toEqual(['Miscount', 'Damaged', 'Expired', 'Lost', 'Found']);
+    await user.click(screen.getByRole('option', { name: 'Damaged' }));
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Note' }),
+      ' Two crushed ',
+    );
+    await user.click(dialogButton('Save why'));
+
+    await waitFor(() => expect(rows()[2]).toContain('ShortDamagedTwo crushed'));
+    expect(asked).toEqual([
+      { path: 'why vitc-60', body: { why: 'damaged', note: 'Two crushed' } },
+    ]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Why saved')).toBeVisible();
+    expect(tick('VITC-80')).toBeChecked();
+
+    // Opened again it has what was saved; emptied, the note is none.
+    await user.click(change);
+    const note = await screen.findByRole('textbox', { name: 'Note' });
+    expect(note).toHaveValue('Two crushed');
+    await user.clear(note);
+    await user.click(dialogButton('Save why'));
+    await waitFor(() => expect(rows()[2]).not.toContain('Two crushed'));
+    expect(asked[1]).toEqual({
+      path: 'why vitc-60',
+      body: { why: 'damaged', note: null },
+    });
+  });
+
+  it('says why a sheet changed meanwhile does not take a why, over the sheet read again (R16)', async () => {
+    const { kept } = serve(toReview(SHORT));
+    server.use(
+      http.put('/api/v1/count-sheets/:id/lines/:lineId/why', () => {
+        kept.sheet = submitted(kept.sheet);
+        return apiError(409, 'It has been submitted.');
+      }),
+    );
+    renderSheet();
+    const user = userEvent.setup();
+    await user.click(await button('Change why… · VITC-60 · VC-0310'));
+    await screen.findByRole('dialog');
+    await user.click(dialogButton('Save why'));
+    expect(await screen.findByText('It has been submitted.')).toBeVisible();
+    expect(await button('Download CSV')).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('ticks every line at once, and none', async () => {
     serve(toReview(MATCH, SHORT, OVER));
     renderSheet();
@@ -425,6 +531,7 @@ describe('A count sheet, To review (ADR-101, R5, R7)', () => {
     expect(card).toHaveTextContent('Counted118 each');
     expect(card).toHaveTextContent('Difference−2 each');
     expect(card).toHaveTextContent('Short');
+    expect(card).toHaveTextContent('WhyMiscount');
   });
 
   it('is only said to wait, with no book, to a role that may not correct counts', async () => {
@@ -437,6 +544,8 @@ describe('A count sheet, To review (ADR-101, R5, R7)', () => {
           bookQuantity: undefined,
           difference: undefined,
           result: undefined,
+          why: undefined,
+          whyNote: undefined,
           quantityNow: undefined,
           moved: undefined,
         },
@@ -473,8 +582,8 @@ describe('Submit count (ADR-101, R6)', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual([
-      'Item vitc-60 · VITC-60 · VC-0310 · −2 each',
-      'Item zn-100 · ZN-100 · +3 each',
+      'Item vitc-60 · VITC-60 · VC-0310 · −2 each · Miscount',
+      'Item zn-100 · ZN-100 · +3 each · Found',
       'Item box-s · BOX-S',
     ]);
 
@@ -609,7 +718,7 @@ describe('A submitted count sheet (ADR-101, R8, R9)', () => {
   it('has who counted and submitted it, its accuracy, its movements, and each line with its correction', async () => {
     serve(
       submitted(
-        toReview(MATCH, SHORT, OVER, LEFT, {
+        toReview(MATCH, { ...SHORT, ...BROKEN }, OVER, LEFT, {
           ...BOTTLE,
           countedAgain: true,
           firstCountedQuantity: '470.0000',
@@ -643,6 +752,10 @@ describe('A submitted count sheet (ADR-101, R8, R9)', () => {
     expect(rows().find((row) => row?.includes('BOTTLE-M'))).toContain(
       '500 eachFirst count 470 each',
     );
+    expect(rows().find((row) => row?.includes('VITC-60'))).toContain(
+      'ShortDamagedTwo crushedCorrected −2 each',
+    );
+    expect(screen.queryByRole('button', { name: /^Change why/ })).toBeNull();
     expect(screen.queryByText(/by the same person/)).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     for (const name of ['More', 'Submit count', 'Finish counting']) {

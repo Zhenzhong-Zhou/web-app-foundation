@@ -19,8 +19,8 @@ import { orderSteps } from './seed-demo-orders';
  * items and places.
  *
  * - **Submitted,** Count shelf 1: CNT-000001, four lines. CNT-CAP one short
- *   (19 of 20), CNT-JAR two over (32 of 30), CNT-LID matching (50), and
- *   CNT-BAG not counted; so two corrections, Miscount and Found. CNT-JAR
+ *   (19 of 20), one broken, CNT-JAR two over (32 of 30), CNT-LID matching (50), and
+ *   CNT-BAG not counted; so two corrections, Damaged and Found (R16). CNT-JAR
  *   was sent back once, its first count 34 (R18).
  * - **To review,** Count shelf 2: CNT-000002, both lines counted, one short.
  * - **Counting,** Count shelf 3: CNT-000003, one line of two counted.
@@ -38,7 +38,8 @@ interface CountAnchors {
 
 /**
  * Each sheet's counts by item code; a code left out is not counted. One
- * under `first` is typed first, then sent back and counted as in `counts`.
+ * under `first` is typed first, then sent back and counted as in `counts`;
+ * one under `why` has its reason chosen at review.
  */
 const SHEETS = [
   {
@@ -47,6 +48,7 @@ const SHEETS = [
     stock: { CAP: '20', JAR: '30', LID: '50', BAG: '40' },
     first: { JAR: '34' },
     counts: { CAP: '19', JAR: '32', LID: '50' },
+    why: { CAP: { why: 'damaged', note: 'One cap cracked' } },
   },
   {
     shelf: 2,
@@ -54,6 +56,7 @@ const SHEETS = [
     stock: { CAP: '12', JAR: '18' },
     first: {},
     counts: { CAP: '11', JAR: '18' },
+    why: {},
   },
   {
     shelf: 3,
@@ -61,6 +64,7 @@ const SHEETS = [
     stock: { LID: '25', BAG: '15' },
     first: {},
     counts: { LID: '25' },
+    why: {},
   },
 ] as const;
 
@@ -186,6 +190,9 @@ export async function addCountSheets(
       );
     }
     if (sheet.status !== 'counting') await finish();
+    for (const [code, chosen] of Object.entries(sheet.why)) {
+      await counting.saveWhy(id, lineOf(code), chosen, reader);
+    }
     if (sheet.status === 'submitted') {
       await step(id, AUDIT_ACTIONS.COUNT_SHEET_SUBMITTED, () =>
         submitting.submit(id, actor),

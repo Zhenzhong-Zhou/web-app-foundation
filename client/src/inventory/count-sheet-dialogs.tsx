@@ -18,8 +18,10 @@ import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { useToast } from '../components/use-toast';
+import { SEPARATOR } from '../lib/format';
 import { differs, signedWords } from './count-sheet-words';
 import { LineNames, MOST_NAMED } from './line-names';
+import { reasonDetailLabel } from './movement-reasons';
 import { type SheetRefusal, useSheetAction } from './use-sheet-action';
 
 interface ActionProps {
@@ -32,8 +34,8 @@ interface ActionProps {
 
 /**
  * Submit count's confirm (ADR-101, R6): that it cannot be undone, first,
- * so a long sheet never hides it, then every correction it will write and
- * every line not counted. A form, so on a phone it fills the screen.
+ * so a long sheet never hides it, then every correction it will write,
+ * with its why (R16), and every line not counted. A form, so on a phone it fills the screen.
  */
 export function SubmitCountDialog({
   sheet,
@@ -116,11 +118,14 @@ export function SubmitCountDialog({
                   lines={corrections}
                   hasShelves={hasShelves}
                   detail={(line) =>
-                    signedWords(
-                      line.difference ?? '0',
-                      line.unitOfMeasure,
-                      intl,
-                    )
+                    [
+                      signedWords(
+                        line.difference ?? '0',
+                        line.unitOfMeasure,
+                        intl,
+                      ),
+                      reasonDetailLabel(line.why ?? '', intl),
+                    ].join(SEPARATOR)
                   }
                 />
               )}

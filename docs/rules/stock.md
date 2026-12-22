@@ -2106,8 +2106,9 @@ follow.
   MC-4808 · MC-4809 · MC-4819
 - **Submit writes every difference in one save, or nothing:** one
   correction for each line whose count differs, at its shelf and lot,
-  Miscount for a shortage and Found for an overage, with the note "Count
-  sheet CNT-…" in the organization's language. A count below what
+  Miscount for a shortage and Found for an overage unless review chose
+  another reason, with the note "Count sheet CNT-…" in the organization's
+  language. A count below what
   confirmed sales hold is written as counted. Of two at once, the second
   reads who submitted and when.
   [ADR-101](../adr/0101-the-count-sheet.md#decision--submit-writes-every-difference-in-one-save-or-nothing) ·
@@ -2118,6 +2119,19 @@ follow.
   [test](../../server/test/count-sheets.e2e-spec.ts) "writes a count below what a confirmed sale holds as counted (A7)" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4810
+- **Each difference has a reason at review, from Correct the count's
+  five,** either way round as there: Miscount for a shortage and Found for
+  an overage until someone who may correct counts chooses another, with a
+  note if they like. The correction keeps the reason, and the note after
+  the sheet's number; the record and its CSV show both. Only a line that
+  differs takes one, only at To review, and Count again clears it. The
+  Activity log has no row for it.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "writes each correction with the why and the note chosen at review, and Miscount or Found where none was (R16)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "takes a why only at review, on a line that differs, from the correction’s reasons and whoever may correct counts, and clears it as the line is sent back (R16)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "has why each line differs, changed there with a note, what is ticked kept (R16)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4820
 - **Someone who did not count a sheet submits it, where the organization
   chose so,** off by default: whoever counted a line that stands on it is
   refused, nothing written, and finds Submit greyed at review with why. A

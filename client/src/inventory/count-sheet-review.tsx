@@ -13,6 +13,7 @@ import {
   heldByShelf,
   heldByTolerance,
 } from './count-sheet-words';
+import { CountWhyDialog } from './count-why-dialog';
 import { placeName } from './stock-places';
 import type { SheetRefusal } from './use-sheet-action';
 
@@ -34,7 +35,8 @@ const TOTALS = [
  * for the lines ticked, those whose stock moved ticked already, and Submit
  * count, greyed while a line moved, or is past the tolerance and counted
  * once (R18), or differs at a shelf retired since (S7a), or for whoever counted a line where someone else is to submit
- * (R19), with why above the lines.
+ * (R19), with why above the lines. Each difference has its why, to be
+ * changed there (R16).
  */
 export function CountSheetReview({
   sheet,
@@ -42,6 +44,7 @@ export function CountSheetReview({
   hasShelves,
   refusedIds,
   onActed,
+  onWhySaved,
   onRefused,
 }: {
   sheet: CountSheetDetail;
@@ -50,6 +53,8 @@ export function CountSheetReview({
   /** The lines the last Submit was refused for. */
   refusedIds: readonly string[];
   onActed: () => Promise<void>;
+  /** The sheet read again where the reader is, not from its title. */
+  onWhySaved: () => Promise<void>;
   onRefused: (refusal: SheetRefusal) => Promise<void>;
 }) {
   const intl = useIntl();
@@ -59,6 +64,8 @@ export function CountSheetReview({
   const retiredId = useId();
   const anotherId = useId();
   const [acting, setActing] = useState<'again' | 'submit' | null>(null);
+  const [explainingId, setExplainingId] = useState<string | null>(null);
+  const explaining = lines.find((line) => line.id === explainingId);
 
   // Ticked by hand, over what is ticked already: a line that moved, is
   // past the tolerance, or that Submit was refused for, which is counted
@@ -97,7 +104,10 @@ export function CountSheetReview({
 
   const open = (which: 'again' | 'submit') =>
     openDialog(() => setActing(which));
-  const close = () => setActing(null);
+  const close = () => {
+    setActing(null);
+    setExplainingId(null);
+  };
   const refusedAs = (refusal: SheetRefusal) => {
     close();
     return onRefused(refusal);
@@ -202,6 +212,7 @@ export function CountSheetReview({
         lines={lines}
         hasShelves={hasShelves}
         ticks={{ chosen, onTick, onTickAll }}
+        onWhy={setExplainingId}
         refusedIds={refusedIds}
       />
 
@@ -245,6 +256,19 @@ export function CountSheetReview({
         </Button>
       </Stack>
 
+      {explaining && (
+        <CountWhyDialog
+          sheet={sheet}
+          line={explaining}
+          hasShelves={hasShelves}
+          onSaved={() => {
+            close();
+            return onWhySaved();
+          }}
+          onRefused={refusedAs}
+          onClose={close}
+        />
+      )}
       {acting === 'again' && (
         <CountAgainDialog
           sheet={sheet}

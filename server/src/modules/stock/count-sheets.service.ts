@@ -14,6 +14,7 @@ import type { Transaction } from '../../database/database.module';
 import {
   countSheets,
   type CountSheetStatus,
+  type CountSheetWhy,
   type LotExpiry,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
@@ -24,7 +25,12 @@ import {
   linesToCount,
   placeAndInside,
 } from './count-sheet-place';
-import { joinLineStock, LINE_MOVED, pastTolerance } from './count-sheet-stock';
+import {
+  joinLineStock,
+  LINE_MOVED,
+  pastTolerance,
+  whyOf,
+} from './count-sheet-stock';
 import type {
   CountSheetDetail,
   CountSheetLine,
@@ -354,6 +360,16 @@ function resultOf(difference: string | null): CountSheetResult {
   return difference.startsWith('-') ? 'short' : 'over';
 }
 
+/** Why its correction says it differs; null where there is none (R16). */
+function whyShown(
+  chosen: CountSheetWhy | null,
+  result: CountSheetResult,
+): CountSheetWhy | null {
+  return result === 'over' || result === 'short'
+    ? whyOf(chosen, result === 'short')
+    : null;
+}
+
 /**
  * Every line once: one whose stock moved since its book was read counts as
  * moved alone, since its count is not to be used (K7a).
@@ -410,6 +426,8 @@ export async function linesOf(
     book_read_at?: Date;
     first_counted_quantity?: string | null;
     difference?: string | null;
+    why?: CountSheetWhy | null;
+    why_note?: string | null;
     quantity_now?: string;
     moved?: boolean;
     past_tolerance?: boolean;
@@ -450,7 +468,8 @@ export async function linesOf(
         withBook
           ? sql`, csl.book_quantity::text as book_quantity, csl.book_read_at,
               csl.first_counted_quantity::text as first_counted_quantity,
-              (csl.counted_quantity - csl.book_quantity)::text as difference`
+              (csl.counted_quantity - csl.book_quantity)::text as difference,
+              csl.why, csl.why_note`
           : sql``
       }
       ${
@@ -516,6 +535,8 @@ export async function linesOf(
           firstCountedQuantity: row.first_counted_quantity ?? null,
           difference: row.difference ?? null,
           result: resultOf(row.difference ?? null),
+          why: whyShown(row.why ?? null, resultOf(row.difference ?? null)),
+          whyNote: row.why_note ?? null,
         }
       : {}),
     ...(withStock

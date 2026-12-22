@@ -154,12 +154,18 @@ describe('Count sheet tables (e2e)', () => {
       toCount: true,
       countedAgain: false,
       firstCountedQuantity: null,
+      why: null,
+      whyNote: null,
     });
     expect(await keep({ countedQuantity: '0', ...counted })).toMatchObject({
       countedQuantity: '0.0000',
     });
     // A first count of zero, of a line sent back since (R18).
     await keep({ countedAgain: true, firstCountedQuantity: '0' });
+    // Why a count differs, with a note and with none (R16).
+    const short = { countedQuantity: '9', ...counted };
+    await keep({ ...short, why: 'damaged', whyNote: 'Crushed' });
+    await keep({ ...short, why: 'lost' });
     // A book of zero, as Count again may read one.
     await keep({ bookQuantity: '0' });
 
@@ -180,6 +186,18 @@ describe('Count sheet tables (e2e)', () => {
       [
         { countedAgain: true, firstCountedQuantity: '-1' },
         'count_sheet_lines_first_counted_check',
+      ],
+      // A why no correction has, a note with none, and a why on a line not
+      // counted and on one that matches.
+      [
+        { ...short, why: 'stolen' as Line['why'] },
+        'count_sheet_lines_why_check',
+      ],
+      [{ ...short, whyNote: 'Crushed' }, 'count_sheet_lines_why_shape_check'],
+      [{ why: 'damaged' }, 'count_sheet_lines_why_shape_check'],
+      [
+        { countedQuantity: '10', ...counted, why: 'damaged' },
+        'count_sheet_lines_why_shape_check',
       ],
       // A correction on a line not counted, and on one that matches.
       [{ movementId }, 'count_sheet_lines_movement_check'],

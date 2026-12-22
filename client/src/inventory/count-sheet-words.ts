@@ -61,6 +61,11 @@ export function heldByTolerance(line: CountSheetLine): boolean {
   return !!line.pastTolerance && !line.moved;
 }
 
+/** A difference its correction gives a why for, its count to be used (R16). */
+export function hasWhy(line: CountSheetLine): boolean {
+  return differs(line) && !line.moved && line.why != null;
+}
+
 /** "−2 each", "+3 each", "0": a difference, signed as Movements signs one. */
 export function signedWords(
   difference: string,

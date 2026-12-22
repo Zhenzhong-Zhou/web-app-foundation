@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Checkbox,
   Link,
   Paper,
@@ -25,17 +26,20 @@ import { TableOrCards } from '../components/table-or-cards';
 import { toScaled } from '../lib/decimal';
 import { NO_VALUE, SEPARATOR } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
+import { openDialog } from '../lib/open-dialog';
 import { TOUCH_LABELS } from '../loans/touch';
 import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
 import {
   COUNT_SHEET_RESULT,
   differs,
+  hasWhy,
   heldByShelf,
   heldByTolerance,
   lineWords,
   signedWords,
 } from './count-sheet-words';
+import { reasonDetailLabel } from './movement-reasons';
 import { movementsPath } from './movements-path';
 import { PlacePath } from './place-path';
 
@@ -47,6 +51,7 @@ const HEADS = defineMessages({
   counted: { id: 'countSheets.quantityCounted', defaultMessage: 'Counted' },
   difference: { id: 'countSheets.difference', defaultMessage: 'Difference' },
   result: { id: 'countSheets.result', defaultMessage: 'Result' },
+  why: { id: 'inventory.why', defaultMessage: 'Why' },
   movement: { id: 'countSheets.movement', defaultMessage: 'Movement' },
 });
 
@@ -63,6 +68,8 @@ interface RowProps {
   /** Undefined on the record, which has no ticks. */
   chosen: boolean | undefined;
   onTick: Ticks['onTick'] | undefined;
+  /** Opens a line's why to be changed (R16); none on the record. */
+  onWhy: ((lineId: string) => void) | undefined;
   /** Submit was refused for it, for a reason the sheet read again is without. */
   refused: boolean;
   /** The submitted sheet, whose corrections link to Movements. */
@@ -72,13 +79,15 @@ interface RowProps {
 /**
  * A count sheet's lines with their book (ADR-101, R5, R8; board 2's ③ and
  * ④): what needs attention first, the count as text, since nobody types
- * one once the book shows. Ticks at review; each correction on the record.
+ * one once the book shows, and why each differs (R16). Ticks at review,
+ * and the why to be changed; each correction on the record.
  */
 export function CountResults({
   label,
   lines,
   hasShelves,
   ticks,
+  onWhy,
   refusedIds = [],
   sheetId,
 }: {
@@ -86,6 +95,7 @@ export function CountResults({
   lines: CountSheetLine[];
   hasShelves: boolean;
   ticks?: Ticks;
+  onWhy?: (lineId: string) => void;
   refusedIds?: readonly string[];
   sheetId?: string;
 }) {
@@ -96,6 +106,7 @@ export function CountResults({
     hasShelves,
     chosen: ticks?.chosen.has(line.id),
     onTick: ticks?.onTick,
+    onWhy,
     refused: refused.has(line.id),
     sheetId,
   }));
@@ -144,6 +155,7 @@ export function CountResults({
                     {intl.formatMessage(HEADS.difference)}
                   </TableCell>
                   <TableCell>{intl.formatMessage(HEADS.result)}</TableCell>
+                  <TableCell>{intl.formatMessage(HEADS.why)}</TableCell>
                   {sheetId && (
                     <TableCell>{intl.formatMessage(HEADS.movement)}</TableCell>
                   )}
@@ -232,6 +244,9 @@ const ResultRow = memo(function ResultRow(props: RowProps) {
       <TableCell>
         <Result {...props} />
       </TableCell>
+      <TableCell>
+        <Why {...props} />
+      </TableCell>
       {sheetId && (
         <TableCell>
           <Correction {...props} />
@@ -268,6 +283,11 @@ const ResultCard = memo(function ResultCard(props: RowProps) {
           <Difference line={line} />
         </CardLine>
         <Result {...props} />
+        {hasWhy(line) && (
+          <CardLine label={intl.formatMessage(HEADS.why)}>
+            <Why {...props} />
+          </CardLine>
+        )}
         {sheetId && differs(line) && (
           <CardLine label={intl.formatMessage(HEADS.movement)}>
             <Correction {...props} />
@@ -452,6 +472,46 @@ function Result({ line, hasShelves, refused }: RowProps) {
         </Typography>
       )}
     </Stack>
+  );
+}
+
+/** Why it differs, its note under it, and Change why… at review (R16). */
+function Why({ line, hasShelves, onWhy }: RowProps) {
+  const intl = useIntl();
+  if (!hasWhy(line)) return NO_VALUE;
+  const words = intl.formatMessage({
+    id: 'countSheets.why.change',
+    defaultMessage: 'Change why…',
+  });
+  return (
+    <>
+      {reasonDetailLabel(line.why ?? '', intl)}
+      {line.whyNote && (
+        <Typography
+          variant="body2"
+          sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}
+        >
+          {line.whyNote}
+        </Typography>
+      )}
+      {onWhy && (
+        <div>
+          <Button
+            variant="text"
+            size="small"
+            sx={{
+              ml: -0.5,
+              minHeight: { xs: 44, sm: 0 },
+              whiteSpace: 'nowrap',
+            }}
+            onClick={openDialog(() => onWhy(line.id))}
+            aria-label={[words, lineWords(line, hasShelves)].join(SEPARATOR)}
+          >
+            {words}
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
 

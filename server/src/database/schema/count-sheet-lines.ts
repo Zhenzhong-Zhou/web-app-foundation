@@ -21,6 +21,20 @@ import { stockMovements } from './stock-movements';
 import { users } from './users';
 
 /**
+ * Why a count differs from its book (ADR-101, R16): Correct the count's
+ * own reasons, which a correction keeps as its reason_detail.
+ */
+export const COUNT_SHEET_WHYS = [
+  'miscount',
+  'damaged',
+  'expired',
+  'lost',
+  'found',
+] as const;
+
+export type CountSheetWhy = (typeof COUNT_SHEET_WHYS)[number];
+
+/**
  * One item, and its lot, at one shelf of a count sheet's place (ADR-101):
  * the book quantity it was listed with, and what was counted. Quantities
  * are numeric and travel as strings, as stock_levels' does (ADR-025).
@@ -94,6 +108,15 @@ export const countSheetLines = pgTable(
       scale: 4,
     }),
 
+    /**
+     * Why it differs, chosen at review, and a note with it (R16). Null
+     * where nobody chose: Submit then writes Miscount for a shortage and
+     * Found for an overage. Cleared as the line is sent back, since the
+     * difference it was about is gone.
+     */
+    why: text('why').$type<CountSheetWhy>(),
+    whyNote: text('why_note'),
+
     /** The correction Submit wrote; null where the count met the book. */
     movementId: uuid('movement_id').references(() => stockMovements.id, {
       onDelete: 'restrict',
@@ -130,6 +153,20 @@ export const countSheetLines = pgTable(
       'count_sheet_lines_movement_check',
       sql`${t.movementId} is null
           or (${t.countedQuantity} is not null and ${t.countedQuantity} <> ${t.bookQuantity})`,
+    ),
+
+    check(
+      'count_sheet_lines_why_check',
+      sql`${t.why} in ('miscount', 'damaged', 'expired', 'lost', 'found')`,
+    ),
+
+    // Only a difference has a why, and only a why a note. A comparison
+    // with null is null, which a check lets through, so null is named.
+    check(
+      'count_sheet_lines_why_shape_check',
+      sql`(${t.why} is null and ${t.whyNote} is null)
+          or (${t.why} is not null and ${t.countedQuantity} is not null
+            and ${t.countedQuantity} <> ${t.bookQuantity})`,
     ),
 
     // One line for a shelf, item and lot, no lot being one of them, as

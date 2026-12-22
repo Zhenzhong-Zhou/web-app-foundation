@@ -10,6 +10,7 @@ import type { Transaction } from '../../database/database.module';
 import {
   countSheets,
   type CountSheetStatus,
+  type CountSheetWhy,
   users,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
@@ -17,7 +18,12 @@ import { calendarDay, t, translate } from '../../i18n/translate';
 import { inVariantOrder } from './availability';
 import { keepCodeFacts, lockCodes } from './code-facts';
 import { retiredHoldingStock } from './count-sheet-place';
-import { joinLineStock, LINE_MOVED, pastTolerance } from './count-sheet-stock';
+import {
+  joinLineStock,
+  LINE_MOVED,
+  pastTolerance,
+  whyOf,
+} from './count-sheet-stock';
 import { counterMayNotSubmit, lockSheet } from './count-sheets.service';
 import { pathsOf } from './place-paths';
 import { StockService } from './stock.service';
@@ -40,6 +46,9 @@ interface LineToSubmit {
   /** What its correction moves, never signed; null where it needs none. */
   correction: string | null;
   short: boolean;
+  /** Why it differs and its note, null where nobody chose (R16). */
+  why: CountSheetWhy | null;
+  whyNote: string | null;
 }
 
 /**
@@ -92,7 +101,7 @@ export class CountSheetSubmitService {
         assertLotsKnown(differing);
         await assertShelvesInUse(tx, organizationId, differing);
 
-        const note = await correctionNote(tx, organizationId, sheet.number);
+        const noteFor = await correctionNotes(tx, organizationId, sheet.number);
         const corrected: { lineId: string; movementId: string }[] = [];
         for (const line of inVariantOrder(differing, (one) => one.variantId)) {
           const movement = await this.stock.recordWithin(
@@ -102,13 +111,14 @@ export class CountSheetSubmitService {
               variantId: line.variantId,
               lotId: line.lotId,
               ...(line.short
-                ? { fromLocationId: line.locationId, reasonDetail: 'miscount' }
-                : { toLocationId: line.locationId, reasonDetail: 'found' }),
+                ? { fromLocationId: line.locationId }
+                : { toLocationId: line.locationId }),
+              reasonDetail: whyOf(line.why, line.short),
               quantity: line.correction!,
               reason: 'adjustment',
               referenceType: 'count_sheet',
               referenceId: id,
-              note,
+              note: noteFor(line.whyNote),
             },
             actorId,
           );
@@ -207,6 +217,8 @@ async function linesToSubmit(
     shelf_retired: boolean;
     correction: string | null;
     short: boolean | null;
+    why: CountSheetWhy | null;
+    why_note: string | null;
   }>(sql`
     select csl.id, pv.sku, csl.variant_id, csl.location_id,
       shelf.name as shelf_name, csl.lot_id,
@@ -215,7 +227,8 @@ async function linesToSubmit(
       not shelf.is_active as shelf_retired,
       nullif(abs(csl.counted_quantity - csl.book_quantity), 0)::text
         as correction,
-      csl.counted_quantity < csl.book_quantity as short
+      csl.counted_quantity < csl.book_quantity as short,
+      csl.why, csl.why_note
     from count_sheet_lines csl
     join product_variants pv
       on pv.id = csl.variant_id and pv.organization_id = ${org}
@@ -239,6 +252,8 @@ async function linesToSubmit(
     shelfRetired: row.shelf_retired,
     correction: row.correction,
     short: row.short === true,
+    why: row.why,
+    whyNote: row.why_note,
   }));
 }
 
@@ -392,24 +407,34 @@ async function notSubmittable(
 }
 
 /**
- * The note each correction carries, which the movements table asks for: no
- * person wrote it, so it is in the organization's language, as its
- * documents are.
+ * The note each correction carries, which the movements table asks for: the
+ * sheet by its number, in the organization's language, as its documents
+ * are, since no person wrote it; then what was written at review, if
+ * anything was, as it was typed (R16).
  */
-async function correctionNote(
+async function correctionNotes(
   tx: Transaction,
   organizationId: string,
   number: string,
-): Promise<string> {
+): Promise<(written: string | null) => string> {
   const { language } = await documentLanguages(tx, organizationId, null);
-  return translate(
-    t(
-      {
-        id: 'countSheets.correctionNote',
-        defaultMessage: 'Count sheet {number}',
-      },
-      { number },
-    ),
-    language,
-  );
+  return (written) =>
+    translate(
+      written === null
+        ? t(
+            {
+              id: 'countSheets.correctionNote',
+              defaultMessage: 'Count sheet {number}',
+            },
+            { number },
+          )
+        : t(
+            {
+              id: 'countSheets.correctionNoteWritten',
+              defaultMessage: 'Count sheet {number}: {note}',
+            },
+            { number, note: written },
+          ),
+      language,
+    );
 }

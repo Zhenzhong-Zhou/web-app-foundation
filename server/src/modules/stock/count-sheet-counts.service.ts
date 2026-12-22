@@ -12,6 +12,7 @@ import {
   countSheetLines,
   countSheets,
   type CountSheetStatus,
+  type CountSheetWhy,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
@@ -21,8 +22,8 @@ import type { CountSheetLine } from './dto/count-sheet-response.dto';
 
 /**
  * A count sheet's counts (ADR-101, R3 to R5): typed while it is Counting,
- * closed by Finish counting, and sent back at review by Count again. Stock
- * is only read: nothing moves before Submit.
+ * closed by Finish counting, and at review sent back by Count again or each
+ * difference given its why (R16). Stock is only read: nothing moves before Submit.
  */
 @Injectable()
 export class CountSheetCountsService {
@@ -47,23 +48,12 @@ export class CountSheetCountsService {
       const sheet = await lockSheet(tx, organizationId, id, 'share');
       if (sheet.status !== 'counting') throw notCounting(sheet);
 
-      const here = and(
-        eq(countSheetLines.organizationId, organizationId),
-        eq(countSheetLines.countSheetId, id),
-        eq(countSheetLines.id, lineId),
-      );
+      const here = lineAt(organizationId, id, lineId);
       const [line] = await tx
         .select({ toCount: countSheetLines.toCount })
         .from(countSheetLines)
         .where(here);
-      if (!line) {
-        throw new NotFoundException(
-          t({
-            id: 'countSheets.suchLine',
-            defaultMessage: 'No such line on this count sheet',
-          }),
-        );
-      }
+      if (!line) throw noSuchLine();
       if (!line.toCount) {
         throw new ConflictException(
           t({
@@ -130,8 +120,53 @@ export class CountSheetCountsService {
   }
 
   /**
+   * Why one line differs, and a note with it, for its correction to say
+   * (R16). Only at review, where the book shows, and only on a line whose
+   * count differs. The sheet is held `for share`, as a count holds it, so
+   * Submit and Count again wait for it, or it for them.
+   */
+  saveWhy(
+    id: string,
+    lineId: string,
+    chosen: { why: CountSheetWhy; note: string | null },
+    reader: SheetReader,
+  ): Promise<CountSheetLine> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const sheet = await lockSheet(tx, organizationId, id, 'share');
+      if (sheet.status !== 'to_review') throw notExplainable(sheet);
+
+      const here = lineAt(organizationId, id, lineId);
+      const [line] = await tx
+        .select({
+          differs: sql<boolean>`coalesce(${countSheetLines.countedQuantity} <> ${countSheetLines.bookQuantity}, false)`,
+        })
+        .from(countSheetLines)
+        .where(here);
+      if (!line) throw noSuchLine();
+      if (!line.differs) {
+        throw new ConflictException(
+          t({
+            id: 'countSheets.lineDoesNotDiffer',
+            defaultMessage:
+              'This line has no difference to give a reason for. Reload the page to see the lines as they are now.',
+          }),
+        );
+      }
+
+      await tx
+        .update(countSheetLines)
+        .set({ why: chosen.why, whyNote: chosen.note })
+        .where(here);
+
+      const [saved] = await linesOf(tx, organizationId, sheet, reader, lineId);
+      return saved;
+    });
+  }
+
+  /**
    * Lines sent back at review (R5): each Not counted, its first count
-   * kept aside for the record (R18), its book read again with its time
+   * kept aside for the record (R18), its why gone with the difference it
+   * was about (R16), its book read again with its time
    * (J2), and the only ones to be typed now (J4). The sheet is Counting,
    * blind again, to that first count too (J1).
    *
@@ -155,6 +190,8 @@ export class CountSheetCountsService {
             counted_quantity = null,
             counted_by = null,
             counted_at = null,
+            why = null,
+            why_note = null,
             lot_id = r.lot_id,
             book_quantity = r.quantity,
             book_read_at = statement_timestamp()
@@ -202,6 +239,40 @@ export class CountSheetCountsService {
     recordContext({ lines: lineIds.length });
     this.logger.log(`Count sheet ${number} sent back to be counted again`);
   }
+}
+
+/** One line of a sheet, in its organization. */
+const lineAt = (organizationId: string, id: string, lineId: string) =>
+  and(
+    eq(countSheetLines.organizationId, organizationId),
+    eq(countSheetLines.countSheetId, id),
+    eq(countSheetLines.id, lineId),
+  );
+
+function noSuchLine(): NotFoundException {
+  return new NotFoundException(
+    t({
+      id: 'countSheets.suchLine',
+      defaultMessage: 'No such line on this count sheet',
+    }),
+  );
+}
+
+/** A difference given its why on a sheet that is not To review (R16). */
+function notExplainable(sheet: {
+  number: string;
+  status: CountSheetStatus;
+}): ConflictException {
+  return new ConflictException(
+    t(
+      {
+        id: 'countSheets.notExplainable',
+        defaultMessage:
+          '{status, select, counting {{number} is being counted. Finish counting before you say why a line differs.} submitted {{number} has been submitted, so why a line differs can no longer be changed. Correct a wrong count with a new count sheet, or with Correct the count.} other {{number} is cancelled, so why a line differs can no longer be changed. Start a new count sheet for the place.}}',
+      },
+      { number: sheet.number, status: sheet.status },
+    ),
+  );
 }
 
 /** A count typed, or counting finished, on a sheet no longer Counting. */

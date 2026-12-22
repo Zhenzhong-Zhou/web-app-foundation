@@ -8271,8 +8271,9 @@ count sheet numbered by a series of its own.
   Count shelf 2, To review, 2 of 2 counted; CNT-000003, Count shelf 3,
   Counting, 1 of 2 counted; then CNT-000001, Count shelf 1, Submitted, 3 of
   4 counted, "2 lines differ". CNT-000001 reads CNT-CAP 19 for a book of
-  20, CNT-JAR 32 for 30 with "First count 34 each" under it, CNT-LID
-  matching at 50 and CNT-BAG Not counted.
+  20, Damaged with "One cap cracked", CNT-JAR 32 for 30, Found, with
+  "First count 34 each" under its count, CNT-LID matching at 50 and
+  CNT-BAG Not counted.
 - **MC-4815** *(ADR-101, R9)* A count sheet in the Audit log. Start one,
   finish counting, send a line back, finish again and submit; start
   another and cancel it. As the Owner, open the Audit log: Count sheet
@@ -8320,6 +8321,21 @@ count sheet numbered by a series of its own.
   count. Empty the tolerance and save: any difference can be submitted. At
   390 px the card shows both counts. In Français and 中文 each reads in
   that language.
+- **MC-4820** *(ADR-101, R16)* Why each line differs. At review of a sheet
+  with one line short, one over, one matching and one not counted: Why
+  reads Miscount on the short line, Found on the one over and a dash on
+  the others. Change why… on the short line: the dialog names it with its
+  difference, focus on Why, with Miscount, Damaged, Expired, Lost and
+  Found. Choose Damaged, type a note and Save why: "Why saved", both on
+  the line, focus back on Change why…, and lines ticked before still
+  ticked. Reload: both are kept. Submit count's confirm says "−2 each ·
+  Damaged". Once submitted, the record has both and no Change why…, its CSV
+  has them under Why and Note, and Movements reads "Corrected: damaged"
+  with "Count sheet CNT-…: " and the note. On another sheet, send a line
+  with a note back and count it again: its why is Miscount or Found again,
+  with no note. At 390 px the card has Why, the dialog fills the screen,
+  and nothing scrolls sideways. In Français and 中文 each reads in that
+  language.
 
 ## Regressions
 
@@ -11984,3 +12000,5 @@ first.
   organization chose so: MC-4818 added.
 - 2026-12-22: ADR-101, a line's first count kept and a tolerance past which
   it is counted again: MC-4819 added.
+- 2026-12-22: ADR-101, why each line differs, chosen at review: MC-4820
+  added, and MC-4814's CNT-CAP is Damaged.

@@ -6877,6 +6877,62 @@
         ]
       }
     },
+    "/v1/count-sheets/{id}/lines/{lineId}/why": {
+      "put": {
+        "operationId": "CountSheetsController_saveWhy_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWhyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetLineEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
     "/v1/count-sheets/{id}/submit": {
       "post": {
         "operationId": "CountSheetsController_submit_v1",
@@ -23421,6 +23477,20 @@
             ],
             "type": "string"
           },
+          "why": {
+            "enum": [
+              "miscount",
+              "damaged",
+              "expired",
+              "lost",
+              "found",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -23517,6 +23587,12 @@
             ]
           },
           "difference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "whyNote": {
             "type": [
               "string",
               "null"
@@ -23751,6 +23827,33 @@
         },
         "required": [
           "lineIds"
+        ]
+      },
+      "SaveWhyDto": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "enum": [
+              "miscount",
+              "damaged",
+              "expired",
+              "lost",
+              "found"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "why",
+          "note"
         ]
       },
       "LookupResult": {

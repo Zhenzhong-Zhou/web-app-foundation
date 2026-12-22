@@ -30,7 +30,7 @@ import { countSheetColumns } from './count-sheet-exports';
 import { CountSheetListService } from './count-sheet-list.service';
 import { CountSheetSubmitService } from './count-sheet-submit.service';
 import { CountSheetsService, type SheetReader } from './count-sheets.service';
-import { CountAgainDto, SaveCountDto } from './dto/count-lines.dto';
+import { CountAgainDto, SaveCountDto, SaveWhyDto } from './dto/count-lines.dto';
 import type {
   CountSheetEnvelope,
   CountSheetLineEnvelope,
@@ -43,7 +43,7 @@ import { StartCountSheetDto } from './dto/start-count-sheet.dto';
 /**
  * Count sheets (ADR-101). No permission of their own (K5a): seeing one is
  * stock.view; typing its counts and finishing them stock.move; starting
- * one, sending its lines back, submitting and cancelling it stock.adjust,
+ * one, sending its lines back, saying why one differs, submitting and cancelling it stock.adjust,
  * the right that corrects a count.
  *
  * Finish counting, Count again, Submit and Cancel are each a POST to an action, as
@@ -216,6 +216,29 @@ export class CountSheetsController {
   ): Promise<CountSheetEnvelope> {
     await this.counts.countAgain(id, dto.lineIds);
     return this.get(id, user, acceptLanguage);
+  }
+
+  /**
+   * Why one line differs, and a note, chosen at review (R16): what its
+   * correction will say. The line as the sheet lists it.
+   */
+  @Put(':id/lines/:lineId/why')
+  @RequirePermissions(PERMISSIONS.STOCK_ADJUST)
+  async saveWhy(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lineId', ParseUUIDPipe) lineId: string,
+    @Body() dto: SaveWhyDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<CountSheetLineEnvelope> {
+    return {
+      line: await this.counts.saveWhy(
+        id,
+        lineId,
+        { why: dto.why, note: dto.note },
+        await this.readerOf(user, acceptLanguage),
+      ),
+    };
   }
 
   /**

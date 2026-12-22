@@ -351,6 +351,7 @@ function Sheet({
             setRefusal(null);
             return rereadAtTitle();
           }}
+          onWhySaved={reload}
           onRefused={sayRefused}
         />
       ) : sheet.status === 'submitted' ? (

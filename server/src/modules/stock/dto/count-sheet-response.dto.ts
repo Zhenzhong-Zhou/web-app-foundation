@@ -2,7 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import {
   COUNT_SHEET_STATUSES,
+  COUNT_SHEET_WHYS,
   type CountSheetStatus,
+  type CountSheetWhy,
   LOT_EXPIRIES,
   type LotExpiry,
 } from '../../../database/schema';
@@ -81,6 +83,14 @@ export class CountSheetLine {
   difference?: string | null;
   @ApiProperty({ enum: COUNT_SHEET_RESULTS, required: false })
   result?: CountSheetResult;
+  /**
+   * Why its correction says it differs, chosen at review or else Miscount
+   * for a shortage and Found for an overage, and the note written with it
+   * (R16); null on a line with no difference. Absent as the book is.
+   */
+  @ApiProperty({ enum: COUNT_SHEET_WHYS, required: false, nullable: true })
+  why?: CountSheetWhy | null;
+  whyNote?: string | null;
   /**
    * What the stock says now, and whether that is no longer the book, or is
    * in the item's start lot now (I1, S3a): such a line is counted again

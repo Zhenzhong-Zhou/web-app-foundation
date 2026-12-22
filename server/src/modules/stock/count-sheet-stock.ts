@@ -1,5 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import type { CountSheetWhy } from '../../database/schema';
 import { TRACKING_STARTED } from './start-lot';
 
 /**
@@ -61,4 +62,16 @@ export function pastTolerance(organizationId: string): SQL {
     ) * csl.book_quantity,
     false
   )`;
+}
+
+/**
+ * Why a difference is corrected (ADR-101, R16): what was chosen at review,
+ * or Miscount for a shortage and Found for an overage. One rule, for the
+ * read and for Submit.
+ */
+export function whyOf(
+  chosen: CountSheetWhy | null,
+  short: boolean,
+): CountSheetWhy {
+  return chosen ?? (short ? 'miscount' : 'found');
 }
