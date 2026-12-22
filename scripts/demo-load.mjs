@@ -33,8 +33,8 @@
  * currency, a registered address and a tax number, and lists of tax codes,
  * places, items, partners, opening stock, reorder points, purchases,
  * sales, invoices, licences, recipes, production runs, customers' returns,
- * returns to suppliers, loans, borrowed goods and consignments, each
- * optional, so a company's file of items, places, partners and opening
+ * returns to suppliers, loans, borrowed goods, consignments and count
+ * sheets, each optional, so a company's file of items, places, partners and opening
  * stock alone loads too (W1). A partner may carry a billing address, and
  * an opening stock's row its cost. A place is named by its path, its code
  * after its parent's (MAIN/A-01); an item, a partner, an order and a
@@ -44,7 +44,8 @@
  * file's closed sale and its reason, a return to a supplier by its number
  * on the file's closed purchase; a loan, a consignment and borrowed goods
  * by the reference they carry as their partner's, a store's report by its
- * number. A run is of an item the file's recipes make, at a place with
+ * number; a count sheet by its place, one with nothing inside it, and its
+ * lines by item and lot. A run is of an item the file's recipes make, at a place with
  * nothing inside it (ADR-024), its components picked from one place and
  * each override's item from its own. Days are counted from the run's day,
  * the organization's (expiresInDays, expectedInDays, backInDays,
@@ -73,7 +74,10 @@
  * over from its place, the lots as the server proposes them (W10); the
  * goods borrowed, never in stock (W11); the consignments, each raised and
  * handed over as a loan is, then each report of what its store sold
- * through the run's day, at the file's prices (W12). Each is passed over
+ * through the run's day, at the file's prices (W12); last, so no write
+ * moves what was counted, the count sheets (ADR-101, R13), each started,
+ * its lines counted as the file says, a line it leaves out not counted,
+ * finished and submitted. Each is passed over
  * where it exists (R4): a tax code by its name, a place by its path, an
  * item and a partner by their code, opening stock where the item holds
  * stock at that place, a cost where the stock no longer waits for one, a
@@ -83,7 +87,11 @@
  * customer's return by its sale and its reason whole, the latest not
  * cancelled, so a return a person raised on the sale is never taken for
  * it, a return to a supplier by its number, a lent or borrowed record by
- * the reference it carries, a report by its number. A run found goes on
+ * the reference it carries, a report by its number, a count sheet by its
+ * place, the latest there not cancelled, since a sheet carries no
+ * reference of ours. A sheet found open goes on from its status only where
+ * every count on it is the file's, so a person's own count is never
+ * submitted for them. A run found goes on
  * from its status, as an order does: one planned is released, its
  * components moved to where it is made, each from its place, the lots as
  * the server takes them, earliest expiry first; one released that the file
@@ -787,6 +795,10 @@ const price = (value) =>
   typeof value === "string" && DECIMAL.test(value)
     ? null
     : 'not a price as text, as "4.20" or "0"';
+const countOf = (value) =>
+  typeof value === "string" && DECIMAL.test(value)
+    ? null
+    : 'not a count as text, as "12" or "0"';
 const days = (value) =>
   Number.isInteger(value) && Math.abs(value) <= 3650
     ? null
@@ -1093,6 +1105,23 @@ const SET_SHAPE = {
       },
     },
   ],
+  countSheets: [
+    {
+      rows: {
+        place: [text(200), true],
+        lines: [
+          {
+            rows: {
+              item: [text(64), true],
+              lot: [key(64)],
+              counted: [countOf, true],
+            },
+          },
+          true,
+        ],
+      },
+    },
+  ],
 };
 
 /** A field's place in the file, as purchases[0].lines[1].price. */
@@ -1157,6 +1186,7 @@ const setOf = (data) => ({
   loans: data.loans ?? [],
   borrowed: data.borrowed ?? [],
   consignments: data.consignments ?? [],
+  countSheets: data.countSheets ?? [],
 });
 
 /** An address in a line of the run's output: its first line and its city. */
@@ -1400,6 +1430,24 @@ export function setWrong(data) {
     }),
   );
 
+  // A count sheet by its place, each once, a place with nothing inside it,
+  // so an item and its lot name one line of it (ADR-101).
+  twice(set.countSheets, "countSheets", "the place", (row) => row.place);
+  set.countSheets.forEach((row, n) => {
+    const where = `countSheets[${n}]`;
+    if (holdPlaces.has(row.place)) {
+      wrong.push(
+        `${where}.place: ${row.place} has places inside it, and a sheet of the set is for one with nothing inside it`,
+      );
+    }
+    twice(row.lines, `${where}.lines`, "the item and lot", (line) =>
+      `${line.item} ${line.lot ?? ""}`.trim(),
+    );
+    row.lines.forEach((line, l) =>
+      lotWrong(line.item, line, `${where}.lines[${l}]`),
+    );
+  });
+
   for (const [kind, orders] of [
     ["purchases", set.purchases],
     ["sales", set.sales],
@@ -1491,6 +1539,7 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
     set.loans,
     set.borrowed,
     set.consignments,
+    set.countSheets,
   ];
   const papers = set.currency || set.registeredAddress || set.taxNumber;
   if (!papers && orders.length === 0 && lists.every((l) => !l.length)) {
@@ -1621,6 +1670,12 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
       if (line.item) item(line.item, `borrowed[${n}].lines[${l}].item`);
       place(line.place, `borrowed[${n}].lines[${l}].place`);
     });
+  });
+  set.countSheets.forEach((row, n) => {
+    place(row.place, `countSheets[${n}].place`);
+    row.lines.forEach((line, l) =>
+      item(line.item, `countSheets[${n}].lines[${l}].item`),
+    );
   });
   const currency = organization?.baseCurrency ?? set.currency;
   if ((orders.length > 0 || costed || reported) && !currency) {
@@ -2853,6 +2908,128 @@ async function loadSet({ data, me, today, dryRun, read, make, passOver }) {
         },
       );
     }
+  }
+
+  /**
+   * The sheet at a place, the latest not cancelled, in full; or undefined.
+   * The list gives the open ones first, then the newest.
+   */
+  async function sheetOf(path) {
+    const entry = (await everyEntry("/v1/count-sheets", {}, {}, "cursor")).find(
+      (each) =>
+        each.locationId === places.get(path) && each.status !== "cancelled",
+    );
+    if (!entry) return undefined;
+    const { countSheet } = await read("/v1/count-sheets/{id}", {
+      params: { id: entry.id },
+    });
+    return countSheet;
+  }
+
+  /** The sheet's line of the file's item and lot. */
+  const sheetLine = (sheet, line) =>
+    sheet?.lines.find(
+      (each) =>
+        each.variantId === items.get(line.item) &&
+        (each.lotCode ?? undefined) === line.lot,
+    );
+  /** Whether a line of a sheet holds the file's count. */
+  const holds = (held, counted) =>
+    held.countedQuantity !== null &&
+    units(held.countedQuantity) === units(counted);
+
+  // The count sheets, last, each by its place (ADR-101, R13).
+  for (const row of set.countSheets) {
+    let sheet = await sheetOf(row.place);
+    if (sheet?.status === "submitted") {
+      passOver("count sheet", `${row.place} (submitted)`);
+      continue;
+    }
+    if (sheet) {
+      // A sheet someone is counting is theirs: go on only with the file's
+      // counts, and close none that lacks one.
+      const theirs = sheet.lines.some((held) => {
+        const line = row.lines.find((each) => sheetLine(sheet, each) === held);
+        return line
+          ? (sheet.status === "to_review" || held.countedQuantity !== null) &&
+              !holds(held, line.counted)
+          : held.countedQuantity !== null;
+      });
+      if (theirs) {
+        throw new Stop(
+          `The count sheet open at ${row.place} holds counts that are not the file's. Submit or cancel it, then run again.`,
+        );
+      }
+      passOver("count sheet", `${row.place} (${sheet.status})`);
+    } else {
+      const made = await make(
+        "count sheet",
+        row.place,
+        "POST",
+        "/v1/count-sheets",
+        {
+          body: { locationId: places.get(row.place) },
+          again: async () => {
+            const found = await sheetOf(row.place);
+            return found && found.status !== "submitted"
+              ? { found: { countSheet: found } }
+              : {};
+          },
+        },
+      );
+      sheet = made?.countSheet;
+    }
+
+    for (const line of row.lines) {
+      const label = `${row.place} ${line.item}${line.lot ? ` lot ${line.lot}` : ""}`;
+      const held = sheetLine(sheet, line);
+      if (sheet && !held) {
+        throw new Stop(
+          `The count sheet at ${row.place} has no line for ${label.slice(row.place.length + 1)}, so it cannot be counted as the file plans: take the line out of the file.`,
+        );
+      }
+      if (held && holds(held, line.counted)) {
+        passOver("count", label);
+        continue;
+      }
+      await make(
+        "count",
+        `${label}, ${line.counted}`,
+        "PUT",
+        "/v1/count-sheets/{id}/lines/{lineId}/count",
+        {
+          params: { id: sheet?.id, lineId: held?.id },
+          body: { countedQuantity: line.counted },
+          again: async () => {
+            const found = sheetLine(await sheetOf(row.place), line);
+            return found && holds(found, line.counted) ? { found: {} } : {};
+          },
+        },
+      );
+    }
+
+    if (sheet?.status !== "to_review") {
+      await make(
+        "finish counting",
+        row.place,
+        "POST",
+        "/v1/count-sheets/{id}/finish-counting",
+        {
+          params: { id: sheet?.id },
+          again: movedFrom(() => sheetOf(row.place), "counting"),
+        },
+      );
+    }
+    await make(
+      "submit count",
+      row.place,
+      "POST",
+      "/v1/count-sheets/{id}/submit",
+      {
+        params: { id: sheet?.id },
+        again: movedFrom(() => sheetOf(row.place), "to_review"),
+      },
+    );
   }
 }
 
