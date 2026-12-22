@@ -194,7 +194,7 @@ describe('ProductGallery, the line', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     await vi.waitFor(() => expect(added).toHaveLength(1));
     expect(uploads).toBe(2);
-    expect(screen.queryByText('bottle.jpg')).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByText('bottle.jpg')).toBeNull());
   });
 
   it('ends Not added once three tries are spent, the rest sent once each', async () => {
@@ -281,7 +281,7 @@ describe('ProductGallery, the line', () => {
       }),
     ).toBeVisible();
     expect(adds).toBe(2);
-    expect(screen.queryByText('bottle.jpg')).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByText('bottle.jpg')).toBeNull());
   });
 
   it('keeps "already on this item" a refusal on a first try', async () => {
