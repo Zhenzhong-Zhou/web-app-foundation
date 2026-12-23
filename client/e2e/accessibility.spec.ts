@@ -849,6 +849,27 @@ const SCREENS: Screen[] = [
             .first(),
       },
       {
+        ...sheet,
+        name: `a count sheet, Add a line${at}`,
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: /^Add a line/ }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Add a line' })
+            .getByRole('combobox', { name: 'Item' }),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Cancel count sheet${at}`,
+        open: async (page) => {
+          await sized(page);
+          await fromMore(page, 'Cancel count sheet');
+        },
+        ready: (page) => page.getByRole('dialog'),
+      },
+      {
         // To review, its book shown (ADR-101, R5, R7): a line that moved,
         // marked and ticked, and Submit count greyed with why.
         ...sheet,
@@ -883,6 +904,19 @@ const SCREENS: Screen[] = [
             .getByRole('dialog', { name: 'Submit CNT-000001?' })
             .getByRole('listitem')
             .first(),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Change why…${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed),
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: /^Change why…/ }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Why does this line differ?' })
+            .getByRole('combobox', { name: 'Why' }),
       },
       {
         ...sheet,
