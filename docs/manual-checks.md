@@ -8384,6 +8384,16 @@ count sheet numbered by a series of its own.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R135** *(Several images chosen at once took the API down, #917)*
+  As the demo Owner, open an item with no images and choose four photos
+  at once under Images: one row reads Uploading, the other three
+  Waiting, and they are added one after another in the order chosen.
+  Paste a screenshot while they go: its row joins the end. With
+  DevTools' network set to Offline while a row uploads, it reads Trying
+  again, 1 of 3; back Online, it is added after a few seconds and the
+  rest follow. In français and 简体中文 the rows read En attente and
+  Nouvel essai, 正在重试.
+
 - **MC-R134** *(A reset or a change kept the current password, #904)* On
   Account, before typing anything, Change password shows Forgotten it?
   Email me a reset link under Current password: press it, and it says a
@@ -12050,3 +12060,6 @@ first.
   MC-310's place row has a menu for whoever may correct counts.
 - 2026-12-22: ADR-101, a count sheet as a PDF, to count on and as the record:
   MC-4823 added.
+- 2026-12-22: ADR-062 amended, several images chosen at once are sent
+  one after another and tried again while the API is away (#917):
+  MC-R135 added.

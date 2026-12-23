@@ -30,7 +30,7 @@ import { useIntl } from 'react-intl';
 
 import type { ProductImage } from '../api/types.gen';
 import { UndoSnackbar } from '../components/undo-snackbar';
-import { api, messageFor } from '../lib/api';
+import { api, ApiError, isRevisionRefusal, messageFor } from '../lib/api';
 import { openDialog } from '../lib/open-dialog';
 import { useFailureWords } from '../lib/use-failure-words';
 import { rem } from '../theme/rem';
@@ -39,10 +39,35 @@ import { uploadProductImage, type UploadState } from './upload-image';
 /** ADR-062's limit, as the server holds it. */
 const MAX_IMAGES = 8;
 
+/**
+ * Tries again across the line (ADR-062, amended for #917): after 5, 15
+ * and 45 seconds, each wait made longer by a random part of up to half of
+ * itself, so two galleries do not come back at the same moment.
+ */
+const RETRIES = 3;
+const retryWait = (attempt: number) =>
+  5000 * 3 ** (attempt - 1) * (1 + Math.random() / 2);
+
 interface Upload {
   key: string;
   name: string;
-  state: UploadState | { stage: 'failed'; failure: unknown };
+  state:
+    | UploadState
+    | { stage: 'waiting' }
+    | { stage: 'retrying'; attempt: number }
+    | { stage: 'failed'; failure: unknown };
+}
+
+/**
+ * Whether a failure is the API away rather than a refusal: a 502, a 503, a
+ * 504, or no answer at all. Never one about the tab's version (ADR-081).
+ */
+function isAway(caught: unknown): boolean {
+  if (caught instanceof TypeError) return true;
+  if (!(caught instanceof ApiError)) return false;
+  // The guard's false branch would narrow ApiError away: read as a flag.
+  const aboutVersion: boolean = isRevisionRefusal(caught);
+  return !aboutVersion && [502, 503, 504].includes(caught.status);
 }
 
 /**
@@ -63,7 +88,8 @@ const src = (fileId: string, size: 'thumb' | 'display' | 'full') =>
 /**
  * A product's gallery (ADR-062): the cover large, the rest as thumbnails,
  * and for whoever may change the product, adding (chosen, dropped or
- * pasted, several at once, each with its progress), a menu on each image
+ * pasted, several at once, sent one after another, each with its progress
+ * and tried again while the API is away), a menu on each image
  * (Make cover, Move left, Move right, Remove), dragging to reorder, and
  * Remove that can be undone. Clicking an image opens it at full size.
  */
@@ -111,44 +137,109 @@ export function ProductGallery({
       },
     );
 
+  // The line (ADR-062, amended for #917): one image sent at a time, the
+  // rest waiting in the order chosen; the tries again counted across it.
+  const line = useRef<{ key: string; file: File }[]>([]);
+  const sending = useRef(false);
+  const triesSpent = useRef(0);
+
+  /**
+   * Adds an uploaded file. An add tried again and answered 409 may mean
+   * the first try arrived: the images are read again, and the file there
+   * counts as added.
+   */
+  const attach = useCallback(
+    async (fileId: string, again: boolean) => {
+      try {
+        const { images: next } = await api<{ images: ProductImage[] }>(
+          `/products/${productId}/images`,
+          { method: 'POST', body: JSON.stringify({ fileId }) },
+        );
+        return next;
+      } catch (caught) {
+        if (again && caught instanceof ApiError && caught.status === 409) {
+          const { images: next } = await api<{ images: ProductImage[] }>(
+            `/products/${productId}`,
+          );
+          if (next.some((image) => image.fileId === fileId)) return next;
+        }
+        throw caught;
+      }
+    },
+    [productId],
+  );
+
   /** One file: uploaded, then added; its own row says how it is going. */
   const addOne = useCallback(
-    async (file: File) => {
-      const key = `${file.name}-${crypto.randomUUID()}`;
+    async (key: string, file: File) => {
       const update = (state: Upload['state']) =>
         setUploads((all) =>
           all.map((upload) =>
             upload.key === key ? { ...upload, state } : upload,
           ),
         );
-      setUploads((all) => [
-        ...all,
-        { key, name: file.name, state: { stage: 'uploading', percent: 0 } },
-      ]);
+      let fileId: string | undefined;
+      let addTried = false;
+      update({ stage: 'uploading', percent: 0 });
 
-      try {
-        const fileId = await uploadProductImage(file, update);
-        const { images: next } = await api<{ images: ProductImage[] }>(
-          `/products/${productId}/images`,
-          { method: 'POST', body: JSON.stringify({ fileId }) },
-        );
-        setImages(next);
-        setUploads((all) => all.filter((upload) => upload.key !== key));
-      } catch (caught) {
-        update({ stage: 'failed', failure: caught });
+      for (;;) {
+        try {
+          if (fileId === undefined) {
+            fileId = await uploadProductImage(file, update);
+          } else {
+            update({ stage: 'sizing' });
+          }
+          const again = addTried;
+          addTried = true;
+          setImages(await attach(fileId, again));
+          setUploads((all) => all.filter((upload) => upload.key !== key));
+          triesSpent.current = 0;
+          return;
+        } catch (caught) {
+          if (!isAway(caught) || triesSpent.current >= RETRIES) {
+            update({ stage: 'failed', failure: caught });
+            return;
+          }
+          triesSpent.current += 1;
+          update({ stage: 'retrying', attempt: triesSpent.current });
+          await new Promise((done) =>
+            setTimeout(done, retryWait(triesSpent.current)),
+          );
+        }
       }
     },
-    [productId],
+    [attach],
   );
+
+  const sendLine = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
+    for (let next = line.current.shift(); next; next = line.current.shift()) {
+      await addOne(next.key, next.file);
+    }
+    sending.current = false;
+  }, [addOne]);
 
   const addFiles = useCallback(
     (files: File[]) => {
       // Never more than the gallery has room for; the rest are not sent.
-      for (const file of files.slice(0, Math.max(room, 0))) {
-        void addOne(file);
-      }
+      const joining = files.slice(0, Math.max(room, 0)).map((file) => ({
+        key: `${file.name}-${crypto.randomUUID()}`,
+        file,
+      }));
+      if (joining.length === 0) return;
+      line.current.push(...joining);
+      setUploads((all) => [
+        ...all,
+        ...joining.map(({ key, file }) => ({
+          key,
+          name: file.name,
+          state: { stage: 'waiting' } as const,
+        })),
+      ]);
+      void sendLine();
     },
-    [addOne, room],
+    [sendLine, room],
   );
 
   // Paste adds whatever image the clipboard holds (ADR-062).
@@ -313,15 +404,30 @@ export function ProductGallery({
                       id: 'products.gallery.sizing',
                       defaultMessage: 'Making sizes…',
                     })
-                  : intl.formatMessage({
-                      id: 'products.gallery.failed',
-                      defaultMessage: 'Not added',
-                    })}
+                  : upload.state.stage === 'waiting'
+                    ? intl.formatMessage({
+                        id: 'products.gallery.waiting',
+                        defaultMessage: 'Waiting',
+                      })
+                    : upload.state.stage === 'retrying'
+                      ? intl.formatMessage(
+                          {
+                            id: 'products.gallery.retrying',
+                            defaultMessage:
+                              'Trying again, {attempt} of {total}',
+                          },
+                          { attempt: upload.state.attempt, total: RETRIES },
+                        )
+                      : intl.formatMessage({
+                          id: 'products.gallery.failed',
+                          defaultMessage: 'Not added',
+                        })}
             </Typography>
           </Stack>
           {upload.state.stage === 'failed' ? (
             <UploadFailure failure={upload.state.failure} />
-          ) : (
+          ) : upload.state.stage === 'waiting' ||
+            upload.state.stage === 'retrying' ? null : (
             <LinearProgress
               variant={
                 upload.state.stage === 'uploading'
