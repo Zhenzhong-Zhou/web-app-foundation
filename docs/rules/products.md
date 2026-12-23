@@ -796,7 +796,9 @@ How this file is kept is in the [README](README.md).
   move to another page, a reload, a closed tab), another image is
   removed, or an image is added or moved, which waits for its answer. A
   removal that fails puts the image back, and the add or move waiting on
-  it is not sent.
+  it is not sent. Firefox before 133 has no `keepalive`, so there a
+  reload or a closed tab may still drop the removal: the image comes
+  back, and nothing else is lost.
   [ADR-062](../adr/0062-product-images.md#decision--adding-removing-reordering) ·
   [ADR-059](../adr/0059-files.md#decision--released-then-purged-after-30-days) ·
   [test](../../client/e2e/product-images.spec.ts) "keeps Undo while it has focus, and brings the image back" ·
