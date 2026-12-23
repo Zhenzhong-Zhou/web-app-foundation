@@ -1327,36 +1327,44 @@ are added below Inventory's by-code counts.
 
 ## Amendment (December 2026) — the count sheet, timed at large (ADR-101)
 
-ADR-101's reads and saves, timed on 22 December 2026 on the Mac at ten
-connections, p95 in ms, the median of three rounds, on a large volume
-seeded that morning: migrations up to 0123, 600 count sheets with
-102,261 lines, 120 sheets an organization. The Mac ran on battery, and
-its load was not under 3 throughout.
+ADR-101's reads and saves on the Mac, p95 in ms at ten connections,
+taken on 22 December 2026, and taken again that evening on the
+finished code, after the parts built since had changed the sheet's
+reads and Submit. The Mac ran on power, its 1-minute load under 3 at
+the start of each size's timing.
 
-| Read or save | Large |
-| --- | ---: |
-| `GET /count-sheets` | 28 |
-| `GET /count-sheets/:id`, submitted, 222 to 228 lines | 41 |
-| `GET /count-sheets/:id`, to review, 219 lines | 44 |
-| `GET /count-sheets/:id`, submitted, 334 to 393 lines | 45 |
-| New count sheet's read, the largest bin under the cap | 24 |
-| New count sheet's read, the site, past the cap | 24 |
-| `POST /count-sheets`, the two largest bins | 95 |
-| Submit with 10 differences | 196 |
-| Submit with 50 differences | 684 |
-| Submit with 200 differences | 2,545 |
-| `GET /stock/movements?countSheetId` | 24 |
+- **Large:** the median of three rounds, on the volume seeded that
+  morning, migrated to 0126, which holds 1,086 count sheets with
+  244,473 lines, the timed saves' own among them. One whole
+  `npm run perf -- --scale large` beside it: every budget passed.
+- **Small:** one `npm run perf -- --skip-stress`, every budget
+  passed, on a volume seeded that day; its seed took 20.1 minutes.
+  No bin there holds 200 lines.
+- **The plan check** passes at both, with nothing allowed for a
+  count sheet probe.
 
-- **Controls:** Movements' first page 32 in the first run and 30 in a
-  second one, against 25 to 26 on 29 November, so 25 % and then 18 %
-  over; the lot search by a whole code 13 both times, against 12 to 13.
-  Open orders (14) and Items (97), run again beside them, read as on 20
-  December.
-- **500 lines holds as the cap.** The largest bin has 393 lines and
-  starts in about 0.1 s. A sheet of 374 lines, every line differing,
-  submitted alone, took 1.6 to 2.3 s, so 500 lines would take about
-  3 s, under Submit's 5 s.
-- **Submit holds the organization's stock lock for the whole of it.** A
-  Receive takes 27 to 31 ms alone; started 0.1 s into a Submit of 200
-  differences, it took 852 to 1,320 ms, while that Submit took 936 to
-  1,404 ms.
+| Read or save | Large | Small |
+| --- | ---: | ---: |
+| `GET /count-sheets` | 20 | 14 |
+| `GET /count-sheets/:id`, submitted (222 to 228 lines at large) | 38 | 25 |
+| `GET /count-sheets/:id`, to review (219 lines at large) | 44 | 31 |
+| New count sheet's read, the largest bin under the cap | 22 | 12 |
+| New count sheet's read, the site, past the cap | 23 | 12 |
+| `POST /count-sheets`, the two largest bins | 89 | 54 |
+| Submit with 10 differences | 199 | 166 |
+| Submit with 50 differences | 701 | 581 |
+| Submit with 200 differences | 2,509 | — |
+| `GET /stock/movements?countSheetId` | 25 | 20 |
+
+- **Controls, at large:** Movements' first page 31 and the lot search
+  by a whole code 11, against 30 to 32 and 13 in the morning.
+  Movements' read is not untouched by this branch: each row's
+  document may now be a count sheet, by one more left join.
+- **500 lines holds as the cap.** The largest bin has 393 lines. In
+  the morning a sheet of 374 lines, every line differing, submitted
+  alone, took 1.6 to 2.3 s, so 500 lines would take about 3 s, under
+  Submit's 5 s; that one was not taken again.
+- **Submit holds the organization's stock lock for the whole of it.**
+  A Receive takes 36 to 40 ms alone; started 0.1 s into a Submit of
+  200 differences, it took 848 to 1,450 ms, while that Submit took
+  927 to 1,531 ms.
