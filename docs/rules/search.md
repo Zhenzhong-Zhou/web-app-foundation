@@ -215,9 +215,11 @@ leave how it matches to this file. How this file is kept is in the
 - **A search that starts with one of the organization's number prefixes
   puts that kind first,** the longest prefix that fits: with invoices
   numbered QX-, QX-000001 lists Invoices before Orders, and SO- or PO-
-  lists Orders first; the lot series' L- lists Lots first. A search that
-  is exactly a lot's code or its supplier's lot puts Lots first. With one
-  kind found, there is nothing to reorder.
+  lists Orders first; the lot series' L- lists Lots first. A count sheet's
+  prefix, CNT-, puts no kind first, since search does not find count
+  sheets (ADR-101, N5). A search that is exactly a lot's code or its
+  supplier's lot puts Lots first. With one kind found, there is nothing
+  to reorder.
   [ADR-056, amended](../adr/0056-search.md#amendment-october-2026--the-organizations-prefixes-adr-073) ·
   [ADR-073](../adr/0073-each-organizations-document-numbering.md#decision--what-else-reads-the-prefixes) ·
   [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-november-2026--a-series-for-lot-codes-adr-094) ·
