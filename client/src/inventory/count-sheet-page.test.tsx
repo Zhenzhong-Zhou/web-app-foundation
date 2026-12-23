@@ -21,7 +21,6 @@ function line(id: string, more: Partial<CountSheetLine> = {}): CountSheetLine {
     locationCode: 'A-03',
     locationPath: ['Main warehouse'],
     variantId: `variant-${id}`,
-    productId: `product-${id}`,
     sku: id.toUpperCase(),
     description: `Item ${id}`,
     lotId: null,

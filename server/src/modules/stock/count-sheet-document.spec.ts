@@ -32,7 +32,6 @@ function line(more: Partial<CountSheetLine> = {}): CountSheetLine {
     locationCode: null,
     locationPath: ['Main'],
     variantId: 'variant',
-    productId: 'product',
     sku: 'VITC-60',
     description: 'Vitamin C 60 ct',
     lotId: 'lot',

@@ -23621,9 +23621,6 @@
           "variantId": {
             "type": "string"
           },
-          "productId": {
-            "type": "string"
-          },
           "sku": {
             "type": "string"
           },
@@ -23722,7 +23719,6 @@
           "locationCode",
           "locationPath",
           "variantId",
-          "productId",
           "sku",
           "description",
           "lotId",

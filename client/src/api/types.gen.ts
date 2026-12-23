@@ -2590,7 +2590,6 @@ export type CountSheetLine = {
   locationCode: string | null;
   locationPath: Array<string>;
   variantId: string;
-  productId: string;
   sku: string;
   description: string;
   lotId: string | null;

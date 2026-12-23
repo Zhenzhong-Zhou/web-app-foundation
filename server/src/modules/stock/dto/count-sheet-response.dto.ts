@@ -41,7 +41,6 @@ export class CountSheetLine {
   /** The places above it, the site first; empty for such a reader. */
   locationPath!: string[];
   variantId!: string;
-  productId!: string;
   sku!: string;
   /** The item's name in the reader's language (ADR-056). */
   description!: string;

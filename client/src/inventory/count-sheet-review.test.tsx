@@ -32,7 +32,6 @@ function line(
     locationCode: null,
     locationPath: ['Main warehouse'],
     variantId: `variant-${id}`,
-    productId: `product-${id}`,
     sku: id.toUpperCase(),
     description: `Item ${id}`,
     lotId: null,

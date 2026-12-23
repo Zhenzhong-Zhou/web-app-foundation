@@ -430,7 +430,6 @@ export async function linesOf(
     id: string;
     location_id: string;
     variant_id: string;
-    product_id: string;
     sku: string;
     product_name: string;
     variant_name: string | null;
@@ -478,7 +477,7 @@ export async function linesOf(
       order by place_id, depth desc
     )
     select csl.id, csl.location_id, csl.variant_id,
-      product_variants.product_id, product_variants.sku,
+      product_variants.sku,
       ${names.productName} as product_name,
       ${names.variantName} as variant_name,
       csl.lot_id, lots.code as lot_code,
@@ -537,7 +536,6 @@ export async function linesOf(
     locationId: row.location_id,
     ...seen(row.location_id),
     variantId: row.variant_id,
-    productId: row.product_id,
     sku: row.sku,
     description: itemName(row.product_name, row.variant_name),
     lotId: row.lot_id,
