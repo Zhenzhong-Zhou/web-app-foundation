@@ -207,6 +207,10 @@ const LIST_WORDS: Record<string, Translatable> = {
     id: 'audit.value.list.recall',
     defaultMessage: 'A lot’s recall list',
   }),
+  count_sheet: t({
+    id: 'audit.value.list.countSheet',
+    defaultMessage: 'A count sheet',
+  }),
   movements: t({
     id: 'audit.value.list.movements',
     defaultMessage: 'Movements',
@@ -776,6 +780,21 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  countSheetNeedsSecondPerson: {
+    name: t({
+      id: 'audit.field.countSheetNeedsSecondPerson',
+      defaultMessage:
+        'A count sheet is submitted by someone who did not count it',
+    }),
+    read: 'boolean',
+  },
+  countSheetTolerancePercent: {
+    name: t({
+      id: 'audit.field.countSheetTolerancePercent',
+      defaultMessage: 'Count sheet tolerance (%)',
+    }),
+    read: 'text',
+  },
   // A shipment beside the pick list it followed (ADR-097, R15).
   asPrinted: {
     name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),
@@ -1153,6 +1172,14 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // The count sheet series' settings (ADR-101).
+  countSheet: {
+    name: t({
+      id: 'audit.field.countSheet',
+      defaultMessage: 'Count sheets',
+    }),
+    read: 'text',
+  },
   // The supplier's own number for a return to them (ADR-098).
   supplierReturnNumber: {
     name: t({
@@ -1167,6 +1194,19 @@ export const AUDIT_FIELDS = {
   },
   lines: {
     name: t({ id: 'audit.field.lines', defaultMessage: 'Lines' }),
+    read: 'text',
+  },
+  // How many of a count sheet's lines were counted (ADR-101, R5).
+  linesCounted: {
+    name: t({
+      id: 'audit.field.linesCounted',
+      defaultMessage: 'Lines counted',
+    }),
+    read: 'text',
+  },
+  // How many a count sheet's Submit wrote (ADR-101, R6).
+  corrections: {
+    name: t({ id: 'audit.field.corrections', defaultMessage: 'Corrections' }),
     read: 'text',
   },
   // A supplier's answer (ADR-098, R5): each line's, by its code, and how

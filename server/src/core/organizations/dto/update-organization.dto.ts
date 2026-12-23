@@ -33,6 +33,7 @@ import {
   PAPER_SIZES,
   type PaperSize,
 } from '../../../database/schema';
+import { defineMessage, rule } from '../../../i18n/validation';
 
 /**
  * What the organization prints and the rules it works under, each changed
@@ -140,6 +141,33 @@ export class UpdateOrganizationDto {
   @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   shipBackNeedsSupplierReturnNumber?: boolean;
+
+  /**
+   * Whether a count sheet is submitted by someone who did not count it
+   * (ADR-101, R19): while on, whoever counted a line on it is refused at
+   * Submit. Never null.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  countSheetNeedsSecondPerson?: boolean;
+
+  /**
+   * The percent of its book a line's count may be off before it must be
+   * counted again once to be submitted (ADR-101, R18): a string, "2" being
+   * 2%, or null to ask for no recount.
+   */
+  @IsOptional()
+  @IsString()
+  @Matches(/^(\d{1,2}(\.\d{1,2})?|100(\.0{1,2})?)$/, {
+    message: rule(
+      defineMessage({
+        id: 'validation.countSheetTolerance',
+        defaultMessage:
+          'Enter a tolerance from 0 to 100 percent, with up to 2 decimal places, or leave it empty.',
+      }),
+    ),
+  })
+  countSheetTolerancePercent?: string | null;
 
   /**
    * What documents print in for partners with no choice of their own

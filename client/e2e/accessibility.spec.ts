@@ -80,6 +80,8 @@ interface More {
   supplierReturnId?: string;
   /** A return authorization on `orderId` (#671). */
   rmaId?: string;
+  /** A count sheet of the seed's place (ADR-101). */
+  countSheetId?: string;
   /** A lent record of the seed's item (ADR-099). */
   lentRecordId?: string;
   /** A borrowed record kept at the seed's place (ADR-099, R7). */
@@ -331,6 +333,60 @@ async function lentRecordOf(
   }
   if (moment === 'late') await lateInDatabase(lentRecord, 'lent', 3);
   return { lentRecordId: lentRecord.id };
+}
+
+/** A count sheet started where the seed's lot is (ADR-101). */
+async function countSheetOf(api: APIRequestContext, seed: Seed): Promise<More> {
+  const { countSheet } = await created<{ countSheet: { id: string } }>(
+    await api.post('/v1/count-sheets', {
+      data: { locationId: seed.locationId },
+    }),
+  );
+  return { countSheetId: countSheet.id };
+}
+
+/**
+ * That sheet counted one over on its first line and To review; then, as
+ * `then` says, the line's stock moved since, or the sheet submitted.
+ */
+async function reviewedSheetOf(
+  api: APIRequestContext,
+  seed: Seed,
+  then?: 'moved' | 'submitted',
+): Promise<More> {
+  const more = await countSheetOf(api, seed);
+  const path = `/v1/count-sheets/${more.countSheetId}`;
+  const read = await api.get(path);
+  expect(read.ok(), await read.text()).toBeTruthy();
+  const { countSheet } = (await read.json()) as {
+    countSheet: { lines: { id: string; variantId: string; lotId: string }[] };
+  };
+  const [line] = countSheet.lines;
+  const counted = await api.put(`${path}/lines/${line.id}/count`, {
+    data: { countedQuantity: '99999' },
+  });
+  expect(counted.ok(), await counted.text()).toBeTruthy();
+  const finished = await api.post(`${path}/finish-counting`);
+  expect(finished.ok(), await finished.text()).toBeTruthy();
+  if (then === 'moved') {
+    await created(
+      await api.post('/v1/stock/movements', {
+        data: {
+          variantId: line.variantId,
+          lotId: line.lotId ?? undefined,
+          toLocationId: seed.locationId,
+          quantity: '1',
+          reason: 'adjustment',
+          note: 'Found since',
+        },
+      }),
+    );
+  }
+  if (then === 'submitted') {
+    const done = await api.post(`${path}/submit`);
+    expect(done.ok(), await done.text()).toBeTruthy();
+  }
+  return more;
 }
 
 /**
@@ -713,6 +769,164 @@ const SCREENS: Screen[] = [
         .getByRole('dialog', { name: 'Correct the count' })
         .getByRole('radiogroup', { name: 'Which lot' }),
   },
+  ...([null, 390] as const).map((width) => ({
+    // Inventory's Count sheets (ADR-101, R11): a sheet open, as a row, and
+    // at a phone's width as a card.
+    name: `inventory, Count sheets${width ? ` at ${width} px, its cards` : ''}`,
+    path: () => '/inventory/count-sheets',
+    more: countSheetOf,
+    open: width
+      ? (page: Page) => page.setViewportSize({ width, height: 844 })
+      : undefined,
+    ready: (page: Page) => page.getByRole('link', { name: 'CNT-000001' }),
+  })),
+  {
+    // No sheet yet: what one is for, and New count sheet….
+    name: 'inventory, no count sheet yet',
+    path: () => '/inventory/count-sheets',
+    ready: (page) =>
+      page
+        .getByRole('main')
+        .getByRole('button', { name: 'New count sheet…' })
+        .last(),
+  },
+  {
+    // A place an open sheet covers, refused at its field as it is chosen
+    // (ADR-101, R2, S5a).
+    name: 'inventory, New count sheet…, its place refused',
+    path: () => '/inventory/count-sheets',
+    more: countSheetOf,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'New count sheet…' }).click();
+      await page.getByRole('combobox', { name: 'Place to count' }).click();
+      await page.getByRole('option').nth(1).click();
+    },
+    ready: (page) =>
+      page.getByRole('dialog').getByText(/^CNT-000001 is still open/),
+  },
+  ...([null, 390] as const).flatMap((width): Screen[] => {
+    // A count sheet (ADR-101, R3), Counting: a field for each line, a
+    // count refused at its field; Finish counting's confirm; then To
+    // review, its two confirms, and submitted. At a phone's width, its
+    // cards and pinned button.
+    const at = width ? ` at ${width} px` : '';
+    const sheet = {
+      path: (seed: Seed) => `/inventory/count-sheets/${seed.more.countSheetId}`,
+      more: countSheetOf,
+    };
+    const sized = async (page: Page) => {
+      if (!width) return;
+      await page.setViewportSize({ width, height: 844 });
+      // The table's fields go as its cards come: none is typed in before.
+      await expect(page.getByRole('main').getByRole('table')).toHaveCount(0);
+    };
+    return [
+      {
+        ...sheet,
+        name: `a count sheet, a count refused${at}`,
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('main').getByRole('textbox').first().fill('-3');
+          await page.keyboard.press('Enter');
+        },
+        ready: (page) =>
+          page
+            .getByRole('main')
+            .getByText(/^Type a number of zero or more/)
+            .first(),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Finish counting${at}`,
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: 'Finish counting' }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Finish counting?' })
+            .getByRole('listitem')
+            .first(),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Add a line${at}`,
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: /^Add a line/ }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Add a line' })
+            .getByRole('combobox', { name: 'Item' }),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Cancel count sheet${at}`,
+        open: async (page) => {
+          await sized(page);
+          await fromMore(page, 'Cancel count sheet');
+        },
+        ready: (page) => page.getByRole('dialog'),
+      },
+      {
+        // To review, its book shown (ADR-101, R5, R7): a line that moved,
+        // marked and ticked, and Submit count greyed with why.
+        ...sheet,
+        name: `a count sheet, To review, a line moved${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed, 'moved'),
+        open: sized,
+        ready: (page) => page.getByText(/^Stock moved on 1 line during/),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Count again…${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed, 'moved'),
+        open: async (page) => {
+          await sized(page);
+          await page
+            .getByRole('button', { name: 'Count 1 line again…' })
+            .click();
+        },
+        ready: (page) =>
+          page.getByRole('dialog', { name: 'Count 1 line again?' }),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Submit count${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed),
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: 'Submit count' }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Submit CNT-000001?' })
+            .getByRole('listitem')
+            .first(),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, Change why…${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed),
+        open: async (page) => {
+          await sized(page);
+          await page.getByRole('button', { name: /^Change why…/ }).click();
+        },
+        ready: (page) =>
+          page
+            .getByRole('dialog', { name: 'Why does this line differ?' })
+            .getByRole('combobox', { name: 'Why' }),
+      },
+      {
+        ...sheet,
+        name: `a count sheet, submitted${at}`,
+        more: (api, seed) => reviewedSheetOf(api, seed, 'submitted'),
+        open: sized,
+        ready: (page) => page.getByRole('link', { name: 'Its 1 movement' }),
+      },
+    ];
+  }),
   { name: 'orders', path: () => '/orders', ready: heading },
   {
     // New order as it opens, no direction chosen: its field reads

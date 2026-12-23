@@ -1,9 +1,4 @@
-import type {
-  Column,
-  Content,
-  ContentTable,
-  TableCell,
-} from 'pdfmake/interfaces';
+import type { Content, TableCell } from 'pdfmake/interfaces';
 
 import type { DocumentText } from '../../core/documents/document-text';
 import type {
@@ -17,33 +12,30 @@ import {
 } from '../../core/documents/format';
 import {
   cell,
+  codeAndName,
   DOT,
-  GAP,
   head,
   kindAndNumber,
   linesOf,
   masthead,
   notice,
   paragraph,
+  PATH,
   quantityWithUnit,
   run,
+  underItem,
+  writtenBy,
 } from '../../core/documents/sheet';
 import { t, type Translatable } from '../../i18n/translate';
 import type { PickListPrint } from './pick-lists.service';
 
 const TITLE = t({ id: 'documents.pickList', defaultMessage: 'Pick list' });
 
-/** Between a shelf's names, "Zone A › Shelf 1", as the screens write it. */
-const PATH = ' › ';
-
 /**
- * The longest code a list keeps whole on one line: one word, never broken
- * at a hyphen or in its middle. It starts a line of its own, across every
- * column but the shelf, so even 20 of the widest letter fit on A4. A
- * longer code may break at any letter, so it wraps there and never runs
- * off the page.
+ * The widths under a line's code and name: Lot, Expires, Pick, Picked,
+ * Done, and Other lot taken, which takes what is left.
  */
-const WHOLE_CODE = 20;
+const UNDER_ITEM = [72, 80, 60, 48, 28, '*'];
 
 /**
  * A sale's pick list as a PDF (ADR-097, R6), drawn by the documents' own
@@ -227,7 +219,7 @@ function pickListDocument(print: PickListPrint, doc: DocumentText): Drawing {
     {
       stack: [
         head(say(t({ id: 'documents.item', defaultMessage: 'Item' }))),
-        underItem([
+        underItem(UNDER_ITEM, [
           head(say(t({ id: 'documents.lot', defaultMessage: 'Lot' }))),
           head(say(t({ id: 'documents.expires', defaultMessage: 'Expires' }))),
           head(
@@ -258,20 +250,8 @@ function pickListDocument(print: PickListPrint, doc: DocumentText): Drawing {
     cell(line.shelf.join(PATH)),
     {
       stack: [
-        {
-          text: [
-            run(line.sku, {
-              bold: true,
-              ...(line.sku.length <= WHOLE_CODE
-                ? { noWrap: true }
-                : { wordBreak: 'break-all' }),
-            }),
-            ' ',
-            run(line.description),
-          ],
-          fontSize: 10.5,
-        },
-        underItem([
+        codeAndName(line),
+        underItem(UNDER_ITEM, [
           cell(line.lotCode ?? NO_VALUE),
           cell(
             line.expiresAt
@@ -307,8 +287,7 @@ function pickListDocument(print: PickListPrint, doc: DocumentText): Drawing {
     },
   ]);
 
-  const lines = linesOf(['auto', '*'], header, rows) as ContentTable;
-  content.push({ ...lines, table: { ...lines.table, dontBreakRows: true } });
+  content.push(linesOf(['auto', '*'], header, rows, true));
 
   content.push(
     paragraph(
@@ -322,73 +301,14 @@ function pickListDocument(print: PickListPrint, doc: DocumentText): Drawing {
     ),
   );
 
-  content.push(signatures(doc));
+  content.push(
+    writtenBy(doc, [
+      t({ id: 'documents.pickList.pickedBy', defaultMessage: 'Picked by' }),
+      t({ id: 'documents.pickList.checkedBy', defaultMessage: 'Checked by' }),
+    ]),
+  );
 
   return { info: { title }, content };
-}
-
-/**
- * The columns under a line's code and name, and under Item in the
- * heading, the same widths in every row, so they align: Lot, Expires,
- * Pick, Picked, Done, and Other lot taken, which takes what is left.
- */
-function underItem(cells: Content[]): Content {
-  return {
-    columns: cells.map((each, index) => ({
-      width: UNDER_ITEM[index],
-      stack: [each],
-    })),
-    columnGap: 8,
-  };
-}
-
-const UNDER_ITEM = [72, 80, 60, 48, 28, '*'];
-
-/**
- * Picked by and Checked by, each a ruled line with its label under it, as
- * the packing slip's receiver signs: never split over two pages.
- */
-function signatures(doc: DocumentText): Content {
-  const field = (label: Translatable): Column => ({
-    width: '40%',
-    table: {
-      widths: ['*'],
-      body: [[run(doc.label(label), { fontSize: 9 })]],
-    },
-    layout: {
-      hLineWidth: (index) => (index === 0 ? 0.75 : 0),
-      vLineWidth: () => 0,
-      paddingLeft: () => 0,
-      paddingRight: () => 0,
-      paddingTop: () => 3,
-      paddingBottom: () => 0,
-    },
-  });
-
-  return {
-    stack: [
-      {
-        columns: [
-          field(
-            t({
-              id: 'documents.pickList.pickedBy',
-              defaultMessage: 'Picked by',
-            }),
-          ),
-          field(
-            t({
-              id: 'documents.pickList.checkedBy',
-              defaultMessage: 'Checked by',
-            }),
-          ),
-        ],
-        columnGap: GAP,
-      },
-    ],
-    unbreakable: true,
-    // Room above the lines to write on.
-    margin: [0, 36, 0, 0],
-  };
 }
 
 /**

@@ -50,6 +50,11 @@ const SETTINGS_COLUMNS = {
   shipNeedsSecondCheck: organizations.shipNeedsSecondCheck,
   shipBackNeedsSupplierReturnNumber:
     organizations.shipBackNeedsSupplierReturnNumber,
+  countSheetNeedsSecondPerson: organizations.countSheetNeedsSecondPerson,
+  // As a person writes it, "2" and not "2.00", for the log too.
+  countSheetTolerancePercent: sql<
+    string | null
+  >`trim_scale(${organizations.countSheetTolerancePercent})::text`,
   documentLanguage: organizations.documentLanguage,
   documentSecondLanguage: organizations.documentSecondLanguage,
   requiredNameLanguages: organizations.requiredNameLanguages,
@@ -179,6 +184,8 @@ export class OrganizationsService {
         shipNeedsSecondCheck: existing.shipNeedsSecondCheck,
         shipBackNeedsSupplierReturnNumber:
           existing.shipBackNeedsSupplierReturnNumber,
+        countSheetNeedsSecondPerson: existing.countSheetNeedsSecondPerson,
+        countSheetTolerancePercent: existing.countSheetTolerancePercent,
         documentLanguage: existing.documentLanguage,
         documentSecondLanguage: existing.documentSecondLanguage,
         requiredNameLanguages: existing.requiredNameLanguages,
@@ -359,6 +366,12 @@ export class OrganizationsService {
               shipBackNeedsSupplierReturnNumber:
                 input.shipBackNeedsSupplierReturnNumber,
             }
+          : {}),
+        ...(input.countSheetNeedsSecondPerson !== undefined
+          ? { countSheetNeedsSecondPerson: input.countSheetNeedsSecondPerson }
+          : {}),
+        ...(input.countSheetTolerancePercent !== undefined
+          ? { countSheetTolerancePercent: input.countSheetTolerancePercent }
           : {}),
         ...(input.documentLanguage !== undefined
           ? { documentLanguage: input.documentLanguage }

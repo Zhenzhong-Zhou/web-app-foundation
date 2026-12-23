@@ -71,6 +71,18 @@ export class OrganizationProfile {
    * while on, a return to a supplier with none is refused at Ship back.
    */
   shipBackNeedsSupplierReturnNumber!: boolean;
+  /**
+   * Whether a count sheet is submitted by someone who did not count it
+   * (ADR-101, R19): while on, whoever counted a line on it is refused at
+   * Submit.
+   */
+  countSheetNeedsSecondPerson!: boolean;
+  /**
+   * The percent of its book a line's count may be off before it must be
+   * counted again once to be submitted (ADR-101, R18), as "2" or "0.5";
+   * null asks for no recount.
+   */
+  countSheetTolerancePercent!: string | null;
   /** What documents print in, unless a partner says otherwise (ADR-054). */
   documentLanguage!: Locale;
   documentSecondLanguage!: Locale | null;

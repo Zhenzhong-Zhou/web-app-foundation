@@ -412,5 +412,14 @@
         }
       ]
     }
+  ],
+  "countSheets": [
+    {
+      "place": "MAIN/A-01",
+      "lines": [
+        { "item": "VC-60", "lot": "VC60-A", "counted": "12" },
+        { "item": "VC-60", "lot": "VC60-B", "counted": "58" }
+      ]
+    }
   ]
 }

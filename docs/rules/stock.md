@@ -5,7 +5,7 @@ it today: usable stock, a code's figures, Inventory's list and Lot view,
 Movements, a lot's trace, Where it stands, Reorder, what confirmed sales
 hold, what may be taken, stock found where it never was, a new lot at
 receipt, a lot's details corrected, lot tracking started, stock moved
-to another lot and Stock value's list, as ADR-093's Inventory branch
+to another lot, count sheets and Stock value's list, as ADR-093's Inventory branch
 completed it, its Movements branch grows it and ADR-094's lots at
 receipt grow it again; ADR-097 adds to what may be taken: expired lots
 never picked, Ship from a whole site, the pick list and a shipment's
@@ -530,7 +530,11 @@ follow.
   an item sets the item, a lot its item and the lot, an order the order,
   a supplier return the return, a lent record the record, "Lent record:
   LN-000012", In and Out kept as for an order, each
-  then a chip, the box emptied; what is typed alone never filters. An archived code,
+  then a chip, the box emptied; what is typed alone never filters. A
+  count sheet's corrections are narrowed to by the address alone, never
+  the find box, "Count sheet: CNT-000008", In and Out kept, and each
+  correction is For its sheet, for every reader of Movements (ADR-101,
+  R9). An archived code,
   which the item list does not hold, is named on its chip from its
   movements, and kept once a
   filter leaves none; one that neither the list nor a movement names,
@@ -559,6 +563,8 @@ follow.
   [test](../../client/e2e/stock.spec.ts) "Stock, a lot’s Actions › Movements, Location › its shelf, then × Lot and × Item: Movements of the shelf alone, its chip left" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a lot no row carries, on its chip and in what no result names" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names an order no row carries, on its chip and in what no result names" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "narrows to a count sheet’s corrections under its chip, In and Out kept, × clearing it" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is the source of each correction in Movements, which one sheet narrows to, in its export and beside a lot’s trace (R9)" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a code the picker does not list from its rows, and keeps it when none match" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a discontinued code no row and no option names by its own read, said discontinued" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a code in use by its own read for a reader whose picker is empty, nothing added" ·
@@ -2016,6 +2022,244 @@ follow.
   [test](../../client/e2e/costs.spec.ts) "Stock value, a return with no shipped cost that waits, Set cost: saved, “Cost set”; nothing left waiting (R16)" ·
   [Help](../../client/src/help/guides/en/stock-value.md#give-stock-its-cost-costs) ·
   MC-806
+
+## Count sheets
+
+- **A count sheet lists what one place holds:** every item and lot above
+  zero there, at a shelf or at every shelf under a place with places
+  inside, each with its book quantity and when it was read, under a
+  number of its own series, `CNT-000001`. Starting one moves nothing.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--one-place-one-open-sheet-500-lines) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "lists every stock row above zero at the place and under it, each with its book and when it was read (R2)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "lists one shelf alone, and the read before Start counts what Start then lists, keeping nothing (S5a)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4805 · MC-4801
+- **A place is refused while an open sheet covers it,** itself or one
+  above or under it, so of two started at once one wins; and where it
+  holds nothing, holds more than 500 lines, is retired, has a retired
+  place under it that still holds stock, or stands for whoever holds
+  goods. New count sheet says so at the field before Start is pressed.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--one-place-one-open-sheet-500-lines) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a place that stands for whoever holds goods, a retired one, an empty one and one not of this organization, each in its own words" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a place with a retired place under it that still holds stock, naming the first by its path (S4b)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a place an open sheet covers, itself or one above or under it, naming the sheet, until it is closed (I3)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "starts one sheet of two sent at once for one place, or for a place and the one above it" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "takes 500 lines and refuses 501, saying how many (A4)" ·
+  [test](../../client/src/inventory/count-sheets-tab.test.tsx) "refuses at the field before Start is pressed, and another place chosen clears it" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4805
+- **Count this place… starts a sheet from a place's row on Stock,** the
+  item opened to its places: New count sheet with that place filled in,
+  refused as from the list. It is for whoever may correct counts and see
+  places, and never at a place that stands for whoever holds goods; a
+  lot's own row has none. A place's row then has Actions, and for
+  everyone else its Movements stay a link.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "opens New count sheet with the place filled in, Escape back on its Actions" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "is offered on a place’s row alone, to whoever may correct counts, never at a holder’s place" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "shows a retired place it was opened for, with why it is refused" ·
+  [test](../../client/e2e/count-sheets.spec.ts) "Stock, a place’s row, Actions, Count this place…: New count sheet with the place filled in, the sheet started; Back, Stock with the row open (R15)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4822
+- **A sheet is Counting, then To review, then Submitted, or
+  Cancelled.** Seeing one needs stock.view; typing its counts, adding a
+  line and finishing them stock.move; starting it, sending lines back, submitting
+  and cancelling it stock.adjust. It has no permission of its own.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--counting-to-review-submitted-and-cancelled) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is counted and finished by whoever may move stock, and sent back by whoever may correct counts" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is submitted from To review alone, by whoever may correct counts" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is started, looked up and cancelled by whoever may correct counts, and read by whoever sees stock, a place unnamed without locations.view" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4806 · MC-4813
+- **Counting is blind, for everyone:** no book quantity and no
+  difference is on the counting screen or in its read. Nor at To review
+  for a role that may not correct counts.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--blind-while-counting-closed-before-the-book-shows) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "holds no book and no difference while Counting, nor at To review for a role that only counts: the fields are absent (R3)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4806 · MC-4807
+- **Each count is saved as its field is left,** with who and when; of
+  two on one line the later is kept. A count not saved stays in its
+  field, saying why, and Finish counting waits for it, one refused while
+  its confirm is open among them.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--counting-to-review-submitted-and-cancelled) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "saves one line’s count as typed, with who and when: zero is a count, null clears it to Not counted (R3, R4)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "keeps the later of two people’s counts on one line, and one of two sent at once" ·
+  [test](../../client/src/inventory/count-sheet-page.test.tsx) "keeps the figure typed when it could not be saved, says why, holds Finish counting, and saves it by Try again" ·
+  [test](../../client/src/inventory/count-sheet-page.test.tsx) "keeps the counts open when a save was refused while its confirm was open, and goes back to that field" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4806
+- **A line may be added while Counting, for stock found that the sheet
+  does not list,** by whoever may type its counts: an item, and one of its
+  lots where it tracks lots, at a shelf of the sheet's place in use. Its
+  book is zero, so its count is corrected as Found; where stock came in
+  after the start it moved, and is counted again. Refused where the sheet
+  lists that lot at that shelf already, or the item there with no lot,
+  naming the line to count; and past 500 lines. A lot the item does not
+  have yet stays Count it in's.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "takes a line for stock found that it does not list, an item and one of its lots, its book zero, and Submit writes it as found (R17)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "adds no line the sheet lists already, its item with no lot there among them, and says to count that one (R17, S3a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "has a line added counted again where stock came in since the start, its book read then (R17, K7a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "adds a line only while Counting, at a shelf of its place in use, for an item and a lot of its own, up to 500 (R17)" ·
+  [test](../../client/src/inventory/count-sheet-page.test.tsx) "is offered only while Counting, to a role that counts and sees items and places" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4821
+- **An empty line is Not counted, never zero,** and zero is typed. It
+  writes no correction and keeps its recorded quantity; Finish counting
+  and Submit list the lines not counted before they go on.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--an-empty-line-is-never-zero) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "closes the counts at Finish counting, its answer holding the lines not counted, and refuses a count after it (R5)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "writes a correction for each line whose count differs, at its shelf and lot, and nothing for one that matches or is not counted (R6, R8)" ·
+  [test](../../client/src/inventory/count-sheet-page.test.tsx) "names the lines not counted, closes the counts, and lands on the title, waiting for review" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4807 · MC-4810
+- **Finish counting closes the counts before the book shows,** and at
+  review a count is text, never a field. Review shows each line's book,
+  count and difference, whether its stock moved, and the totals.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--blind-while-counting-closed-before-the-book-shows) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "gives at review each line’s book, difference, result and whether its stock moved, with the totals, to whoever may correct counts (R5, I1, I4)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "has the totals, and each line’s book, count as text and difference, what needs attention first" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4809
+- **Count again sends chosen lines back:** each Not counted, its book
+  read again, and the only ones to be typed; the sheet is Counting and
+  blind again. Its first count is kept beside the one that stands, however
+  often it is sent back, for the review, the record and its CSV; the
+  counter never sees it. A line whose item started
+  tracking lots since takes the start lot.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--blind-while-counting-closed-before-the-book-shows) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "sends chosen lines back Not counted, their book read again, the only ones typed then, with no earlier count in the read (R5, J1, J2, J4)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "keeps a line’s first count beside the one that stands, however often it is sent back, for the review and the record, never while it is counted (R18)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "puts a line whose item started tracking lots into its start lot at Count again, its book read there (S3a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses Count again on a sheet not To review, on no line and on another sheet’s, changing nothing" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4808 · MC-4809 · MC-4819
+- **Submit writes every difference in one save, or nothing:** one
+  correction for each line whose count differs, at its shelf and lot,
+  Miscount for a shortage and Found for an overage unless review chose
+  another reason, with the note "Count sheet CNT-…" in the organization's
+  language. A count below what
+  confirmed sales hold is written as counted. Of two at once, the second
+  reads who submitted and when.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--submit-writes-every-difference-in-one-save-or-nothing) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "writes a correction for each line whose count differs, at its shelf and lot, and nothing for one that matches or is not counted (R6, R8)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "writes the note of its corrections in the organization’s language" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "writes nothing when one line’s correction is refused, the sheet still To review (R6)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "submits once of two sent at once: the other reads who submitted and when (R6)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "writes a count below what a confirmed sale holds as counted (A7)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4810
+- **Each difference has a reason at review, from Correct the count's
+  five,** either way round as there: Miscount for a shortage and Found for
+  an overage until someone who may correct counts chooses another, with a
+  note if they like. The correction keeps the reason, and the note after
+  the sheet's number; the record and its CSV show both. Only a line that
+  differs takes one, only at To review, and Count again clears it. The
+  Activity log has no row for it.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "writes each correction with the why and the note chosen at review, and Miscount or Found where none was (R16)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "takes a why only at review, on a line that differs, from the correction’s reasons and whoever may correct counts, and clears it as the line is sent back (R16)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "has why each line differs, changed there with a note, what is ticked kept (R16)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4820
+- **Someone who did not count a sheet submits it, where the organization
+  chose so,** off by default: whoever counted a line that stands on it is
+  refused, nothing written, and finds Submit greyed at review with why. A
+  count sent back no longer stands, though its figure is kept, so it no
+  longer holds whoever typed it. It holds for sheets already open.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is refused at Submit to whoever counted a line on it, once the organization has someone else submit it (R19)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "greys Submit with its reason for whoever counted, where someone else is to submit, and still sends lines back (R19)" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "has a count sheet submitted by someone who did not count it once turned on, on Stock, saying what on means" ·
+  [Help](../../client/src/help/guides/en/organization.md#count-sheets-count-sheets) ·
+  MC-4818
+- **A line further off its book than the organization's tolerance holds
+  Submit until it has been counted again once,** a percent of the book,
+  empty by default, when nothing is held; zero holds every difference. At
+  the tolerance is within it. A line sent back before it had a count has
+  still been counted once. Once counted again, any difference is written.
+  It holds for sheets already open.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a line counted once that is off its book by more than the organization’s tolerance, naming it, until it is counted again once (R18)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "greys Submit with its reason while a line is past the tolerance, first, marked and ticked to be counted again already (R18)" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "takes a count sheet’s tolerance in percent, sends it alone, and clears it when emptied" ·
+  [Help](../../client/src/help/guides/en/organization.md#count-sheets-count-sheets) ·
+  MC-4819
+- **A line whose stock moved since its book was read holds Submit,**
+  counted or not: it is marked at review, Submit writes nothing and names
+  it, and Count again reads its book again. So does a line with no lot
+  for an item that has since started tracking lots.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--submit-writes-every-difference-in-one-save-or-nothing) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses with the lines whose stock moved since it was listed, counted or not, and writes nothing until they are counted again (R7, K7a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "waits for a movement under way on one of its items, then finds its line moved" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a counted line whose item started tracking lots since, until it is counted again in its lot (S3a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a count with no lot to go into, of an item that started tracking lots with none on hand, naming it (S3a)" ·
+  [test](../../client/src/inventory/count-sheet-review.test.tsx) "greys Submit with its reason while a line moved, which is ticked to be counted again already" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4809 · MC-4810
+- **A shelf retired after the start holds Submit where a line there
+  differs,** until it is back in use; where its lines match or are not
+  counted it holds nothing.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--submit-writes-every-difference-in-one-save-or-nothing) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses a difference at a shelf retired since, naming it by its path, and marks its lines, until it is in use again (S7a)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "submits over a retired shelf whose lines match or are not counted, writing nothing there (S7a)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4811
+- **A submitted sheet never changes,** and has no undo. It keeps each
+  line's book, count, difference and result, whether it was counted
+  again and its correction, who submitted it and when, and says when one
+  person counted and submitted it. Its accuracy is the lines that match
+  out of those counted, rounded down.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--the-record-and-where-else-it-shows) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "refuses every write on a submitted sheet, which stays as it is (R8)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "says whether whoever submitted it counted every line counted (I2)" ·
+  [test](../../client/src/inventory/count-sheets-tab.test.tsx) "never rounds an accuracy up to 100%, and says none where nothing was counted" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4812
+- **A submitted sheet downloads as CSV,** a row a line; before Submit,
+  and once cancelled, it has no file.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--the-record-and-where-else-it-shows) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "downloads a submitted sheet as CSV, a row a line, with every column of its record (R8)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "has no file until it is submitted, nor once cancelled, for anyone (R3, R8)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4803
+- **A sheet prints as a PDF for whoever may see stock,** in the app's
+  language: before Submit the paper to count on, a line to write on for
+  each count still to be typed, those typed already as text, and no book
+  quantity, whoever prints it; once submitted the record, with book,
+  count, difference, result and why, who counted and who submitted. A
+  cancelled sheet has none. A reader who may not see places finds none
+  named on it.
+  [ADR-101](../adr/0101-the-count-sheet.md#requirements-as-confirmed) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "prints as a PDF: before Submit the paper to count on, with no book for anyone, and once submitted the record (R14, R3)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "prints for whoever may see stock, a place unnamed without locations.view, and not once cancelled (R14)" ·
+  [test](../../server/src/modules/stock/count-sheet-document.spec.ts) "has a line to write on for each count still to be typed, and those typed already as text" ·
+  [test](../../client/e2e/count-sheets.spec.ts) "The sheet, Print and Download PDF: the paper to count on, and once submitted its record; cancelled since, a page says so with the way back (R14)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4823
+- **Each correction names its sheet** in Movements and its export, and
+  the sheet opens Movements narrowed to its corrections. The Activity
+  log has a row for started, counting finished, sent back, submitted and
+  cancelled, and none for a count typed.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--the-record-and-where-else-it-shows) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "is the source of each correction in Movements, which one sheet narrows to, in its export and beside a lot’s trace (R9)" ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "has a row in the Activity log for started, counting finished, sent back, submitted and cancelled, by its number, with how many lines and no quantity in it (R9)" ·
+  [test](../../client/e2e/count-sheets.spec.ts) "The sheet, Submitted, Its 2 movements: Movements narrowed to its corrections, under its chip; Back, the sheet (row 13)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4802 · MC-4815
+- **A sheet not yet submitted can be cancelled:** nothing is written,
+  its number is kept and never given again, and it stays listed.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--counting-to-review-submitted-and-cancelled) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "cancels a sheet Counting or To review, writing nothing and keeping its number, and refuses one submitted or cancelled (R10)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4813
+- **The list has the open sheets first, then the newest,** by status if
+  asked, with differences only once a sheet is submitted.
+  [ADR-101](../adr/0101-the-count-sheet.md#decision--counting-to-review-submitted-and-cancelled) ·
+  [test](../../server/test/count-sheets.e2e-spec.ts) "lists open sheets first, then the newest, with differences only once submitted, by status and a page at a time (R11)" ·
+  [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
+  MC-4804
 
 ## Stock value
 

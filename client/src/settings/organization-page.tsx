@@ -39,6 +39,7 @@ import { ITEM_NAMES_HASH } from '../products/name-language';
 import { rem } from '../theme/rem';
 import { BrandingForm } from './branding-form';
 import { ClosingSections } from './closing-sections';
+import { CountSheetsForm } from './count-sheets-form';
 import { OrganizationDocumentLanguages } from './document-languages-form';
 import { IdleSignOutForm } from './idle-sign-out-form';
 import { ItemNamesSection } from './item-names-section';
@@ -68,7 +69,7 @@ const TAB_LABEL = defineMessages({
  * The organization's settings (ADR-061), in tabs: Profile (the name and
  * what every invoice prints as the seller, ADR-046), Money (the base
  * currency, ADR-048, and the default sale price list), Documents (item
- * names and their languages, ADR-054, and numbering, ADR-073) and Stock (licences at release, ADR-050, whether Ship needs a pick list, ADR-097, and whether Ship back needs the supplier's return number, ADR-098). Branding
+ * names and their languages, ADR-054, and numbering, ADR-073) and Stock (licences at release, ADR-050, whether Ship needs a pick list, ADR-097, whether Ship back needs the supplier's return number, ADR-098, and who submits a count sheet and its tolerance, ADR-101). Branding
  * joins them with ADR-060.
  *
  * Each tab has its address, `?tab=money`, so a link can open the one it
@@ -314,6 +315,13 @@ export function OrganizationPage() {
                 value={organization.shipNeedsPickList}
                 secondCheck={organization.shipNeedsSecondCheck}
                 supplierNumber={organization.shipBackNeedsSupplierReturnNumber}
+                readOnly={!canUpdate}
+                onSaved={reload}
+              />
+              <CountSheetsForm
+                key={`counts-${String(organization.countSheetNeedsSecondPerson)}-${organization.countSheetTolerancePercent ?? ''}`}
+                secondPerson={organization.countSheetNeedsSecondPerson}
+                tolerance={organization.countSheetTolerancePercent}
                 readOnly={!canUpdate}
                 onSaved={reload}
               />

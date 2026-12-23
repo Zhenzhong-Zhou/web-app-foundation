@@ -132,7 +132,8 @@ Every document is a PDF the server draws (ADR-071), in the same few pieces.
 - **Its parts** come from `core/documents/sheet.ts`: `masthead`, `banner`,
   `notice`, `party` and `sellerParty`, `linesTable` or `linesOf` with
   `head`, `cell` and `itemNames`, `totals`, `paragraph`, `signingBlock`
-  for whoever takes the goods, and `run` for any text, which gives each
+  for whoever takes the goods, `codeAndName`, `underItem` and `writtenBy`
+  for a paper used on the floor, and `run` for any text, which gives each
   character a font that has it. Who and where it
   names as they are today, the seller, a partner's address, a site, who
   raised it, come from `core/documents/parties.ts`, read in the

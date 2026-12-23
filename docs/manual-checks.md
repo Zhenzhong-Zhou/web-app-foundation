@@ -1132,7 +1132,8 @@ a second organization.
   place moves straight. A lot's menu: Move…, Ship out…, Send sample…,
   Correct the count…; Edit lot details…, Move to another lot…, Trace lot;
   Movements, Move to another lot… only with `stock.adjust`. A place's
-  row has a Movements link, not a menu. With Include empty, an emptied
+  row has Movements and Count this place… (MC-4822), and with no
+  `stock.adjust` a Movements link, not a menu. With Include empty, an emptied
   lot reads "Emptied" and its day, and its Move…, Ship out… and Send
   sample… are greyed, "Nothing in this lot" beneath, still reached by the
   arrow keys. An item with nothing on hand greys the same three, "Nothing
@@ -8141,6 +8142,248 @@ sold, numbered by a series of their own.
   in Français: « Cette expédition a un brouillon de facture. Supprimez-le
   d’abord pour annuler l’expédition. »
 
+## 48. Count sheets (ADR-101)
+
+A place's stock listed, counted line by line and submitted once, on a
+count sheet numbered by a series of its own.
+
+- **MC-4801** *(ADR-101, R2, CW2a)* Numbering has a row for count sheets.
+  As the demo Owner, open Settings, Organization, Documents, Numbering:
+  Count sheets follows Purchase orders, before Lot codes, CNT-, 6 digits,
+  Never, Prints as CNT-000004 after `npm run seed:demo`'s three sheets,
+  CNT-000001 where no sheet has been started. Type CN-
+  as its prefix: "Credit notes and count sheets would print the same
+  numbers. Give each its own prefix.", and Save numbering stays greyed
+  out. In Français: Feuilles de comptage; in 中文: 盘点单.
+- **MC-4802** *(ADR-101, R9)* A submitted sheet's corrections in
+  Movements. Submit a sheet with one line short and one over, and open
+  Movements: both corrections are at the top, "Corrected: miscount" and
+  "Corrected: found", each For the sheet's number, a link to the sheet.
+  From the sheet, follow its movements: only those two are listed, under
+  the chip "Count sheet: CNT-…", with In and Out and no Balance. Export:
+  For holds the sheet's number on both rows. × on the chip lists every
+  movement again. In Français: « Feuille de comptage : CNT-… »; in 中文:
+  盘点单：CNT-….
+- **MC-4803** *(ADR-101, R8)* A submitted sheet's CSV. Download it: a row
+  for each line, with its number, the place counted and the shelf by
+  their whole paths, the book, the count, the difference with its minus,
+  and Matches, Over, Short or Not counted; the line not counted has no
+  count, difference, person or time. The times are in UTC, as their
+  headers say. The Activity log says a count sheet was exported.
+- **MC-4804** *(ADR-101, R1, R11)* Inventory's third tab, Count sheets.
+  From Stock with Low stock on, press it: the address is
+  /inventory/count-sheets, Inventory stays lit in the menu, which gains no
+  link, and the browser's Back returns to Stock with Low stock still on.
+  In an organization with no sheet yet: "No count sheets yet.", what one is for and New count
+  sheet…; as a member who may not correct counts, "Whoever may correct
+  counts can start a count sheet." where the button would be, with sheets
+  listed too, and no button. With sheets: the open
+  ones first, then the newest; each its number, its place by its path, its
+  status and "3 of 5 counted". Differences reads Shown once submitted
+  until then, "3 lines differ · Accuracy 92%" after, and a dash on a
+  cancelled sheet. Press Open, Submitted or Cancelled: only those, and
+  pressed again, all; one with none names itself, with Clear filters. At
+  390 px: a card each, its place never cut before its shelf. In Français:
+  Feuilles de comptage; in 中文: 盘点单, 盘点中, 待复核, 已提交, 已取消.
+- **MC-4805** *(ADR-101, R2, S5a)* New count sheet…. Place to count offers
+  every place of our own in use by its path, one with places inside before
+  them; no retired place and none that stands for whoever holds goods.
+  Choose a shelf with stock: "5 lines on hand here.". Before Start
+  counting is pressed, the field itself refuses a place an open sheet
+  covers, itself or one above or under it, naming the sheet; one with
+  nothing on hand; one with more than 500 lines, saying how many; and one
+  with a retired place inside that still holds stock, naming that place.
+  Another place chosen clears it. Start counting with no place: "Choose
+  the place to count.", focus on the field. Cancel or Escape: the list,
+  focus on New count sheet…. Start counting on a place with stock: the
+  sheet is made, its number the next one, and nothing moves in Movements.
+  A long path wraps in the field at 390 px, its shelf whole.
+- **MC-4806** *(ADR-101, R3, R4)* A count sheet, Counting. Start one at a
+  place with shelves: its page opens, focus on its number, with its place,
+  "0 of 5 counted" and who started it. Every line has a field, its shelf
+  first and each shelf's lines together; a sheet of one shelf has no Shelf
+  column. No book quantity is anywhere on the page, for an Owner too. Type
+  a count and press Tab: "Saved 09:20" and your name, and the progress
+  moves on. Type 0: it is counted. Empty a field: Not counted. Type -3 or
+  abc: refused under the field, what was typed kept. Offline, type a count
+  and leave the field: why, "Not saved. Try again.", the figure kept;
+  Finish counting goes to that field, and leaving the page asks first; back
+  online, Try again saves it. As a member who may not move stock: the
+  counts greyed, whom to ask, and no Finish counting.
+- **MC-4807** *(ADR-101, E1a)* Finish counting. Leave two lines empty and
+  press it: how many are counted, and the two by name, ten at most, then
+  "and 12 more". Keep counting or Escape: the page, focus on Finish
+  counting. Finish counting: To review, focus on the number and the counts
+  as text; as a member who may not correct counts, "Counting is finished
+  and waits for review.", whom to ask to review it, and no book quantity.
+  On a slow connection, type a
+  count, press Finish counting at once, go offline, and press Finish
+  counting in the confirm: it closes, the sheet still Counting, and focus
+  is on that field, its figure kept. In a second tab
+  left open from before, type a count: it says counting is finished, and
+  Show the sheet as it is now does so.
+- **MC-4808** *(ADR-101, R3, J4)* Counting on a phone, at 390 px. Each line
+  is a card; its field opens the number pad and names the unit. Finish
+  counting stays at the foot of the screen, 44 px tall at least, and the
+  last card scrolls clear above it; its confirm fills the screen, with a
+  Close. Turn the phone while a count is half typed: it is kept. After a
+  Count again: "1 line was sent back to be counted again.", which names no
+  one; the lines sent back come first, empty, reading Count again,
+  the earlier count nowhere; the others follow as text, after "The other 4
+  lines do not need counting again: 3 saved, 1 not counted."
+- **MC-4809** *(ADR-101, R5, R7, I1)* A count sheet, To review, as whoever
+  may correct counts. Count one line short, one over, one as its book, and
+  leave one empty; finish counting, then receive some of a fifth line's
+  item at its shelf and reload. The totals: Matches, Over, Short, Moved
+  since listed, Not counted. The line that moved is first, ticked, "Now
+  470 each" under its book and no difference; then the largest difference;
+  the line not counted last. No count can be typed. Submit count is greyed
+  and the amber line says why; See what moved opens Movements at that item
+  and shelf, and Back returns. Count 1 line again…: its confirm names the
+  line; Count again: Counting, focus on the number, the line sent back
+  first.
+- **MC-4810** *(ADR-101, R6, R7)* Submit count. Its confirm says the sheet
+  cannot be changed or undone afterwards, then lists each correction with
+  its sign and each line not counted; on a phone it fills the screen, with
+  a Close. Submit count: "Submitted CNT-000008: 2 corrections.", the
+  record, focus on the number. With the confirm open, move stock of one
+  line in a second tab, then submit: nothing is written, the reason names
+  the line with focus on it, and the line is marked and ticked. Submit one
+  sheet in two tabs: the second reads who submitted it, and when, over the
+  record.
+- **MC-4811** *(ADR-101, S7a)* A shelf retired after Start. At review,
+  retire in Locations a shelf where a line differs and reload: that
+  shelf's lines read Shelf retired, and Submit count is greyed with "… is
+  retired and still holds stock. Put it back in use in Locations first, or
+  count the other places one by one." Put it back in use and reload: it
+  can be submitted. Where the retired shelf's lines all match or are not
+  counted, nothing holds it.
+- **MC-4812** *(ADR-101, R8, R9)* The record of a submitted sheet: how many
+  lines were counted, its accuracy, who counted it, who submitted it and
+  when; "Counted and submitted by the same person." only where one person
+  did both. A line counted again says so. Download CSV gives the file. Its
+  2 movements opens Movements under the chip Count sheet: CNT-000008, a
+  line's own Corrected −2 each opens that correction alone, and Back
+  returns to the sheet. Nothing on it can be changed. As a member who only
+  sees stock: the same record.
+- **MC-4813** *(ADR-101, R10)* More, Cancel count sheet, on a sheet Counting
+  or To review: its confirm says nothing is written and the number is not
+  used again. Keep it or Escape: the page, focus on More. Cancel count
+  sheet: the list, "CNT-000008 cancelled", nothing in Movements; the sheet
+  itself says who cancelled it and when. As a member who may not correct
+  counts: no More.
+- **MC-4814** *(ADR-101, R13)* The demo's count sheets. As the Owner of a
+  demo made by `npm run seed:demo`, open Inventory, Count sheets: CNT-000002,
+  Count shelf 2, To review, 2 of 2 counted; CNT-000003, Count shelf 3,
+  Counting, 1 of 2 counted; then CNT-000001, Count shelf 1, Submitted, 3 of
+  4 counted, "2 lines differ". CNT-000001 reads CNT-CAP 19 for a book of
+  20, Damaged with "One cap cracked", CNT-JAR 32 for 30, Found, with
+  "First count 34 each" under its count, CNT-LID matching at 50 and
+  CNT-BAG Not counted.
+- **MC-4815** *(ADR-101, R9)* A count sheet in the Audit log. Start one,
+  finish counting, send a line back, finish again and submit; start
+  another and cancel it. As the Owner, open the Audit log: Count sheet
+  started, Counting finished, Sent back to be counted again, Count sheet
+  submitted and Count sheet cancelled, each by its number, with how many
+  lines and no quantity. A count typed adds no row. In Français and 中文
+  each reads in that language.
+- **MC-4816** *(ADR-101, R12)* Help's Count a place. In Help, open the
+  Inventory guide: Count a place says to count when nothing is being
+  received or shipped there, what an empty line means, what review can
+  and cannot do, and what accuracy counts; the guide's first paragraph
+  links to it. The same in Français and in 中文, where the record is
+  盘点单 and never 盘点表.
+- **MC-4817** *(ADR-101, S8a)* The full export's README. Download
+  everything with at least one count sheet: count_sheets.csv and
+  count_sheet_lines.csv are there, and the README's glossary says what
+  their columns hold, in the language the app shows.
+- **MC-4818** *(ADR-101, R19)* A second person submits. As the Owner, on
+  Organization's Stock tab, Count sheets has "A count sheet is submitted by
+  someone who did not count it", off, the line under it reading "Off:
+  whoever counted a sheet may also submit it, as in a warehouse of one.
+  The sheet then says one person did both." Turn it on: the line reads
+  "On: whoever counted a line on a sheet cannot submit it. Someone else
+  who may correct counts must." Save count sheets: "Count sheets saved",
+  and the organization's History shows it from No to Yes. Count one line
+  of a sheet and finish counting: Submit count is greyed, and the amber
+  line says "You counted on this sheet, and someone who did not count it
+  must submit it. Ask a colleague who may correct counts to submit it."
+  Count again… and Cancel count sheet still work. As an Admin who counted
+  none of it: Submit count works. Learn more opens Help's Count sheets.
+  Turn it off again: the counter submits. As a member who may not change
+  the organization: the switch is greyed, with no Save. In Français and
+  中文 each reads in that language.
+- **MC-4819** *(ADR-101, R18)* A tolerance, and both counts. On
+  Organization's Stock tab, Count sheets has Tolerance (%), empty. Type 2
+  and Save count sheets: "Count sheets saved", 2 kept, and the
+  organization's History shows it; "2,5" in English, abc or 101 is refused
+  with what to type. Count a line of 100 as 98 and one of 20 as 23, and
+  finish counting: only the second reads Past the tolerance, first and
+  ticked, and Submit count is greyed with "1 line differs by more than your
+  organization’s tolerance. Count it again before you submit." Count 1 line
+  again…: while Counting, the 23 is nowhere, for an Owner too. Count it 24
+  and finish: "First count 23 each" under 24 each, Counted again, and
+  Submit count works. The record shows both, and its CSV has 23 under First
+  count. Empty the tolerance and save: any difference can be submitted. At
+  390 px the card shows both counts. In Français and 中文 each reads in
+  that language.
+- **MC-4820** *(ADR-101, R16)* Why each line differs. At review of a sheet
+  with one line short, one over, one matching and one not counted: Why
+  reads Miscount on the short line, Found on the one over and a dash on
+  the others. Change why… on the short line: the dialog names it with its
+  difference, focus on Why, with Miscount, Damaged, Expired, Lost and
+  Found. Choose Damaged, type a note and Save why: "Why saved", both on
+  the line, focus back on Change why…, and lines ticked before still
+  ticked. Reload: both are kept. Submit count's confirm says "−2 each ·
+  Damaged". Once submitted, the record has both and no Change why…, its CSV
+  has them under Why and Note, and Movements reads "Corrected: damaged"
+  with "Count sheet CNT-…: " and the note. On another sheet, send a line
+  with a note back and count it again: its why is Miscount or Found again,
+  with no note. At 390 px the card has Why, the dialog fills the screen,
+  and nothing scrolls sideways. In Français and 中文 each reads in that
+  language.
+- **MC-4821** *(ADR-101, R17)* A line added while Counting. On a sheet of a
+  place with two shelves, press Add a line: something else is here… under
+  the last line: the dialog, focus on Item. Press Add line at once: what is
+  missing, at each field. Choose an item that tracks lots: Lot lists its
+  own lots, and says a new one goes in by Count it in…; an item without
+  lots has no Lot. Shelf lists the place's shelves in use, by path. Add
+  line: the dialog closes, the line is at its shelf, focus in its field,
+  and the progress counts one line more; a count half typed on another
+  line is kept. Count it, finish and submit: over by all of it, Found, and
+  in Movements. Add the same again on a sheet Counting: "… is already
+  listed at that shelf, so no line was added. Count the listed line.", the
+  line named. On a sheet of one shelf there is no Shelf. At review, and as
+  a member who may not move stock, there is no Add a line. At 390 px the
+  button is above Finish counting, the dialog fills the screen, and nothing
+  scrolls sideways. In Français and 中文 each reads in that language.
+- **MC-4822** *(ADR-101, R15)* Count this place… on Stock. As the demo
+  Owner, open an item that tracks lots to its places: each place's row has
+  Actions, with Movements and Count this place…. Choose it: New count
+  sheet, the place in Place to count by its path, and how many lines are on
+  hand there, every item's. Escape: focus is back on that row's Actions.
+  Start counting: the sheet; the browser's Back: Stock, the item still
+  open. On a place an open sheet covers, the refusal is at the field at
+  once. An item without lots has it in its place's own menu, after
+  Movements; a lot's row has none, nor a place with whoever holds goods. As
+  a Viewer, a place's row has its Movements link and no Actions. At 390 px
+  the place's Actions are beside its quantity, and nothing scrolls
+  sideways. In Français and 中文 each reads in that language.
+- **MC-4823** *(ADR-101, R14)* A count sheet on paper. On a sheet Counting,
+  of a place with two shelves, one line counted: Print opens a PDF in a new
+  tab, Count sheet and its number, the place, who started it and when it
+  was printed; each line has its shelf, code, name, lot, expiry and unit,
+  the count typed, and a line to write on for the others, long enough for a
+  pen; no book quantity anywhere; Counted by and Date at its end. Print it
+  on paper: nothing is cut off, a line is never split over two pages, and
+  each page's foot has the number. At review, as the Owner, Print still has
+  no book. Submit it: Print is now the record, with how many lines were
+  counted, the accuracy, who counted and who submitted, Book, Counted,
+  Difference and Result, and under a line why it differs, Counted again and
+  its first count. Download PDF saves CNT-….pdf. A cancelled sheet has
+  neither button. At 390 px the buttons wrap and nothing scrolls sideways.
+  In Français and 中文 the app's language is the paper's.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -11796,6 +12039,36 @@ first.
 - 2026-12-17: ADR-099 amended, Move the report day's title keeps the
   record's number whole, which French broke at its hyphen at 390 px
   (CS46a's pictures): MC-4704 changed.
+- 2026-12-21: ADR-101, Numbering's series for count sheets: section 48 and
+  MC-4801 added.
+- 2026-12-21: ADR-101, Inventory's Count sheets tab and New count sheet…:
+  MC-4804 and MC-4805 added.
+- 2026-12-21: ADR-101, a count sheet's page, Counting: MC-4806 to MC-4808
+  added.
+- 2026-12-22: ADR-101, a count sheet's review, Submit, record and Cancel:
+  MC-4809 to MC-4813 added; MC-4807 and MC-4808 say who sees the wait for
+  review, and that lines were sent back.
+- 2026-12-22: ADR-101, the demo's three count sheets: MC-4814 added;
+  MC-4801 and MC-4804 say where the demo's sheets change what shows.
+- 2026-12-22: ADR-101, Help's Count a place, the Audit log's rows and
+  the full export's README: MC-4815 to MC-4817 added; MC-4805 says a
+  retired place inside refuses the place.
+- 2026-12-22: ADR-101, a second person submits a count sheet where the
+  organization chose so: MC-4818 added.
+- 2026-12-22: ADR-101, a line's first count kept and a tolerance past which
+  it is counted again: MC-4819 added.
+- 2026-12-22: ADR-101, why each line differs, chosen at review: MC-4820
+  added, and MC-4814's CNT-CAP is Damaged.
+- 2026-12-22: ADR-101, a line added for stock found while counting: MC-4821
+  added.
+- 2026-12-22: ADR-101, Count this place… on Stock: MC-4822 added, and
+  MC-310's place row has a menu for whoever may correct counts.
+- 2026-12-22: ADR-101, a count sheet as a PDF, to count on and as the record:
+  MC-4823 added.
 - 2026-12-22: ADR-062 amended, several images chosen at once are sent
   one after another and tried again while the API is away (#917):
   MC-R135 added.
+- 2026-12-22: ADR-101, a count refused while Finish counting's confirm is
+  open: MC-4807 changed.
+- 2026-12-22: ADR-101, who can start a count sheet said with sheets listed
+  too, and whom to ask to review one: MC-4804 and MC-4807 changed.

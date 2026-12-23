@@ -112,6 +112,10 @@ const KEEPS_FACTS = new Map<string, string>([
     'A released run’s output stops coming and its components stop being subtracted, with no movement',
   ],
   [
+    'CountSheetsController.submit',
+    'Each difference a correction: usable stock, expiry and listed; an overage may wait for a cost; every line’s code locked before its stock is read (ADR-101, R6)',
+  ],
+  [
     'StockController.record',
     'A movement by hand: usable stock, expiry and listed; it may wait',
   ],
@@ -176,6 +180,8 @@ const SUPPLIER_RETURN =
   'A supplier return raised, changed or cancelled: nothing moves until Ship back (ADR-098)';
 const LENT_RECORD =
   'A lent record raised, changed or cancelled: nothing moves until Hand over (ADR-099, R2)';
+const COUNT_SHEET =
+  'A count sheet started, counted, sent back or cancelled: nothing moves until Submit (ADR-101)';
 const SUPPLIER_ANSWER =
   'A supplier’s answer, recorded or removed: a record, no payables, nothing moves (ADR-098, R5)';
 const BORROWED_RECORD =
@@ -334,6 +340,19 @@ const NO_FACTS = new Map<string, string>([
   ['BorrowedRecordsController.undoGiveBack', BORROWED_RECORD],
   ['BorrowedRecordsController.undoLostOrDamaged', BORROWED_RECORD],
   ['BorrowedRecordsController.update', BORROWED_RECORD],
+  [
+    'CountSheetsController.addLine',
+    'A line added to a sheet for stock found, its book zero: the item is read, and no stock row, lot or movement is written until Submit (ADR-101, R17)',
+  ],
+  ['CountSheetsController.cancel', COUNT_SHEET],
+  ['CountSheetsController.countAgain', COUNT_SHEET],
+  ['CountSheetsController.finishCounting', COUNT_SHEET],
+  ['CountSheetsController.saveCount', COUNT_SHEET],
+  [
+    'CountSheetsController.saveWhy',
+    'Why a line differs and its note, kept on the line: Submit writes them on the correction (ADR-101, R16)',
+  ],
+  ['CountSheetsController.start', COUNT_SHEET],
   ['LentRecordsController.cancel', LENT_RECORD],
   [
     'LentRecordsController.moveDay',

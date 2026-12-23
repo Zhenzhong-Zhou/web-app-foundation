@@ -39,7 +39,7 @@ export class Session {
 
   /** In `language` when given, as the browser sends the screen's (ADR-056). */
   async send(
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
     path: string,
     body?: unknown,
     language?: string,
@@ -67,7 +67,7 @@ export class Session {
 
   /** For set-up and checks, where anything but success is a failed run. */
   async json<T>(
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
     path: string,
     body?: unknown,
   ): Promise<T> {

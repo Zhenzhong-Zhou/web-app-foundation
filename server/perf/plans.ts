@@ -53,6 +53,8 @@ import {
   keepCodeFacts,
   MOST_PAST_SHARE,
 } from '../src/modules/stock/code-facts';
+import { CountSheetListService } from '../src/modules/stock/count-sheet-list.service';
+import { CountSheetsService } from '../src/modules/stock/count-sheets.service';
 import { LotTraceService } from '../src/modules/stock/lot-trace.service';
 import { ReorderPointsReadsService } from '../src/modules/stock/reorder-points-reads.service';
 import { StockGroupedService } from '../src/modules/stock/stock-grouped.service';
@@ -1637,6 +1639,53 @@ async function buildProbes(
       counted: true,
       run: () =>
         writtenAndRolledBack(app.get(TenantDb), saveOf(reportable.slice(0, 1))),
+    },
+  );
+
+  // Count sheets (ADR-101, R13): the list's first page, the largest
+  // submitted sheet and the one to review, New count sheet's read for its
+  // bin, and Movements for one sheet. The preview of the site of an
+  // organization with no sheet open counts every line before its refusal.
+  const { submittedId, toReviewId } = org.countSheets ?? {};
+  if (!submittedId || !toReviewId) {
+    throw new Error('No count sheet named: seed again.');
+  }
+  const countSheetsOf = app.get(CountSheetsService);
+  const countSheetList = app.get(CountSheetListService);
+  const sheetReader = {
+    userId: org.userId,
+    locale: 'en' as const,
+    seesPlaces: true,
+    correctsCounts: true,
+  };
+  const {
+    rows: [counted],
+  } = await pg.query<{ location_id: string }>(
+    'select location_id from count_sheets where id = $1 and organization_id = $2',
+    [submittedId, org.organizationId],
+  );
+  if (!counted) throw new Error('The submitted count sheet is gone.');
+  probes.push(
+    {
+      name: 'count sheets: the first page',
+      run: () => countSheetList.list({}, true),
+    },
+    {
+      name: 'count sheet: the largest submitted',
+      run: () => countSheetsOf.findById(submittedId, sheetReader),
+    },
+    {
+      name: 'count sheet: one to review',
+      run: () => countSheetsOf.findById(toReviewId, sheetReader),
+    },
+    {
+      name: 'count sheet: what Start would answer at its bin',
+      run: () => countSheetsOf.preview(counted.location_id),
+    },
+    {
+      name: 'movements: one count sheet',
+      run: () =>
+        stock.listMovements({ countSheetId: submittedId }, 'en', EVERY_PART),
     },
   );
 

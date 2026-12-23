@@ -870,6 +870,7 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
     supplierReturns: [],
     lent: [],
     borrowed: [],
+    countSheets: [],
     ...holds,
   };
   let next = 0;
@@ -877,6 +878,8 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
   const four = (amount) => amount.toFixed(4);
   const refused = (message) => ({ status: 409, body: { message } });
   const orderOf = (params) => state.orders.find((o) => o.id === params.id);
+  const sheetById = (sheetId) =>
+    state.countSheets.find((sheet) => sheet.id === sheetId);
   const invoiceOf = (invoice) => ({
     id: invoice.id,
     number: invoice.number,
@@ -1004,6 +1007,70 @@ function fakeApp({ refuse = {}, drop = {}, lose = {}, holds = {} } = {}) {
   });
 
   const handlers = {
+    "GET /v1/count-sheets": () => ({
+      body: {
+        entries: state.countSheets.map((sheet) => ({
+          id: sheet.id,
+          locationId: sheet.locationId,
+          status: sheet.status,
+        })),
+        nextCursor: null,
+      },
+    }),
+    "GET /v1/count-sheets/{id}": ({ params }) => ({
+      body: { countSheet: sheetById(params.id) },
+    }),
+    "POST /v1/count-sheets": ({ body }) => {
+      const lines = new Map();
+      for (const pile of state.stock) {
+        if (pile.locationId !== body.locationId) continue;
+        const at = `${pile.variantId} ${pile.lot}`;
+        const line = lines.get(at) ?? {
+          variantId: pile.variantId,
+          lotCode: pile.lot,
+          book: 0,
+        };
+        line.book += pile.quantity;
+        lines.set(at, line);
+      }
+      const sheet = {
+        id: id("count-sheet"),
+        locationId: body.locationId,
+        status: "counting",
+        lines: [...lines.values()]
+          .filter((line) => line.book > 0)
+          .map((line) => ({
+            id: id("count-line"),
+            ...line,
+            countedQuantity: null,
+          })),
+      };
+      state.countSheets.push(sheet);
+      return { status: 201, body: { countSheet: sheet } };
+    },
+    "PUT /v1/count-sheets/{id}/lines/{lineId}/count": ({ params, body }) => {
+      const sheet = sheetById(params.id);
+      if (sheet.status !== "counting") {
+        return refused("Counting is finished.");
+      }
+      const line = sheet.lines.find((each) => each.id === params.lineId);
+      line.countedQuantity = four(Number(body.countedQuantity));
+      return { body: { line } };
+    },
+    "POST /v1/count-sheets/{id}/finish-counting": ({ params }) => {
+      const sheet = sheetById(params.id);
+      if (sheet.status !== "counting") {
+        return refused("Counting is finished.");
+      }
+      sheet.status = "to_review";
+      return { body: { countSheet: sheet } };
+    },
+    "POST /v1/count-sheets/{id}/submit": ({ params }) => {
+      const sheet = sheetById(params.id);
+      if (sheet.status !== "to_review") return refused("Not to review.");
+      sheet.status = "submitted";
+      return { body: { countSheet: sheet } };
+    },
     "GET /v1/organization": () => ({
       body: {
         organization: {
@@ -2336,6 +2403,15 @@ const WITH_OTHERS = [
   "POST /v1/lent-records/{id}/report-sold",
 ];
 
+/** MAIN/A-01 counted and submitted, its two lots (ADR-101, R13). */
+const COUNT = [
+  "POST /v1/count-sheets",
+  "PUT /v1/count-sheets/{id}/lines/{lineId}/count",
+  "PUT /v1/count-sheets/{id}/lines/{lineId}/count",
+  "POST /v1/count-sheets/{id}/finish-counting",
+  "POST /v1/count-sheets/{id}/submit",
+];
+
 /** The writes, in order, of a first run of the whole set into an empty organization. */
 const FIRST_RUN = [
   "PATCH /v1/organization",
@@ -2357,6 +2433,7 @@ const FIRST_RUN = [
   ...LICENCE_AND_RECIPES,
   ...RUNS,
   ...WITH_OTHERS,
+  ...COUNT,
 ];
 
 /** The kinds the wider set adds to the run's counts. */
@@ -2384,6 +2461,10 @@ const WIDER_KINDS = [
   "borrowed",
   "consignment",
   "report sold",
+  "count sheet",
+  "count",
+  "finish counting",
+  "submit count",
 ];
 
 /** A row's lines, as "2 FO-90 1 BOX-S". */
@@ -2417,6 +2498,7 @@ function set925() {
   delete set.loans;
   delete set.borrowed;
   delete set.consignments;
+  delete set.countSheets;
   set.places = set.places.filter((place) => place.code !== "PROD");
   set.partners = set.partners.filter((p) => p.code !== "DEMO-CUS-3");
   for (const partner of set.partners) delete partner.billingAddress;
@@ -2426,7 +2508,7 @@ function set925() {
   return set;
 }
 
-test("the set itself is right: the papers, places, nine items, five partners, stock, four purchases, four sales, two invoices, a licence, two recipes, three runs, two returns, two loans, a borrowed record and a consignment", () => {
+test("the set itself is right: the papers, places, nine items, five partners, stock, four purchases, four sales, two invoices, a licence, two recipes, three runs, two returns, two loans, a borrowed record, a consignment and a count sheet", () => {
   const set = JSON.parse(readFileSync(SET, "utf8"));
   assert.deepEqual(setWrong(set), []);
 
@@ -2573,6 +2655,14 @@ test("the set itself is right: the papers, places, nine items, five partners, st
     ["DEMO-C1 DEMO-CUS-3 MAIN 12 VC-60: DEMO-C1-1 4 VC-60 at 11.00"],
   );
   assert.ok(set.consignments[0].reportInDays > 0);
+  // A shelf of the set, one lot as the set's writes leave it and one two
+  // short (ADR-101, R13).
+  assert.deepEqual(
+    set.countSheets.map(
+      (r) => `${r.place}: ${r.lines.map((l) => `${l.lot} ${l.counted}`)}`,
+    ),
+    ["MAIN/A-01: VC60-A 12,VC60-B 58"],
+  );
   assert.equal(set.partners.length, 5);
   for (const partner of set.partners) {
     assert.match(partner.name, / \(demo\)$/);
@@ -2654,6 +2744,10 @@ test("a dry run of the set lists every write in order, a step of an order each, 
     "Would make consignment DEMO-C1 with DEMO-CUS-3, 12 VC-60, report due 2027-02-14",
     "Would make hand-over DEMO-C1 from MAIN",
     "Would make report sold DEMO-C1 DEMO-C1-1, 4 VC-60 sold through 2027-01-15",
+    "Would make count sheet MAIN/A-01",
+    "Would make count MAIN/A-01 VC-60 lot VC60-B, 58",
+    "Would make finish counting MAIN/A-01",
+    "Would make submit count MAIN/A-01",
   ]) {
     assert.ok(would.includes(line), line);
   }
@@ -3105,6 +3199,26 @@ test("a first run makes everything in the set's order, through the routes the sc
   assert.match(first.output, /^hand-over: 3 made, 0 passed over$/m);
 });
 
+test("a count sheet left open holding a count not the file's stops the run, submitting nothing (ADR-101)", async (t) => {
+  // Left counting, its first count made: the finish is never sent.
+  const app = fakeApp({
+    lose: { "PUT /v1/count-sheets/{id}/lines/{lineId}/count": [1] },
+  });
+  const first = await loadSet(t, await standIn(t, app.routes), SET, ["--yes"]);
+  assert.equal(first.code, 1);
+  const [sheet] = app.state.countSheets;
+  sheet.lines.find((line) => line.countedQuantity).countedQuantity = "3.0000";
+
+  const api = await standIn(t, app.routes);
+  const again = await loadSet(t, api, SET, ["--yes"]);
+  assert.equal(
+    again.last,
+    "STOPPED: The count sheet open at MAIN/A-01 holds counts that are not the file's. Submit or cancel it, then run again.",
+  );
+  assert.deepEqual(api.writes(), []);
+  assert.equal(sheet.status, "counting");
+});
+
 test("a second run makes nothing, and says each row passed over", async (t) => {
   const app = fakeApp();
   const first = await standIn(t, app.routes);
@@ -3147,6 +3261,7 @@ test("a second run makes nothing, and says each row passed over", async (t) => {
     "Passed over borrowed DEMO-B1 (borrowed): it exists",
     "Passed over consignment DEMO-C1 (lent): it exists",
     "Passed over report sold DEMO-C1 DEMO-C1-1: it exists",
+    "Passed over count sheet MAIN/A-01 (submitted): it exists",
   ]) {
     assert.ok(again.output.split("\n").includes(line), line);
   }
@@ -3388,6 +3503,7 @@ test("a run stopped after DEMO-S1's invoice was drafted goes on to issue it, mak
     ...LICENCE_AND_RECIPES,
     ...RUNS,
     ...WITH_OTHERS,
+    ...COUNT,
   ]);
   for (const line of [
     "Passed over invoice DEMO-S1 (draft): it exists",
@@ -3420,7 +3536,7 @@ test("the set of #925 is this set's, unchanged, and loads alone, making and read
     api
       .routes()
       .filter((route) =>
-        /tax-codes|addresses|needs-cost|invoices|\/shipments$|licences|boms|production-orders|return|lent-records|borrowed-records/.test(
+        /tax-codes|addresses|needs-cost|invoices|\/shipments$|licences|boms|production-orders|return|lent-records|borrowed-records|count-sheets/.test(
           route,
         ),
       )
@@ -3457,6 +3573,7 @@ test("an organization filled by #925's set gains the wider set's rows alone, pas
     ...LICENCE_AND_RECIPES,
     ...RUNS,
     ...WITH_OTHERS,
+    ...COUNT,
   ]);
   for (const kind of [
     "base currency",
@@ -3690,6 +3807,11 @@ test("a 504 on a create no unique key protects, an order, opening stock, a partn
     [
       "POST /v1/lent-records/{id}/report-sold",
       "Passed over report sold DEMO-C1 DEMO-C1-1: it exists",
+    ],
+    // The sheet that landed goes on to its counts (ADR-101).
+    [
+      "POST /v1/count-sheets",
+      "Passed over count sheet MAIN/A-01 (counting): it exists",
     ],
   ]) {
     // Its first call made, then answered 504, as a proxy that stopped waiting would.
@@ -4152,6 +4274,7 @@ test("a run stopped after a recipe was made goes on to promote it, making no sec
     "POST /v1/boms/{id}/promote",
     ...RUNS,
     ...WITH_OTHERS,
+    ...COUNT,
   ]);
   for (const line of [
     "Passed over licence DEMO-NPN-0001: it exists",
@@ -4211,6 +4334,7 @@ test("a run stopped after DEMO-R1's release goes on to its output and its close,
     "POST /v1/production-orders/{id}/close",
     ...RUNS.slice(4),
     ...WITH_OTHERS,
+    ...COUNT,
   ]);
   for (const line of [
     "Passed over run DEMO-R1 (released): it exists",
@@ -4249,7 +4373,10 @@ test("a run stopped after DEMO-C1's hand-over goes on to its report, reporting n
   const api = await standIn(t, app.routes);
   const done = await loadSet(t, api, SET, ["--yes"]);
   assert.equal(done.last, "DONE", done.errors);
-  assert.deepEqual(api.writes(), ["POST /v1/lent-records/{id}/report-sold"]);
+  assert.deepEqual(api.writes(), [
+    "POST /v1/lent-records/{id}/report-sold",
+    ...COUNT,
+  ]);
   for (const line of [
     "Passed over consignment DEMO-C1 (lent): it exists",
     `Made report sold DEMO-C1 DEMO-C1-1, 4 VC-60 sold through ${TODAY}`,

@@ -50,6 +50,10 @@ export class ErrorDetails {
    */
   @ApiPropertyOptional({ format: 'uuid' })
   lineId?: string;
+
+  /** The lines a refusal is about: a count sheet's, at Submit (ADR-101). */
+  @ApiPropertyOptional({ type: [String], format: 'uuid' })
+  lineIds?: string[];
 }
 
 /**

@@ -12,6 +12,12 @@ import {
   signInAs,
   uniqueEmail,
 } from './support/api';
+import {
+  countLines,
+  countScene,
+  sheetSubmitted,
+  startSheet,
+} from './support/counts';
 import { confirmEmailInDatabase } from './support/mail';
 import { stockScene } from './support/stock';
 
@@ -52,6 +58,7 @@ const LANGUAGES = [
     title: 'Your account',
     changePassword: 'Change password',
     ship: 'Ship',
+    newSheet: 'New count sheet…',
   },
   {
     tag: 'fr-CA',
@@ -62,6 +69,7 @@ const LANGUAGES = [
     title: 'Votre compte',
     changePassword: 'Changer le mot de passe',
     ship: 'Expédier',
+    newSheet: 'Nouvelle feuille de comptage…',
   },
   {
     tag: 'zh-Hans',
@@ -72,6 +80,7 @@ const LANGUAGES = [
     title: '我的账户',
     changePassword: '修改密码',
     ship: '发货',
+    newSheet: '新建盘点单…',
   },
   {
     // To the server and the account, en-XA is English.
@@ -83,6 +92,7 @@ const LANGUAGES = [
     title: '[Ýóúŕ áççóúñť one two]',
     changePassword: '[Çĥáñğé páššŵóŕď one two]',
     ship: '[Šĥíp one]',
+    newSheet: '[Ñéŵ çóúñť šĥééť… one two]',
   },
 ] as const;
 
@@ -159,6 +169,24 @@ const KNOWN: {
       screen === 'The Ship dialog' &&
       width === 320 &&
       cut.text === '[Ťŕáçķíñğ ñúmbéŕ one two]',
+  },
+  {
+    // Inventory's row of tabs, three with Count sheets (ADR-101): on a
+    // narrow screen the row is wider than its box and scrolls, by its
+    // arrow, a swipe or the keyboard (inventory.spec.ts holds that), so the
+    // name at its edge is cut. In English at 320 px, in French and en-XA at
+    // 390 too; in Chinese it fits. One design for every row of tabs is
+    // #955's.
+    issue: '#955',
+    is: (cut, { screen, width }) =>
+      ['Stock', 'The Lot view', 'Reorder', 'Count sheets'].includes(screen) &&
+      cut.where === 'main › MuiTabs-root' &&
+      ((width === 320 && cut.text === 'Stock Reorder Count sheets') ||
+        (width <= 390 &&
+          [
+            'Stock Réapprovisionner Feuilles de comptage',
+            '[Šťóçķ one] [Ŕéóŕďéŕ one] [Çóúñť šĥééťš one two]',
+          ].includes(cut.text))),
   },
   {
     // A person's email under their name, as Movements' By and Where it
@@ -539,10 +567,10 @@ for (const language of LANGUAGES) {
 
 /**
  * Inventory's screens (ADR-093, R14): Stock with a row opened to its
- * places, the Lot view, Reorder, the item's Where it stands, Movements,
- * every item and one, and a lot's page; and the Ship dialog of the sale
- * short of magnesium, its place chosen and the line saying why the rest
- * cannot ship (ADR-097), at the
+ * places, the Lot view, Reorder, Count sheets with none yet (ADR-101), the
+ * item's Where it stands, Movements, every item and one, and a lot's
+ * page; and the Ship dialog of the sale short of magnesium, its place
+ * chosen and the line saying why the rest cannot ship (ADR-097), at the
  * reflow width, a phone's and a tablet's, each text size and language,
  * signed in as the owner of an organization with stock in two places, a
  * lot expired, an order short and a reorder point low (support/stock.ts).
@@ -624,6 +652,14 @@ for (const language of LANGUAGES) {
         await expect(named('E2E Vitamin C')).toBeVisible();
         found.push(...(await cuts(page, { ...walk, screen: 'Reorder' })));
 
+        // Count sheets with no sheet yet, as the scene leaves it: its button
+        // stands in the header and in the empty list.
+        await page.goto('/inventory/count-sheets');
+        await expect(
+          page.getByRole('button', { name: language.newSheet, exact: true }),
+        ).toHaveCount(2);
+        found.push(...(await cuts(page, { ...walk, screen: 'Count sheets' })));
+
         await page.goto(`/items/${scene.vitamin.id}`);
         await expect(named('VC-LATE')).toBeVisible();
         found.push(
@@ -669,6 +705,86 @@ for (const language of LANGUAGES) {
             places,
           )),
         );
+
+        await context.close();
+        await org.api.dispose();
+        expect(found, 'text cut by its box, or wider than the screen').toEqual(
+          [],
+        );
+      });
+    }
+  }
+}
+
+/**
+ * Inventory's Count sheets with sheets in it (ADR-101): one submitted, one
+ * To review and one Counting, as the demo has; and the page of the one
+ * Counting, at the widths Inventory's walk takes, each text size and
+ * language. An organization of its own: Submit corrects the stock.
+ */
+for (const language of LANGUAGES) {
+  for (const size of TEXT_SIZES) {
+    for (const { width, height } of INVENTORY_WIDTHS) {
+      test(`cuts no text on count sheets at ${width} × ${height}, ${size.name} text, in ${language.tag}`, async ({
+        browser,
+        baseURL,
+      }) => {
+        test.setTimeout(60_000);
+        const org = await registerOrganization('cut-counts');
+        if (language.account !== 'en') {
+          const chosen = await org.api.patch('/v1/account/profile', {
+            data: { locale: language.account },
+          });
+          expect(chosen.ok(), await chosen.text()).toBeTruthy();
+        }
+        const scene = await countScene(org.api);
+        await sheetSubmitted(org.api, scene);
+        const reviewed = await startSheet(org.api, scene.shelfA1);
+        await countLines(org.api, reviewed, { 'E2E-CAPS': '97' });
+        const finished = await org.api.post(
+          `/v1/count-sheets/${reviewed.id}/finish-counting`,
+        );
+        expect(finished.ok(), await finished.text()).toBeTruthy();
+        const counting = await startSheet(org.api, scene.shelfA2);
+        await countLines(org.api, counting, { 'E2E-LABELS': '40' });
+
+        const context = await browser.newContext({
+          viewport: { width, height },
+          reducedMotion: 'reduce',
+          storageState: {
+            cookies: (await org.api.storageState()).cookies,
+            origins: [
+              {
+                origin: new URL(baseURL!).origin,
+                localStorage: [
+                  { name: 'language', value: language.tag },
+                  ...(size.stored
+                    ? [{ name: 'textSize', value: size.stored }]
+                    : []),
+                ],
+              },
+            ],
+          },
+        });
+        const page = await context.newPage();
+        const found: string[] = [];
+        const walk = { organization: org.organizationName, width };
+
+        await page.goto('/inventory/count-sheets');
+        await expect(page.locator('html')).toHaveCSS('font-size', size.rem);
+        await expect(
+          page.getByRole('link', { name: counting.number }),
+        ).toBeVisible();
+        found.push(...(await cuts(page, { ...walk, screen: 'Count sheets' })));
+
+        await page.goto(`/inventory/count-sheets/${counting.id}`);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+          counting.number,
+        );
+        await expect(
+          page.getByRole('main').getByRole('textbox').first(),
+        ).toBeVisible();
+        found.push(...(await cuts(page, { ...walk, screen: 'A count sheet' })));
 
         await context.close();
         await org.api.dispose();

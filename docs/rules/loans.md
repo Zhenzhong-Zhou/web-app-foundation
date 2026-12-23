@@ -1250,7 +1250,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
   [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the record, and another organization’s not at all (R9, A3)" ·
   [test](../../server/test/documents.e2e-spec.ts) "prints in the holder’s two languages, its items named in each, our own people’s in the organization’s, and refuses one a required name is missing for (R9, ADR-054)" ·
-  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the ten routes" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "names a return authorization and a supplier return apart, and a lent and a borrowed record" ·
   MC-4608
 
@@ -1443,7 +1443,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the record, and another organization’s not at all (R14, A3)" ·
   [test](../../server/test/documents.e2e-spec.ts) "prints in the owner’s two languages, its items named in each and a line in words as typed, and refuses one a required name is missing for (R14, ADR-054)" ·
-  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the ten routes" ·
   [test](../../client/src/loans/borrowed-record-page.test.tsx) "reads a borrowed record: late in its header, whose and why, its condition on arrival, each line with Borrowed, Given back, Lost or damaged and Still here, where it is kept, none of it ours, History, and its paper to print with stock.view alone (R7, E6, R14; v1’s fifth board)" ·
   MC-4636
 

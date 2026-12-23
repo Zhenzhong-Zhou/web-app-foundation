@@ -999,6 +999,11 @@
                 "lent_record.close_undone",
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
+                "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
+                "count_sheet.submitted",
+                "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -1220,6 +1225,11 @@
                 "lent_record.close_undone",
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
+                "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
+                "count_sheet.submitted",
+                "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -1822,6 +1832,11 @@
                 "lent_record.close_undone",
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
+                "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
+                "count_sheet.submitted",
+                "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -2043,6 +2058,11 @@
                 "lent_record.close_undone",
                 "lent_record.day_moved",
                 "lent_record.sold_reported",
+                "count_sheet.started",
+                "count_sheet.counting_finished",
+                "count_sheet.sent_back",
+                "count_sheet.submitted",
+                "count_sheet.cancelled",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -4354,6 +4374,15 @@
             }
           },
           {
+            "name": "countSheetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "reason",
             "required": false,
             "in": "query",
@@ -4497,6 +4526,15 @@
           },
           {
             "name": "lentRecordId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countSheetId",
             "required": false,
             "in": "query",
             "schema": {
@@ -6500,6 +6538,562 @@
         },
         "tags": [
           "LotTracking"
+        ]
+      }
+    },
+    "/v1/count-sheets": {
+      "get": {
+        "operationId": "CountSheetsController_list_v1",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "counting",
+                "to_review",
+                "submitted",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      },
+      "post": {
+        "operationId": "CountSheetsController_start_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCountSheetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/preview": {
+      "get": {
+        "operationId": "CountSheetsController_preview_v1",
+        "parameters": [
+          {
+            "name": "locationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetPreview"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}": {
+      "get": {
+        "operationId": "CountSheetsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/export": {
+      "get": {
+        "operationId": "CountSheetsController_exportSheet_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/pdf": {
+      "get": {
+        "operationId": "CountSheetsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "fr-CA",
+                "zh-Hans"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/lines/{lineId}/count": {
+      "put": {
+        "operationId": "CountSheetsController_saveCount_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetLineEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/lines": {
+      "post": {
+        "operationId": "CountSheetsController_addLine_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetLineEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/finish-counting": {
+      "post": {
+        "operationId": "CountSheetsController_finishCounting_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/count-again": {
+      "post": {
+        "operationId": "CountSheetsController_countAgain_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/lines/{lineId}/why": {
+      "put": {
+        "operationId": "CountSheetsController_saveWhy_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWhyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetLineEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/submit": {
+      "post": {
+        "operationId": "CountSheetsController_submit_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountSheetEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountSheets"
+        ]
+      }
+    },
+    "/v1/count-sheets/{id}/cancel": {
+      "post": {
+        "operationId": "CountSheetsController_cancel_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "CountSheets"
         ]
       }
     },
@@ -17624,6 +18218,15 @@
           "shipBackNeedsSupplierReturnNumber": {
             "type": "boolean"
           },
+          "countSheetNeedsSecondPerson": {
+            "type": "boolean"
+          },
+          "countSheetTolerancePercent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -17754,6 +18357,8 @@
           "shipNeedsPickList",
           "shipNeedsSecondCheck",
           "shipBackNeedsSupplierReturnNumber",
+          "countSheetNeedsSecondPerson",
+          "countSheetTolerancePercent",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -17842,6 +18447,16 @@
           },
           "shipBackNeedsSupplierReturnNumber": {
             "type": "boolean"
+          },
+          "countSheetNeedsSecondPerson": {
+            "type": "boolean"
+          },
+          "countSheetTolerancePercent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(\\d{1,2}(\\.\\d{1,2})?|100(\\.0{1,2})?)$"
           },
           "documentLanguage": {
             "type": "string",
@@ -19656,7 +20271,8 @@
               "run",
               "order",
               "supplierReturn",
-              "lentRecord"
+              "lentRecord",
+              "countSheet"
             ]
           },
           "id": {
@@ -22758,6 +23374,612 @@
           "lot"
         ]
       },
+      "CountSheetListEntry": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "counting",
+              "to_review",
+              "submitted",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "differences": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "countedCount": {
+            "type": "number"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedByName": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "submittedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "differences",
+          "id",
+          "number",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "lineCount",
+          "countedCount",
+          "startedAt",
+          "startedByName",
+          "submittedAt",
+          "submittedByName"
+        ]
+      },
+      "CountSheetCounts": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number"
+          },
+          "submitted": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "all": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "submitted",
+          "cancelled",
+          "all"
+        ]
+      },
+      "CountSheetPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountSheetListEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountSheetCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor",
+          "counts"
+        ]
+      },
+      "CountSheetPreview": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "CountSheetTotals": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "number"
+          },
+          "over": {
+            "type": "number"
+          },
+          "short": {
+            "type": "number"
+          },
+          "notCounted": {
+            "type": "number"
+          },
+          "moved": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "matches",
+          "over",
+          "short",
+          "notCounted",
+          "moved"
+        ]
+      },
+      "CountSheetLine": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result": {
+            "enum": [
+              "matches",
+              "over",
+              "short",
+              "not_counted"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "miscount",
+              "damaged",
+              "expired",
+              "lost",
+              "found",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitOfMeasure": {
+            "type": "string"
+          },
+          "toCount": {
+            "type": "boolean"
+          },
+          "countedQuantity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "countedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "countedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "countedAgain": {
+            "type": "boolean"
+          },
+          "bookQuantity": {
+            "type": "string"
+          },
+          "bookReadAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "firstCountedQuantity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "difference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "whyNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantityNow": {
+            "type": "string"
+          },
+          "moved": {
+            "type": "boolean"
+          },
+          "pastTolerance": {
+            "type": "boolean"
+          },
+          "shelfRetired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expiry",
+          "id",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "variantId",
+          "sku",
+          "description",
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "unitOfMeasure",
+          "toCount",
+          "countedQuantity",
+          "countedByName",
+          "countedAt",
+          "countedAgain"
+        ]
+      },
+      "CountSheetDetail": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "counting",
+              "to_review",
+              "submitted",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finishedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "countedAndSubmittedByOne": {
+            "type": "boolean"
+          },
+          "needsAnotherSubmitter": {
+            "type": "boolean"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CountSheetTotals"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountSheetLine"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "countedCount": {
+            "type": "number"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedByName": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "submittedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "finishedAt",
+          "finishedByName",
+          "cancelledAt",
+          "cancelledByName",
+          "countedAndSubmittedByOne",
+          "needsAnotherSubmitter",
+          "lines",
+          "id",
+          "number",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "lineCount",
+          "countedCount",
+          "startedAt",
+          "startedByName",
+          "submittedAt",
+          "submittedByName"
+        ]
+      },
+      "CountSheetEnvelope": {
+        "type": "object",
+        "properties": {
+          "countSheet": {
+            "$ref": "#/components/schemas/CountSheetDetail"
+          }
+        },
+        "required": [
+          "countSheet"
+        ]
+      },
+      "StartCountSheetDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "locationId"
+        ]
+      },
+      "SaveCountDto": {
+        "type": "object",
+        "properties": {
+          "countedQuantity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "countedQuantity"
+        ]
+      },
+      "CountSheetLineEnvelope": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/CountSheetLine"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "AddLineDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "locationId",
+          "variantId",
+          "lotId"
+        ]
+      },
+      "CountAgainDto": {
+        "type": "object",
+        "properties": {
+          "lineIds": {
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "lineIds"
+        ]
+      },
+      "SaveWhyDto": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "enum": [
+              "miscount",
+              "damaged",
+              "expired",
+              "lost",
+              "found"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "why",
+          "note"
+        ]
+      },
       "LookupResult": {
         "type": "object",
         "properties": {
@@ -23376,9 +24598,9 @@
             "enum": [
               "run",
               "partner",
+              "return",
               "invoice",
               "lot",
-              "return",
               "order",
               "product",
               "priceList",
@@ -23774,6 +24996,9 @@
           "consignmentRecord": {
             "$ref": "#/components/schemas/NumberingSeries"
           },
+          "countSheet": {
+            "$ref": "#/components/schemas/NumberingSeries"
+          },
           "documentsInDateOrder": {
             "type": "boolean"
           },
@@ -23792,6 +25017,7 @@
           "lentRecord",
           "borrowedRecord",
           "consignmentRecord",
+          "countSheet",
           "documentsInDateOrder",
           "today"
         ]
@@ -23871,6 +25097,9 @@
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "consignmentRecord": {
+            "$ref": "#/components/schemas/NumberingSeriesDto"
+          },
+          "countSheet": {
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "documentsInDateOrder": {
@@ -24050,8 +25279,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "issued",
               "lot_change",
+              "issued",
               "movement",
               "run_close",
               "correction",
@@ -24363,8 +25592,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "issued",
               "lot_change",
+              "issued",
               "movement",
               "run_close",
               "correction",
@@ -34749,6 +35978,11 @@
           "lent_record.close_undone",
           "lent_record.day_moved",
           "lent_record.sold_reported",
+          "count_sheet.started",
+          "count_sheet.counting_finished",
+          "count_sheet.sent_back",
+          "count_sheet.submitted",
+          "count_sheet.cancelled",
           "borrowed_record.created",
           "borrowed_record.given_back",
           "borrowed_record.lost_or_damaged",
@@ -34812,7 +36046,14 @@
           "supplier_return_number_needed",
           "output_expiry_refused",
           "loan_line_refused",
-          "parent_holds_stock"
+          "parent_holds_stock",
+          "count_sheet_place_holder",
+          "count_sheet_place_retired",
+          "count_sheet_place_covered",
+          "count_sheet_retired_place_inside",
+          "count_sheet_nothing_on_hand",
+          "count_sheet_too_many_lines",
+          "count_sheet_lines_refused"
         ]
       },
       "ApiVocabulary": {
@@ -34892,6 +36133,13 @@
           "lineId": {
             "type": "string",
             "format": "uuid"
+          },
+          "lineIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

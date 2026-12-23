@@ -257,6 +257,37 @@ export const ERROR_CODES = {
    * it refuses, with focus on it (ADR-099, review 12, K10).
    */
   parentHoldsStock: 'parent_holds_stock',
+  /**
+   * Why no count sheet can start at a place (ADR-101, R2), said at New
+   * count sheet's Place to count, as the place is chosen and at Start: it
+   * stands for whoever holds goods, which are checked on their record.
+   */
+  countSheetPlaceHolder: 'count_sheet_place_holder',
+  /** As above: the place is retired. */
+  countSheetPlaceRetired: 'count_sheet_place_retired',
+  /**
+   * As above: an open sheet covers the place, itself or one above or under
+   * it (I3); the message says the sheet's number.
+   */
+  countSheetPlaceCovered: 'count_sheet_place_covered',
+  /**
+   * As above: a retired place under it still holds stock (S4b); the
+   * message names the first by its path.
+   */
+  countSheetRetiredPlaceInside: 'count_sheet_retired_place_inside',
+  /** As above: nothing is on hand there. */
+  countSheetNothingOnHand: 'count_sheet_nothing_on_hand',
+  /** As above: more lines than a sheet holds (A4); the message says how many. */
+  countSheetTooManyLines: 'count_sheet_too_many_lines',
+  /**
+   * Submit count refused for some of its lines (ADR-101, R7, S3a, S7a),
+   * nothing written: their stock moved since it was listed, what was
+   * counted needs a lot the sheet has none of, or their shelf was retired;
+   * the message says which. Or a line refused as the sheet lists it
+   * already (R17).
+   * `details.lineIds` are the lines, so the review marks them.
+   */
+  countSheetLinesRefused: 'count_sheet_lines_refused',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
@@ -295,6 +326,8 @@ export interface ErrorDetails {
    * or borrowed record's (ADR-099, review 11).
    */
   lineId?: string;
+  /** The lines a refusal is about: a count sheet's, at Submit (ADR-101). */
+  lineIds?: string[];
 }
 
 /**

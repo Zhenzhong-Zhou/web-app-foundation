@@ -1187,6 +1187,209 @@ describe('InventoryPage', () => {
   });
 
   // Found stock (ADR-093, R26, 84a): a code's opened places end with
+  // Count this place… (ADR-101, R15): New count sheet from a place's row.
+  describe('Count this place…', () => {
+    const COUNTS_HERE = [
+      'stock.view',
+      'locations.view',
+      'stock.move',
+      'stock.adjust',
+    ];
+    const SHELF = 'Main warehouse › Zone A › Shelf A';
+
+    /** The code's places, over the tree they are in. */
+    function places(rows: StockPlace[] = PLACES, isActive = true) {
+      const at = (
+        id: string,
+        name: string,
+        parentId: string | null,
+        inUse = true,
+      ) => ({
+        id,
+        type: 'shelf',
+        name,
+        code: null,
+        parentId,
+        isAvailable: true,
+        isActive: inUse,
+        holder: null,
+        address: null,
+      });
+      server.use(
+        http.get('/api/v1/stock/by-code/variant-1/places', () =>
+          HttpResponse.json({ places: rows }),
+        ),
+        http.get('/api/v1/locations', () =>
+          HttpResponse.json([
+            at('main', 'Main warehouse', null),
+            at('zone', 'Zone A', 'main'),
+            at('loc-1', 'Shelf A', 'zone', isActive),
+          ]),
+        ),
+        http.get('/api/v1/count-sheets/preview', ({ request }) =>
+          !isActive
+            ? apiError(
+                400,
+                'Shelf A is retired. Choose a place in use.',
+                'count_sheet_place_retired',
+              )
+            : HttpResponse.json({
+                lines:
+                  new URL(request.url).searchParams.get('locationId') ===
+                  'loc-1'
+                    ? 5
+                    : 0,
+              }),
+        ),
+      );
+    }
+
+    /** VITD-60 opened to its places. */
+    async function opened(permissions = COUNTS_HERE) {
+      const user = userEvent.setup();
+      renderAt('/inventory', permissions);
+      await user.click(
+        await screen.findByRole('button', {
+          name: /: show where Vitamin D \(60ct\) is$/,
+        }),
+      );
+      return user;
+    }
+
+    const choices = async () =>
+      within(await screen.findByRole('menu'))
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent);
+
+    const actionsAt = (place: string) =>
+      screen.findByRole('button', {
+        name: `Actions for Vitamin D (60ct) at ${place}`,
+      });
+
+    async function countShelf(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(await actionsAt(SHELF));
+      await user.click(
+        await screen.findByRole('menuitem', { name: 'Count this place…' }),
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'New count sheet',
+      });
+      const field = within(dialog).getByRole('combobox', {
+        name: 'Place to count',
+      });
+      await waitFor(() => expect(field).toHaveTextContent(SHELF));
+      return { dialog, field };
+    }
+
+    it('opens New count sheet with the place filled in, Escape back on its Actions', async () => {
+      answer();
+      places();
+      const user = await opened();
+      const { dialog, field } = await countShelf(user);
+
+      expect(field).toHaveFocus();
+      expect(
+        await within(dialog).findByText('5 lines on hand here.'),
+      ).toBeVisible();
+
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      expect(await actionsAt(SHELF)).toHaveFocus();
+    });
+
+    it('is offered on a place’s row alone, to whoever may correct counts, never at a holder’s place', async () => {
+      answer();
+      const [quarantine, shelf] = PLACES as [StockPlace, StockPlace];
+      places([
+        {
+          ...quarantine,
+          lots: quarantine.lots.map((lot) => ({
+            ...lot,
+            lentOn: [
+              {
+                lentRecordId: 'record-12',
+                number: 'LN-000012',
+                kind: 'loan' as const,
+                partnerId: 'partner-acme',
+                holderName: 'Acme Retail',
+                contact: null,
+                expectedBack: '2026-12-14',
+                quantity: '12.0000',
+              },
+            ],
+          })),
+        },
+        shelf,
+      ]);
+      const user = await opened();
+
+      await user.click(await actionsAt(SHELF));
+      expect(await choices()).toEqual(['Movements', 'Count this place…']);
+      await user.keyboard('{Escape}');
+      expect(
+        screen.getByRole('link', {
+          name: 'Movements of Vitamin D (60ct) with Acme Retail',
+        }),
+      ).toBeVisible();
+
+      await user.click(
+        await screen.findByRole('button', { name: /show the lots at/ }),
+      );
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'Actions for lot NN-2410-07 at Shelf A',
+        }),
+      );
+      expect(await choices()).not.toContain('Count this place…');
+    });
+
+    it('leaves a place its Movements link for whoever may not correct counts', async () => {
+      answer();
+      places();
+      await opened(['stock.view', 'locations.view', 'stock.move']);
+
+      expect(
+        await screen.findByRole('link', {
+          name: `Movements of Vitamin D (60ct) at ${SHELF}`,
+        }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: /^Actions for .* at / }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('comes after Movements on the row of an item not tracked by lot', async () => {
+      answer([{ ...CODE, tracksLots: false, lots: 0 }]);
+      const shelf = PLACES[1]!;
+      places([
+        {
+          ...shelf,
+          lots: [{ ...shelf.lots[0]!, lotId: null, lotCode: null }],
+        },
+      ]);
+      const user = await opened();
+
+      await user.click(await actionsAt('Shelf A'));
+      expect((await choices()).slice(-2)).toEqual([
+        'Movements',
+        'Count this place…',
+      ]);
+    });
+
+    it('shows a retired place it was opened for, with why it is refused', async () => {
+      answer();
+      places(PLACES, false);
+      const user = await opened();
+      const { field } = await countShelf(user);
+
+      await waitFor(() =>
+        expect(field).toHaveAccessibleDescription(
+          'Shelf A is retired. Choose a place in use.',
+        ),
+      );
+    });
+  });
+
   // Count it in…, Correct the count with a place and Which lot, neither
   // lot chosen; Escape returns focus to it.
   describe('stock found where it has never been', () => {
@@ -1869,6 +2072,27 @@ describe('InventoryPage', () => {
       expect(why).toBeVisible();
       const card = why.closest('li') as HTMLElement;
       expect(within(card).getByText('30 held')).toBeVisible();
+    });
+
+    // ADR-101, R15: a place's Actions on its card, for whoever may count.
+    it('gives a place on a card its Actions, with Count this place…', async () => {
+      const user = userEvent.setup();
+      answer();
+      renderAt('/inventory', ['stock.view', 'locations.view', 'stock.adjust']);
+      await user.click(
+        await screen.findByRole('button', {
+          name: '2 places: show where Vitamin D (60ct) is',
+        }),
+      );
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'Actions for Vitamin D (60ct) at Main warehouse › Zone A › Shelf A',
+        }),
+      );
+
+      expect(
+        await screen.findByRole('menuitem', { name: 'Count this place…' }),
+      ).toBeVisible();
     });
   });
 

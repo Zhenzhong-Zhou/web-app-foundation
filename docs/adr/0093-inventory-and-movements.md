@@ -3,7 +3,7 @@ status: accepted
 date: 2026-11-14
 areas: [products, stock, ui]
 amends: [ADR-044, ADR-045, ADR-051, ADR-057, ADR-085, ADR-090, ADR-091, ADR-092]
-amended-by: [ADR-094, ADR-095, ADR-099]
+amended-by: [ADR-094, ADR-095, ADR-099, ADR-101]
 ---
 
 # ADR-093 — Inventory and Movements: one row per code, where it stands on the item's page, and a stock card (amends ADR-044, ADR-045, ADR-051, ADR-057, ADR-085, ADR-090, ADR-091 and ADR-092)
@@ -1454,3 +1454,35 @@ above:
 - **Movements reads a hand-over and a take-back as a move that names
   its record and its holder,** counted in neither In nor Out, and its
   find box takes a record's number.
+
+## Amendment (December 2026) — a count by place is decided (ADR-101)
+
+- **Deferred, "A count by place, a sheet per shelf",** is decided in
+  [ADR-101](0101-the-count-sheet.md): a count sheet lists one place,
+  is counted blind, reviewed and submitted once, each difference one
+  correction. Correct the count and Count it in… stay as they are,
+  for one line at a time.
+- **Deferred, "A second person approving a large correction",** has
+  not fired. ADR-101's R19, a sheet submitted by someone who did not
+  count it, is its first part, built only if that branch's days
+  allow.
+- **A correction made by a sheet names it:** Movements and its export
+  gain a source of that kind, with a chip that narrows the list to
+  one sheet's corrections, as a lent record's has.
+
+## Amendment (December 2026) — a place's row has a menu, and Inventory three tabs (ADR-101, as built)
+
+- **A place's row on Stock:** for whoever may correct counts and see
+  places, its plain Movements link is a menu of two, Movements and
+  Count this place…, which opens New count sheet with the place
+  chosen. Everyone else keeps the link. The choice is not offered at
+  a place that stands for whoever holds goods, nor on a lot's own
+  row, nor where Stock shows no place rows: the Lot view, and the
+  Location filter on one shelf.
+- **Inventory's tabs are three,** Stock, Reorder and Count sheets, the
+  third at an address of its own. On a narrow phone the row scrolls:
+  a known cut of text, with the third tab proved reachable by touch
+  and by the keys, until rows of tabs have one design (#955).
+- **Movements' third kind of source is built as decided,** with its
+  chip and its export's column. An old tab shows the sheet's number
+  with no link.

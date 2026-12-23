@@ -170,6 +170,33 @@ as the catalogues word it.
 | Retire / Retired | Retirer / Retiré | 归档 / 已归档 | A partner, location, list or tax code kept for the records that name it. Not 停用, which is Discontinue's. |
 | In use | En usage | 使用中 | The opposite of retired. |
 
+### Count sheets
+
+A place counted line by line and submitted once (ADR-101). Counting, To
+review, Submitted and Cancelled are a sheet's four statuses.
+
+| English | Français (Canada) | 简体中文 | Notes |
+| --- | --- | --- | --- |
+| Count sheet / Count sheets | Feuille de comptage / Feuilles de comptage | 盘点单 | The record, and Inventory's third tab. 盘点单, never 盘点表: the application's records are all 单, as 借出单 and 拣货单 are, and 盘点表 is the paper people fill in (ADR-101, W1a). |
+| New count sheet… / Start counting | Nouvelle feuille de comptage… / Commencer le comptage | 新建盘点单… / 开始盘点 | |
+| Place to count | Emplacement à compter | 盘点地点 | |
+| Count this place… | Compter cet emplacement… | 盘点这个地点… | In a place's row Actions on Stock: New count sheet, its place filled in (ADR-101, R15). |
+| Counting / To review / Submitted / Cancelled | Comptage en cours / À vérifier / Soumise / Annulée | 盘点中 / 待复核 / 已提交 / 已取消 | 复核 is the pick list's word for a second person's look. The list's Open filter, both of the first two, is En cours / 未完成. |
+| Book | Quantité théorique | 账面数量 | What the records say, never shown while counting. |
+| Counted / Difference | Quantité comptée / Écart | 实盘数量 / 差异 | |
+| Matches / Over / Short / Not counted | Conforme / Excédent / Manquant / Non compté | 相符 / 盘盈 / 盘亏 / 未盘点 | A line's result. 盘盈 is the word Found already has. Not counted is never zero. |
+| Finish counting / Count again… / Submit count | Terminer le comptage / Recompter… / Soumettre le comptage | 完成盘点 / 重新盘点… / 提交盘点 | |
+| Moved since listed | Stock modifié depuis la liste | 列出后有变动 | |
+| {counted} of {lines} counted | {counted} lignes comptées sur {lines} | 已盘 {counted} / {lines} 行 | |
+| Accuracy | Exactitude | 准确率 | Lines that match out of lines counted. |
+| Counted by / Submitted by | Compté par / Soumis par | 盘点人 / 提交人 | |
+| A count sheet is submitted by someone who did not count it | Une feuille de comptage est soumise par quelqu’un qui ne l’a pas comptée | 盘点单由没有参加盘点的人提交 | The organization's choice, on its Stock tab under Count sheets, off by default: while on, whoever counted a line is refused at Submit (ADR-101, R19). |
+| First count | Premier comptage | 第一次盘点 | The count a line had when Count again first sent it back, kept beside the one that stands (ADR-101, R18). |
+| Tolerance (%) / Past the tolerance | Tolérance (%) / Hors tolérance | 容差（%） / 超过容差 | How far a count may be off its book, in percent of the book, before it is counted again once; the organization's choice, empty by default (ADR-101, R18). |
+| Add a line / Add a line: something else is here… | Ajouter une ligne / Ajouter une ligne : il y a autre chose ici… | 加一行 / 加一行：这里还有别的货… | While Counting, stock found that the sheet does not list, an item and one of its lots, its book zero (ADR-101, R17). A new lot stays Count it in… |
+| Print / Download PDF, on a count sheet | Imprimer / Télécharger le PDF | 打印 / 下载 PDF | The paper to count on before Submit, never with the book; the record after it. On it the title is the record's own name, 盘点单, not 盘点表 (ADR-101, R14). |
+| Why / Change why… / Save why | Motif / Changer le motif… / Enregistrer le motif | 原因 / 更改原因… / 保存原因 | At review, what a difference is corrected as: Correct the count's own Why and its five reasons, Miscount or Found until someone chooses (ADR-101, R16). |
+
 ### Reorder points
 
 | English | Français (Canada) | 简体中文 | Notes |
@@ -381,6 +408,7 @@ fails on each word a translation uses where its row holds.
 | 简体中文 | 站点 | 场所, as Site says: 站点 reads as a stop or a website (#837) | Everywhere |
 | 简体中文 | 收回 | 取回 for lent goods taken back, 归还 for borrowed goods given back: 收回 revokes an invitation, and a credit that cannot be collected is 无法收回 (ADR-099) | Only `loans.*`, `loans.md`, `locations.holder.*` and `locations.withOthers.*` |
 | 简体中文 | 到期 | 预计取回日 or 应归还日 for the day goods are due, 有效期至 or 过期 for a lot's expiry: 到期 is a lot's expiry (最早到期), so in these messages it is left to that and never says a day back (ADR-099) | Only `loans.*`, `loans.md`, `locations.holder.*` and `locations.withOthers.*` |
+| 简体中文 | 盘点表 | 盘点单, the count sheet's name: 盘点表 is the paper people fill in (ADR-101, W1a) | Everywhere |
 
 ## Settled messages
 

@@ -347,7 +347,7 @@ async function offers(page: Page, name: string | RegExp): Promise<string[]> {
   return words;
 }
 
-test('Stock, any row, Actions: an item’s, a lot’s and a place’s link, each in words; an item’s Move on its one lot straight, or its lots opened to choose one', async ({
+test('Stock, any row, Actions: an item’s, a lot’s and a place’s, each in words; an item’s Move on its one lot straight, or its lots opened to choose one', async ({
   page,
   freshOrg,
 }) => {
@@ -422,12 +422,15 @@ test('Stock, any row, Actions: an item’s, a lot’s and a place’s link, each
     'Movements',
   ]);
 
-  // A place's: a plain Movements link, Movements of the code there (R11).
-  await page
-    .getByRole('link', {
-      name: `Movements of E2E Vitamin C at ${scene.shelfB.name}`,
-    })
-    .click();
+  // A place's: Movements of the code there (R11), and Count this place…
+  // for whoever may correct counts (ADR-101, R15).
+  const ofPlace = `Actions for E2E Vitamin C at ${scene.shelfB.name}`;
+  expect(await offers(page, ofPlace)).toEqual([
+    'Movements',
+    'Count this place…',
+  ]);
+  await page.getByRole('button', { name: ofPlace }).click();
+  await page.getByRole('menuitem', { name: 'Movements' }).click();
   await expect(page).toHaveURL(
     new RegExp(
       `/movements\\?variantId=${scene.vitamin.variantId}&locationId=${scene.shelfB.id}$`,

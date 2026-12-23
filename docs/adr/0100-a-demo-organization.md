@@ -3,6 +3,7 @@ status: accepted
 date: 2026-12-17
 areas: [docs, ops]
 amends: [ADR-058]
+amended-by: [ADR-101]
 ---
 
 # ADR-100 — A demo organization: filled through the application's own API by one script, run again at will (amends ADR-058)
@@ -573,3 +574,12 @@ steps took about three fifths of guesses made from #925's own minutes.
   refusal, which now reads as a shortage (review 8). Trigger: #667.
 - **The script's own tidy-ups,** reviews 4, 9 and 11 to 15. Trigger:
   the next branch that adds rows to the set, which reads them first.
+
+## Amendment (December 2026) — the set gains a count sheet (ADR-101)
+
+"A count sheet's rows" fires with
+[ADR-101](0101-the-count-sheet.md), whose brief adds them: one sheet
+submitted, with one line short, one over and one not counted, each
+with its look-up so a second run makes nothing. "The script's own
+tidy-ups" fires with it, read first by that step and taken only
+where it changes the same lines.

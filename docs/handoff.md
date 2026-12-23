@@ -14,7 +14,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 21 December 2026:
+On 23 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -31,6 +31,47 @@ On 21 December 2026:
   copy of the plan is a working copy. What is the company's own, its
   data, its accounts and its people, is kept privately and is not in
   this repository.
+- **The count sheet, December's branch 5,** with
+  [ADR-101 and its as-built](adr/0101-the-count-sheet.md): planned on
+  20 and 21 December and built from the 21st to the 23rd on
+  `adr-101-count-sheet`, from `main` at a664002f, pull request
+  [#956], 42 commits and its as-built, its design on the canvas rows
+  "Count sheets v1" and "Count sheets v2". A sheet lists one place's
+  stock, in a third tab of Inventory, so the rail gains no link. It
+  is counted blind, one line at a time, on a desktop or a phone, and
+  an empty line is never zero. Finish counting closes the counts;
+  review then shows book, counted and difference, and can only
+  submit, send lines back or cancel. Submit writes every difference
+  as an ordinary correction in one save, or nothing, and a line whose
+  stock moved is counted again. The submitted sheet never changes,
+  downloads as CSV and prints as PDF. All six parts that could drop
+  were built: the paper, Count this place… on Stock, a Why on each
+  difference, a line added for stock found, the first count kept with
+  a tolerance, and a second person at Submit. Four migrations, 0123
+  to 0126; the API's revision stays 10; no new permission and no rule
+  for money. At large the list reads in 20 ms and a Submit of 200
+  differences takes 2.5 s, during which another stock save waits
+  (ADR-051's amendment). The reviews found 36 and the prompt audit 7,
+  chosen by a rule set for the night before the merge: only what is
+  wrong for a person or the data, or free now and a break once
+  released. Eleven fixes stand. The second review and a cloud review,
+  the last of the account's three free ones, found 11 more in the
+  fixes, one a must fix: the fix that read the sheet again at Finish
+  counting could itself lose a typed count, so it was taken back,
+  with a test. The full verify passed in 47 minutes with no retry,
+  and every check on [#956] passed on its first push. Filed while it
+  was built: [#952], four older number series missing from
+  Numbering's History; [#953], 18 reads over budget on GitHub's
+  runners, each inside it on the Mac; [#954], a sale order's own
+  papers; and [#955], one design for rows of tabs, under which
+  Inventory's three tabs are a known cut on a narrow phone. Beside
+  it, on the API credit, both merged on 22 December: [#950], the
+  Performance run's time for a job at small, and [#951], the gallery
+  sending one image at a time, [#917]'s first part. **Left:** the
+  issues for what the reviews left, two people counting one sheet at
+  once first; a read of its French by someone fluent; and manual
+  checks MC-4818 to MC-4823 walked by hand. **Next:** its merge by
+  noon on 23 December, then the release at the freeze.
 - **The lent records' lists, each figure in one read** ([#920]), with
   [ADR-099's amendment and its as-built](adr/0099-goods-with-another-party.md):
   planned on 20 December and built that day and the next on
@@ -52,9 +93,8 @@ On 21 December 2026:
   start screen: both are on [#643], with what the traces show, a few
   files arriving 5 or 10 seconds late. The Linux browsers' part then
   passed alone, and so did every browser on CI (50875785940).
-  **Left:** its merge, by 22 December, then what follows it (Still to
-  do, by hand). **Next:** the count sheet, whose playback is in a chat
-  of its own, and [#917]'s fix runs.
+  Merged on 21 December as a merge commit (8387acc) and live the same
+  afternoon. **Next:** the count sheet, above, and [#917]'s fix runs.
 - **Dependabot's three of 21 December,** open and green, left until
   [#942] is merged, so that `main` stays still while its checks run:
   [#937], nodemailer 10.6.7 in `server/`, which that branch already
@@ -1512,13 +1552,20 @@ On 21 December 2026:
   reads over its budget again, as on 14 December, an issue is filed
   for it. From this day, a week after [#911], the lock files' indirect
   packages are due again, a pull request of its own between branches.
+  Put off that day (RF1b) to after the handover, with NestJS 12.7: the
+  count sheet needs the days, and no alert was open on 20 December.
+  Dependabot's alerts and `npm audit` in the three folders are read
+  once more just before the release candidate's tag, and an alert
+  then moves that package alone.
 - **22 December:** the lent records' list ([#920]) is back well
   inside its budget at large, before the release's first tag: its
   branch, built on 20 and 21 December as pull request [#942], is
   merged by this day. The weekly Performance run seeds the small
   volume and cannot raise it. The count sheet's review step is reached
   by this evening, and its merge by noon on 23 December, or it waits
-  for after the handover.
+  for after the handover. Done: its reviews ran that evening and
+  night, and pull request [#956] opened early on the 23rd, every
+  check passing on its first push.
 - **About 23 December:** the release at the freeze. Its number is
   still to choose (CS17, asked on 15 December): a, recommended, 0.8.0,
   many features and no real customer's data yet; b, 1.0.0, which the
@@ -1568,6 +1615,19 @@ On 21 December 2026:
 
 ## Still to do, by hand
 
+- **After [#956]'s merge,** to do: `main`'s CI and Deploy read to the
+  live site's check; on the live site, Numbering shows Count sheets
+  with CNT-000001 next, which shows migration 0123 filled it in; the
+  demo loader run once more there, which adds the demo's submitted
+  count sheet ([the demo's runbook](runbooks/demo.md)); several
+  images added to one item at once all land there (MC-R135, after
+  [#951]); manual checks MC-4818 to MC-4823 walked;
+  `npm run migrate:all` on the Mac; the kept volume database
+  `foundation_perf_large_kept` dropped; the branch pruned and its
+  folder kept whole in the ignored `tmp/from-956/`, for the next
+  brief's time guesses; the issues for what the reviews left, filed
+  from the planning chat; and Project knowledge re-synced. The
+  planning skill did not change, so nothing is uploaded.
 - **After [#942]'s merge,** to do: `main`'s CI and Deploy read; the
   branch pruned and its folder kept whole in the ignored
   `tmp/from-920/`, for the next brief's time guesses; [#937] seen
@@ -2051,7 +2111,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
 | 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): merged, [#885] | [#882] | 9 to 12 December |
 | 4 | Consignment out, ADR-099's second branch: goods at a retail store, the organization's own until sold: merged, [#918] (Where things stand); then the lent records' list at large ([#920]): built, [#942]; and the upload fault ([#917]) | [#872], [#881] | 15 to 17 December |
-| 5 | The count sheet: a place's stock listed, counted line by line and submitted once, every difference written in one go. Its playback in a chat of its own from 20 December, beside [#920]'s build; merged by noon on 23 December, or after the handover with its ADR and boards kept | none filed | 20 to 23 December |
+| 5 | The count sheet, [ADR-101](adr/0101-the-count-sheet.md): a place's stock listed, counted blind line by line, reviewed and submitted once, every difference written in one go. Planned on 20 and 21 December and built by the 23rd, the six parts that could drop among it: [#956] (Where things stand) | none filed | 21 to 23 December |
 | 6 | Products renamed to items in the code, two pull requests over two deploys. Not in December (19 December): its second deploy cannot land by the 23rd | [#553] | After the handover |
 | 7 | The later lint rules. Not in December (19 December) | [#724] | After the handover |
 | 8 | The menu, simpler: a few main entries at the top level and the rest one level down, drawn on the canvas first. Not in December (19 December) | [#921], [#513] | After the handover |
@@ -2120,32 +2180,18 @@ feature's own playback asks it again.
 - **[#917], the upload fault,** two fix runs on the API credit, the
   gallery first, then the server, the first merged before the second
   starts.
-- **Branch 5, the count sheet.** In practice a count is blind, the
-  sheet not showing the expected quantity to whoever counts; a recount
-  is asked for a difference beyond a tolerance; and the differences
-  are approved by someone other than the counter.
+- **Branch 5, the count sheet,** is built ([#956]) as decided in
+  [ADR-101](adr/0101-the-count-sheet.md), which holds its requirements
+  as confirmed, what may drop and what is deferred.
   [Open decisions, "Counting a shelf"](adr/open-decisions.md#counting-a-shelf)
-  fires. Drawn after branches 3 and 4, it can list stock held at a
-  partner's place. One requirement to play back: a submitted sheet is
-  kept unchanged, with book, counted and difference, and downloads, so
-  it is the dated record for its place. The rail is full, 22 links of
-  22, so its link lives in a page the menu already has, or the branch
-  builds one Settings page ([#513]) first. Asked on 16 December and
-  not answered yet:
-  - **K1, kinds of sheet:** a, recommended, one kind, a period's
-    opening and closing being figures read from the movements, as the
-    stock card's Opening and Closing balance are; b, one kind with a
-    label, Cycle or Full year-end, to filter the list; c, two sheets a
-    period, an initial and a final.
-  - **K2, the very first stock:** a, recommended, stays Receive's
-    Opening stock, a big load waiting for the import ([#552]); b, the
-    count sheet also takes first stock on an empty place.
-  - **K3, stock on a past date,** such as a month's end: a,
-    recommended, not in branch 5, with Reports after the handover
-    (ADR-093's Deferred); b, built in branch 5.
-  - **K4, a schedule:** a, recommended, none in December, a sheet
-    takes any date; b, a count frequency for each place, with a line
-    on Home.
+  is decided there. What was asked on 16 December is answered: one
+  kind of sheet, a period's opening and closing being figures read
+  from the movements (K1a); the very first stock stays Receive's
+  Opening stock, a big load waiting for the import ([#552]) (K2a);
+  stock on a past date waits for Reports (K3a); and no schedule, a
+  sheet starting on any day (K4a). A place that stands for whoever
+  holds goods is not counted on a sheet (K8a): only the organization's
+  own places are, a partner-owned site among them.
 - **Row 6, the rename ([#553]):** two pull requests over two deploys,
   as the order before December has it, below.
 - **Row 7, the later lint rules ([#724]):** [#724] lists 15 later
@@ -2245,8 +2291,9 @@ and
 Then:
 
 1. **Whatever of rows 5 to 10 December left,** in the order of 19
-   December: the count sheet first if it fell off, then [#869],
-   [#906], the menu ([#921], with [#513]), [#724] and [#553].
+   December: [#869], [#906], the menu ([#921], with [#513]), [#724]
+   and [#553]. The count sheet did not fall off: it was built in
+   December ([#956]).
 2. **The data import** ([#552]), after the rename.
 3. **What consignment left:** one report over several records of a
    store ([#915]), Locations' With others rows ([#873]) and what its
@@ -3231,3 +3278,10 @@ Not repeated here; each list has one home:
 [#940]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/940
 [#941]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/941
 [#942]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/942
+[#950]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/950
+[#951]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/951
+[#952]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/952
+[#953]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/953
+[#954]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/954
+[#955]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/955
+[#956]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/956

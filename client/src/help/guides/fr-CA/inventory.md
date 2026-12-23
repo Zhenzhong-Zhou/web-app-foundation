@@ -1,6 +1,6 @@
 # Inventaire
 
-L’inventaire montre ce que vous avez et où : une ligne par code, qui s’ouvre sur les emplacements où il se trouve et sur les lots de chacun. D’ici, vous recevez le stock arrivé sans commande, vous le déplacez et vous corrigez un compte de stock. Son second onglet, **Réapprovisionner**, indique quels articles commencent à manquer, et les achète ou les fabrique.
+L’inventaire montre ce que vous avez et où : une ligne par code, qui s’ouvre sur les emplacements où il se trouve et sur les lots de chacun. D’ici, vous recevez le stock arrivé sans commande, vous le déplacez et vous corrigez un compte de stock. Son second onglet, **Réapprovisionner**, indique quels articles commencent à manquer, et les achète ou les fabrique. Le troisième, [**Feuilles de comptage**](/inventory#count), compte tout un emplacement d’un coup.
 
 ## Lire le stock {#stock}
 
@@ -51,7 +51,7 @@ Les marchandises envoyées par un fournisseur pour un achat sont reçues sur sa 
 Chaque ligne a ses **Actions**, selon ce qu’elle est :
 
 - La ligne d’un article : **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**; **Recevoir du stock…**, l’article déjà choisi; **Mouvements** et **Modifier le point de commande…**; et, pour un article pas encore suivi par lot, **Commencer le suivi par lot…** (voir [Commencer le suivi par lot](/items#tracking)). Quand l’article est un seul lot à un seul emplacement, les quatre premières agissent dessus directement. Sinon, le menu dit qu’un lot est à choisir ensuite, et la ligne s’ouvre sur ses lots sous « Choisissez le lot à déplacer », chaque lot avec ses propres Actions. Sans rien en stock, Déplacer, Sortie de stock et Envoyer un échantillon sont grisés, la raison en dessous; Corriger le compte ouvre ses emplacements et ses lots vidés; un article jamais en stock à cet endroit dit de le recevoir d’abord.
-- La ligne d’un emplacement : son nom, un lien vers tous les mouvements à cet endroit, de tous les articles; ses **Mouvements** à cet endroit, un lien, et **Prêter…**.
+- La ligne d’un emplacement : son nom, un lien vers tous les mouvements à cet endroit, de tous les articles; ses **Mouvements** à cet endroit, **Prêter…**, et **Compter cet emplacement…**, qui ouvre [Nouvelle feuille de comptage](/inventory#count) avec l’emplacement déjà choisi.
 - La ligne d’un lot : **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**; **Déplacer vers un autre lot…**, **Modifier le lot…** et **Tracer le lot**; **Mouvements**; et **Prêter…**. Un lot vidé dit quand il l’a été.
 
 Ce que fait chacune :
@@ -67,7 +67,33 @@ Ce que fait chacune :
 - **Tracer le lot** et **Mouvements** : où le lot est allé, et ses mouvements.
 - **Modifier le point de commande…** : le point de commande de l’article, plus bas.
 
-> Toute personne qui peut voir le stock voit **Mouvements** et **Tracer le lot**. Seule une personne qui peut déplacer du stock voit **Recevoir du stock** et ce qui change le stock, seule une personne qui peut corriger les comptes voit **Corriger le compte…** et **Ajouter au compte…**, et seule une personne qui peut modifier les commandes voit **Retourner au fournisseur…**.
+> Toute personne qui peut voir le stock voit **Mouvements** et **Tracer le lot**. Seule une personne qui peut déplacer du stock voit **Recevoir du stock** et ce qui change le stock, seule une personne qui peut corriger les comptes voit **Corriger le compte…**, **Ajouter au compte…** et **Compter cet emplacement…**, et seule une personne qui peut modifier les commandes voit **Retourner au fournisseur…**.
+
+## Compter un emplacement {#count}
+
+Le troisième onglet de l’inventaire, **Feuilles de comptage**, les liste. Une feuille de comptage liste ce que contient un emplacement : vous le comptez ligne par ligne, tous les écarts sont corrigés en une seule fois, et il reste une trace de qui a compté et de ce qu’il contenait. Comptez quand rien n’y est reçu ni expédié : une ligne dont le stock bouge pendant le comptage doit être recomptée.
+
+1. Appuyez sur **Nouvelle feuille de comptage…**, choisissez l’**Emplacement à compter** et appuyez sur **Commencer le comptage**. Ce peut être une tablette, ou un emplacement qui en contient d’autres, et qui prend alors toutes ses tablettes. La feuille liste chaque article et lot en stock à cet endroit, sous un numéro comme CNT-000001. Depuis Stock, ouvrez un article sur ses emplacements : **Compter cet emplacement…**, dans les **Actions** d’un emplacement, ouvre la même fenêtre avec cet emplacement déjà choisi.
+2. Tapez chaque quantité et quittez le champ : elle est enregistrée, avec **Enregistré** et l’heure. La quantité théorique, ce que disent les registres, n’est pas montrée pendant le comptage.
+3. Appuyez sur **Terminer le comptage**. Les comptes sont alors fermés et la feuille passe à la vérification.
+4. À la vérification, lisez **Quantité théorique**, **Quantité comptée** et **Écart**. Pour renvoyer des lignes, cochez-les et appuyez sur **Recompter…**; pour enregistrer les corrections, appuyez sur **Soumettre le comptage**.
+
+- Une ligne vide est Non comptée, jamais zéro. Elle n’écrit rien et garde sa quantité enregistrée. Quand il n’y en a pas, tapez 0. Terminer le comptage et Soumettre nomment les lignes non comptées avant de continuer.
+- Vous trouvez quelque chose que la feuille ne liste pas? Appuyez sur **Ajouter une ligne : il y a autre chose ici…** sous la dernière ligne, puis choisissez l’article, un de ses lots s’il est suivi par lot, et la tablette s’il y en a plusieurs. Sa quantité théorique est zéro : ce que vous comptez est donc corrigé comme Trouvé. Un lot que l’article n’a pas encore s’ajoute avec **Ajouter au compte…** dans Stock, et un article déjà listé sur cette tablette se compte sur sa propre ligne.
+- Ce que la vérification peut faire : renvoyer des lignes à recompter, soumettre la feuille ou l’annuler. Une ligne renvoyée est recomptée à l’aveugle, et les autres lignes ne peuvent pas être saisies.
+- Ce qu’elle ne peut pas faire : modifier une quantité comptée. Une ligne dont le stock a bougé depuis qu’elle a été listée est marquée **Stock modifié depuis la liste**, et **Soumettre le comptage** reste grisé jusqu’à ce qu’elle soit recomptée.
+- Si votre organisation a fixé [une tolérance](/settings/organization#count-sheets), une ligne dont l’écart la dépasse affiche **Hors tolérance**, et **Soumettre le comptage** est grisé tant qu’elle n’a pas été recomptée une fois. Une ligne renvoyée garde son premier comptage : la vérification, la feuille soumise et son CSV montrent les deux.
+- Le **Motif**, à la vérification, dit à quel titre chaque écart est corrigé : Erreur de comptage s’il y en a moins que la quantité théorique, Trouvé s’il y en a plus. **Changer le motif…** permet de choisir Endommagé, Périmé ou Perdu, par exemple, et d’ajouter une note. La correction dans les [Mouvements](/movements), la feuille soumise et son CSV gardent les deux. Une ligne renvoyée les perd, puisqu’elle est recomptée.
+- **Soumettre le comptage** enregistre une correction pour chaque ligne qui présente un écart, toutes ou aucune. La feuille ne change plus ensuite et ne peut pas être annulée : corrigez une quantité mal comptée avec une nouvelle feuille, ou avec **Corriger le compte…**.
+- L’**Exactitude**, sur une feuille soumise, est le nombre de lignes conformes sur les lignes comptées. Les lignes non comptées sont laissées de côté, et le pourcentage est arrondi vers le bas : il n’affiche 100 % que si toutes les lignes comptées sont conformes.
+- **Imprimer** ouvre la feuille en PDF, et **Télécharger le PDF** l’enregistre. Avant la soumission, c’est un papier pour compter : une ligne où écrire chaque quantité, et aucune quantité théorique, peu importe qui l’imprime. Écrivez les quantités à la main, puis tapez-les sur la feuille. Une fois soumise, c’est le document à classer : quantité théorique, quantité comptée, écart et résultat, qui a compté et qui a soumis. Une feuille annulée n’a rien à imprimer.
+- Une feuille soumise se télécharge avec **Télécharger le CSV**, et **Ses 2 mouvements** ouvre les [Mouvements](/movements) de ses seules corrections.
+- Si votre organisation a choisi qu’une feuille est [soumise par quelqu’un qui ne l’a pas comptée](/settings/organization#count-sheets), **Soumettre le comptage** est grisé pour toute personne qui en a compté une ligne : demandez à un collègue autorisé à corriger les comptes.
+- Avant la soumission, **Plus**, **Annuler la feuille de comptage** l’abandonne : rien n’est enregistré dans le stock, et le numéro n’est pas réutilisé.
+
+Un emplacement est refusé, avec la marche à suivre, tant qu’une feuille ouverte le couvre, lui-même ou un emplacement au-dessus ou en dessous; s’il n’a rien en stock; s’il compte plus de 500 lignes; si un emplacement retiré qu’il contient a encore du stock; et s’il est lui-même retiré. Les marchandises prêtées ou en consignation ne se comptent pas sur une feuille.
+
+> Toute personne qui peut voir le stock voit les feuilles de comptage. Saisir les quantités et terminer le comptage revient à qui peut déplacer le stock. Seule une personne autorisée à corriger les comptes commence une feuille, voit la quantité théorique à la vérification, renvoie des lignes, soumet ou annule.
 
 ## Ce que chaque total compte {#counts}
 

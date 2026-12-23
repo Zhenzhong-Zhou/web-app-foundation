@@ -60,6 +60,19 @@ Tant qu’il est activé, une expédition qui suit une liste exige aussi **Prél
 
 Le choix vaut pour toute l’organisation, chaque site de la même façon, et chaque changement figure dans le journal d’activité, avec qui l’a fait et quand.
 
+## Feuilles de comptage {#count-sheets}
+
+Sous **Stock**, choisissez si une feuille de comptage exige une deuxième personne, et à partir de quel écart une ligne doit être recomptée. L’option désactivée, par défaut, la personne qui a compté une feuille peut aussi la soumettre, et la feuille indique alors qu’une seule personne a fait les deux.
+
+1. Activez **Une feuille de comptage est soumise par quelqu’un qui ne l’a pas comptée**, puis appuyez sur **Enregistrer les feuilles de comptage**.
+2. Dès lors, **Soumettre le comptage** est grisé, avec la raison, pour toute personne qui a compté une ligne de la feuille. Une autre personne autorisée à corriger les comptes la soumet.
+
+Laissez-le désactivé là où une seule personne compte et soumet.
+
+En dessous, **Tolérance (%)** est vide par défaut, et tout écart peut alors être soumis. Avec 2, une ligne dont la quantité comptée s’écarte de plus de 2 % de la quantité théorique doit être recomptée une fois avant que la feuille soit soumise; 0 demande un second comptage pour chaque écart.
+
+Les deux choix valent aussi pour les feuilles déjà ouvertes, et chaque changement figure dans le journal d’activité, avec qui l’a fait et quand.
+
 ## Image de marque {#branding}
 
 Sous **Image de marque**, choisissez l’apparence de l’application pour tout le monde ici.

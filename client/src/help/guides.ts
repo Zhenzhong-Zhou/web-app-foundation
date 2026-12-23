@@ -66,7 +66,14 @@ export const GUIDES = {
   organization: {
     routes: ['/settings/organization'],
     label: NAV_LABELS.organization,
-    sections: ['profile', 'numbering', 'licences', 'shipping', 'idle-sign-out'],
+    sections: [
+      'profile',
+      'numbering',
+      'licences',
+      'shipping',
+      'count-sheets',
+      'idle-sign-out',
+    ],
   },
   'tax-codes': {
     routes: ['/settings/tax-codes'],
@@ -100,7 +107,11 @@ export const GUIDES = {
     sections: ['add'],
   },
   inventory: {
-    routes: ['/inventory'],
+    routes: [
+      '/inventory',
+      '/inventory/count-sheets',
+      '/inventory/count-sheets/:id',
+    ],
     label: NAV_LABELS.inventory,
     sections: ['receive', 'reorder-points', 'position'],
   },

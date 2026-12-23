@@ -115,13 +115,19 @@ export function cardOf(query: ListMovementsDto): MovementCard {
     oneCode,
     inOut:
       oneCode ||
-      Boolean(query.orderId || query.supplierReturnId || query.lentRecordId),
+      Boolean(
+        query.orderId ||
+        query.supplierReturnId ||
+        query.lentRecordId ||
+        query.countSheetId,
+      ),
     balance:
       oneCode &&
       !query.reason &&
       !query.orderId &&
       !query.supplierReturnId &&
-      !query.lentRecordId,
+      !query.lentRecordId &&
+      !query.countSheetId,
   };
 }
 
@@ -281,6 +287,7 @@ export async function movementPage(
     query.lentRecordId
       ? recordsOwnMove(organizationId, query.lentRecordId)
       : undefined,
+    query.countSheetId ? ofCountSheet(query.countSheetId) : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     ...instantRange(stockMovements.createdAt, query),
   ].filter((filter): filter is SQL => filter !== undefined);
@@ -676,6 +683,7 @@ async function periodOf(
     query.lentRecordId
       ? recordsOwnMove(organizationId, query.lentRecordId)
       : undefined,
+    query.countSheetId ? ofCountSheet(query.countSheetId) : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     query.from
       ? gte(stockMovements.createdAt, new Date(query.from))
@@ -776,13 +784,24 @@ function ofSupplierReturn(supplierReturnId: string): SQL {
 }
 
 /**
+ * A count sheet's corrections (ADR-101, R9): what its Submit wrote, each
+ * naming the sheet as its reference, by the movements' reference index.
+ * The organization is the list's own first condition.
+ */
+function ofCountSheet(countSheetId: string): SQL {
+  return sql`(${stockMovements.referenceType} = 'count_sheet'
+    and ${stockMovements.referenceId} = ${countSheetId}::uuid)`;
+}
+
+/**
  * The document each movement was for, by the movement's id (55a), for the
  * page's alone: a purchase order received on, a sale shipped on (by its
  * shipment) or returned on (by its return), a supplier return shipped
  * back or undone (ADR-098, R8), a lent record handed over, taken back
- * or closed on (ADR-099, R10), or a run. An order or a supplier return
- * only for a reader with orders.view, a run with production.view; a lent
- * record for every reader of Movements, seen with stock.view (A3). Every
+ * or closed on (ADR-099, R10), a count sheet whose correction it is
+ * (ADR-101, R9), or a run. An order or a supplier return only for a reader
+ * with orders.view, a run with production.view; a lent record and a count
+ * sheet for every reader of Movements, seen with stock.view (A3). Every
  * join names the organization (ADR-003).
  */
 async function documentsOf(
@@ -804,6 +823,8 @@ async function documentsOf(
     lent_record_id: string | null;
     lent_record_number: string | null;
     lent_kind: LentRecordKind | null;
+    count_sheet_id: string | null;
+    count_sheet_number: string | null;
     reported_from_id: string | null;
     reported_from_number: string | null;
     reported_from_kind: LentRecordKind | null;
@@ -818,6 +839,8 @@ async function documentsOf(
       lr.id as lent_record_id,
       lr.number as lent_record_number,
       lr.kind as lent_kind,
+      cs.id as count_sheet_id,
+      cs.number as count_sheet_number,
       rr.id as reported_from_id,
       rr.number as reported_from_number,
       rr.kind as reported_from_kind
@@ -860,6 +883,10 @@ async function documentsOf(
       on m.reference_type = 'lent_record'
       and lr.id = m.reference_id
       and lr.organization_id = ${org}
+    left join count_sheets cs
+      on m.reference_type = 'count_sheet'
+      and cs.id = m.reference_id
+      and cs.organization_id = ${org}
     where m.organization_id = ${org}
       and m.id in (${sql.join(
         movementIds.map((id) => sql`${id}::uuid`),
@@ -900,6 +927,14 @@ async function documentsOf(
         id: row.lent_record_id,
         number: row.lent_record_number,
         lentKind: row.lent_kind,
+        reportedFrom: null,
+      });
+    } else if (row.count_sheet_id) {
+      documents.set(row.id, {
+        kind: 'countSheet',
+        id: row.count_sheet_id,
+        number: row.count_sheet_number,
+        lentKind: null,
         reportedFrom: null,
       });
     } else if (sight.runs && row.run_id) {

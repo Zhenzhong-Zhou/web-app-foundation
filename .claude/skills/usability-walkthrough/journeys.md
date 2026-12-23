@@ -118,6 +118,13 @@ Movements (ADR-093).
   worker does both after its own tasks; the first-week buyer starts
   tracking after hers. Each says every place they looked for the action
   and did not find it.
+- **A count (ADR-101):** count a shelf on a count sheet, from starting
+  it to its record: leave one line empty, count one short, finish, send
+  a line back at review, submit, then find the corrections in Movements.
+  The warehouse worker does it on a phone, after its other tasks; the
+  senior reads a submitted sheet, and says what was short, what was not
+  counted and who counted. The Owner submits where the persona may not
+  correct counts.
 
 ## buy
 

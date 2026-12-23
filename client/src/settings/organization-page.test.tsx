@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -24,6 +24,8 @@ const ORGANIZATION: OrganizationProfile = {
   shipNeedsPickList: false,
   shipNeedsSecondCheck: false,
   shipBackNeedsSupplierReturnNumber: false,
+  countSheetNeedsSecondPerson: false,
+  countSheetTolerancePercent: null,
   documentLanguage: 'en',
   documentSecondLanguage: null,
   requiredNameLanguages: [],
@@ -282,6 +284,90 @@ describe('OrganizationPage', () => {
           shipBackNeedsSupplierReturnNumber: false,
         },
       ]);
+  });
+
+  // ADR-101, R19: a section of its own, off by default.
+  it('has a count sheet submitted by someone who did not count it once turned on, on Stock, saying what on means', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    page('stock');
+
+    const counts = await section('Count sheets');
+    const toggle = within(counts).getByRole('switch', {
+      name: 'A count sheet is submitted by someone who did not count it',
+    });
+    expect(toggle).not.toBeChecked();
+    expect(
+      within(counts).getByText(/^Off: whoever counted a sheet may also/),
+    ).toBeInTheDocument();
+    const save = within(counts).getByRole('button', {
+      name: 'Save count sheets',
+    });
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(toggle);
+    expect(
+      within(counts).getByText(/^On: whoever counted a line on a sheet cannot/),
+    ).toBeInTheDocument();
+    await user.click(save);
+    await expect
+      .poll(() => sent)
+      .toEqual([{ countSheetNeedsSecondPerson: true }]);
+  });
+
+  // ADR-101, R18: beside it, empty by default.
+  it('takes a count sheet’s tolerance in percent, sends it alone, and clears it when emptied', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const kept: Partial<OrganizationProfile> = {};
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        const body = (await request.json()) as Partial<OrganizationProfile>;
+        sent.push(body);
+        Object.assign(kept, body);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    // Read again after each save, as it is kept.
+    page('stock', kept);
+
+    const field = async () =>
+      within(await section('Count sheets')).getByRole('textbox', {
+        name: 'Tolerance (%)',
+      });
+    const save = async () =>
+      within(await section('Count sheets')).getByRole('button', {
+        name: 'Save count sheets',
+      });
+    expect(await field()).toHaveValue('');
+    expect(await field()).toHaveAccessibleDescription(
+      /must be counted again once before the sheet is submitted/,
+    );
+
+    await user.type(await field(), '2.5');
+    await user.click(await save());
+    await expect
+      .poll(() => sent)
+      .toEqual([{ countSheetTolerancePercent: '2.5' }]);
+    await waitFor(async () =>
+      expect(await save()).toHaveAttribute('aria-disabled', 'true'),
+    );
+    expect(await field()).toHaveValue('2.5');
+    // The same percent written otherwise is no change.
+    await user.type(await field(), '0');
+    expect(await save()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.clear(await field());
+    await user.click(await save());
+    await expect
+      .poll(() => sent.at(-1))
+      .toEqual({ countSheetTolerancePercent: null });
   });
 
   it('takes What we do on one line', async () => {

@@ -47,6 +47,7 @@ import {
 import { auditor, recordOpeningHistory } from './seed-demo-audit';
 import { addCategories } from './seed-demo-categories';
 import { addConsignment } from './seed-demo-consignment';
+import { addCountSheets } from './seed-demo-counts';
 import { addLoans } from './seed-demo-loans';
 import { addLots } from './seed-demo-lots';
 import { addMarkets } from './seed-demo-markets';
@@ -1069,6 +1070,15 @@ async function seedDemo(): Promise<void> {
           supplierId: supplier.id,
         });
 
+        // Count sheets (ADR-101, R13): one submitted, one to review and
+        // one counting, on items and shelves of their own, after every
+        // figure above.
+        const countStates = await addCountSheets(app, audited, {
+          actorId: actor,
+          siteId: site.id,
+          supplierId: supplier.id,
+        });
+
         // What Inventory's screens read (ADR-093), read back through its
         // own reads, so a step above that stops making one fails the seed.
         const stockStates = await readBackStock(
@@ -1086,6 +1096,7 @@ async function seedDemo(): Promise<void> {
         logger.log(returnStates);
         logger.log(loanStates);
         logger.log(consignmentStates);
+        logger.log(countStates);
         logger.log(describeTeam(team, DEMO_PASSWORD));
       },
     );

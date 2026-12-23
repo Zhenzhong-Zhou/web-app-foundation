@@ -53,6 +53,19 @@ export function inWords<T>(
   };
 }
 
+const YES_NO = {
+  yes: t({ id: 'exports.value.yes', defaultMessage: 'Yes' }),
+  no: t({ id: 'exports.value.no', defaultMessage: 'No' }),
+};
+
+/** A column that says Yes or No in the file's language. */
+export function inYesNo<T>(
+  header: Translatable,
+  holds: (row: T) => boolean,
+): ExportColumn<T> {
+  return inWords(header, YES_NO, (row) => (holds(row) ? 'yes' : 'no'));
+}
+
 /**
  * A quantity column, its figures as data without their padding zeros:
  * `600`, not `600.0000`, then `12.5` and `0.0001`, a point and no

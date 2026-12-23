@@ -11,6 +11,7 @@ import {
   writeCategories,
 } from './write-categories';
 import { type ConsignmentAnchors, writeConsignment } from './write-consignment';
+import { type CountSheetAnchors, writeCountSheets } from './write-count-sheets';
 import { LATE_COSTS, type LatePool, writeLatePool } from './write-late-pool';
 import { type LoanAnchors, writeLoans } from './write-loans';
 import {
@@ -40,6 +41,8 @@ export interface Anchors {
   loans: LoanAnchors & { siteId: string };
   /** A consignment record in each state a screen reads (ADR-099, amended). */
   consignment: ConsignmentAnchors;
+  /** The largest sheet submitted and the one to review (ADR-101). */
+  countSheets: CountSheetAnchors;
 }
 
 /**
@@ -283,6 +286,8 @@ export class OrganizationWriter {
     /** The Owner's, whose right to create invoices Report sold reads. */
     private readonly membershipId: string,
     private readonly logger: LoggerService,
+    /** Whether this organization keeps sheets open (write-count-sheets.ts). */
+    private readonly openSheets = false,
   ) {}
 
   async write(): Promise<Anchors> {
@@ -423,6 +428,21 @@ export class OrganizationWriter {
       `Consignment: ${consigned.records} consignment records, ${consigned.sales} sales reported${consigned.refused > 0 ? `, ${consigned.refused} refused` : ''}`,
     );
 
+    // Count sheets (ADR-101, R13): one for each bin that holds stock, of
+    // every size, submitted but for one in ten cancelled and, in the first
+    // organization alone, one to review and one counting. After the loans,
+    // so no count's correction takes what they would lend.
+    const counted = await writeCountSheets(
+      this.services,
+      [...this.goodsByBin.keys()],
+      this.openSheets,
+      this.actorId,
+    );
+    this.calls += counted.calls;
+    this.logger.log(
+      `Count sheets: ${counted.submitted} submitted, ${counted.cancelled} cancelled, ${counted.open} open${counted.refused > 0 ? `, ${counted.refused} refused` : ''}`,
+    );
+
     // A pool that has had many late costs, last of all (ADR-098, R4).
     const latePool = await writeLatePool(
       this.services,
@@ -444,6 +464,7 @@ export class OrganizationWriter {
       latePool,
       loans: { ...loans.anchors, siteId: this.siteId },
       consignment: consigned.anchors,
+      countSheets: counted.anchors,
     };
   }
 

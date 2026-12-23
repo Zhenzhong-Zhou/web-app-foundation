@@ -1,11 +1,12 @@
 ---
 paths:
   - "server/src/modules/stock/**"
-  - "server/src/database/schema/{stock-levels,stock-movements,stock-valuations,valuation-pools,lots,reorder-points,code-facts}.ts"
+  - "server/src/database/schema/{stock-levels,stock-movements,stock-valuations,valuation-pools,lots,reorder-points,code-facts,count-sheets,count-sheet-lines}.ts"
   - "client/src/inventory/**"
-  - "server/test/{stock,movements,lot-trace,valuation,reservations,samples,reorder-points,reorder-position,low-stock-notices,code-figures,code-facts}.e2e-spec.ts"
+  - "client/src/settings/count-sheets-form.tsx"
+  - "server/test/{stock,movements,lot-trace,valuation,reservations,samples,reorder-points,reorder-position,low-stock-notices,code-figures,code-facts,count-sheets,count-sheet-tables}.e2e-spec.ts"
   - "server/test/utils/{valuation,reorder-world}.ts"
-  - "client/e2e/{inventory,movements}.spec.ts"
+  - "client/e2e/{inventory,movements,count-sheets}.spec.ts"
 ---
 
 # Stock: the code rules, for Claude

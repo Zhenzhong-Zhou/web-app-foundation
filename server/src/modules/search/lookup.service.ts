@@ -149,9 +149,10 @@ const KINDS: { kind: LookupKind; permission: Permission }[] = [
  * Which kind a series' numbers open (ADR-073): a query starting with a
  * series' prefix, as the organization set it, puts that kind first. Every
  * series' records are searched now, the loans' since ADR-099, so a new
- * series fails to compile until it names its kind here.
+ * series fails to compile until it names its kind here, or null for one
+ * whose records are not searched: a count sheet's (ADR-101, N5).
  */
-const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
+const KIND_OF_SERIES: Record<DocumentType, LookupKind | null> = {
   invoice: 'invoice',
   credit_note: 'creditNote',
   return_authorization: 'returnAuthorization',
@@ -163,11 +164,12 @@ const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
   borrowed_record: 'borrowedRecord',
   // A consignment record is a lent record's kind (ADR-099, amended).
   consignment_record: 'lentRecord',
+  count_sheet: null,
 };
 
 /** The kinds a series numbers, whose number a query may name whole. */
 const NUMBERED: ReadonlySet<LookupKind> = new Set(
-  Object.values(KIND_OF_SERIES),
+  Object.values(KIND_OF_SERIES).filter((kind) => kind !== null),
 );
 
 /** A prefix's text before its date, and the kind it names. */
@@ -320,7 +322,7 @@ export class LookupService {
       const shaped = prefixes.flatMap(({ documentType, prefix }): Shaped[] => {
         const kind = KIND_OF_SERIES[documentType];
         const start = literalStart(prefix).toLowerCase();
-        return start.length > 0 ? [{ start, kind }] : [];
+        return kind && start.length > 0 ? [{ start, kind }] : [];
       });
 
       return { groups: ordered(groups, terms, shaped) };

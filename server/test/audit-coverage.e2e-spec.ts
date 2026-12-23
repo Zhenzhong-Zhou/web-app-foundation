@@ -146,6 +146,18 @@ const NOT_AUDITED = new Map<string, string>([
     'Lists the places that hold the lines of a lent record not yet raised and stores nothing, its number untaken: a POST only because it carries the lines (ADR-099, S27a)',
   ],
   [
+    'CountSheetsController.saveCount',
+    'One line’s count, saved as its field is left: kept on the sheet itself with who and when, and it moves no stock (ADR-101, R3)',
+  ],
+  [
+    'CountSheetsController.addLine',
+    'A line for stock found, added while Counting: kept on the sheet itself, and it moves no stock before Submit, which is audited (ADR-101, R17)',
+  ],
+  [
+    'CountSheetsController.saveWhy',
+    'Why one line differs, chosen at review: kept on the sheet, and in stock’s history once Submit, which is audited, writes its correction (ADR-101, R16)',
+  ],
+  [
     'ErrorsController.report',
     'Relays a browser’s error report to the tracker and stores nothing; public, so a fault before sign-in reaches it (ADR-084)',
   ],

@@ -76,6 +76,9 @@ rest as listed below. The set is `scripts/demo-set.json`:
   store, its next report due 30 days after the run, and its report
   `DEMO-C1-1` of four sold through the day of the run, which makes the
   store's draft invoice and leaves eight at the store;
+- a count sheet of `MAIN/A-01`, submitted: `VC60-A` counted 12, as the
+  writes before it leave it, and `VC60-B` 58 for 60, so one correction of
+  two bottles and an accuracy of 50%;
 - the base currency, CAD, only where none is set yet.
 
 Days in the set count from the day of the run, so the lot of `FO-90` that
@@ -106,6 +109,9 @@ the run:
 | Lent and borrowed · Lent | 2 | hidden until Customise Home, Show |
 | Lent and borrowed · On consignment | 1 | hidden until Customise Home, Show |
 | Lent and borrowed · Borrowed | 1 | hidden until Customise Home, Show |
+
+Home has no tile for count sheets: the one made shows on Inventory, Count
+sheets, and its correction in Movements.
 
 - **Expiring soon counts lots at each place:** the three are `FO-90`'s lot
   at `A-02` and at `RTN` (the two returned bottles, not for picking), and
@@ -233,8 +239,9 @@ shipment, a licence by its number, a bill of materials by the item it
 makes, a production run by its reference, a customer's return by its
 sale and its reason, so a return a person raised on `DEMO-S2` is left as
 it is, a return to a supplier by its number, goods lent, borrowed or on
-consignment by the reference they carry, and a report of what a store
-sold by its number. It makes what is missing, so it also goes on where a
+consignment by the reference they carry, a report of what a store sold
+by its number, and a count sheet by its place, the latest there not
+cancelled. It makes what is missing, so it also goes on where a
 run stopped:
 
 - an order found as a draft is confirmed;
@@ -255,7 +262,10 @@ run stopped:
 - a customer's return found open receives the goods still to come, a
   return to a supplier found open is shipped back, and goods lent or on
   consignment not yet handed over are handed over; a store's report is
-  made once.
+  made once;
+- a count sheet found open goes on to be counted and submitted, only where
+  every count on it is the file's; otherwise the run stops and says to
+  submit or cancel it.
 
 **An organization filled before gains the new rows by the same command.**
 Panivo Demo on the live site was filled on 18 December 2026 by the first
@@ -347,7 +357,8 @@ set's shape:
 
    **The company's file leaves the new lists out:** the tax codes,
    invoices, licences, bills of materials, production runs, returns,
-   loans, borrowed goods and consignments are the demo's made-up rows. It
+   loans, borrowed goods, consignments and count sheets are the demo's
+   made-up rows. It
    leaves out `registeredAddress` and `taxNumber` too. Its own address
    and tax number are never overwritten: the script writes each only where
    the organization has none, whatever the file holds, and a partner's

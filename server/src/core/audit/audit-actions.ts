@@ -233,6 +233,16 @@ export const AUDIT_ACTIONS = {
    * store's report number.
    */
   LENT_RECORD_SOLD_REPORTED: 'lent_record.sold_reported',
+  /** A place's stock listed to count (ADR-101, R2); how many lines. */
+  COUNT_SHEET_STARTED: 'count_sheet.started',
+  /** Its counts closed (ADR-101, R5); how many lines, and how many counted. */
+  COUNT_SHEET_COUNTING_FINISHED: 'count_sheet.counting_finished',
+  /** Lines sent back to be counted again (ADR-101, R5); how many. */
+  COUNT_SHEET_SENT_BACK: 'count_sheet.sent_back',
+  /** Its differences written in one save (ADR-101, R6); how many. */
+  COUNT_SHEET_SUBMITTED: 'count_sheet.submitted',
+  /** Before Submit, nothing written, its number kept (ADR-101, R10). */
+  COUNT_SHEET_CANCELLED: 'count_sheet.cancelled',
   /** Another party's goods recorded (ADR-099, R7); carries what, as items. */
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   /** A part given back to its owner (R7); carries what, and closed if so. */

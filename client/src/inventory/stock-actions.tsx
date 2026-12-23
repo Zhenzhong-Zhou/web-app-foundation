@@ -40,6 +40,7 @@ export function StockActions({
   onMoveToLot,
   onReturnToSupplier,
   onLend,
+  onCountPlace,
   buttonRef,
 }: {
   row: Pile;
@@ -67,6 +68,12 @@ export function StockActions({
    * pile's item filled in. Left out where the page offers none.
    */
   onLend?: (row: Pile) => void;
+  /**
+   * Count this place… (ADR-101, R15), where the pile's row is its place's
+   * own: a new count sheet with the place filled in. Left out on a lot's
+   * row, and where the page offers none.
+   */
+  onCountPlace?: (locationId: string) => void;
   /** For a row that moves focus to it: "Choose the lot". */
   buttonRef?: Ref<HTMLButtonElement>;
 }) {
@@ -219,6 +226,14 @@ export function StockActions({
         );
       },
     },
+    ...(onCountPlace
+      ? [
+          {
+            label: words.countPlace,
+            onSelect: () => onCountPlace(row.locationId),
+          },
+        ]
+      : []),
   ];
 
   return (

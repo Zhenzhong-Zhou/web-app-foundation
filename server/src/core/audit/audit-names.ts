@@ -412,6 +412,26 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.lentRecordSoldReported',
     defaultMessage: 'Reported sold',
   }),
+  'count_sheet.started': t({
+    id: 'audit.action.countSheetStarted',
+    defaultMessage: 'Count sheet started',
+  }),
+  'count_sheet.counting_finished': t({
+    id: 'audit.action.countSheetCountingFinished',
+    defaultMessage: 'Counting finished',
+  }),
+  'count_sheet.sent_back': t({
+    id: 'audit.action.countSheetSentBack',
+    defaultMessage: 'Sent back to be counted again',
+  }),
+  'count_sheet.submitted': t({
+    id: 'audit.action.countSheetSubmitted',
+    defaultMessage: 'Count sheet submitted',
+  }),
+  'count_sheet.cancelled': t({
+    id: 'audit.action.countSheetCancelled',
+    defaultMessage: 'Count sheet cancelled',
+  }),
   'borrowed_record.created': t({
     id: 'audit.action.borrowedRecordCreated',
     defaultMessage: 'Borrowed goods recorded',
@@ -590,6 +610,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
   lent_record: t({
     id: 'audit.type.lentRecord',
     defaultMessage: 'Lent record',
+  }),
+  count_sheet: t({
+    id: 'audit.type.countSheet',
+    defaultMessage: 'Count sheet',
   }),
   borrowed_record: t({
     id: 'audit.type.borrowedRecord',

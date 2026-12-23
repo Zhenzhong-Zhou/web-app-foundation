@@ -3,6 +3,7 @@ import type { ProductCategoryList } from '../src/modules/products/dto/product-ca
 import { pickCategories } from './categories';
 import { calendarDay, type Session } from './client';
 import {
+  type Before,
   inParallel,
   type LoadOptions,
   quota,
@@ -109,6 +110,16 @@ export interface Org {
     onConsignmentId: string;
     partlySoldId: string;
   };
+  /** Count sheets (ADR-101, R13), and the bins one may be started at. */
+  countSheets: {
+    submittedId: string;
+    /** Null in an organization with no sheet open. */
+    toReviewId: string | null;
+    /** Bins free of an open sheet, the most lines first. */
+    bins: { id: string; lines: number }[];
+    /** Whether New count sheet refuses its site for its lines alone. */
+    sitePastCap: boolean;
+  };
 }
 
 /** A sale to ship and what a shipment of it would ask for. */
@@ -123,6 +134,10 @@ export interface Scenario {
   budgetMs: number;
   knownMiss?: KnownMiss;
   send: Send;
+  /** Untimed, ahead of each request. */
+  before?: Before;
+  /** Fewer requests than the phase's, for one costly to set up. */
+  sample?: Pick<LoadOptions, 'requests' | 'warmup'>;
 }
 
 /** A row of the Lot view: a lot at one place. */
@@ -286,6 +301,12 @@ export async function discover(
   const supplierReturns = await findSupplierReturns(session);
   const loans = await findLoans(session, anchors);
   const consignment = findConsignment(session, anchors);
+  const countSheets = await findCountSheets(
+    session,
+    anchors,
+    locations,
+    site.id,
+  );
 
   // Two weeks after seeding, the newcomer's Home is anyone's: still timed,
   // but no longer what its name says.
@@ -316,6 +337,7 @@ export async function discover(
     supplierReturns,
     loans,
     consignment,
+    countSheets,
   };
 }
 
@@ -339,6 +361,49 @@ function findConsignment(
   return {
     onConsignmentId: named.onConsignmentId,
     partlySoldId: named.partlySoldId,
+  };
+}
+
+/**
+ * Count sheets, found and not assumed (ADR-101, R13): the sheets the
+ * manifest names, and the bins with the most lines that New count sheet
+ * would start one at. Untimed.
+ */
+async function findCountSheets(
+  session: Session,
+  anchors: Anchors,
+  locations: { id: string; type: string; holder: unknown }[],
+  siteId: string,
+): Promise<Org['countSheets']> {
+  const named = anchors.countSheets;
+  if (!named?.submittedId) {
+    throw new Error(
+      `${session.label} has no count sheet named in its manifest. Was it seeded with seed:volume since ADR-101, which writes them?`,
+    );
+  }
+  const preview = (id: string) =>
+    session.send('GET', `/count-sheets/preview?locationId=${id}`);
+
+  const bins: { id: string; lines: number }[] = [];
+  for (const location of locations) {
+    if (location.type !== 'bin' || location.holder !== null) continue;
+    const response = await preview(location.id);
+    if (response.status !== 200) continue;
+    const { lines } = JSON.parse(response.text) as { lines: number };
+    bins.push({ id: location.id, lines });
+  }
+  bins.sort((a, b) => b.lines - a.lines);
+  if (bins.length === 0) {
+    throw new Error(`${session.label} has no bin a count sheet can start at.`);
+  }
+
+  return {
+    submittedId: named.submittedId,
+    toReviewId: named.toReviewId,
+    bins,
+    sitePastCap: (await preview(siteId)).text.includes(
+      'count_sheet_too_many_lines',
+    ),
   };
 }
 
@@ -1010,6 +1075,60 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     ),
   ];
 
+  // Count sheets (ADR-101, R13): the list's first page, a submitted sheet
+  // at its largest and the one to review, New count sheet's read for the
+  // bin with the most lines, and Movements for one sheet.
+  scenarios.push(
+    read('GET /count-sheets', () => '/count-sheets'),
+    read(
+      'GET /count-sheets/:id (submitted)',
+      (org) => `/count-sheets/${org.countSheets.submittedId}`,
+    ),
+    read(
+      'GET /count-sheets/preview (a bin)',
+      (org) => `/count-sheets/preview?locationId=${org.countSheets.bins[0].id}`,
+    ),
+    read(
+      'GET /stock/movements?countSheetId',
+      (org) => `/stock/movements?countSheetId=${org.countSheets.submittedId}`,
+    ),
+  );
+  const reviewing = orgs.filter((org) => org.countSheets.toReviewId);
+  if (reviewing.length > 0) {
+    scenarios.push({
+      name: 'GET /count-sheets/:id (to review)',
+      kind: 'read',
+      budgetMs: READ_BUDGET_MS,
+      send: (worker) => {
+        const org = orgOf(reviewing, worker);
+        return org.session.send(
+          'GET',
+          `/count-sheets/${org.countSheets.toReviewId}`,
+        );
+      },
+    });
+  }
+  // The place with the most lines of all, its site: every line counted
+  // before the refusal, which is the answer and no error.
+  const pastCap = orgs.filter((org) => org.countSheets.sitePastCap);
+  if (pastCap.length > 0) {
+    scenarios.push({
+      name: 'GET /count-sheets/preview (past the cap)',
+      kind: 'read',
+      budgetMs: READ_BUDGET_MS,
+      send: async (worker) => {
+        const org = orgOf(pastCap, worker);
+        const response = await org.session.send(
+          'GET',
+          `/count-sheets/preview?locationId=${org.siteId}`,
+        );
+        return response.text.includes('count_sheet_too_many_lines')
+          ? { ...response, status: 200 }
+          : response;
+      },
+    });
+  }
+
   // A newcomer's Home (ADR-079): the cards an Admin sees, and the welcome,
   // its first week ticked from their own audit entries and what they opened.
   scenarios.push({
@@ -1321,6 +1440,112 @@ function fixture<T>(items: T[], n: number, what: string): T {
   const item = items[n];
   if (!item) throw new Error(`No ${what} left: an earlier step failed`);
   return item;
+}
+
+// -----------------------------------------------------------------------------
+// Count sheets (ADR-101, R13): Start, and Submit with 10, 50 and 200
+// differences, each connection at a bin of its own.
+
+/** Submit's budget, for any number of differences (the timed step's 5 s). */
+const SUBMIT_BUDGET_MS = 5_000;
+/** Each request is set up by a request a line, so few of them are timed. */
+const COUNT_SAMPLE = { requests: 30, warmup: 10 };
+const DIFFERENCES = [10, 50, 200];
+
+/**
+ * Untimed set-up cancels the connection's open sheet, and for Submit
+ * starts one, counts that many lines and finishes. A count is 1 and 2 by
+ * turns, so each differs from the book the last Submit left.
+ */
+export function countSheetWrites(orgs: Org[], connections: number): Scenario[] {
+  const open = new Map<number, string>();
+  const rounds = new Map<number, number>();
+  const binOf = (worker: number) => {
+    const org = orgOf(orgs, worker);
+    const bin = org.countSheets.bins[Math.floor(worker / orgs.length)];
+    if (!bin) {
+      throw new Error(
+        `${org.session.label} has too few bins for a count sheet a connection.`,
+      );
+    }
+    return { session: org.session, ...bin };
+  };
+
+  const cancel = async (worker: number) => {
+    const id = open.get(worker);
+    if (!id) return;
+    await binOf(worker).session.json('POST', `/count-sheets/${id}/cancel`);
+    open.delete(worker);
+  };
+
+  const start = async (worker: number) => {
+    const { session, id } = binOf(worker);
+    const response = await session.send('POST', '/count-sheets', {
+      locationId: id,
+    });
+    if (response.status < 300) {
+      const { countSheet } = JSON.parse(response.text) as {
+        countSheet: { id: string };
+      };
+      open.set(worker, countSheet.id);
+    }
+    return response;
+  };
+
+  const toReview = async (worker: number, differences: number) => {
+    await cancel(worker);
+    const { session, id } = binOf(worker);
+    const { countSheet } = await session.json<{
+      countSheet: { id: string; lines: { id: string }[] };
+    }>('POST', '/count-sheets', { locationId: id });
+    open.set(worker, countSheet.id);
+    const round = rounds.get(worker) ?? 0;
+    rounds.set(worker, round + 1);
+    for (const line of countSheet.lines.slice(0, differences)) {
+      await session.json(
+        'PUT',
+        `/count-sheets/${countSheet.id}/lines/${line.id}/count`,
+        { countedQuantity: round % 2 === 0 ? '1' : '2' },
+      );
+    }
+    await session.json(
+      'POST',
+      `/count-sheets/${countSheet.id}/finish-counting`,
+    );
+  };
+
+  // A size no organization's bin of its own holds is left out, as 200 is
+  // at small.
+  const fits = (lines: number) =>
+    Array.from({ length: connections }, (_, worker) => binOf(worker)).every(
+      (bin) => bin.lines >= lines,
+    );
+
+  return [
+    {
+      name: 'POST /count-sheets (a bin)',
+      kind: 'write',
+      budgetMs: WRITE_BUDGET_MS,
+      sample: COUNT_SAMPLE,
+      before: cancel,
+      send: start,
+    },
+    ...DIFFERENCES.filter(fits).map((differences): Scenario => ({
+      name: `POST /count-sheets/:id/submit (${differences})`,
+      kind: 'write',
+      budgetMs: SUBMIT_BUDGET_MS,
+      sample: COUNT_SAMPLE,
+      before: (worker) => toReview(worker, differences),
+      send: async (worker) => {
+        const response = await binOf(worker).session.send(
+          'POST',
+          `/count-sheets/${open.get(worker)}/submit`,
+        );
+        if (response.status < 300) open.delete(worker);
+        return response;
+      },
+    })),
+  ];
 }
 
 // -----------------------------------------------------------------------------

@@ -633,18 +633,20 @@ const DOCUMENT_PATHS: Record<MovementDocumentKind, (id: string) => string> = {
   run: (id) => `/production/${id}`,
   supplierReturn: (id) => `/supplier-returns/${id}`,
   lentRecord: (id) => `/lent-records/${id}`,
+  countSheet: (id) => `/inventory/count-sheets/${id}`,
 };
 
 /**
  * The document it was for (55a): the order received, shipped or returned
  * on, the supplier return shipped back or undone (ADR-098, R8), the lent
- * record handed over, taken back or closed on (ADR-099, R10), or the
- * run, a link to its page; a kind this build does not know, its number
- * as plain words, no link (ADR-099, S14a); else a partner at neither end,
- * a sample's recipient, a link to the partner (125); only what the reader
- * may see comes. A receipt's partner is its From end and a ship back's
- * supplier its To, as the server says, never here (ADR-094, D3; #669's
- * 56), as the export's For reads.
+ * record handed over, taken back or closed on (ADR-099, R10), the count
+ * sheet whose correction it is (ADR-101, R9), or the run, a link to its
+ * page; a kind this build does not know, its number as plain words, no
+ * link (ADR-099, S14a); else a partner at neither end, a sample's
+ * recipient, a link to the partner (125); only what the reader may see
+ * comes. A receipt's partner is its From end and a ship back's supplier
+ * its To, as the server says, never here (ADR-094, D3; #669's 56), as the
+ * export's For reads.
  */
 export function MovementFor({ movement }: { movement: Movement }) {
   const intl = useIntl();

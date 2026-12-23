@@ -30,6 +30,9 @@ import { ProductionOrdersService } from '../../modules/production-orders/product
 import { ProductCategoriesService } from '../../modules/products/product-categories.service';
 import { ProductsService } from '../../modules/products/products.service';
 import { ReturnAuthorizationsService } from '../../modules/return-authorizations/return-authorizations.service';
+import { CountSheetCountsService } from '../../modules/stock/count-sheet-counts.service';
+import { CountSheetSubmitService } from '../../modules/stock/count-sheet-submit.service';
+import { CountSheetsService } from '../../modules/stock/count-sheets.service';
 import { LotChangesService } from '../../modules/stock/lot-changes.service';
 import { LotTrackingService } from '../../modules/stock/lot-tracking.service';
 import { LotsService } from '../../modules/stock/lots.service';
@@ -39,6 +42,7 @@ import { ShipBackService } from '../../modules/supplier-returns/ship-back.servic
 import { SupplierAnswersService } from '../../modules/supplier-returns/supplier-answers.service';
 import { SupplierReturnsService } from '../../modules/supplier-returns/supplier-returns.service';
 import { TaxCodesService } from '../../modules/tax-codes/tax-codes.service';
+import { TenantDb } from '../tenant-db.service';
 
 /**
  * Every service the volume seed calls, resolved once.
@@ -87,6 +91,10 @@ export interface Services {
   borrowedRecords: BorrowedRecordsService;
   borrowedCorrections: BorrowedCorrectionsService;
   reorderPoints: ReorderPointsService;
+  countSheets: CountSheetsService;
+  countSheetCounts: CountSheetCountsService;
+  countSheetSubmit: CountSheetSubmitService;
+  tenantDb: TenantDb;
 }
 
 export function servicesOf(app: INestApplicationContext): Services {
@@ -130,5 +138,9 @@ export function servicesOf(app: INestApplicationContext): Services {
     borrowedRecords: app.get(BorrowedRecordsService),
     borrowedCorrections: app.get(BorrowedCorrectionsService),
     reorderPoints: app.get(ReorderPointsService),
+    countSheets: app.get(CountSheetsService),
+    countSheetCounts: app.get(CountSheetCountsService),
+    countSheetSubmit: app.get(CountSheetSubmitService),
+    tenantDb: app.get(TenantDb),
   };
 }

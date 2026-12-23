@@ -8,6 +8,7 @@ import {
   signInAs,
 } from './support/api';
 import { folded, inGroup, listed } from './support/partner-picker';
+import { saidOn } from './support/said';
 
 /**
  * The end-to-end claim the whole stock layer was built to make: a person types
@@ -302,5 +303,67 @@ test.describe('on a touch tablet', () => {
     expect(await filter.evaluate((el) => getComputedStyle(el).fontSize)).toBe(
       '14px',
     );
+  });
+});
+
+// Three tabs are wider than a narrow screen in French, so the last is cut
+// at the row's edge until the row is scrolled (#955): reached by the row's
+// arrow, and by the keyboard.
+test.describe('on a narrow phone, in French', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
+
+  test('Inventory, the tab Count sheets, past the row’s edge: the row’s arrow brings it whole into view and a tap opens it; the arrow keys reach it and Enter opens it', async ({
+    page,
+    freshOrg,
+  }) => {
+    const { api } = freshOrg;
+    const french = await api.patch('/v1/account/profile', {
+      data: { locale: 'fr-CA' },
+    });
+    expect(french.ok(), await french.text()).toBeTruthy();
+    await signInAs(page, api);
+
+    const row = page.getByRole('tablist', {
+      name: saidOn('fr-CA', 'layout.nav.inventory'),
+    });
+    const tab = (id: string) =>
+      row.getByRole('tab', { name: saidOn('fr-CA', id), exact: true });
+    const stock = tab('inventory.tab.stock');
+    const countSheets = tab('inventory.tab.countSheets');
+    // The row's own arrow to its end: no role, since the keyboard and a
+    // screen reader go by the tabs themselves.
+    const onward = page
+      .getByRole('main')
+      .locator('.MuiTabScrollButton-root')
+      .last();
+
+    // In view from edge to edge, but for a part of a pixel.
+    const WHOLE = { ratio: 0.99 };
+
+    await page.goto('/inventory');
+    await expect(stock).toHaveAttribute('aria-selected', 'true');
+    await expect(countSheets).not.toBeInViewport(WHOLE);
+
+    // Each tap moves the row on by a tab or so, sliding, so it takes a few.
+    await expect(async () => {
+      await onward.tap({ timeout: 1_000 });
+      await expect(countSheets).toBeInViewport({ ...WHOLE, timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+    await countSheets.tap();
+    await expect(page).toHaveURL(/\/inventory\/count-sheets$/);
+    await expect(countSheets).toHaveAttribute('aria-selected', 'true');
+
+    await page.goto('/inventory');
+    await expect(stock).toHaveAttribute('aria-selected', 'true');
+    await expect(countSheets).not.toBeInViewport(WHOLE);
+    await stock.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('inventory.tab.reorder')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(countSheets).toBeFocused();
+    await expect(countSheets).toBeInViewport(WHOLE);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/inventory\/count-sheets$/);
+    await expect(countSheets).toHaveAttribute('aria-selected', 'true');
   });
 });

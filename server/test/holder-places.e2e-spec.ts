@@ -309,6 +309,27 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
       call: (w: World) => supertest.Test;
     }
   > = {
+    'POST /v1/count-sheets body:locationId': {
+      words: 'countSheets.place.holder',
+      call: (w) =>
+        w.org.agent.post('/v1/count-sheets').send({ locationId: w.held }),
+    },
+    'GET /v1/count-sheets/preview query:locationId': {
+      words: 'countSheets.place.holder',
+      call: (w) =>
+        w.org.agent
+          .get('/v1/count-sheets/preview')
+          .query({ locationId: w.held }),
+    },
+    'POST /v1/count-sheets/{id}/lines body:locationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post(`/v1/count-sheets/${randomUUID()}/lines`).send({
+          locationId: w.held,
+          variantId: w.vitamin,
+          lotId: null,
+        }),
+    },
     'POST /v1/stock/movements body:fromLocationId': {
       words: 'locations.holder.movesByRecord',
       call: (w) =>

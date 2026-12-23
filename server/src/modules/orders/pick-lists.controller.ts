@@ -23,7 +23,7 @@ import {
   DownloadAsked,
   PdfResponse,
 } from '../../core/documents/pdf-response.decorator';
-import { recipientLocale } from '../../i18n/translate';
+import { pageLocale } from '../../core/documents/refusal-page.filter';
 import { PrintPickListDto } from './dto/pick-list.dto';
 import type { PickListEnvelope } from './dto/pick-list-response.dto';
 import { printablePickList } from './pick-list-document';
@@ -77,15 +77,12 @@ export class PickListsController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const { locale } = req.query;
-    const language = recipientLocale(
-      typeof locale === 'string' ? locale : undefined,
-      req.headers['accept-language'],
-    );
     await this.documents.send(
       res,
       download,
-      this.pickLists.read(id, pickListId, language).then(printablePickList),
+      this.pickLists
+        .read(id, pickListId, pageLocale(req))
+        .then(printablePickList),
     );
   }
 }

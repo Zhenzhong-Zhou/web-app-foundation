@@ -89,6 +89,8 @@ const TABLE_AREAS: Record<string, readonly string[]> = {
   stock: [
     'code_fact_fills',
     'code_facts',
+    'count_sheet_lines',
+    'count_sheets',
     'lot_former_codes',
     'lots',
     'reorder_points',
