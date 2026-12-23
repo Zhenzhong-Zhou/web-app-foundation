@@ -117,6 +117,8 @@ export function ProductGallery({
   const undoButton = useRef<HTMLButtonElement>(null);
   // The removal waiting out its undo, for leaving the page to send.
   const waiting = useRef<ProductImage | null>(null);
+  // Removals sent and not yet answered, which an add or a move waits for.
+  const removing = useRef(new Set<Promise<{ failure: unknown } | null>>());
   const input = useRef<HTMLInputElement>(null);
 
   const active = uploads.filter((upload) => upload.state.stage !== 'failed');
@@ -142,6 +144,51 @@ export function ProductGallery({
   const line = useRef<{ key: string; file: File }[]>([]);
   const sending = useRef(false);
   const triesSpent = useRef(0);
+
+  /**
+   * Sends a removal whose undo has passed. One the server refuses, or that
+   * never reaches it, puts the image back where it was, with its error.
+   */
+  const commitRemoval = useCallback(
+    (image: ProductImage, keepalive = false) => {
+      const sent = api(`/products/${productId}/images/${image.fileId}`, {
+        method: 'DELETE',
+        // Leaving the page: the request outlives it.
+        keepalive,
+      }).then(
+        () => null,
+        (caught: unknown) => {
+          setImages((all) => [...all, image].sort(byPosition));
+          setError(messageFor(caught));
+          return { failure: caught };
+        },
+      );
+      removing.current.add(sent);
+      void sent.finally(() => removing.current.delete(sent));
+    },
+    [productId],
+  );
+
+  /** Settles a removal waiting out its undo: sent once, its message gone. */
+  const sendWaiting = useCallback(
+    (keepalive = false) => {
+      if (waiting.current) commitRemoval(waiting.current, keepalive);
+      waiting.current = null;
+      setPending(null);
+    },
+    [commitRemoval],
+  );
+
+  /**
+   * Before an add or a move: a waiting removal is sent and answered first,
+   * so the server's list and the screen's agree. The first failure, if one
+   * failed.
+   */
+  const removalsAnswered = useCallback(async () => {
+    sendWaiting();
+    const answers = await Promise.all([...removing.current]);
+    return answers.find((answer) => answer !== null) ?? null;
+  }, [sendWaiting]);
 
   /**
    * Adds an uploaded file. An add tried again and answered 409 may mean
@@ -189,6 +236,11 @@ export function ProductGallery({
           } else {
             update({ stage: 'sizing' });
           }
+          const refused = await removalsAnswered();
+          if (refused) {
+            update({ stage: 'failed', failure: refused.failure });
+            return;
+          }
           const again = addTried;
           addTried = true;
           setImages(await attach(fileId, again));
@@ -208,7 +260,7 @@ export function ProductGallery({
         }
       }
     },
-    [attach],
+    [attach, removalsAnswered],
   );
 
   const sendLine = useCallback(async () => {
@@ -260,23 +312,17 @@ export function ProductGallery({
     return () => window.removeEventListener('paste', onPaste);
   }, [canEdit, addFiles]);
 
-  /** Sends a removal the undo window has passed. */
-  const commitRemoval = useCallback(
-    (image: ProductImage) => {
-      void api(`/products/${productId}/images/${image.fileId}`, {
-        method: 'DELETE',
-      }).catch((caught: unknown) => setError(messageFor(caught)));
-    },
-    [productId],
-  );
-
-  // Leaving the page sends a removal still waiting out its undo.
-  useEffect(
-    () => () => {
+  // Leaving the page sends a removal still waiting out its undo: a move to
+  // another page of the app unmounts the gallery; a reload, a closed tab or
+  // a typed address ends the page without unmounting it (#948).
+  useEffect(() => {
+    const onPageHide = () => sendWaiting(true);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
       if (waiting.current) commitRemoval(waiting.current);
-    },
-    [commitRemoval],
-  );
+    };
+  }, [commitRemoval, sendWaiting]);
 
   function remove(index: number) {
     const image = images[index];
@@ -295,13 +341,6 @@ export function ProductGallery({
     if (pending) undoButton.current?.focus();
   }, [pending]);
 
-  /** Its undo has passed: the removal is sent. */
-  function settle() {
-    if (waiting.current) commitRemoval(waiting.current);
-    waiting.current = null;
-    setPending(null);
-  }
-
   function undo() {
     const image = waiting.current;
     if (image) setImages((all) => [...all, image].sort(byPosition));
@@ -311,6 +350,7 @@ export function ProductGallery({
 
   async function reorder(next: ProductImage[]) {
     const previous = images;
+    if (await removalsAnswered()) return;
     setImages(next);
     try {
       const { images: stored } = await api<{ images: ProductImage[] }>(
@@ -384,7 +424,7 @@ export function ProductGallery({
             spacing={2}
             sx={{ justifyContent: 'space-between' }}
           >
-            <Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
+            <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, flex: 1 }}>
               {upload.name}
             </Typography>
             <Typography
@@ -423,6 +463,23 @@ export function ProductGallery({
                           defaultMessage: 'Not added',
                         })}
             </Typography>
+            {upload.state.stage === 'failed' && (
+              <IconButton
+                size="small"
+                aria-label={intl.formatMessage({
+                  id: 'common.close',
+                  defaultMessage: 'Close',
+                })}
+                onClick={() =>
+                  setUploads((all) =>
+                    all.filter((other) => other.key !== upload.key),
+                  )
+                }
+                sx={{ my: -0.5 }}
+              >
+                <Close fontSize="small" />
+              </IconButton>
+            )}
           </Stack>
           {upload.state.stage === 'failed' ? (
             <UploadFailure failure={upload.state.failure} />
@@ -750,7 +807,7 @@ export function ProductGallery({
         open={pending !== null}
         onClose={(_event, reason) => {
           // A click elsewhere is somebody carrying on, not deciding.
-          if (reason !== 'clickaway') settle();
+          if (reason !== 'clickaway') sendWaiting();
         }}
         message={intl.formatMessage({
           id: 'products.gallery.removed',

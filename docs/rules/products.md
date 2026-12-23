@@ -792,14 +792,22 @@ How this file is kept is in the [README](README.md).
   MC-1801
 - **Removing an image can be undone for a few seconds, and for as long as
   Undo has focus or the pointer; then its file is released, and purged 30
-  days later.** Nothing is sent until then, or until the page is left or
-  another image is removed.
+  days later.** Nothing is sent until then, or until the page is left (a
+  move to another page, a reload, a closed tab), another image is
+  removed, or an image is added or moved, which waits for its answer. A
+  removal that fails puts the image back, and the add or move waiting on
+  it is not sent.
   [ADR-062](../adr/0062-product-images.md#decision--adding-removing-reordering) ·
   [ADR-059](../adr/0059-files.md#decision--released-then-purged-after-30-days) ·
   [test](../../client/e2e/product-images.spec.ts) "keeps Undo while it has focus, and brings the image back" ·
+  [test](../../client/e2e/product-images.spec.ts) "keeps an image removed across a reload" ·
+  [test](../../client/e2e/product-images.spec.ts) "adds again at once the image just removed" ·
+  [test](../../client/src/products/product-gallery.test.tsx) "is sent once when the page is hidden" ·
+  [test](../../client/src/products/product-gallery.test.tsx) "that fails stops the add, and puts the image back" ·
+  [test](../../client/src/products/product-gallery.test.tsx) "that fails stops the move, and puts the image back" ·
   [test](../../server/test/product-images.e2e-spec.ts) "reorders, and removes closing the gap" ·
   [test](../../server/test/files.e2e-spec.ts) "releases what was never used, and purges it 30 days on" ·
-  MC-1801
+  MC-1801 · MC-R136
 - **Each image is described for a screen reader by the product's name, in
   the reader's language, and its place:** "Focus, image 2 of 4", and "the
   cover" for the first.
