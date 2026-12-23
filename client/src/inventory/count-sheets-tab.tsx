@@ -37,6 +37,7 @@ import { useKeysetList } from '../lib/use-keyset-list';
 import { oneOf, useListFilters } from '../lib/use-list-filters';
 import { type RowReturn, useRowReturn } from '../lib/use-row-return';
 import { FINGERTIP_LINK, TOUCH_LABELS } from '../loans/touch';
+import { rem } from '../theme/rem';
 import { STATUS_TONES } from '../theme/status';
 import {
   accuracyOf,
@@ -65,7 +66,7 @@ const ADDRESS_FILTERS = {
  * never gives the book away. Cards below 600 px.
  *
  * New count sheet… is for whoever may correct counts, and sees the places
- * it asks for.
+ * it asks for; one quiet line in its place says who can, to anyone else.
  */
 export function CountSheetsTab({ tabs }: { tabs: ReactNode }) {
   const intl = useIntl();
@@ -125,7 +126,19 @@ export function CountSheetsTab({ tabs }: { tabs: ReactNode }) {
           id: 'layout.nav.inventory',
           defaultMessage: 'Inventory',
         })}
-        actions={newSheet}
+        actions={
+          newSheet || (
+            <Box sx={{ maxWidth: rem(480) }}>
+              <Typography sx={{ color: 'text.secondary' }}>
+                {intl.formatMessage({
+                  id: 'countSheets.list.whoStarts',
+                  defaultMessage:
+                    'Whoever may correct counts can start a count sheet.',
+                })}
+              </Typography>
+            </Box>
+          )
+        }
       />
 
       {tabs}
@@ -234,21 +247,9 @@ export function CountSheetsTab({ tabs }: { tabs: ReactNode }) {
               )}
             </EmptyState>
           ) : (
-            // First use: what a sheet is for, and where to start; or who
-            // can, for a role that cannot.
-            <EmptyState
-              action={
-                newSheet || (
-                  <Typography sx={{ color: 'text.secondary' }}>
-                    {intl.formatMessage({
-                      id: 'countSheets.list.whoStarts',
-                      defaultMessage:
-                        'Whoever may correct counts can start a count sheet.',
-                    })}
-                  </Typography>
-                )
-              }
-            >
+            // First use: what a sheet is for, and where to start; the line
+            // above says who can, to a role that cannot.
+            <EmptyState action={newSheet || undefined}>
               {intl.formatMessage({
                 id: 'countSheets.list.empty',
                 defaultMessage:

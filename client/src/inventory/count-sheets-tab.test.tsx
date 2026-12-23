@@ -287,6 +287,22 @@ describe('Inventory, Count sheets (ADR-101, R1, R11)', () => {
     ).toBeNull();
   });
 
+  it('says it in the button’s place with sheets listed too, and to whoever may correct counts but sees no places', async () => {
+    answer([COUNTING]);
+    const { unmount } = renderAt('/inventory/count-sheets', COUNTER);
+    await screen.findByRole('link', { name: 'CNT-000008' });
+    expect(
+      screen.getByText('Whoever may correct counts can start a count sheet.'),
+    ).toBeVisible();
+    unmount();
+
+    renderAt('/inventory/count-sheets', ['stock.view', 'stock.adjust']);
+    await screen.findByRole('link', { name: 'CNT-000008' });
+    expect(
+      screen.getByText('Whoever may correct counts can start a count sheet.'),
+    ).toBeVisible();
+  });
+
   it('shows no place to a reader who may not see places, and says so', async () => {
     answer([
       { ...COUNTING, locationName: null, locationCode: null, locationPath: [] },

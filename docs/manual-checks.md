@@ -8176,7 +8176,8 @@ count sheet numbered by a series of its own.
   link, and the browser's Back returns to Stock with Low stock still on.
   In an organization with no sheet yet: "No count sheets yet.", what one is for and New count
   sheet…; as a member who may not correct counts, "Whoever may correct
-  counts can start a count sheet." and no button. With sheets: the open
+  counts can start a count sheet." where the button would be, with sheets
+  listed too, and no button. With sheets: the open
   ones first, then the newest; each its number, its place by its path, its
   status and "3 of 5 counted". Differences reads Shown once submitted
   until then, "3 lines differ · Accuracy 92%" after, and a dash on a
@@ -12070,3 +12071,5 @@ first.
   MC-R135 added.
 - 2026-12-22: ADR-101, a count refused while Finish counting's confirm is
   open, and the sheet read again before it opens: MC-4807 changed.
+- 2026-12-22: ADR-101, who can start a count sheet said with sheets listed
+  too: MC-4804 changed.
