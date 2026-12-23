@@ -2247,6 +2247,25 @@ describe('Count sheets (e2e)', () => {
     expect(first).toHaveLength(header.length - 2);
   });
 
+  it('gives no file of another organization’s sheet, submitted or not (R8)', async () => {
+    const w = await world();
+    const beta = await registerOrganization(app, 'beta');
+    const refused = async (sheetId: string) => {
+      const res = await beta.agent
+        .get(`/v1/count-sheets/${sheetId}/export`)
+        .expect(404);
+      const { message } = body<{ message: string }>(res);
+      // As the sheet's own read refuses it.
+      expect(message).toBe(
+        body<{ message: string }>(
+          await beta.agent.get(`/v1/count-sheets/${sheetId}`).expect(404),
+        ).message,
+      );
+    };
+    await refused((await mainSubmitted(w)).id);
+    await refused((await started(w.org.agent, w.b1)).id);
+  });
+
   it('has no file until it is submitted, nor once cancelled, for anyone (R3, R8)', async () => {
     const w = await world();
     const { agent } = w.org;
