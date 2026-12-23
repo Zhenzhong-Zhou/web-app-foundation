@@ -12,6 +12,12 @@ import {
   signInAs,
   uniqueEmail,
 } from './support/api';
+import {
+  countLines,
+  countScene,
+  sheetSubmitted,
+  startSheet,
+} from './support/counts';
 import { confirmEmailInDatabase } from './support/mail';
 import { stockScene } from './support/stock';
 
@@ -699,6 +705,86 @@ for (const language of LANGUAGES) {
             places,
           )),
         );
+
+        await context.close();
+        await org.api.dispose();
+        expect(found, 'text cut by its box, or wider than the screen').toEqual(
+          [],
+        );
+      });
+    }
+  }
+}
+
+/**
+ * Inventory's Count sheets with sheets in it (ADR-101): one submitted, one
+ * To review and one Counting, as the demo has; and the page of the one
+ * Counting, at the widths Inventory's walk takes, each text size and
+ * language. An organization of its own: Submit corrects the stock.
+ */
+for (const language of LANGUAGES) {
+  for (const size of TEXT_SIZES) {
+    for (const { width, height } of INVENTORY_WIDTHS) {
+      test(`cuts no text on count sheets at ${width} × ${height}, ${size.name} text, in ${language.tag}`, async ({
+        browser,
+        baseURL,
+      }) => {
+        test.setTimeout(60_000);
+        const org = await registerOrganization('cut-counts');
+        if (language.account !== 'en') {
+          const chosen = await org.api.patch('/v1/account/profile', {
+            data: { locale: language.account },
+          });
+          expect(chosen.ok(), await chosen.text()).toBeTruthy();
+        }
+        const scene = await countScene(org.api);
+        await sheetSubmitted(org.api, scene);
+        const reviewed = await startSheet(org.api, scene.shelfA1);
+        await countLines(org.api, reviewed, { 'E2E-CAPS': '97' });
+        const finished = await org.api.post(
+          `/v1/count-sheets/${reviewed.id}/finish-counting`,
+        );
+        expect(finished.ok(), await finished.text()).toBeTruthy();
+        const counting = await startSheet(org.api, scene.shelfA2);
+        await countLines(org.api, counting, { 'E2E-LABELS': '40' });
+
+        const context = await browser.newContext({
+          viewport: { width, height },
+          reducedMotion: 'reduce',
+          storageState: {
+            cookies: (await org.api.storageState()).cookies,
+            origins: [
+              {
+                origin: new URL(baseURL!).origin,
+                localStorage: [
+                  { name: 'language', value: language.tag },
+                  ...(size.stored
+                    ? [{ name: 'textSize', value: size.stored }]
+                    : []),
+                ],
+              },
+            ],
+          },
+        });
+        const page = await context.newPage();
+        const found: string[] = [];
+        const walk = { organization: org.organizationName, width };
+
+        await page.goto('/inventory/count-sheets');
+        await expect(page.locator('html')).toHaveCSS('font-size', size.rem);
+        await expect(
+          page.getByRole('link', { name: counting.number }),
+        ).toBeVisible();
+        found.push(...(await cuts(page, { ...walk, screen: 'Count sheets' })));
+
+        await page.goto(`/inventory/count-sheets/${counting.id}`);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+          counting.number,
+        );
+        await expect(
+          page.getByRole('main').getByRole('textbox').first(),
+        ).toBeVisible();
+        found.push(...(await cuts(page, { ...walk, screen: 'A count sheet' })));
 
         await context.close();
         await org.api.dispose();
