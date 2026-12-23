@@ -126,7 +126,7 @@ function Sheet({
   sheet,
   list,
   error,
-  reload,
+  reload: read,
 }: {
   sheet: CountSheetDetail;
   list: { to: string; label: string };
@@ -138,8 +138,16 @@ function Sheet({
   const can = useCan();
   const location = useLocation();
   const counts = useLineCounts(sheet);
-  const { lines, unsaved, last } = counts;
+  const { lines, unsaved, last, asking } = counts;
   const [finishing, setFinishing] = useState(false);
+  // Finish counting pressed, and the sheet being read again for its confirm.
+  const [opening, setOpening] = useState(false);
+  const slowToOpen = useDelayedFlag(opening);
+
+  const reload = useCallback(() => {
+    asking();
+    return read();
+  }, [asking, read]);
 
   // Just started: focus on its title, and again once counting is finished,
   // the button pressed having gone.
@@ -156,6 +164,18 @@ function Sheet({
   // counted: focus on its field.
   const focusOnCount = useFocusOnCount();
 
+  /**
+   * Finish counting's confirm, over the sheet as it is now: a colleague may
+   * have counted some of its lines since it was read. Where that read
+   * fails, over what the page holds.
+   */
+  async function confirmFinish() {
+    setOpening(true);
+    await reload();
+    setOpening(false);
+    setFinishing(true);
+  }
+
   /** Read again, then focus on the title: what had it may have gone. */
   const rereadAtTitle = useCallback(async () => {
     await reload();
@@ -163,6 +183,12 @@ function Sheet({
   }, [reload]);
 
   const counting = sheet.status === 'counting';
+  // A colleague finished or cancelled it meanwhile: there is nothing to
+  // confirm, and the button pressed has gone.
+  if (finishing && !counting) {
+    setFinishing(false);
+    setLanded((count) => count + 1);
+  }
   const canCount = can('stock.move');
   const canCorrect = can('stock.adjust');
   // It names an item and a shelf, so it needs the lists of both.
@@ -430,10 +456,12 @@ function Sheet({
       {counting && canCount && (
         <FinishBar>
           <Button
+            disabled={slowToOpen}
             onClick={(event) => {
+              if (opening) return;
               const held = counts.heldBy();
               if (held) focusOnCount(held);
-              else openDialog(() => setFinishing(true))(event);
+              else openDialog(() => void confirmFinish())(event);
             }}
             sx={{
               width: { xs: '100%', sm: 'auto' },

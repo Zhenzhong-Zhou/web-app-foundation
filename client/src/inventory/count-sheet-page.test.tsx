@@ -527,6 +527,114 @@ describe('Finish counting (ADR-101, E1a, R4)', () => {
     expect(screen.getByRole('button', { name: /^Try again/ })).toBeVisible();
     expect(kept.sheet.status).toBe('counting');
   });
+
+  /** A colleague's count on the carton, which this page has not read. */
+  const countedByColleague = (sheet: CountSheetDetail): CountSheetDetail => ({
+    ...sheet,
+    lines: sheet.lines.map((each) =>
+      each.id === CARTON.id
+        ? {
+            ...each,
+            countedQuantity: '40.0000',
+            countedByName: 'R. Chen',
+            countedAt: NOW,
+          }
+        : each,
+    ),
+  });
+
+  it('reads the sheet again first, so a line a colleague has counted is not named, and keeps a figure not saved yet', async () => {
+    const { kept } = serve();
+    let save = () => {};
+    const held = new Promise<void>((resolve) => (save = resolve));
+    server.use(
+      http.put('/api/v1/count-sheets/:id/lines/:lineId/count', async () => {
+        await held;
+        return undefined;
+      }),
+    );
+    renderSheet();
+    const user = userEvent.setup();
+
+    await user.type(await field('BOTTLE-M'), '500');
+    kept.sheet = countedByColleague(kept.sheet);
+    await user.click(screen.getByRole('button', { name: 'Finish counting' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('2 of 3 lines are counted.');
+    expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Medium bottle · BOTTLE-M']);
+    expect(screen.getByDisplayValue('500')).toBeInTheDocument();
+
+    // Saved meanwhile: the confirm counts it too.
+    save();
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent('3 of 3 lines are counted.'),
+    );
+  });
+
+  it('counts a line saved while the sheet was being read again', async () => {
+    const { kept } = serve();
+    renderSheet();
+    const user = userEvent.setup();
+    await user.type(await field('BOTTLE-M'), '500');
+
+    // The read answers with the sheet as it was before the save.
+    const before = kept.sheet;
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get('/api/v1/count-sheets/:id', async () => {
+        await held;
+        return HttpResponse.json({ countSheet: before });
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Finish counting' }));
+    await waitFor(async () =>
+      expect(await rowOf('BOTTLE-M')).toHaveTextContent(/Saved/),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    answer();
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      '2 of 3 lines are counted.',
+    );
+    expect(screen.getByDisplayValue('500')).toBeInTheDocument();
+  });
+
+  it('opens over what the page holds when that read fails, and not at all once a colleague has finished the count', async () => {
+    const { kept } = serve();
+    renderSheet();
+    const user = userEvent.setup();
+    const button = await screen.findByRole('button', {
+      name: 'Finish counting',
+    });
+    server.use(
+      http.get('/api/v1/count-sheets/:id', () => HttpResponse.error(), {
+        once: true,
+      }),
+    );
+    await user.click(button);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('1 of 3 lines are counted.');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Keep counting' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    kept.sheet = { ...kept.sheet, status: 'to_review' };
+    await user.click(button);
+    expect(
+      await screen.findByText('Counting is finished and waits for review.'),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'CNT-000008' })).toHaveFocus(),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });
 
 describe('A count typed and never left', () => {
