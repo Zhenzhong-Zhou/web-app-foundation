@@ -92,8 +92,11 @@ Whoever has `products.view` sees them.
   eight kinds of record; a cover for one of them waits for a change that
   needs that shape anyway. The Products list and Inventory have theirs.
 - **Undo is the client's.** Remove hides the image and sends the removal
-  when the undo has passed, or at once when the page is left or another
-  image is removed; Undo puts it back and nothing is sent.
+  when the undo has passed, or at once when the page is left (a move to
+  another page, a reload, a closed tab, the last by `pagehide` with
+  `keepalive`), another image is removed, or an image is added or moved,
+  which waits for the removal's answer; one that fails puts the image
+  back. Undo puts it back and nothing is sent (#948).
 - **Uploads report progress** through XMLHttpRequest, the one browser API
   that does; the rest of the app keeps `api()`.
 - **The viewer zooms as the canvas drew it**: − and + with the level

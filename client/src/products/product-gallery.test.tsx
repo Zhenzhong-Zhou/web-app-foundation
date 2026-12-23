@@ -84,6 +84,212 @@ describe('ProductGallery, a removal', () => {
 });
 
 /**
+ * A removal still waiting when the page ends, or when an image is added or
+ * moved, is sent then, and answered before the add or the move (#948).
+ */
+describe('ProductGallery, a waiting removal', () => {
+  const IMAGES = ['file-1', 'file-2', 'file-3'].map((fileId, position) => ({
+    fileId,
+    position,
+    sizes: {},
+  }));
+  // Each test its own item, so no request of one reaches another.
+  let productId = '';
+  let order: string[];
+  const at = (path = '') => `/api/v1/products/${productId}/images${path}`;
+
+  beforeEach(() => {
+    productId = crypto.randomUUID();
+    order = [];
+  });
+
+  /** The gallery with file-1, its cover, removed and waiting out Undo. */
+  async function removeCover(images = IMAGES) {
+    const user = userEvent.setup();
+    const { container } = render(
+      <ProductGallery
+        productId={productId}
+        productName="Calm Blend"
+        images={images}
+        canEdit
+      />,
+    );
+    await user.click(
+      screen.getAllByRole('button', { name: /^Options for / })[0],
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove' }));
+    expect(await screen.findByText('Image removed')).toBeVisible();
+    return { user, container };
+  }
+
+  /** The DELETE, answered after a moment, as a request on its way is. */
+  const removal = (answer: () => Response) =>
+    http.delete(at('/file-1'), async () => {
+      order.push('DELETE');
+      await new Promise((done) => setTimeout(done, 50));
+      return answer();
+    });
+  const removed = () => new Response(null, { status: 204 });
+  const refused = () => apiError(500, 'Something went wrong.');
+
+  it('is sent once when the page is hidden', async () => {
+    server.use(removal(removed));
+    await removeCover();
+
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.waitFor(() => expect(order).toEqual(['DELETE']));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(order).toEqual(['DELETE']);
+  });
+
+  it('sends nothing when the page is hidden with no removal waiting', async () => {
+    server.use(removal(removed));
+    render(
+      <ProductGallery
+        productId={productId}
+        productName="Calm Blend"
+        images={IMAGES}
+        canEdit
+      />,
+    );
+
+    window.dispatchEvent(new Event('pagehide'));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(order).toEqual([]);
+  });
+
+  it('is answered before an add is sent', async () => {
+    server.use(
+      removal(removed),
+      http.post('/api/v1/files/product-image', () =>
+        HttpResponse.json({ file: { id: 'file-4' } }, { status: 201 }),
+      ),
+      http.post(at(), () => {
+        order.push('ADD');
+        return HttpResponse.json({ images: IMAGES.slice(1) });
+      }),
+    );
+    const { container } = await removeCover();
+
+    fireEvent.change(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      {
+        target: {
+          files: [new File(['jpeg'], 'again.jpg', { type: 'image/jpeg' })],
+        },
+      },
+    );
+    await vi.waitFor(() => expect(order).toEqual(['DELETE', 'ADD']));
+  });
+
+  it('that fails stops the add, and puts the image back', async () => {
+    server.use(
+      removal(refused),
+      http.post('/api/v1/files/product-image', () =>
+        HttpResponse.json({ file: { id: 'file-4' } }, { status: 201 }),
+      ),
+      http.post(at(), () => {
+        order.push('ADD');
+        return HttpResponse.json({ images: IMAGES });
+      }),
+    );
+    const { container } = await removeCover();
+
+    fireEvent.change(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      {
+        target: {
+          files: [new File(['jpeg'], 'again.jpg', { type: 'image/jpeg' })],
+        },
+      },
+    );
+    expect(await screen.findByText('Not added')).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Calm Blend, image 1 of 3, the cover',
+      }),
+    ).toBeVisible();
+    expect(order).toEqual(['DELETE']);
+  });
+
+  it('is answered before a move is sent', async () => {
+    server.use(
+      removal(removed),
+      http.put(at(), () => {
+        order.push('MOVE');
+        return HttpResponse.json({ images: IMAGES.slice(1).reverse() });
+      }),
+    );
+    const { user } = await removeCover();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Options for Calm Blend, image 2 of 2',
+      }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Make cover' }));
+    await vi.waitFor(() => expect(order).toEqual(['DELETE', 'MOVE']));
+  });
+
+  it('that fails stops the move, and puts the image back', async () => {
+    server.use(
+      removal(refused),
+      http.put(at(), () => {
+        order.push('MOVE');
+        return HttpResponse.json({ images: IMAGES });
+      }),
+    );
+    const { user } = await removeCover();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Options for Calm Blend, image 2 of 2',
+      }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Make cover' }));
+    expect(
+      await screen.findByRole('button', {
+        name: 'Calm Blend, image 1 of 3, the cover',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('Something went wrong.')).toBeVisible();
+    expect(order).toEqual(['DELETE']);
+  });
+});
+
+describe('ProductGallery, a row Not added', () => {
+  it('closes', async () => {
+    server.use(
+      http.post('/api/v1/files/product-image', () =>
+        apiError(500, 'Something went wrong.'),
+      ),
+    );
+    const user = userEvent.setup();
+    const { container } = render(
+      <ProductGallery
+        productId="product-1"
+        productName="Calm Blend"
+        images={[]}
+        canEdit
+      />,
+    );
+    fireEvent.change(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      {
+        target: {
+          files: [new File(['jpeg'], 'bottle.jpg', { type: 'image/jpeg' })],
+        },
+      },
+    );
+    expect(await screen.findByText('Not added')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('bottle.jpg')).toBeNull();
+  });
+});
+
+/**
  * Several images are sent one after another, and tried again while the API
  * is away (ADR-062, amended for #917), with the clock and the random part
  * of each wait held.

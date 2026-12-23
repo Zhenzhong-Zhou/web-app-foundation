@@ -8389,6 +8389,17 @@ count sheet numbered by a series of its own.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R136** *(A removed item image came back after a reload, #948)* As
+  the demo Owner, on an item with two images, Remove one and, while its
+  Undo shows, reload the page: it stays removed, 1 of 8. Remove the last
+  one and, while Undo shows, choose the same photo again: it is added,
+  not refused as already on the item. Remove an image and, while Undo
+  shows, Make cover on another: the order changes and the removed image
+  stays gone. Choose a file that is not added (with DevTools' network
+  Offline until its tries are spent): its Not added row has a ×, which
+  closes it. Each in Chrome, Safari and Firefox, and on an iPhone, by
+  closing the tab after a Remove too.
+
 - **MC-R135** *(Several images chosen at once took the API down, #917)*
   As the demo Owner, open an item with no images and choose four photos
   at once under Images: one row reads Uploading, the other three
@@ -12072,3 +12083,5 @@ first.
   open: MC-4807 changed.
 - 2026-12-22: ADR-101, who can start a count sheet said with sheets listed
   too, and whom to ask to review one: MC-4804 and MC-4807 changed.
+- 2026-12-23: #948, a removed image sent when the page ends or before an
+  add or a move, and Not added rows closed: MC-R136 added.
