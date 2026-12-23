@@ -416,7 +416,7 @@ describe('Finish counting (ADR-101, E1a, R4)', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Finish counting?',
     });
-    expect(dialog).toHaveTextContent('1 of 3 lines are counted.');
+    expect(dialog).toHaveTextContent('1 of 3 counted.');
     expect(dialog).toHaveTextContent(
       '2 lines are not counted and keep their recorded quantity:',
     );
@@ -447,6 +447,18 @@ describe('Finish counting (ADR-101, E1a, R4)', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByRole('row', { name: /VITC-60/ })).toHaveTextContent(
       '118',
+    );
+  });
+
+  it('says how many are counted on a sheet of one line', async () => {
+    serve({ ...SHEET, lines: [BOTTLE] });
+    renderSheet();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Finish counting' }),
+    );
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      '0 of 1 counted. After this the counts are closed and the sheet goes to review.',
     );
   });
 

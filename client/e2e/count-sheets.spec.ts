@@ -254,7 +254,7 @@ test('The sheet, Counting, Finish counting: its confirm lists the lines not coun
   for (const leave of ['Escape', 'Keep counting'] as const) {
     await finish.click();
     const dialog = page.getByRole('dialog', { name: 'Finish counting?' });
-    await expect(dialog).toContainText('4 of 5 lines are counted.');
+    await expect(dialog).toContainText('4 of 5 counted.');
     await expect(linesIn(dialog)).toHaveText([
       'E2E Vitamin C · E2E-VITC · VC-0310 · E2E Warehouse › E2E Shelf A2',
     ]);

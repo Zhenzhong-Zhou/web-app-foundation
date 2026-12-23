@@ -92,7 +92,7 @@ export function FinishCountingDialog({
                 {
                   id: 'countSheets.finish.body',
                   defaultMessage:
-                    '{counted} of {lines} lines are counted. After this the counts are closed and the sheet goes to review.',
+                    '{counted} of {lines} counted. After this the counts are closed and the sheet goes to review.',
                 },
                 {
                   counted: lines.length - notCounted.length,

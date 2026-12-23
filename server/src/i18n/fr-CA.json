@@ -556,7 +556,7 @@
   "documents.countSheet": "Feuille de comptage",
   "documents.countSheet.accuracy": "Exactitude {accuracy} ({matches, plural, one {# ligne conforme} other {# lignes conformes}} sur {counted, plural, one {# comptée} other {# comptées}})",
   "documents.countSheet.book": "Quantité théorique",
-  "documents.countSheet.counted": "{counted} lignes comptées sur {lines}",
+  "documents.countSheet.counted": "{counted, plural, one {# ligne comptée} other {# lignes comptées}} sur {lines}",
   "documents.countSheet.countedAgain": "Recompté",
   "documents.countSheet.countedBy": "Compté par",
   "documents.countSheet.countedByNames": "Compté par {names}, en dernier le {when}",

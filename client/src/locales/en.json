@@ -470,7 +470,7 @@
   "countSheets.download": "Download CSV",
   "countSheets.filter.open": "Open",
   "countSheets.finish": "Finish counting",
-  "countSheets.finish.body": "{counted} of {lines} lines are counted. After this the counts are closed and the sheet goes to review.",
+  "countSheets.finish.body": "{counted} of {lines} counted. After this the counts are closed and the sheet goes to review.",
   "countSheets.finish.keep": "Keep counting",
   "countSheets.finish.more": "and {count} more",
   "countSheets.finish.notCounted": "{count, plural, one {# line is not counted and keeps its recorded quantity:} other {# lines are not counted and keep their recorded quantity:}}",

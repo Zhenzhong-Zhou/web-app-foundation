@@ -233,6 +233,28 @@ describe('the count sheet’s PDF (ADR-101, R14)', () => {
     }
   });
 
+  it.each([
+    [0, '0 ligne comptée sur 3'],
+    [1, '1 ligne comptée sur 3'],
+    [2, '2 lignes comptées sur 3'],
+  ])('agrees with the lines counted in French: %i', async (count, said) => {
+    const none = { countedQuantity: null, countedByName: null };
+    const lines = [0, 1, 2].map((at) =>
+      at < count
+        ? recorded()
+        : recorded({
+            ...none,
+            countedAt: null,
+            difference: null,
+            result: 'not_counted',
+            why: null,
+          }),
+    );
+    expect(
+      textOf(await printed(sheet(lines, SUBMITTED), 'fr-CA')).join('\n'),
+    ).toContain(said);
+  });
+
   it('runs nothing off A4, in any language, with the longest codes and figures', async () => {
     const wide = {
       sku: 'W'.repeat(64),
