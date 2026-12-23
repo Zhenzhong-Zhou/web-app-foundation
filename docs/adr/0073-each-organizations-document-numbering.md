@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-17
 areas: [invoices, numbering]
 amends: [ADR-046, ADR-047, ADR-056, ADR-071]
-amended-by: [ADR-094, ADR-098, ADR-099]
+amended-by: [ADR-094, ADR-098, ADR-099, ADR-101]
 ---
 
 # ADR-073 — Each organization's document numbering (amends ADR-046, ADR-047, ADR-056 and ADR-071)
@@ -318,3 +318,13 @@ ADR-099's amendment for consignment adds one series: a consignment
 record, `CSG-` and six digits, with no reset and dated the day its
 record is raised. It is kept, shown and changed as the others are, and
 its prefix is held apart from the others' by the same refusal.
+
+## Amendment (December 2026) — a series for count sheets (ADR-101)
+
+ADR-101 adds one series: a count sheet, `CNT-` and six digits, with no
+reset, its number taken when the sheet is started and kept when the
+sheet is cancelled. It is kept, shown and changed as the others are,
+and its prefix is held apart from the others' by the same refusal.
+Migration 0123 writes its row for every organization. A change to it
+is in the History; the four series added before it were left out of
+the History's list, which #952 mends.

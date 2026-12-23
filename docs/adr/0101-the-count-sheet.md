@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-21
 areas: [numbering, stock, ui]
-amends: [ADR-051, ADR-093, ADR-099, ADR-100]
+amends: [ADR-051, ADR-073, ADR-093, ADR-099, ADR-100]
 ---
 
 # ADR-101 — The count sheet: a place listed, counted blind line by line, reviewed and submitted once (amends ADR-093, ADR-099, ADR-100)
@@ -404,6 +404,164 @@ start one. No results: the status filter named, with Clear filters.
   whole; (25) the dependencies again; (26) the reviews; (27) the
   as-built.
 
+## Amendment (December 2026) — as built (#956)
+
+Built on 21 to 23 December 2026 (Vancouver) on `adr-101-count-sheet`,
+from `main` at a664002f, with `main` merged in on 22 December at
+54748be2 for that day's two fixes ([#950] and [#951]), by its brief,
+nine versions of it, in the ignored `tmp/adr-101-count-sheet/`: 42
+commits and this as-built, pull request [#956]. Four migrations, 0123
+to 0126, and the API's revision still 10. Every decision above stands
+except where this amendment says otherwise; a choice made while
+building has a letter of its own, S1a to S17a, and a choice made on a
+review's finding has that finding's number.
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met, with a known cut | On a narrow phone the row of three tabs scrolls, a known cut of text under [#955]; a browser test proves the third tab reached by the row's arrow and by the keys (S14b). At Larger text in French at 320 px, 4 px of that tab's empty padding are cut |
+| R2 | Met, and added to | Start also refuses a retired place, and a place with a retired place under it that still holds stock, named by its path (S4b). A read before Start gives the number of lines, or Start's own refusal (S5a). Two starts at once are kept apart by one lock for the organization. A line holds whether a count may be typed on it. The series is on Numbering (S1a) |
+| R3 | Met | A cancelled sheet stays blind too. A typed count has no row in the Audit log |
+| R4 | Met | Finish counting is allowed with no line counted, and Submit then writes nothing |
+| R5 | Met, and added to | The review also shows each line's stock as it is now. A line is in one total only, a line that moved in that total alone. Lines sent back are said, naming no one (S6a). The page says whom to ask for a review, and the list who can start a sheet (reviews 4 and 5) |
+| R6 | Met | Submit's confirm lists every correction and every line not counted, and says first that it cannot be undone |
+| R7 | Met, and widened | An item that started tracking lots since the listing holds Submit until its line is counted again, which moves the line to the item's start lot (S3a). A difference at a shelf retired since holds it too, in Start's words (S7a) |
+| R8 | Met, and changed | Accuracy is rounded down, so 100% means every line matches. "Counted and submitted by the same person" shows when whoever submitted counted every counted line. The CSV's times are UTC and say so, and it writes an item's base name; the paper is in its reader's language |
+| R9 | Met | The screens say Audit log. Each download of the CSV is logged; printing is not. The organization's full export explains its two new files (S8a) |
+| R10 | Met | |
+| R11 | Met | Differences and accuracy show once a sheet is submitted. The board's count of shelves after a place is not shown |
+| R12 | Met | With this amendment. The French has not been read by someone fluent |
+| R13 | Met | The list counts each sheet's own lines (S10a, S13a). A Submit of 200 differences is timed at large only, since no place at small holds 200 lines. ADR-051's amendment has the figures |
+| R14 | Met, not dropped | After Count again the paper lists every line, with a line to write on only for those sent back; at review it has none. It adds each lot's expiry, who started the sheet and when it was printed |
+| R15 | Met, not dropped | For whoever may correct counts and see places, a place's Movements link is a menu of two (ADR-093's amendment). It is not offered where Stock shows no place rows: the Lot view, and the Location filter on one shelf |
+| R16 | Met, not dropped | Built as step 20, not 21. Any of the five reasons fits a shortage or an overage, as in Correct the count. Who chose a Why is not kept |
+| R17 | Met, not dropped | Built as step 21, not 20. An added line's book is zero, dated from the sheet's start; it cannot be removed, and the record does not mark it as added |
+| R18 | Met, not dropped | Only the first count's figure is kept, not who typed it, and a line sent back twice keeps its very first count. With a tolerance set, an added line counted above zero is counted again once |
+| R19 | Met, not dropped | A count sent back no longer holds its counter: someone whose every line was counted again by another may submit |
+
+### Choices made while building
+
+| Choice | What was chosen |
+| --- | --- |
+| S1a | Numbering lists the count sheet's series and changes it as any other, one field added to its answer |
+| S2a | Each part that could drop writes a small migration of its own, so "two migrations at most" became four, with no column left unused |
+| S3a | An item that starts tracking lots while its sheet is open: Count again moves the line to the item's start lot, and Submit waits for that. With none on hand there is no start lot, and Submit names the item and the way out |
+| S4b | Start refuses a place while a retired place under it still holds stock |
+| S5a | "5 lines on hand here." in New count sheet is a read of its own, answering as Start would |
+| S6a | "2 lines were sent back to be counted again.", naming no one, since the sheet keeps no name for it |
+| S7a | A difference at a shelf retired after Start is refused at Submit before anything is written, and its lines are marked at review |
+| S8a | The full export's README gains a paragraph on its two new files |
+| S9a | The History's gap for four older number series, found while this series was built, is [#952] and not this branch's |
+| S10a, S13a | The list's first page scanned every line of every sheet. It now counts each sheet's own lines through their unique key, and the plan check allows nothing for it. The brief's rule that compared the buffers EXPLAIN reports was wrong, since those count every touch of a block, and was dropped |
+| S11a | R17 was kept by one more quick verify by hand, after its step stopped at the rule of one retry |
+| S12b | Two tests that hold a list of routes, found red by the whole server suite, were mended in a step of their own |
+| S14b | Inventory's row of tabs stays scrolling, its cut known under [#955], which holds the one design for rows of tabs |
+| S15a, S16a, S17a | The second review's: under The reviews, below |
+| SO1a | A sale order's own papers, asked for while this was built, are [#954] |
+| DF1a | One security fix was taken, at the second dependency step: `hono` 4.13.24 to 4.13.27 in the fix runner's lock file |
+
+### Where it differs from the decisions and the boards
+
+- **Many words were written while building,** where neither this ADR
+  nor the boards gave them: the refusals, the log's names, the
+  column headers of the CSV and most of the French. The catalogues
+  and the glossary hold them as built.
+- **An old tab reads a correction made by a sheet as its number with
+  no link,** so the revision stays 10. The breaking check reports the
+  new kind of source in two answers, both accepted by name in
+  `server/openapi-breaking-accepted.txt`. The organization's read
+  gained two fields, for R18 and R19, and Numbering's one.
+- **The sheet's CSV and Movements' export differ in their clock:**
+  UTC in the first, as ADR-072 has it for exports, and the
+  organization's in the second.
+- **On a phone turned while a count is typed,** the field goes before
+  it is left, so the count is not saved then; the figure is kept, and
+  Finish counting saves it first.
+- **The demo** holds three sheets, one submitted with a line sent back
+  once and a Why of its own; the demo set gains one submitted sheet,
+  found again by its place on a second run.
+- **The first timing was taken on battery, the load at 6.2;** it was
+  taken again on the finished code, on power and under 3, and
+  ADR-051's amendment holds only the second.
+
+### The reviews
+
+- **The first reviews found 36, and the prompt audit 7,** the panel's
+  22 among them, 8 this branch's own. They were chosen by a rule set
+  for the night before the merge: only what is wrong for a person or
+  the data, or free now and a break once released.
+- **Fixed:** a typed count that Finish counting could lose when its
+  save was refused with the confirm open (1); two screens that would
+  break in Firefox 114 (2); who can start a sheet and whom to ask for
+  a review, said (4, 5); three dialogs added to the accessibility
+  check (6); a French singular, with « le comptage est clos » and
+  « vérifier les feuilles de comptage » where « les comptes » read
+  as the accounts (7); Search's rule (14); a field on
+  every line that nothing read, taken out (20); a test that another
+  organization is refused the sheet's CSV, and the cut-text walk over
+  the list with sheets and a sheet being counted, both added by the
+  planning chat; and Stock's rules loading for the sheet's files.
+- **Taken, then taken back (S16a):** finding 3, that two people
+  counting one sheet do not see each other's counts, was fixed by
+  reading the sheet again before Finish counting's confirm. The
+  second review found that fix could itself lose a typed count
+  without a word (40), and five smaller faults in it; a cloud review
+  found one more there. The fix was reverted, and a test holds the
+  behaviour before it.
+- **What two people counting one sheet meet,** then, as N4 leaves it:
+  each sees their own counts until the page is read again, so "x of y
+  counted" and Finish counting's confirm can name a line a colleague
+  has counted; and a count typed again as the figure the page already
+  shows is not sent (41, S17a).
+- **Seen by reading, not proved:** a count saved while the sheet is
+  being read again, as after a line is added, can show as Not counted
+  until the next read. The server has the count.
+- **The second review found 8 and the cloud review 3;** beyond the
+  revert, the French singular went in with them (S15a).
+- **Finding 18 is [#952],** already filed.
+- **Left, each for an issue filed after the merge:** two people
+  counting one sheet; the submitted sheet's totals, its "Counted"
+  written twice and its movements link under 44 px on touch (8 to
+  10); the demo's four counted items without a Chinese name (11);
+  Help showing steps a role cannot take, every guide's (13); tidying
+  that no person meets (15, 16, 21, 22, 32, 33, 46, 49); what holds a
+  line back worked out in three places, and three rules written twice
+  (24, 27 to 29); four small costs in Submit and the saves (34); the
+  panel's findings on older screens (19); and a read of the French by
+  someone fluent.
+- **Not walked by the panel:** sending a line back at review, and the
+  counting screen on a folding phone opened and on a desktop.
+- **The full verify passed in 47 minutes with no retry,** and every
+  check on [#956] passed on its first push.
+
+### Deferred, added here
+
+- **Two people counting one sheet at once,** beyond N4. Trigger: its
+  issue, which starts from the tests of the fix taken back.
+- **A count sheet in Recently opened** (review 17): a record kind
+  there touches about fourteen places. Trigger: someone asking.
+- **A mark on the record for a line that was added, and a setting
+  that forbids adding one.** Trigger: the first organization that
+  counts for real, or an auditor, asking which lines were listed.
+- **The lines counted kept on the sheet's own row,** in place of a
+  count for each page. Trigger: the list's first page, 20 ms at
+  large, nearing its 34.
+- **One design for rows of tabs** ([#955]) and **a sale order's own
+  papers** ([#954]), each by its issue.
+
+### Not measured, and owed
+
+- **The list's new query is proved faster with a warm cache only;** a
+  cold one was not measured.
+- **The 500-line cap's figure,** a Submit of 374 lines in 1.6 to
+  2.3 s, was taken once and not again on the finished code.
+- **Movements at small read 33 ms against 28 on 7 December,** one run
+  on another seed; this branch adds one join and one filter to that
+  read.
+- **Manual checks MC-4818 to MC-4823** are written and not yet walked
+  by hand.
+
 [#441]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/441
 [#472]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/472
 [#513]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/513
@@ -416,3 +574,9 @@ start one. No results: the status filter named, with Clear filters.
 [#708]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/708
 [#709]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/709
 [#942]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/942
+[#950]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/950
+[#951]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/951
+[#952]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/952
+[#954]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/954
+[#955]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/955
+[#956]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/956

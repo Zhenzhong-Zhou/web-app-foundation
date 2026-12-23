@@ -1469,3 +1469,20 @@ above:
 - **A correction made by a sheet names it:** Movements and its export
   gain a source of that kind, with a chip that narrows the list to
   one sheet's corrections, as a lent record's has.
+
+## Amendment (December 2026) — a place's row has a menu, and Inventory three tabs (ADR-101, as built)
+
+- **A place's row on Stock:** for whoever may correct counts and see
+  places, its plain Movements link is a menu of two, Movements and
+  Count this place…, which opens New count sheet with the place
+  chosen. Everyone else keeps the link. The choice is not offered at
+  a place that stands for whoever holds goods, nor on a lot's own
+  row, nor where Stock shows no place rows: the Lot view, and the
+  Location filter on one shelf.
+- **Inventory's tabs are three,** Stock, Reorder and Count sheets, the
+  third at an address of its own. On a narrow phone the row scrolls:
+  a known cut of text, with the third tab proved reachable by touch
+  and by the keys, until rows of tabs have one design (#955).
+- **Movements' third kind of source is built as decided,** with its
+  chip and its export's column. An old tab shows the sheet's number
+  with no link.

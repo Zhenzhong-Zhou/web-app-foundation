@@ -110,7 +110,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-070] | Deleting an organization | accepted | 2026-10-15 | [ADR-012], [ADR-059], [ADR-069] | [ADR-071], [ADR-078], [ADR-080] |
 | [ADR-071] | Documents as PDF, drawn on the server | accepted | 2026-10-16 | [ADR-046], [ADR-054], [ADR-055], [ADR-070] | [ADR-051], [ADR-072], [ADR-073], [ADR-080], [ADR-097], [ADR-098], [ADR-099] |
 | [ADR-072] | Each organization's time zone | accepted | 2026-10-16 | [ADR-052], [ADR-057], [ADR-058], [ADR-071] | |
-| [ADR-073] | Each organization's document numbering | accepted | 2026-10-17 | [ADR-046], [ADR-047], [ADR-056], [ADR-071] | [ADR-094], [ADR-098], [ADR-099] |
+| [ADR-073] | Each organization's document numbering | accepted | 2026-10-17 | [ADR-046], [ADR-047], [ADR-056], [ADR-071] | [ADR-094], [ADR-098], [ADR-099], [ADR-101] |
 | [ADR-074] | Run numbers, and batch codes from them (deferred) | deferred | 2026-10-17 | | [ADR-094] |
 | [ADR-075] | Text size: the person's choice, and text that grows | accepted | 2026-10-18 | [ADR-055] | |
 | [ADR-076] | The audit log in words: no ids, references named, every field translated | accepted | 2026-10-19 | [ADR-018], [ADR-038], [ADR-054], [ADR-057] | [ADR-094] |
@@ -138,7 +138,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-098] | Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded | accepted | 2026-12-04 | [ADR-027], [ADR-043], [ADR-047], [ADR-048], [ADR-071], [ADR-073], [ADR-080], [ADR-091], [ADR-094], [ADR-097] | |
 | [ADR-099] | Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock | accepted | 2026-12-09 | [ADR-027], [ADR-030], [ADR-042], [ADR-046], [ADR-071], [ADR-073], [ADR-091], [ADR-093], [ADR-097] | [ADR-101] |
 | [ADR-100] | A demo organization: filled through the application's own API by one script, run again at will | accepted | 2026-12-17 | [ADR-058] | [ADR-101] |
-| [ADR-101] | The count sheet: a place listed, counted blind line by line, reviewed and submitted once | accepted | 2026-12-21 | [ADR-051], [ADR-093], [ADR-099], [ADR-100] | |
+| [ADR-101] | The count sheet: a place listed, counted blind line by line, reviewed and submitted once | accepted | 2026-12-21 | [ADR-051], [ADR-073], [ADR-093], [ADR-099], [ADR-100] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md
