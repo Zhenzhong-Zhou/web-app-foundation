@@ -8215,7 +8215,8 @@ count sheet numbered by a series of its own.
   "and 12 more". Keep counting or Escape: the page, focus on Finish
   counting. Finish counting: To review, focus on the number and the counts
   as text; as a member who may not correct counts, "Counting is finished
-  and waits for review." and no book quantity. On a slow connection, type a
+  and waits for review.", whom to ask to review it, and no book quantity.
+  On a slow connection, type a
   count, press Finish counting at once, go offline, and press Finish
   counting in the confirm: it closes, the sheet still Counting, and focus
   is on that field, its figure kept. With the sheet open in two tabs, count
@@ -12072,4 +12073,4 @@ first.
 - 2026-12-22: ADR-101, a count refused while Finish counting's confirm is
   open, and the sheet read again before it opens: MC-4807 changed.
 - 2026-12-22: ADR-101, who can start a count sheet said with sheets listed
-  too: MC-4804 changed.
+  too, and whom to ask to review one: MC-4804 and MC-4807 changed.

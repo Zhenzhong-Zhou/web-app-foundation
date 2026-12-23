@@ -637,6 +637,27 @@ describe('Finish counting (ADR-101, E1a, R4)', () => {
   });
 });
 
+describe('A count sheet that waits for review', () => {
+  it('names whom to ask to a role that may not correct counts', async () => {
+    serve({ ...SHEET, status: 'to_review' });
+    server.use(
+      http.get('/api/v1/account/membership', () =>
+        HttpResponse.json({ whomToAsk: [{ name: 'M. Zhou' }] }),
+      ),
+    );
+    renderSheet();
+
+    expect(
+      await screen.findByText('Counting is finished and waits for review.'),
+    ).toBeVisible();
+    expect(
+      await screen.findByText(
+        'Your role does not include reviewing counts. To do that, ask M. Zhou.',
+      ),
+    ).toBeVisible();
+  });
+});
+
 describe('A count typed and never left', () => {
   it('saves a count typed in a field that went before it was left, as when a phone is turned, before counting is finished', async () => {
     const { saves } = serve();

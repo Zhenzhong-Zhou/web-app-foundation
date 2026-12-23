@@ -507,6 +507,8 @@
   "countSheets.new.title": "New count sheet",
   "countSheets.noCount.ask": "Your role does not include counting stock. To do that, ask {names}.",
   "countSheets.noCount.none": "Your role does not include counting stock.",
+  "countSheets.noReview.ask": "Your role does not include reviewing counts. To do that, ask {names}.",
+  "countSheets.noReview.none": "Your role does not include reviewing counts.",
   "countSheets.onePerson": "Counted and submitted by the same person.",
   "countSheets.placeToCount": "Place to count",
   "countSheets.quantityCounted": "Counted",

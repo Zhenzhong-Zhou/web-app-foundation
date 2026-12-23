@@ -70,6 +70,19 @@ const NO_COUNT = defineMessages({
   },
 });
 
+/** Beside a sheet that waits for review, to a role without stock.adjust. */
+const NO_REVIEW = defineMessages({
+  ask: {
+    id: 'countSheets.noReview.ask',
+    defaultMessage:
+      'Your role does not include reviewing counts. To do that, ask {names}.',
+  },
+  none: {
+    id: 'countSheets.noReview.none',
+    defaultMessage: 'Your role does not include reviewing counts.',
+  },
+});
+
 /**
  * One count sheet (ADR-101; board 2's ② to ④, board 3's ①): its place, how
  * many lines are counted, and while Counting a field for each line, saved as it
@@ -78,7 +91,7 @@ const NO_COUNT = defineMessages({
  *
  * Once counting is finished, the counts are text for everyone. To review,
  * whoever may correct counts sees the book (CountSheetReview), and anyone
- * else that it waits; submitted, everyone reads its record.
+ * else that it waits, and whom to ask; submitted, everyone reads its record.
  */
 export function CountSheetPage() {
   const { id } = useParams<{ id: string }>();
@@ -374,12 +387,15 @@ function Sheet({
         </Alert>
       )}
       {sheet.status === 'to_review' && !sheet.totals && (
-        <Alert severity="info">
-          {intl.formatMessage({
-            id: 'countSheets.waitsForReview',
-            defaultMessage: 'Counting is finished and waits for review.',
-          })}
-        </Alert>
+        <>
+          <Alert severity="info">
+            {intl.formatMessage({
+              id: 'countSheets.waitsForReview',
+              defaultMessage: 'Counting is finished and waits for review.',
+            })}
+          </Alert>
+          <WhomToAskRead {...NO_REVIEW} />
+        </>
       )}
 
       {sheet.status === 'to_review' && sheet.totals ? (

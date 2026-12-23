@@ -507,6 +507,8 @@
   "countSheets.new.title": "Nouvelle feuille de comptage",
   "countSheets.noCount.ask": "Votre rôle ne permet pas de compter le stock. Pour le faire, demandez à {names}.",
   "countSheets.noCount.none": "Votre rôle ne permet pas de compter le stock.",
+  "countSheets.noReview.ask": "Votre rôle ne permet pas de vérifier les comptes. Pour le faire, demandez à {names}.",
+  "countSheets.noReview.none": "Votre rôle ne permet pas de vérifier les comptes.",
   "countSheets.onePerson": "Compté et soumis par la même personne.",
   "countSheets.placeToCount": "Emplacement à compter",
   "countSheets.quantityCounted": "Quantité comptée",

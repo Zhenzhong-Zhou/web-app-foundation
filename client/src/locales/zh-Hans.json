@@ -507,6 +507,8 @@
   "countSheets.new.title": "新建盘点单",
   "countSheets.noCount.ask": "您的角色不能盘点库存。如需盘点，请联系{names}。",
   "countSheets.noCount.none": "您的角色不能盘点库存。",
+  "countSheets.noReview.ask": "您的角色不能复核盘点单。如需复核，请联系{names}。",
+  "countSheets.noReview.none": "您的角色不能复核盘点单。",
   "countSheets.onePerson": "盘点和提交是同一个人。",
   "countSheets.placeToCount": "盘点地点",
   "countSheets.quantityCounted": "实盘数量",
