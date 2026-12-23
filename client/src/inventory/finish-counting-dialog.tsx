@@ -25,9 +25,9 @@ import { LineNames, MOST_NAMED } from './line-names';
  * nothing can be typed afterwards. A form, so on a phone it fills the
  * screen (the design language's Screen sizes).
  *
- * A count still on its way is waited for first. One that fails is handed
- * to `onNotSaved` and the counts stay open, so none is lost by closing
- * them.
+ * A count still on its way is waited for first. One not saved, whether it
+ * failed then or while this was open, is handed to `onNotSaved` and the
+ * counts stay open, so none is lost by closing them.
  */
 export function FinishCountingDialog({
   sheet,

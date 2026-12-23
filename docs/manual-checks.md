@@ -8214,7 +8214,10 @@ count sheet numbered by a series of its own.
   "and 12 more". Keep counting or Escape: the page, focus on Finish
   counting. Finish counting: To review, focus on the number and the counts
   as text; as a member who may not correct counts, "Counting is finished
-  and waits for review." and no book quantity. In a second tab
+  and waits for review." and no book quantity. On a slow connection, type a
+  count, press Finish counting at once, go offline, and press Finish
+  counting in the confirm: it closes, the sheet still Counting, and focus
+  is on that field, its figure kept. In a second tab
   left open from before, type a count: it says counting is finished, and
   Show the sheet as it is now does so.
 - **MC-4808** *(ADR-101, R3, J4)* Counting on a phone, at 390 px. Each line
@@ -12063,3 +12066,5 @@ first.
 - 2026-12-22: ADR-062 amended, several images chosen at once are sent
   one after another and tried again while the API is away (#917):
   MC-R135 added.
+- 2026-12-22: ADR-101, a count refused while Finish counting's confirm is
+  open: MC-4807 changed.

@@ -2080,11 +2080,13 @@ follow.
   MC-4806 · MC-4807
 - **Each count is saved as its field is left,** with who and when; of
   two on one line the later is kept. A count not saved stays in its
-  field, saying why, and Finish counting waits for it.
+  field, saying why, and Finish counting waits for it, one refused while
+  its confirm is open among them.
   [ADR-101](../adr/0101-the-count-sheet.md#decision--counting-to-review-submitted-and-cancelled) ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "saves one line’s count as typed, with who and when: zero is a count, null clears it to Not counted (R3, R4)" ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "keeps the later of two people’s counts on one line, and one of two sent at once" ·
   [test](../../client/src/inventory/count-sheet-page.test.tsx) "keeps the figure typed when it could not be saved, says why, holds Finish counting, and saves it by Try again" ·
+  [test](../../client/src/inventory/count-sheet-page.test.tsx) "keeps the counts open when a save was refused while its confirm was open, and goes back to that field" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4806
 - **A line may be added while Counting, for stock found that the sheet

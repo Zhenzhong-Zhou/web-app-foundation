@@ -204,19 +204,23 @@ export function useLineCounts(sheet: CountSheetDetail | null) {
     return null;
   }
 
-  /** Every save on its way, answered: the lines whose save failed. */
-  async function settled(): Promise<string[]> {
-    const answers = await Promise.all(
-      [...sends.current].map(async ([id, sent]) => [id, await sent] as const),
-    );
-    return answers.flatMap(([id, done]) => (done ? [] : id));
-  }
-
   // The lines whose count is typed and not on its way.
   const unsaved = lines.flatMap((line) => {
     const draft = drafts[line.id];
     return draft && draft.state !== 'saving' ? line.id : [];
   });
+
+  /**
+   * Every save on its way, answered: the lines whose count is not saved,
+   * those refused before this was asked among them.
+   */
+  async function settled(): Promise<string[]> {
+    const answers = await Promise.all(
+      [...sends.current].map(async ([id, sent]) => [id, await sent] as const),
+    );
+    const failed = answers.flatMap(([id, done]) => (done ? [] : id));
+    return [...new Set([...unsaved, ...failed])];
+  }
 
   // A stable way in for the rows, so a key typed on one line draws that
   // line again and not five hundred.

@@ -495,6 +495,38 @@ describe('Finish counting (ADR-101, E1a, R4)', () => {
     expect(await field('BOTTLE-M')).toHaveValue('500');
     expect(kept.sheet.status).toBe('counting');
   });
+
+  it('keeps the counts open when a save was refused while its confirm was open, and goes back to that field', async () => {
+    const { kept } = serve();
+    let refuse = () => {};
+    const held = new Promise<void>((resolve) => (refuse = resolve));
+    server.use(
+      http.put('/api/v1/count-sheets/:id/lines/:lineId/count', async () => {
+        await held;
+        return HttpResponse.error();
+      }),
+    );
+    renderSheet();
+    const user = userEvent.setup();
+
+    await user.type(await field('BOTTLE-M'), '500');
+    await user.click(screen.getByRole('button', { name: 'Finish counting' }));
+    const dialog = await screen.findByRole('dialog');
+    refuse();
+    // Answered, behind the confirm, before its button is pressed.
+    await screen.findByText(/Could not reach the server/, {
+      selector: 'td *',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Finish counting' }),
+    );
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(async () => expect(await field('BOTTLE-M')).toHaveFocus());
+    expect(await field('BOTTLE-M')).toHaveValue('500');
+    expect(screen.getByRole('button', { name: /^Try again/ })).toBeVisible();
+    expect(kept.sheet.status).toBe('counting');
+  });
 });
 
 describe('A count typed and never left', () => {
