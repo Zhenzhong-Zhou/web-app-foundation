@@ -25,9 +25,6 @@ export interface CountDraft {
   unsure?: boolean;
 }
 
-/** Lines by their id, each as its save answered it. */
-type SavedLines = Record<string, CountSheetLine>;
-
 /** What came of the last count left, for a screen reader to hear. */
 export interface LastCount {
   lineId: string;
@@ -73,27 +70,19 @@ export function mayBeTyped(
 export function useLineCounts(sheet: CountSheetDetail | null) {
   const intl = useIntl();
   const [drafts, setDrafts] = useState<Record<string, CountDraft>>({});
-  // Each line as its last save answered it, and what was held as the read
-  // now on its way was asked for.
-  const [saved, setSaved] = useState<{
-    now: SavedLines;
-    asked: SavedLines | null;
-  }>({ now: {}, asked: null });
+  // Each line as its last save answered it.
+  const [saved, setSaved] = useState<Record<string, CountSheetLine>>({});
   const [last, setLast] = useState<LastCount | null>(null);
   // Each line's save on its way, true once it is saved.
   const sends = useRef(new Map<string, Promise<boolean>>());
 
-  // The sheet read again holds what was saved before it was asked for; a
-  // save answered since may be missing from it. What was typed on a line
+  // The sheet read again holds what was saved. What was typed on a line
   // that can no longer be is dropped, so it never comes back if the line
   // is sent back later (J1).
   const [read, setRead] = useState(sheet);
   if (read !== sheet) {
     setRead(sheet);
-    setSaved(({ now, asked }) => ({
-      now: asked ? savedSince(now, asked) : {},
-      asked: null,
-    }));
+    setSaved({});
     const open = new Set(
       sheet?.lines.flatMap((line) => (mayBeTyped(sheet, line) ? line.id : [])),
     );
@@ -102,14 +91,8 @@ export function useLineCounts(sheet: CountSheetDetail | null) {
     );
   }
 
-  const lines = (sheet?.lines ?? []).map((line) => saved.now[line.id] ?? line);
+  const lines = (sheet?.lines ?? []).map((line) => saved[line.id] ?? line);
   const sheetId = sheet?.id;
-
-  /** Before the sheet is read again. */
-  const asking = useCallback(
-    () => setSaved(({ now }) => ({ now, asked: now })),
-    [],
-  );
 
   const type = useCallback((lineId: string, text: string) => {
     setDrafts((all) => ({
@@ -182,7 +165,7 @@ export function useLineCounts(sheet: CountSheetDetail | null) {
         `/count-sheets/${sheetId}/lines/${lineId}/count`,
         { method: 'PUT', body: JSON.stringify({ countedQuantity }) },
       );
-      setSaved((all) => ({ ...all, now: { ...all.now, [lineId]: line } }));
+      setSaved((all) => ({ ...all, [lineId]: line }));
       // Typed over meanwhile: that is saved when it is left.
       setDrafts((all) =>
         stillSending(all[lineId], text) ? without(all, lineId) : all,
@@ -255,19 +238,11 @@ export function useLineCounts(sheet: CountSheetDetail | null) {
     drafts,
     last,
     unsaved,
-    asking,
     type,
     leave: leaveLine,
     heldBy,
     settled,
   };
-}
-
-/** The lines saved since `asked` was held. */
-function savedSince(now: SavedLines, asked: SavedLines): SavedLines {
-  return Object.fromEntries(
-    Object.entries(now).filter(([id, line]) => asked[id] !== line),
-  );
 }
 
 function stillSending(draft: CountDraft | undefined, text: string): boolean {

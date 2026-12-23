@@ -2107,14 +2107,11 @@ follow.
   MC-4821
 - **An empty line is Not counted, never zero,** and zero is typed. It
   writes no correction and keeps its recorded quantity; Finish counting
-  and Submit list the lines not counted before they go on. Finish counting
-  reads the sheet again first, so a line a colleague counted meanwhile is
-  not listed.
+  and Submit list the lines not counted before they go on.
   [ADR-101](../adr/0101-the-count-sheet.md#decision--an-empty-line-is-never-zero) ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "closes the counts at Finish counting, its answer holding the lines not counted, and refuses a count after it (R5)" ·
   [test](../../server/test/count-sheets.e2e-spec.ts) "writes a correction for each line whose count differs, at its shelf and lot, and nothing for one that matches or is not counted (R6, R8)" ·
   [test](../../client/src/inventory/count-sheet-page.test.tsx) "names the lines not counted, closes the counts, and lands on the title, waiting for review" ·
-  [test](../../client/src/inventory/count-sheet-page.test.tsx) "reads the sheet again first, so a line a colleague has counted is not named, and keeps a figure not saved yet" ·
   [Help](../../client/src/help/guides/en/inventory.md#count-a-place-count) ·
   MC-4807 · MC-4810
 - **Finish counting closes the counts before the book shows,** and at

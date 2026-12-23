@@ -8219,9 +8219,7 @@ count sheet numbered by a series of its own.
   On a slow connection, type a
   count, press Finish counting at once, go offline, and press Finish
   counting in the confirm: it closes, the sheet still Counting, and focus
-  is on that field, its figure kept. With the sheet open in two tabs, count
-  a line in one, then press Finish counting in the other: that line is
-  counted, not among those named. In a second tab
+  is on that field, its figure kept. In a second tab
   left open from before, type a count: it says counting is finished, and
   Show the sheet as it is now does so.
 - **MC-4808** *(ADR-101, R3, J4)* Counting on a phone, at 390 px. Each line
@@ -12071,6 +12069,6 @@ first.
   one after another and tried again while the API is away (#917):
   MC-R135 added.
 - 2026-12-22: ADR-101, a count refused while Finish counting's confirm is
-  open, and the sheet read again before it opens: MC-4807 changed.
+  open: MC-4807 changed.
 - 2026-12-22: ADR-101, who can start a count sheet said with sheets listed
   too, and whom to ask to review one: MC-4804 and MC-4807 changed.
