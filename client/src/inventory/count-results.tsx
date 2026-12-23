@@ -205,9 +205,13 @@ function byAttention(
   };
   const size = (line: CountSheetLine) =>
     toScaled((line.difference ?? '0').replace('-', '')) ?? 0n;
-  return lines
-    .map((line) => ({ line, rank: rank(line), size: size(line) }))
-    .toSorted((a, b) => {
+  const ranked = lines.map((line) => ({
+    line,
+    rank: rank(line),
+    size: size(line),
+  }));
+  return [...ranked]
+    .sort((a, b) => {
       if (a.rank !== b.rank) return a.rank - b.rank;
       if (a.rank !== 2 || a.size === b.size) return 0;
       return a.size > b.size ? -1 : 1;

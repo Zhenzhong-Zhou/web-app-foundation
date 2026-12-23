@@ -32,9 +32,8 @@ export function CountSheetRecord({
   const counters = [
     ...new Set(lines.flatMap((line) => line.countedByName ?? [])),
   ];
-  const lastCounted = lines
-    .flatMap((line) => line.countedAt ?? [])
-    .toSorted()
+  const lastCounted = [...lines.flatMap((line) => line.countedAt ?? [])]
+    .sort()
     .at(-1);
 
   return (

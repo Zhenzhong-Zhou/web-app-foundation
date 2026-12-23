@@ -94,7 +94,7 @@ export function CountSheetReview({
 
   const past = lines.filter(heldByTolerance).length;
   const held = lines.filter(heldByShelf);
-  const heldPlace = held.map(placeName).toSorted()[0];
+  const heldPlace = [...held.map(placeName)].sort()[0];
   const blocked =
     totals.moved > 0 ||
     past > 0 ||
