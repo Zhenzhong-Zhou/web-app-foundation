@@ -122,3 +122,23 @@ cross-spawn's override beside it is. eslint-plugin-compat and
 typescript-eslint's estree, whose ranges allow it, share the one copy.
 It goes once `@hey-api/shared`'s own dependency is 7.8.6 or later, tried
 at each `@hey-api` update.
+
+*Amended (1 January 2027, Dependabot alerts 25, 28 and 29):* the
+server's override of minimatch under `@nestjs/cli` moves from 11.0.10 to
+11.0.33. `@nestjs/cli` 12.0.15 still pins minimatch at exactly 11.0.9,
+and its newest release that day, 12.1.0, at exactly 11.0.10, both inside
+the ranges of three advisories, fixed in 11.0.11, 11.0.12 and 11.0.25. A
+patched release of the same major, so it hides no peer conflict, as
+before. It was taken at once as a security fix, a day old, its publisher
+and its diff read, and the client's copy moved to the same version. It
+goes once `@nestjs/cli`'s own dependency is 11.0.25 or later, tried at
+each `@nestjs/cli` update.
+
+*Amended (1 January 2027, GHSA-2xrw-5p2q-h55j):* the client's override
+of js-yaml under `@hey-api/json-schema-ref-parser` moves from 4.3.2 to
+4.3.3. The ref-parser still pins js-yaml at exactly 4.2.0 in its newest
+release that day, 1.4.4, and 4.3.2 is inside GHSA-2xrw-5p2q-h55j's range
+(4.0.0 to 4.3.2; `npm audit` named it that day, with no Dependabot alert
+open for it). A patched release of the same major, 26 days old that day,
+so it hides no peer conflict. It goes once the ref-parser's own
+dependency is 4.3.3 or later, tried at each `@hey-api` update.
