@@ -2,6 +2,7 @@ import type { VolumeManifest } from '../src/database/seed-volume';
 import type { ProductCategoryList } from '../src/modules/products/dto/product-category-response.dto';
 import { pickCategories } from './categories';
 import { calendarDay, type Session } from './client';
+import { lineForVariant } from './lines';
 import {
   type Before,
   inParallel,
@@ -155,7 +156,11 @@ interface Page {
 }
 
 interface CreatedOrder {
-  order: { id: string; reference: string; lines: { id: string }[] };
+  order: {
+    id: string;
+    reference: string;
+    lines: { id: string; variantId: string }[];
+  };
 }
 
 interface OpenOrder {
@@ -1727,7 +1732,7 @@ async function ensureSupply(
   for (const [index, { hot, quantity }] of receipts.entries()) {
     await org.session.json(
       'POST',
-      `/orders/${order.id}/lines/${order.lines[index].id}/receipts`,
+      `/orders/${order.id}/lines/${lineForVariant(order.lines, hot.variantId).id}/receipts`,
       {
         toLocationId: hot.locationId,
         quantity: String(quantity),
